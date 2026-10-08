@@ -1,0 +1,104 @@
+Case
+====
+
+The verbs that act on a case.
+
+A case written before ADR-0013 can hold test outcome nodes and evidence edges.
+The first case sync after the change removes them. The case needs no other
+migration step, and its verdicts do not depend on them.
+
+.. sreq:: A case is brought into being, inspected, synced, refreshed, and trimmed
+   :id: SEG-SREQ-069
+   :refines: SEG-SYS-010
+
+   The command-line interface shall let the operator bring a case into
+   being, inspect it, mirror the current stream into it, refresh its
+   schema copy, and remove named records from it, each as its own verb.
+
+.. sreq:: case init creates a case
+   :id: SEG-SREQ-070
+   :refines: SEG-SREQ-069
+
+   The command-line interface shall have case init create a case's layout
+   and schema set, succeeding without altering either when the case root
+   it is given already carries them.
+
+.. sreq:: case check reports a case's five judgements
+   :id: SEG-SREQ-071
+   :refines: SEG-SREQ-069
+
+   The command-line interface shall have case check report the case's
+   layout, its schema set — naming any schema missing rather than
+   supplying one — its record counts, whether its configuration was found
+   or defaults were used, and whether its producer is readable.
+
+.. sreq:: case sync writes the derived stream
+   :id: SEG-SREQ-072
+   :refines: SEG-SREQ-069
+
+   The command-line interface shall write, in response to case sync, the
+   derived stream the suspect detector produces from both record sources,
+   never the current stream a producer supplies unmodified.
+
+.. sreq:: Syncing never requests a demotion
+   :id: SEG-SREQ-073
+   :refines: SEG-SREQ-072
+
+   The command-line interface shall never request the demotion of an edge
+   when writing case sync's derived stream to the case.
+
+.. sreq:: An unbuildable current stream stops case sync without a write
+   :id: SEG-SREQ-136
+   :refines: SEG-SREQ-072
+
+   If case sync cannot build the current stream it is given, or cannot
+   build a graph from it, then the command-line interface shall write
+   nothing to the case and exit with status 2, a request it could not
+   judge.
+
+.. sreq:: Vanished edges are reported, not silently dropped
+   :id: SEG-SREQ-074
+   :refines: SEG-SREQ-072
+
+   The command-line interface shall report every vanished edge case sync's
+   derivation finds, other than an edge of kind Confirms, Witnesses or
+   Excuses, without removing it from the case.
+
+.. sreq:: case sync writes all or nothing
+   :id: SEG-SREQ-212
+   :refines: SEG-SREQ-072
+
+   If a record of the derived stream does not validate against the case's schema
+   copy, then the command-line interface shall write nothing to the case in
+   response to case sync and exit with status 2, a request it could not judge.
+
+.. sreq:: case sync clears the test evidence a case holds
+   :id: SEG-SREQ-228
+   :refines: SEG-SREQ-072
+
+   When case sync has written the derived stream, the command-line interface
+   shall remove from the case every test outcome node and every edge of kind
+   Confirms, Witnesses or Excuses that the case holds, naming each.
+
+.. sreq:: case remove takes only what its selector names
+   :id: SEG-SREQ-075
+   :refines: SEG-SREQ-069
+
+   The command-line interface shall remove, in response to case remove,
+   only the edge records its selector names.
+
+.. sreq:: The schema copy is refreshed on request
+   :id: SEG-SREQ-141
+   :refines: SEG-SREQ-069
+
+   The command-line interface shall let the operator request the refresh of
+   a case's schema copy, rendering the differences the affirmation store
+   reports.
+
+.. sreq:: case check says why a producer cannot be read
+   :id: SEG-SREQ-290
+   :refines: SEG-SREQ-069
+
+   If the producer cannot be read, then the command-line interface shall
+   have case check report the reason the library gave, in the
+   human-readable and in the machine-readable rendering.

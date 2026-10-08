@@ -1,0 +1,21 @@
+Command Line Interface
+======================
+
+The command-line interface is the operator's front door onto the engine.
+Every verb's outcome is the library's alone to decide; the interface only
+renders it. What follows is organised by the thing an operator acts on — a
+case, the graph, an edge, a node, a package — one page per noun, one requirement
+per verb, stating what that verb is for. One shared page then covers
+everything every verb obeys alike: how an outcome is reported, how an edge
+selection is built, how a judgement's inputs are supplied, and that every
+write stays a draft until the operator commits it.
+
+.. toctree::
+   :maxdepth: 1
+
+   case
+   graph
+   node
+   edge
+   proof
+   common
