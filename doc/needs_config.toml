@@ -2,6 +2,7 @@
 # Loaded by conf_common.py via needs_from_toml.
 #
 # Need types follow the SEG ID conventions (design of record):
+#   SEG-US-nnn (user story), SEG-UN-nnn (user need),
 #   SEG-SYS-nnn (system requirement), SEG-SREQ-nnn (software requirement),
 #   SEG-TS-nnn (test specification). Link types carry the SEG edge vocabulary;
 #   sphinx-needs gives them navigation semantics only — the verdict semantics
@@ -10,6 +11,20 @@
 [needs]
 id_required = true
 id_regex = "^[A-Z0-9_-]{5,}"
+
+[[needs.types]]
+directive = "us"
+title = "User Story"
+prefix = "SEG-US-"
+color = "#A9C6E8"
+style = "node"
+
+[[needs.types]]
+directive = "un"
+title = "User Need"
+prefix = "SEG-UN-"
+color = "#C9DDF2"
+style = "node"
 
 [[needs.types]]
 directive = "sys"

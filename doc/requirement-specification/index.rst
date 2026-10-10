@@ -3,9 +3,11 @@ Requirement Specification
 
 The affirmatrix requirement specification — the first half of the repo's own
 safety evidence graph (the dogfood case). IDs follow the SEG conventions:
-``SEG-SYS-nnn`` (system), ``SEG-SREQ-nnn`` (software).
+``SEG-US-nnn`` (user story), ``SEG-UN-nnn`` (user need), ``SEG-SYS-nnn``
+(system), ``SEG-SREQ-nnn`` (software).
 
-The system requirements are on one page, at the top. The software
+The user stories and the user needs come first, each on one page. The
+system requirements follow, on one page. The software
 requirements are grouped by the component that owns them, so each page reads
 as the contract for one part of the engine. A requirement's page is decided
 by its subject, not by its parent, so refinement links cross pages freely.
@@ -32,6 +34,8 @@ The retired identifiers are at the end.
 .. toctree::
    :maxdepth: 1
 
+   user-stories
+   user-needs
    system-requirements
 
 .. toctree::
