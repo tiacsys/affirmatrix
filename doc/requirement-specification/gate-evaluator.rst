@@ -39,7 +39,7 @@ Waivers
 
 .. sreq:: A validly excused failure only informs
    :id: SEG-SREQ-061
-   :refines: SEG-SREQ-129
+   :refines: SEG-SREQ-129, SEG-UN-023
 
    If a failing outcome is excused by a valid waiver, then the gate
    evaluator shall report that outcome as informational.
@@ -51,7 +51,7 @@ The gate decides staleness from the revision it is given.
 
 .. sreq:: Outcomes from another revision are set aside visibly
    :id: SEG-SREQ-130
-   :refines: SEG-SYS-006
+   :refines: SEG-SYS-006, SEG-UN-080
 
    The gate evaluator shall set aside, in a way its report shows, every
    outcome recorded against a revision other than the current one it is
@@ -67,7 +67,7 @@ The gate decides staleness from the revision it is given.
 
 .. sreq:: A stale outcome is reported
    :id: SEG-SREQ-067
-   :refines: SEG-SREQ-130
+   :refines: SEG-SREQ-130, SEG-UN-029
 
    The gate evaluator shall report an outcome whose recorded revision
    differs from the current revision it is given as an informational
@@ -78,7 +78,7 @@ The report and its vocabulary
 
 .. sreq:: Every finding says where it lies, what it is, and whether it blocks
    :id: SEG-SREQ-131
-   :refines: SEG-SYS-006
+   :refines: SEG-SYS-006, SEG-UN-020
 
    The gate evaluator shall report every finding as a diagnostic that says
    where the finding lies, under which named condition, and whether it
@@ -94,14 +94,14 @@ The report and its vocabulary
 
 .. sreq:: Every unready edge is listed
    :id: SEG-SREQ-043
-   :refines: SEG-SREQ-131
+   :refines: SEG-SREQ-131, SEG-UN-030, SEG-UN-097
 
    The gate evaluator shall list in its report every strong edge in scope that
    is not active.
 
 .. sreq:: Gaps are reported where coverage is missing
    :id: SEG-SREQ-044
-   :refines: SEG-SREQ-131
+   :refines: SEG-SREQ-131, SEG-UN-030, SEG-UN-083, SEG-UN-084, SEG-UN-097
 
    The gate evaluator shall report a coverage gap at the requirement that
    lacks coverage, never at a requirement that it refines.
@@ -129,14 +129,14 @@ The report and its vocabulary
 
 .. sreq:: A skipped outcome is reported as information
    :id: SEG-SREQ-199
-   :refines: SEG-SREQ-131
+   :refines: SEG-SREQ-131, SEG-UN-023
 
    The gate evaluator shall report each outcome whose result is skipped as an
    informational finding in its report.
 
 .. sreq:: A discarded outcome is reported as information
    :id: SEG-SREQ-356
-   :refines: SEG-SREQ-131
+   :refines: SEG-SREQ-131, SEG-UN-023
 
    The gate evaluator shall report each outcome that the satisfaction
    evaluator discards as incomplete evidence as an informational finding

@@ -24,14 +24,14 @@ never from that file.
 
 .. sreq:: The requirements reader supplies Requirements from an export
    :id: SEG-SREQ-144
-   :refines: SEG-SYS-001
+   :refines: SEG-SYS-001, SEG-UN-045
 
    The requirements reader shall supply Requirement records from the
    requirement export it is given.
 
 .. sreq:: Configured need types, and only those, are Requirements
    :id: SEG-SREQ-145
-   :refines: SEG-SREQ-144
+   :refines: SEG-SREQ-144, SEG-UN-034
 
    The requirements reader shall supply a Requirement record for a need
    when, and only when, the need's type is one of the requirement types it
@@ -61,7 +61,7 @@ never from that file.
 
 .. sreq:: Refines edges come from declared links only
    :id: SEG-SREQ-149
-   :refines: SEG-SREQ-144
+   :refines: SEG-SREQ-144, SEG-UN-046
 
    The requirements reader shall derive Refines edges from the parent
    links each need declares, and from no back-link field.
@@ -86,14 +86,14 @@ never from that file.
 
 .. sreq:: Parent links come from the configured need field
    :id: SEG-SREQ-271
-   :refines: SEG-SREQ-144
+   :refines: SEG-SREQ-144, SEG-UN-046
 
    The requirements reader shall take each need's parent links from the
    need field it is configured with.
 
 .. sreq:: The parent-link field defaults to refines
    :id: SEG-SREQ-272
-   :refines: SEG-SREQ-144
+   :refines: SEG-SREQ-144, SEG-UN-046
 
    While no parent-link field is configured, the requirements reader shall
    take each need's parent links from the need field named refines.
@@ -116,7 +116,7 @@ never from that file.
 
 .. sreq:: Every misshapen need of the requirement export is reported in one error
    :id: SEG-SREQ-352
-   :refines: SEG-SREQ-144
+   :refines: SEG-SREQ-144, SEG-UN-006
 
    If one or more needs of the requirement export lack a text field the
    requirements reader reads, declare an id other than their key, or

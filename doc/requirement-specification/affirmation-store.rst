@@ -19,7 +19,7 @@ case's own copy of the schemas.
 
 .. sreq:: Only valid records are written
    :id: SEG-SREQ-019
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-008
 
    If a record does not validate against its schema, then the affirmation
    store shall reject it instead of writing it.
@@ -47,7 +47,7 @@ case's own copy of the schemas.
 
 .. sreq:: Deletion is explicit
    :id: SEG-SREQ-023
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-032
 
    The affirmation store shall remove a persisted record only when removal of
    that record is requested.
@@ -61,7 +61,7 @@ case's own copy of the schemas.
 
 .. sreq:: Unreadable records are never skipped
    :id: SEG-SREQ-053
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-008
 
    If a persisted record cannot be read back as written, then the affirmation
    store shall refuse the read instead of supplying a record stream without
@@ -69,14 +69,14 @@ case's own copy of the schemas.
 
 .. sreq:: Persisted affirmations change only on request
    :id: SEG-SREQ-033
-   :refines: SEG-SYS-011
+   :refines: SEG-SYS-011, SEG-US-010
 
    The affirmation store shall change a persisted affirmation record only when
    that change is requested.
 
 .. sreq:: Affirmed standing is never lost by omission
    :id: SEG-SREQ-051
-   :refines: SEG-SYS-011
+   :refines: SEG-SYS-011, SEG-US-010
 
    If a write would replace an edge record carrying the hash it was affirmed
    against with a record carrying no such hash, and demotion of that edge was
@@ -84,7 +84,7 @@ case's own copy of the schemas.
 
 .. sreq:: A case's schema copy is rewritten from the packaged schemas on request
    :id: SEG-SREQ-139
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-043
 
    When the refresh of a case's schema copy is requested, the affirmation
    store shall rewrite that copy from the packaged schemas and write
@@ -92,14 +92,14 @@ case's own copy of the schemas.
 
 .. sreq:: A refresh reports each schema that differed
    :id: SEG-SREQ-140
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-042
 
    When the affirmation store refreshes a case's schema copy, it shall
    report each schema whose copy differed from the packaged one.
 
 .. sreq:: The case persists no test evidence
    :id: SEG-SREQ-227
-   :refines: SEG-SYS-013
+   :refines: SEG-SYS-013, SEG-UN-044
 
    If a write names a test outcome node or an edge of kind Confirms, Witnesses
    or Excuses, then the affirmation store shall refuse the write.
@@ -114,7 +114,7 @@ It never enters a hash.
 
 .. sreq:: A node record keeps the extraction revisions it is given
    :id: SEG-SREQ-304
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-016
 
    Where an extraction revision is supplied for a repository that a node
    record's content anchors name, the affirmation store shall persist that
@@ -122,7 +122,7 @@ It never enters a hash.
 
 .. sreq:: A node record without an extraction revision is read back as written
    :id: SEG-SREQ-305
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-016
 
    The affirmation store shall read back a node record that carries no
    extraction revision as written.

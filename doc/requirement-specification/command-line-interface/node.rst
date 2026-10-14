@@ -25,7 +25,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: node show shows the current content of every hash
    :id: SEG-SREQ-315
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-UN-015
 
    The command-line interface shall have node show report, for each named
    content hash of the node, the content the record source of the current
@@ -33,7 +33,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: A hash with no supplied content says so
    :id: SEG-SREQ-316
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-UN-015
 
    If the record source of the current stream supplies no content for a content
    hash, then the command-line interface shall have node show report that none
@@ -41,7 +41,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: node show reports the recorded extraction revision
    :id: SEG-SREQ-317
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-UN-016
 
    The command-line interface shall have node show report, with each named
    content hash, the extraction revision the case records for the repository
@@ -49,7 +49,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: node show reports the checkout's revision
    :id: SEG-SREQ-318
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-UN-017
 
    The command-line interface shall have node show report, for the repository
    each content hash's current anchor names, the revision that repository is
@@ -57,7 +57,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: node show reports the checkout's cleanliness
    :id: SEG-SREQ-319
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-UN-017
 
    The command-line interface shall have node show report, for each such
    repository, whether the content at the paths the node's anchors name matches
@@ -89,7 +89,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: An unreadable current stream cannot be judged
    :id: SEG-SREQ-323
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-UN-010
 
    If node show cannot read the current stream it is given, then the
    command-line interface shall exit with status 2, a request it could not
@@ -97,7 +97,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: node show writes nothing
    :id: SEG-SREQ-324
-   :refines: SEG-SREQ-313
+   :refines: SEG-SREQ-313, SEG-US-032
 
    The command-line interface shall write nothing in response to node show.
 
@@ -128,7 +128,7 @@ holds and the other does not reaches its report.
 
 .. sreq:: A repository that cannot be read is reported with the reason
    :id: SEG-SREQ-331
-   :refines: SEG-SREQ-318
+   :refines: SEG-SREQ-318, SEG-UN-010
 
    If a configured repository that a content hash's current anchor names
    cannot be read, then the command-line interface shall have node show

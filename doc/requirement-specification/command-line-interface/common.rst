@@ -32,7 +32,7 @@ Outcome vocabulary
 
 .. sreq:: A refusal is rendered with its report
    :id: SEG-SREQ-097
-   :refines: SEG-SREQ-095
+   :refines: SEG-SREQ-095, SEG-UN-086
 
    If a verb's outcome is a refusal, then the command-line interface shall
    render to the operator the report the library returned with that
@@ -40,7 +40,7 @@ Outcome vocabulary
 
 .. sreq:: Machine-readable output mirrors the report
    :id: SEG-SREQ-098
-   :refines: SEG-SREQ-095
+   :refines: SEG-SREQ-095, SEG-UN-087
 
    The command-line interface shall offer, for every read-only verb, a
    machine-readable rendering that structures the same report its
@@ -48,14 +48,14 @@ Outcome vocabulary
 
 .. sreq:: A refused store read is a request it could not judge
    :id: SEG-SREQ-211
-   :refines: SEG-SREQ-095
+   :refines: SEG-SREQ-095, SEG-UN-086
 
    If the affirmation store refuses a read, then the command-line interface shall
    render that refusal and exit with status 2, a request it could not judge.
 
 .. sreq:: A refused run bundle cannot be judged
    :id: SEG-SREQ-231
-   :refines: SEG-SREQ-095
+   :refines: SEG-SREQ-095, SEG-UN-081, SEG-UN-086
 
    If the outcome extractor refuses a run, then the command-line interface
    shall exit with status 2, a request it could not judge, and report no
@@ -66,7 +66,7 @@ Edge selection
 
 .. sreq:: An edge selection is built from one grammar
    :id: SEG-SREQ-099
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-047, SEG-UN-053, SEG-UN-064, SEG-UN-071, SEG-UN-073
 
    The command-line interface shall address every edge selection — for
    show, affirm, and remove alike — through one grammar of narrowing
@@ -87,7 +87,7 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 
 .. sreq:: The subtree of a requirement
    :id: SEG-SREQ-345
-   :refines: SEG-SREQ-100
+   :refines: SEG-SREQ-100, SEG-UN-021, SEG-UN-052, SEG-UN-075
 
    The command-line interface shall take the subtree of a requirement as
    that requirement and every requirement that refines it, directly or
@@ -95,7 +95,7 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 
 .. sreq:: A Refines edge is in a subtree when both ends are
    :id: SEG-SREQ-346
-   :refines: SEG-SREQ-100
+   :refines: SEG-SREQ-100, SEG-UN-052
 
    When an edge selection narrows by subtree, the command-line interface
    shall admit a Refines edge when, and only when, both of its endpoints
@@ -103,7 +103,7 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 
 .. sreq:: A Verifies or Implements edge is in a subtree by its requirement
    :id: SEG-SREQ-347
-   :refines: SEG-SREQ-100
+   :refines: SEG-SREQ-100, SEG-UN-075, SEG-UN-076
 
    When an edge selection narrows by subtree, the command-line interface
    shall admit a Verifies edge or an Implements edge when, and only
@@ -111,7 +111,7 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 
 .. sreq:: A subtree selection admits only Refines, Verifies and Implements edges
    :id: SEG-SREQ-371
-   :refines: SEG-SREQ-100
+   :refines: SEG-SREQ-100, SEG-UN-052, SEG-UN-075
 
    When an edge selection narrows by subtree, the command-line interface
    shall admit no edge of a kind other than Refines, Verifies and
@@ -119,7 +119,7 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 
 .. sreq:: A subtree of a node that is not a requirement admits no edge
    :id: SEG-SREQ-372
-   :refines: SEG-SREQ-100
+   :refines: SEG-SREQ-100, SEG-UN-052
 
    When an edge selection narrows by subtree and the identifier it names
    is not that of a requirement of the graph, the command-line interface
@@ -141,7 +141,7 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 
 .. sreq:: A selector matching nothing cannot be judged
    :id: SEG-SREQ-103
-   :refines: SEG-SREQ-099
+   :refines: SEG-SREQ-099, SEG-UN-086
 
    If an edge selector matches no edge, then the command-line interface
    shall exit with status 2, a request it could not judge.
@@ -155,7 +155,7 @@ from the working directory.
 
 .. sreq:: A judgement's inputs are explicit, discovered, or refused
    :id: SEG-SREQ-105
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-061, SEG-UN-086
 
    The command-line interface shall supply every value a judgement depends
    on — an affirmation's role, reason, and source revisions, the package
@@ -167,7 +167,7 @@ from the working directory.
 
 .. sreq:: The implementation revision is given, or discovered from a clean repository
    :id: SEG-SREQ-112
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-067
 
    The command-line interface shall obtain the implementation repository's
    revision for proof check, proof generate and, where the current stream
@@ -182,7 +182,7 @@ given. The rules for extraction revisions apply to the node records it writes.
 
 .. sreq:: The implementation repository that cannot be read is named
    :id: SEG-SREQ-367
-   :refines: SEG-SREQ-208
+   :refines: SEG-SREQ-208, SEG-UN-010
 
    If proof check, proof generate or, where the current stream holds a test
    outcome, graph status needs the implementation revision and the
@@ -218,7 +218,7 @@ given. The rules for extraction revisions apply to the node records it writes.
 
 .. sreq:: The verbs that judge evidence build it from the run bundles the invocation names
    :id: SEG-SREQ-229
-   :refines: SEG-SYS-013
+   :refines: SEG-SYS-013, SEG-UN-082
 
    Where an invocation of graph status, proof check or proof generate names
    run bundles, the command-line interface shall include the test evidence of
@@ -226,14 +226,14 @@ given. The rules for extraction revisions apply to the node records it writes.
 
 .. sreq:: The other verbs read no run bundle
    :id: SEG-SREQ-230
-   :refines: SEG-SYS-013
+   :refines: SEG-SYS-013, SEG-UN-082
 
    The command-line interface shall read no run bundle in case sync, case
    check, graph check, node show, edge show and edge affirm.
 
 .. sreq:: A bundle named twice is read once
    :id: SEG-SREQ-232
-   :refines: SEG-SYS-013
+   :refines: SEG-SYS-013, SEG-UN-082
 
    When an invocation of graph status, proof check or proof generate names
    one run bundle more than once, the command-line interface shall read that
@@ -241,7 +241,7 @@ given. The rules for extraction revisions apply to the node records it writes.
 
 .. sreq:: A named bundle and a given stream cannot be judged together
    :id: SEG-SREQ-233
-   :refines: SEG-SYS-013
+   :refines: SEG-SYS-013, SEG-UN-082
 
    If an invocation of graph status, proof check or proof generate names a
    run bundle and gives a current stream, then the command-line interface
@@ -258,7 +258,7 @@ given. The rules for extraction revisions apply to the node records it writes.
 
 .. sreq:: A reader with no usable repository cannot be judged
    :id: SEG-SREQ-292
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-002
 
    If a configured reader has no repository, or the repository it names is
    absent from the repository map, then the command-line interface shall
@@ -276,7 +276,7 @@ line never records it as an extraction revision.
 
 .. sreq:: A written node record carries the extraction revisions of its repositories
    :id: SEG-SREQ-306
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-005
 
    When the command-line interface writes a node record whose content hashes
    are not those the case holds for that node, or holds none, it shall record
@@ -332,7 +332,7 @@ Draft posture
 
 .. sreq:: Every write is a draft the operator commits
    :id: SEG-SREQ-114
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-031
 
    The command-line interface shall leave every write it makes short of a
    repository or version-control act, so nothing it does becomes
@@ -374,7 +374,7 @@ from a repository that the environment of the operator names.
 
 .. sreq:: A repository read answers from the repository at its path
    :id: SEG-SREQ-332
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-044
 
    The command-line interface shall answer every repository read from the
    repository at the path the read is given, whatever repository the

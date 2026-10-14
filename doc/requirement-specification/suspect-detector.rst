@@ -12,7 +12,7 @@ act is needed, and none is offered.
 
 .. sreq:: Direct outdatedness
    :id: SEG-SREQ-011
-   :refines: SEG-SYS-003
+   :refines: SEG-SYS-003, SEG-UN-055, SEG-UN-056, SEG-UN-060, SEG-UN-072, SEG-UN-076
 
    While an affirmed edge's endpoint content differs from the content recorded
    at its last affirmation and every strong edge it depends on is active, the
@@ -20,7 +20,7 @@ act is needed, and none is offered.
 
 .. sreq:: Transitive suspicion
    :id: SEG-SREQ-012
-   :refines: SEG-SYS-003
+   :refines: SEG-SYS-003, SEG-UN-055, SEG-UN-056, SEG-UN-060
 
    While an affirmed edge's endpoint content matches the content recorded at
    its last affirmation and any strong edge it depends on is not active, the
@@ -28,7 +28,7 @@ act is needed, and none is offered.
 
 .. sreq:: Outdated on both counts
    :id: SEG-SREQ-013
-   :refines: SEG-SYS-003
+   :refines: SEG-SYS-003, SEG-UN-056
 
    While an affirmed edge's endpoint content differs from the content recorded
    at its last affirmation and any strong edge it depends on is not active,
@@ -58,21 +58,21 @@ act is needed, and none is offered.
 
 .. sreq:: Edges to absent nodes are broken
    :id: SEG-SREQ-017
-   :refines: SEG-SYS-001
+   :refines: SEG-SYS-001, SEG-UN-033
 
    The suspect detector shall report every edge touching a node that is absent
    from the current records as broken.
 
 .. sreq:: Derivation leaves affirmations untouched
    :id: SEG-SREQ-034
-   :refines: SEG-SYS-011
+   :refines: SEG-SYS-011, SEG-US-010
 
    The suspect detector shall leave recorded affirmations unchanged when it
    derives edge states.
 
 .. sreq:: Per-hash endpoint comparison against the affirming review event
    :id: SEG-SREQ-128
-   :refines: SEG-SYS-003
+   :refines: SEG-SYS-003, SEG-UN-057, SEG-UN-069
 
    For an edge that has been affirmed, the suspect detector shall report,
    for each named content hash of either endpoint, whether that hash's

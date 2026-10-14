@@ -18,7 +18,7 @@ the refusal arrives with the gate's report attached.
 
 .. sreq:: Scope is collected over strong edges
    :id: SEG-SREQ-036
-   :refines: SEG-SYS-005
+   :refines: SEG-SYS-005, SEG-UN-021
 
    The proof generator shall include in a package's scope every node reachable
    from the requested requirements through strong edges, where a Refines edge
@@ -52,14 +52,14 @@ the refusal arrives with the gate's report attached.
 
 .. sreq:: Packages state their scope
    :id: SEG-SREQ-038
-   :refines: SEG-SYS-005
+   :refines: SEG-SYS-005, SEG-UN-028
 
    The proof generator shall record in every evidence package the scope for
    which it was generated.
 
 .. sreq:: Packages say whether their scope is total
    :id: SEG-SREQ-039
-   :refines: SEG-SYS-005
+   :refines: SEG-SYS-005, SEG-UN-028, SEG-UN-097
 
    The proof generator shall report in every evidence package whether that
    package's scope includes every requirement that refines no other
@@ -72,14 +72,14 @@ the refusal arrives with the gate's report attached.
 
 .. sreq:: Stale outcomes are excluded
    :id: SEG-SREQ-040
-   :refines: SEG-SYS-005
+   :refines: SEG-SYS-005, SEG-UN-029
 
    The proof generator shall exclude from an evidence package every outcome
    the gate evaluator reports as stale.
 
 .. sreq:: Generation changes nothing
    :id: SEG-SREQ-041
-   :refines: SEG-SYS-005
+   :refines: SEG-SYS-005, SEG-US-032
 
    The proof generator shall leave node, edge and affirmation state unchanged
    when it generates an evidence package.

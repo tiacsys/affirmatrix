@@ -5,14 +5,14 @@ The verbs that inspect and affirm edges.
 
 .. sreq:: The operator inspects an edge selection and affirms it
    :id: SEG-SREQ-084
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-054, SEG-UN-059
 
    The command-line interface shall let the operator inspect an edge
    selection and record an affirmation over it, each as its own verb.
 
 .. sreq:: edge show renders the per-hash comparison and recovered before-content
    :id: SEG-SREQ-085
-   :refines: SEG-SREQ-084
+   :refines: SEG-SREQ-084, SEG-UN-050, SEG-UN-058, SEG-UN-065, SEG-UN-070, SEG-UN-074
 
    The command-line interface shall have edge show render, for every edge
    a selection includes, the per-hash comparison of its endpoints and, for
@@ -46,7 +46,7 @@ The other endpoint keeps its own content.
 
 .. sreq:: edge affirm records an affirmation over its affirmable members
    :id: SEG-SREQ-086
-   :refines: SEG-SREQ-084
+   :refines: SEG-SREQ-084, SEG-UN-048
 
    The command-line interface shall, for each affirmable edge a selection
    includes, record an affirmation under the given role and reason,
@@ -55,7 +55,7 @@ The other endpoint keeps its own content.
 
 .. sreq:: A mixed selection affirms its affirmable members
    :id: SEG-SREQ-087
-   :refines: SEG-SREQ-086
+   :refines: SEG-SREQ-086, SEG-UN-051
 
    While an edge-affirm selection includes at least one affirmable edge,
    the command-line interface shall record an affirmation for each
@@ -64,7 +64,7 @@ The other endpoint keeps its own content.
 
 .. sreq:: A selection with no affirmable member is a refusal
    :id: SEG-SREQ-088
-   :refines: SEG-SREQ-086
+   :refines: SEG-SREQ-086, SEG-UN-051
 
    If an edge-affirm selection includes no affirmable edge, then the
    command-line interface shall list every selected edge with the reason
@@ -96,7 +96,7 @@ signature is verified.
 
 .. sreq:: The committer and the commit date are the identity and the time
    :id: SEG-SREQ-294
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-038
 
    The command-line interface shall report the committer of an affirmation's
    recording commit as the identity, and the date of that commit as the time.
@@ -118,7 +118,7 @@ signature is verified.
 
 .. sreq:: The signature status is reported
    :id: SEG-SREQ-297
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-040
 
    The command-line interface shall report whether an affirmation's recording
    commit is signed and, where it is, the result of the verification the
@@ -134,14 +134,14 @@ signature is verified.
 
 .. sreq:: The recording commit is named
    :id: SEG-SREQ-299
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-039
 
    The command-line interface shall report the identifier and the subject line
    of an affirmation's recording commit.
 
 .. sreq:: An affirmation no commit holds is reported as not committed
    :id: SEG-SREQ-300
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-039
 
    If no commit of the history of the case holds the review event of an edge's
    last affirmation, then the command-line interface shall report that the
@@ -150,7 +150,7 @@ signature is verified.
 
 .. sreq:: A case without readable history reports none
    :id: SEG-SREQ-301
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-041
 
    If the case is not a repository of its own, or its history cannot be read,
    then the command-line interface shall report that the history of the case
@@ -158,14 +158,14 @@ signature is verified.
 
 .. sreq:: A shallow history is reported
    :id: SEG-SREQ-302
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-041
 
    While the history of the case is shallow, the command-line interface shall
    report that it is shallow with every identity it reports.
 
 .. sreq:: The history never changes edge show's exit status
    :id: SEG-SREQ-303
-   :refines: SEG-SREQ-293
+   :refines: SEG-SREQ-293, SEG-UN-041
 
    The command-line interface shall derive edge show's exit status without
    regard to what the history of the case records.
@@ -182,7 +182,7 @@ What an affirmation takes in
 
 .. sreq:: A role and a reason, possibly empty, are required to affirm
    :id: SEG-SREQ-106
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-048, SEG-UN-049
 
    The command-line interface shall require an explicit role and an
    explicit reason — which may be empty — for every affirmation, supplying
@@ -190,7 +190,7 @@ What an affirmation takes in
 
 .. sreq:: A source revision is discovered by default
    :id: SEG-SREQ-107
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-066
 
    Where an endpoint's anchor names a repository and no revision is given,
    the command-line interface shall discover that endpoint's source
@@ -198,7 +198,7 @@ What an affirmation takes in
 
 .. sreq:: A dirty anchor refuses a discovered revision
    :id: SEG-SREQ-108
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-068
 
    If the content an endpoint's anchors name differs from the content
    committed at a discovered revision, then the command-line interface
@@ -206,7 +206,7 @@ What an affirmation takes in
 
 .. sreq:: A given revision overrides discovery
    :id: SEG-SREQ-109
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-067
 
    While a revision is given for an endpoint, the command-line interface
    shall record that revision as given, neither discovering nor checking
@@ -214,7 +214,7 @@ What an affirmation takes in
 
 .. sreq:: An anchor with no repository needs an explicit revision
    :id: SEG-SREQ-110
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-067
 
    Where no repository stands behind an endpoint's anchor, the
    command-line interface shall require a revision to be given explicitly
@@ -222,7 +222,7 @@ What an affirmation takes in
 
 .. sreq:: Before-content is recovered for display
    :id: SEG-SREQ-111
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-058, SEG-UN-070
 
    When an edge is rendered for a reviewer's judgement or for inspection,
    the command-line interface shall recover, for display only, the content
@@ -230,7 +230,7 @@ What an affirmation takes in
 
 .. sreq:: edge affirm refuses when it cannot read a repository it needs
    :id: SEG-SREQ-363
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-068
 
    If edge affirm reads a content repository to discover or to check the
    source revision of an endpoint, and that repository cannot be read, then
@@ -240,7 +240,7 @@ What an affirmation takes in
 
 .. sreq:: A refused edge affirm writes nothing
    :id: SEG-SREQ-364
-   :refines: SEG-SREQ-086
+   :refines: SEG-SREQ-086, SEG-UN-068
 
    If the command-line interface refuses edge affirm because a content
    repository cannot be read, then it shall write no review event, no edge
@@ -248,7 +248,7 @@ What an affirmation takes in
 
 .. sreq:: A configured role vocabulary is enforced
    :id: SEG-SREQ-113
-   :refines: SEG-SREQ-105
+   :refines: SEG-SREQ-105, SEG-UN-049
 
    Where a role vocabulary is configured, the command-line interface shall
    refuse an affirmation whose role lies outside it.

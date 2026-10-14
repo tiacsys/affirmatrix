@@ -5,7 +5,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: The operator asks the gate about a scope, generates the package, and shows and verifies a package
    :id: SEG-SREQ-089
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-022
 
    The command-line interface shall let the operator ask the proof gate
    about a scope's readiness, generate an evidence package for it, and show
@@ -20,7 +20,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: Proof check's machine-readable output is the coverage report
    :id: SEG-SREQ-091
-   :refines: SEG-SREQ-090
+   :refines: SEG-SREQ-090, SEG-UN-087
 
    For proof check, the command-line interface shall render its
    machine-readable output as exactly the coverage report the gate
@@ -28,7 +28,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: proof generate assembles and persists the package, or refuses
    :id: SEG-SREQ-092
-   :refines: SEG-SREQ-089
+   :refines: SEG-SREQ-089, SEG-UN-025
 
    The command-line interface shall have proof generate assemble and
    persist an evidence package for a requested scope when the gate finds
@@ -36,14 +36,14 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: Generation defaults to the case
    :id: SEG-SREQ-093
-   :refines: SEG-SREQ-092
+   :refines: SEG-SREQ-092, SEG-UN-001, SEG-UN-027
 
    While proof generate is given no output directory, the command-line
    interface shall write the generated package under the case.
 
 .. sreq:: An output directory relocates generation's write root
    :id: SEG-SREQ-094
-   :refines: SEG-SREQ-092
+   :refines: SEG-SREQ-092, SEG-UN-027
 
    Where proof generate is given an output directory, the command-line
    interface shall write the whole generated package under it instead of
@@ -51,14 +51,14 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: proof show reports a package
    :id: SEG-SREQ-247
-   :refines: SEG-SREQ-089
+   :refines: SEG-SREQ-089, SEG-UN-096
 
    The command-line interface shall let the operator show an evidence
    package, as its own verb.
 
 .. sreq:: A package is named three ways
    :id: SEG-SREQ-248
-   :refines: SEG-SREQ-247
+   :refines: SEG-SREQ-247, SEG-UN-025, SEG-UN-090
 
    The command-line interface shall let the operator name an evidence
    package for proof show and proof verify by its snapshot identifier, by a
@@ -66,7 +66,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: An ambiguous prefix is refused
    :id: SEG-SREQ-249
-   :refines: SEG-SREQ-247
+   :refines: SEG-SREQ-247, SEG-UN-090
 
    If a prefix names more than one evidence package, then the command-line
    interface shall exit with status 2, a request it could not judge, naming
@@ -105,7 +105,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: proof verify checks a package
    :id: SEG-SREQ-255
-   :refines: SEG-SREQ-089
+   :refines: SEG-SREQ-089, SEG-UN-091
 
    The command-line interface shall let the operator verify an evidence
    package with the checks of the proof verifier, as its own verb.
@@ -119,14 +119,14 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: Bundles are named at invocation for verification
    :id: SEG-SREQ-257
-   :refines: SEG-SREQ-255
+   :refines: SEG-SREQ-255, SEG-UN-093
 
    Where an invocation of proof verify names run bundles, the command-line
    interface shall give exactly those run bundles to the proof verifier.
 
 .. sreq:: Affirmations are checked on request
    :id: SEG-SREQ-258
-   :refines: SEG-SREQ-255
+   :refines: SEG-SREQ-255, SEG-UN-095
 
    Where an invocation of proof verify asks for the affirmations to be
    checked, the command-line interface shall give the case of that
@@ -134,14 +134,14 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: A failed check is the negative verdict
    :id: SEG-SREQ-259
-   :refines: SEG-SREQ-255
+   :refines: SEG-SREQ-255, SEG-UN-092
 
    If a check of proof verify fails, then the command-line interface shall
    exit with status 1, its negative verdict.
 
 .. sreq:: An unjudged check is a request it could not judge
    :id: SEG-SREQ-260
-   :refines: SEG-SREQ-255
+   :refines: SEG-SREQ-255, SEG-UN-092
 
    While no check of proof verify has failed and a check it was asked to make
    cannot be judged, the command-line interface shall exit with status 2, a
@@ -171,7 +171,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: A package named by its path is read without a configuration or a case
    :id: SEG-SREQ-270
-   :refines: SEG-SREQ-089
+   :refines: SEG-SREQ-089, SEG-UN-090
 
    Where an invocation of proof show or proof verify names an evidence
    package by the path of its directory, the command-line interface shall
@@ -179,7 +179,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: An unreadable package cannot be judged
    :id: SEG-SREQ-254
-   :refines: SEG-SREQ-095
+   :refines: SEG-SREQ-095, SEG-UN-090
 
    If the evidence package named to proof show or proof verify cannot be
    read, then the command-line interface shall exit with status 2, a request
@@ -187,7 +187,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: A proof generate that cannot read the implementation repository writes nothing
    :id: SEG-SREQ-368
-   :refines: SEG-SREQ-208
+   :refines: SEG-SREQ-208, SEG-UN-024
 
    If the implementation repository cannot be read, then the command-line
    interface shall have proof generate write no evidence package.

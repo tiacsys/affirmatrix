@@ -9,7 +9,7 @@ cannot be present in one stream and missing from another.
 
 .. sreq:: Test outcomes carry their result
    :id: SEG-SREQ-055
-   :refines: SEG-SYS-002
+   :refines: SEG-SYS-002, SEG-UN-078
 
    The record source shall supply, in every test outcome record, the result of
    the test execution that outcome records.
@@ -41,7 +41,7 @@ What the gate judges by
 
 .. sreq:: Test outcomes carry the revision they ran against
    :id: SEG-SREQ-062
-   :refines: SEG-SREQ-132
+   :refines: SEG-SREQ-132, SEG-UN-080
 
    The record source shall supply, in every test outcome record, the
    revision of the implementation repository the test execution ran
@@ -52,7 +52,7 @@ Anchors
 
 .. sreq:: An anchor names a repository by configured name
    :id: SEG-SREQ-134
-   :refines: SEG-SYS-007
+   :refines: SEG-SYS-007, SEG-UN-002
 
    Where the anchored content was read from a repository, the record source
    shall name that repository in the content anchor by its configured name,
@@ -74,7 +74,7 @@ supplies no content: the record it hashes is built from a run bundle.
 
 .. sreq:: A record source supplies the bytes it hashed
    :id: SEG-SREQ-311
-   :refines: SEG-SYS-015
+   :refines: SEG-SYS-015, SEG-UN-044
 
    Where a record source reads the content that a content hash it supplies
    covers, the record source shall supply, for a node and the name of one of

@@ -14,7 +14,7 @@ carried elsewhere and is no part of this component's own.
 
 .. sreq:: Configuration supplies the command line's source topology and defaults
    :id: SEG-SREQ-117
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-010, SEG-UN-001, SEG-UN-002
 
    The configuration loader shall supply the command-line interface with
    every value describing where source content and its history live and
@@ -61,14 +61,14 @@ carried elsewhere and is no part of this component's own.
 
 .. sreq:: The producer supplying the current stream is configured
    :id: SEG-SREQ-123
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-003
 
    The configuration loader shall carry the location of the producer that
    supplies the current stream.
 
 .. sreq:: An optional role vocabulary narrows accepted roles
    :id: SEG-SREQ-124
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-049
 
    Where a role vocabulary is configured, the configuration loader shall
    carry it as the set of roles the command-line interface accepts for an
@@ -76,7 +76,7 @@ carried elsewhere and is no part of this component's own.
 
 .. sreq:: A caller's value overrides the file's
    :id: SEG-SREQ-125
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-088
 
    The configuration loader shall prefer a value given by its caller over
    the corresponding value in its file.
@@ -91,7 +91,7 @@ carried elsewhere and is no part of this component's own.
 
 .. sreq:: A relative path resolves against the file's directory
    :id: SEG-SREQ-135
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-088
 
    Where the configuration file gives a relative path, the configuration
    loader shall resolve that path against the directory that holds the
@@ -114,7 +114,7 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: The configuration loader carries where the producer's inputs are
    :id: SEG-SREQ-191
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-003
 
    The configuration loader shall carry, for each stream of records the
    producer supplies other than test outcomes, the locations of the inputs
@@ -137,7 +137,7 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: The Requirement types are carried
    :id: SEG-SREQ-194
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-034
 
    The configuration loader shall carry the need types the requirements
    reader treats as Requirements.
@@ -182,7 +182,7 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: The types of test-case and implementation needs are carried
    :id: SEG-SREQ-285
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-034
 
    The configuration loader shall carry, for the test-case export and for
    the implementation export, the need types the content extractor treats
@@ -220,14 +220,14 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: The implementation need identifiers are carried
    :id: SEG-SREQ-357
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-035
 
    Where the configuration lists need identifiers for the implementation
    export, the configuration loader shall carry that list.
 
 .. sreq:: Need types that are empty or not text are refused
    :id: SEG-SREQ-341
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-034
 
    If the configuration gives the need types of an export as anything
    other than a non-empty list of non-empty text values, then the
@@ -235,7 +235,7 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: Implementation need identifiers that are empty or not text are refused
    :id: SEG-SREQ-362
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-035
 
    If the configuration gives the need identifiers of the implementation
    export as anything other than a non-empty list of non-empty text
@@ -244,7 +244,7 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: Null need types are not given
    :id: SEG-SREQ-369
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-034
 
    While the need types given for the test-case export or the
    implementation export are null, the configuration loader shall treat
@@ -252,7 +252,7 @@ map follow the same rule as every other relative path in the file
 
 .. sreq:: A null list of implementation need identifiers is not given
    :id: SEG-SREQ-370
-   :refines: SEG-SREQ-191
+   :refines: SEG-SREQ-191, SEG-UN-035
 
    While the list of need identifiers given for the implementation export
    is null, the configuration loader shall treat the list as not given.
@@ -293,7 +293,7 @@ key, because the top of the file is no block.
 
 .. sreq:: A key the configuration loader does not know is refused
    :id: SEG-SREQ-376
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-003
 
    If the configuration holds a key that the configuration loader does not
    know, then the configuration loader shall refuse the configuration,

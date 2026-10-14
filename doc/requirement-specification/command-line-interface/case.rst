@@ -25,7 +25,7 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: case check reports a case's five judgements
    :id: SEG-SREQ-071
-   :refines: SEG-SREQ-069
+   :refines: SEG-SREQ-069, SEG-UN-008
 
    The command-line interface shall have case check report the case's
    layout, its schema set — naming any schema missing rather than
@@ -34,7 +34,7 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: case sync writes the derived stream
    :id: SEG-SREQ-072
-   :refines: SEG-SREQ-069
+   :refines: SEG-SREQ-069, SEG-UN-005
 
    The command-line interface shall write, in response to case sync, the
    derived stream the suspect detector produces from both record sources,
@@ -49,7 +49,7 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: An unbuildable current stream stops case sync without a write
    :id: SEG-SREQ-136
-   :refines: SEG-SREQ-072
+   :refines: SEG-SREQ-072, SEG-UN-006
 
    If case sync cannot build the current stream it is given, or cannot
    build a graph from it, then the command-line interface shall write
@@ -58,7 +58,7 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: Vanished edges are reported, not silently dropped
    :id: SEG-SREQ-074
-   :refines: SEG-SREQ-072
+   :refines: SEG-SREQ-072, SEG-UN-007
 
    The command-line interface shall report every vanished edge case sync's
    derivation finds, other than an edge of kind Confirms, Witnesses or
@@ -66,7 +66,7 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: case sync writes all or nothing
    :id: SEG-SREQ-212
-   :refines: SEG-SREQ-072
+   :refines: SEG-SREQ-072, SEG-UN-006
 
    If a record of the derived stream does not validate against the case's schema
    copy, then the command-line interface shall write nothing to the case in
@@ -82,14 +82,14 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: case remove takes only what its selector names
    :id: SEG-SREQ-075
-   :refines: SEG-SREQ-069
+   :refines: SEG-SREQ-069, SEG-UN-032
 
    The command-line interface shall remove, in response to case remove,
    only the edge records its selector names.
 
 .. sreq:: The schema copy is refreshed on request
    :id: SEG-SREQ-141
-   :refines: SEG-SREQ-069
+   :refines: SEG-SREQ-069, SEG-UN-043
 
    The command-line interface shall let the operator request the refresh of
    a case's schema copy, rendering the differences the affirmation store
@@ -97,7 +97,7 @@ migration step, and its verdicts do not depend on them.
 
 .. sreq:: case check says why a producer cannot be read
    :id: SEG-SREQ-290
-   :refines: SEG-SREQ-069
+   :refines: SEG-SREQ-069, SEG-UN-006, SEG-UN-010
 
    If the producer cannot be read, then the command-line interface shall
    have case check report the reason the library gave, in the

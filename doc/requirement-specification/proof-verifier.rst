@@ -32,7 +32,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The design root is recomputed
    :id: SEG-SREQ-237
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    The proof verifier shall recompute the design root of an evidence package
    from the node hashes, the design edges, the scope and the revision that the
@@ -41,14 +41,14 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The documents agree on what the package is
    :id: SEG-SREQ-238
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    The proof verifier shall report whether the documents of an evidence
    package agree on the snapshot, the requested scope and the revision.
 
 .. sreq:: The documents agree on the evidence
    :id: SEG-SREQ-239
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-094
 
    The proof verifier shall report whether every outcome and every finding
    that the documents of an evidence package name is a member of the
@@ -58,14 +58,14 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: A package records an unblocked scope
    :id: SEG-SREQ-240
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    The proof verifier shall report whether the coverage report of an
    evidence package records the scope as not blocked.
 
 .. sreq:: Affirmations stand behind the design edges
    :id: SEG-SREQ-241
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-095
 
    While it is given a case, the proof verifier shall report, for every
    strong edge of an evidence package's design set, whether the case holds a
@@ -74,7 +74,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: A bundle the package does not list is a mismatch
    :id: SEG-SREQ-242
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-094
 
    If a run bundle given to the proof verifier has a digest that the
    evidence package does not list, then the proof verifier shall report a
@@ -82,7 +82,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: A listed bundle that is not given leaves the evidence unjudged
    :id: SEG-SREQ-243
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-093
 
    If an evidence package lists the digest of a run bundle and the proof
    verifier is given run bundles but none with that digest, then the proof
@@ -90,7 +90,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The configured design must be the package's design
    :id: SEG-SREQ-244
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    If the readers the configuration names do not supply a design node of an
    evidence package with the node hash the package records, or do not supply
@@ -99,7 +99,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The evidence follows from the bundles
    :id: SEG-SREQ-245
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-094
 
    While it is given run bundles whose digests the package lists, the proof
    verifier shall report whether the outcomes and findings it rebuilds from
@@ -109,7 +109,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The snapshot identifier follows from the scope
    :id: SEG-SREQ-246
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    While it rebuilds the evidence of an evidence package, the proof verifier
    shall report whether the snapshot identifier minted from the rebuilt
@@ -125,7 +125,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The outcomes of the record are fresh
    :id: SEG-SREQ-265
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-094
 
    The proof verifier shall report whether every outcome in the execution
    coverage record of an evidence package carries the revision the package
@@ -133,7 +133,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: No outcome of the record is also stale
    :id: SEG-SREQ-266
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-094
 
    The proof verifier shall report whether any outcome of an evidence
    package's execution coverage record is also listed as stale in its
@@ -141,7 +141,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: The member scope is what the documents name
    :id: SEG-SREQ-267
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    The proof verifier shall report whether the member scope of an evidence
    package is exactly the nodes of its design consistency proof, the
@@ -150,14 +150,14 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: A package lists no unready edge
    :id: SEG-SREQ-268
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    The proof verifier shall report whether the coverage report of an
    evidence package lists any unready edge.
 
 .. sreq:: A package holds no finding that blocks
    :id: SEG-SREQ-269
-   :refines: SEG-SREQ-236
+   :refines: SEG-SREQ-236, SEG-UN-092
 
    The proof verifier shall report whether the coverage report of an
    evidence package holds any finding that blocks.

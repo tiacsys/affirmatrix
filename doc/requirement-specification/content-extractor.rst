@@ -48,7 +48,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: The content extractor supplies C nodes from exports and located source
    :id: SEG-SREQ-152
-   :refines: SEG-SYS-001
+   :refines: SEG-SYS-001, SEG-US-019
 
    The content extractor shall supply Implementation and TestSpecification
    records for C source, taking each node's structure from the need
@@ -94,7 +94,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: An export with build timestamps is refused
    :id: SEG-SREQ-158
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-063
 
    If a need export the content extractor reads carries a build timestamp,
    then the content extractor shall refuse the export instead of supplying
@@ -117,7 +117,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: An unlocatable or ambiguous symbol is an error
    :id: SEG-SREQ-161
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If, after the choice by test module where that applies, the Doxygen
    output does not hold exactly one member named by a node's symbol, then
@@ -140,7 +140,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A location outside the repository is an error
    :id: SEG-SREQ-162
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If a path the Doxygen output names lies outside the repository
    configured for the node's stream, then the content extractor shall
@@ -148,7 +148,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: apiHash covers the declaration and its documentation comment
    :id: SEG-SREQ-163
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-065
 
    The content extractor shall compute an Implementation's apiHash over
    the verbatim bytes of the symbol's declaration together with the
@@ -156,7 +156,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A macro's apiHash covers its definition head and its documentation comment
    :id: SEG-SREQ-164
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-065
 
    The content extractor shall compute the apiHash of an Implementation
    that is a macro over the verbatim bytes of the macro's definition head
@@ -164,7 +164,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: bodyHash covers the located body
    :id: SEG-SREQ-165
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-065
 
    The content extractor shall compute an Implementation's bodyHash over
    the verbatim bytes of the lines its symbol's body occupies in the
@@ -172,7 +172,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: specHash covers the test's documentation comment
    :id: SEG-SREQ-166
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-074
 
    The content extractor shall compute a TestSpecification's specHash over
    the verbatim bytes of the documentation comment above the test
@@ -181,7 +181,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: implHash covers the test's located body
    :id: SEG-SREQ-167
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-074
 
    The content extractor shall compute a TestSpecification's implHash over
    the verbatim bytes of the lines the test function's body occupies in
@@ -197,7 +197,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A missing documentation comment is an error
    :id: SEG-SREQ-169
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-062
 
    If no documentation comment immediately precedes an Implementation's
    declaration, then the content extractor shall report an error for that
@@ -244,7 +244,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A location that does not name its symbol is an error
    :id: SEG-SREQ-175
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If the source line a Doxygen location names does not contain the symbol
    that location is for, then the content extractor shall report an error
@@ -252,7 +252,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A member with no recorded body is an error
    :id: SEG-SREQ-350
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If the Doxygen output records no body for the member that a node's
    symbol names, then the content extractor shall report an error for
@@ -260,7 +260,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: Configured need types, and only those, supply records
    :id: SEG-SREQ-275
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-034
 
    Where need types are configured for an export and no list of need
    identifiers is configured for it, the content extractor shall supply
@@ -269,7 +269,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: Without configured types, every need supplies a record
    :id: SEG-SREQ-276
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-034
 
    While neither need types nor a list of need identifiers is configured
    for an export, the content extractor shall supply a record for every
@@ -277,7 +277,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A need of another type is not refused
    :id: SEG-SREQ-277
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-034
 
    Where need types are configured for an export, the content extractor
    shall not refuse the export because of a need whose type is not one of
@@ -285,7 +285,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A listed identifier narrows the implementation records
    :id: SEG-SREQ-358
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-035
 
    Where a list of need identifiers is configured for the implementation
    export, the content extractor shall supply a record for a need of
@@ -295,7 +295,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A listed identifier that names no need is refused by the content extractor
    :id: SEG-SREQ-360
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-036
 
    If a need identifier in the list configured for the implementation
    export names no need of that export that the configured need types
@@ -304,7 +304,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A need outside the identifier list is not refused by the content extractor
    :id: SEG-SREQ-374
-   :refines: SEG-SREQ-153
+   :refines: SEG-SREQ-153, SEG-UN-035
 
    Where a list of need identifiers is configured for the implementation
    export, the content extractor shall not refuse the export because of a
@@ -331,7 +331,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A test module that is not text is an error
    :id: SEG-SREQ-344
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If the test module of a test-case need is present and is neither null
    nor text, then the content extractor shall report an error for that
@@ -348,7 +348,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A path outside the prefix is an error
    :id: SEG-SREQ-280
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If a path a Doxygen output names does not begin with the path prefix
    configured for that output, then the content extractor shall report an
@@ -366,7 +366,7 @@ remainder, after it removes the prefix.
 
 .. sreq:: A remainder that is not a relative path is an error
    :id: SEG-SREQ-342
-   :refines: SEG-SREQ-159
+   :refines: SEG-SREQ-159, SEG-UN-062
 
    If the remainder of a path after the configured path prefix is
    removed is empty or begins with a path separator, then the content
@@ -383,14 +383,14 @@ remainder, after it removes the prefix.
 
 .. sreq:: Every node that cannot be supplied is reported in one error
    :id: SEG-SREQ-282
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-006, SEG-UN-062
 
    If the content extractor cannot supply one or more nodes, then it shall
    report every one of them in a single error, each with its reason.
 
 .. sreq:: A repository path that is not a directory is reported once
    :id: SEG-SREQ-373
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-062
 
    If the path configured for a repository that one or more streams read
    through does not exist or is not a directory, then the content
@@ -408,7 +408,7 @@ in it.
 
 .. sreq:: A test without a documentation comment is an error
    :id: SEG-SREQ-283
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-062
 
    If a test function has no documentation comment above it with only
    blank lines, plain comments and conditional lines between them, then
@@ -417,7 +417,7 @@ in it.
 
 .. sreq:: Every misshapen need of an export is reported in one error
    :id: SEG-SREQ-351
-   :refines: SEG-SREQ-152
+   :refines: SEG-SREQ-152, SEG-UN-006, SEG-UN-063
 
    If one or more needs of an export the content extractor reads lack a
    text field it reads, declare an id other than their key, or carry a

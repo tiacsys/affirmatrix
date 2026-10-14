@@ -15,7 +15,7 @@ state an edge carries before anyone has affirmed it.
 
 .. sreq:: Unaffirmed edges are pending, and a broken edge stays broken
    :id: SEG-SREQ-016
-   :refines: SEG-SYS-001
+   :refines: SEG-SYS-001, SEG-UN-011
 
    The graph builder shall report an edge that has never been affirmed as
    pending, except an edge its record reports as broken, which it shall
@@ -23,7 +23,7 @@ state an edge carries before anyone has affirmed it.
 
 .. sreq:: Unrecognized kinds are rejected
    :id: SEG-SREQ-031
-   :refines: SEG-SYS-009
+   :refines: SEG-SYS-009, SEG-UN-008
 
    If a record declares a kind the taxonomy provider does not declare, then
    the graph builder shall reject that record.

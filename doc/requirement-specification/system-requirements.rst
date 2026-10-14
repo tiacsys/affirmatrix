@@ -14,6 +14,7 @@ time a verdict needs it.
 
 .. sys:: Content-anchored evidence graph
    :id: SEG-SYS-001
+   :refines: SEG-UN-008
 
    affirmatrix shall build the evidence graph from node and edge records,
    deriving every node hash, edge hash, and design root solely from the nodes'
@@ -22,12 +23,14 @@ time a verdict needs it.
 
 .. sys:: Transitive requirement satisfaction
    :id: SEG-SYS-002
+   :refines: SEG-UN-019
 
    affirmatrix shall determine the satisfaction of every requirement in the
    graph by transitive closure over the refines relation.
 
 .. sys:: Suspicion derived from current content
    :id: SEG-SYS-003
+   :refines: SEG-UN-011
 
    affirmatrix shall derive whether each strong edge is active or suspect from
    its endpoints' current content measured against the content it was affirmed
@@ -35,12 +38,14 @@ time a verdict needs it.
 
 .. sys:: Affirmation is a recorded human judgement
    :id: SEG-SYS-004
+   :refines: SEG-UN-048
 
    affirmatrix shall record each affirmation as a human judgement bound to the
    content of both edge endpoints at the moment the judgement was made.
 
 .. sys:: Self-verifiable evidence packages
    :id: SEG-SYS-005
+   :refines: SEG-UN-025, SEG-UN-091
 
    affirmatrix shall generate, for a defined scope and without altering the
    graph, an evidence package whose claims are verifiable by recomputation
@@ -48,18 +53,21 @@ time a verdict needs it.
 
 .. sys:: Gates block on unmet conditions
    :id: SEG-SYS-006
+   :refines: SEG-UN-022
 
    While any condition of a gate is unmet, affirmatrix shall report the action
    that gate guards as blocked.
 
 .. sys:: The graph persists as hashes and references
    :id: SEG-SYS-007
+   :refines: SEG-UN-044
 
    affirmatrix shall persist the evidence graph as hashes and references,
    never as the content those hashes cover.
 
 .. sys:: Blocked scopes are refused
    :id: SEG-SYS-008
+   :refines: SEG-UN-024
 
    If the proof gate reports a scope as blocked, then affirmatrix shall refuse
    to generate an evidence package for that scope.
@@ -73,6 +81,7 @@ time a verdict needs it.
 
 .. sys:: Operable from the command line
    :id: SEG-SYS-010
+   :refines: SEG-UN-004, SEG-UN-085, SEG-US-032
 
    affirmatrix shall make every workflow it performs operable from its command
    line, with the outcome of each invocation distinguishable by its exit
@@ -80,24 +89,28 @@ time a verdict needs it.
 
 .. sys:: Affirmation state changes only by the operator's act
    :id: SEG-SYS-011
+   :refines: SEG-UN-031
 
    affirmatrix shall change the recorded affirmation state only as the direct
    result of an act the operator performs.
 
 .. sys:: Test evidence comes from identified run bundles at verdict time
    :id: SEG-SYS-013
+   :refines: SEG-UN-026, SEG-UN-080
 
    affirmatrix shall take the test evidence of every verdict, at the time of
    that verdict, from identified run bundles alone.
 
 .. sys:: An affirmation's maker and time are reported from the case history
    :id: SEG-SYS-014
+   :refines: SEG-UN-037
 
    affirmatrix shall report, for an affirmed edge, who made its last
    affirmation and when, as the history of the case records them.
 
 .. sys:: A node's current content is compared with its recorded hashes
    :id: SEG-SYS-015
+   :refines: SEG-UN-014
 
    affirmatrix shall report, for a node of the graph, whether its current
    content matches each content hash the case recorded for it.
