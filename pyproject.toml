@@ -37,6 +37,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.8",
     { include-group = "docs" },
+    { include-group = "scenarios" },
 ]
 docs = [
     "sphinx>=8",
@@ -44,6 +45,9 @@ docs = [
     "sphinx-autobuild",
     "sphinx-rtd-theme",
     "sphinx-rtd-dark-mode",
+]
+scenarios = [
+    "robotframework>=7.4",
 ]
 
 [tool.hatch.build.targets.wheel]
