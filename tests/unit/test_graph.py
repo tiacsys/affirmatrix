@@ -94,8 +94,11 @@ def test_adjacency_is_indexed_in_both_directions() -> None:
 
 def test_adjacency_can_be_narrowed_to_one_kind() -> None:
     source = Source(
-        [requirement("r"), requirement("p"), records.NodeRecord("t", "TestSpecification",
-            anchors({"specHash": D1, "implHash": D2}))],
+        [
+            requirement("r"),
+            requirement("p"),
+            records.NodeRecord("t", "TestSpecification", anchors({"specHash": D1, "implHash": D2})),
+        ],
         [refines("r", "p"), records.EdgeRecord("t", "r", "Verifies", records.LinkState.PENDING)],
     )
     built = graph.build(source)

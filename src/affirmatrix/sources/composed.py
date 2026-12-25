@@ -150,13 +150,9 @@ def from_config(config: Config, *, bundles: Sequence[Path] = ()) -> RecordSource
     content_configured = producer is not None and (
         producer.implementations is not None or producer.specifications is not None
     )
-    if producer is None or (
-        producer.requirements is None and not content_configured
-    ):
+    if producer is None or (producer.requirements is None and not content_configured):
         if config.producer_root is None:
-            raise SourceError(
-                "no producer is available: give --current or configure producer.root"
-            )
+            raise SourceError("no producer is available: give --current or configure producer.root")
         return StoreLoader(root=config.producer_root)
 
     members: list[RecordSource] = []

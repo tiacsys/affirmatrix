@@ -48,9 +48,7 @@ __all__ = [
     "compose",
 ]
 
-_AFFIRMABLE = frozenset(
-    {LinkState.PENDING, LinkState.DIRECTLY_OUTDATED, LinkState.DOUBLY_OUTDATED}
-)
+_AFFIRMABLE = frozenset({LinkState.PENDING, LinkState.DIRECTLY_OUTDATED, LinkState.DOUBLY_OUTDATED})
 
 #: Why each non-affirmable state is refused — each names the act that would
 #: actually resolve it, so a refusal is a signpost rather than a dead end.

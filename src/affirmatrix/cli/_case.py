@@ -59,7 +59,7 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
     layout = sorted(store.layout())
     missing_schemas = sorted(store.missing_schemas())
     counts = _record_counts(store)
-    config_found = (args.config_path is not None and args.config_path.is_file())
+    config_found = args.config_path is not None and args.config_path.is_file()
     producer_reason = _producer_unreadable_reason(args, config)
     producer_readable = producer_reason is None
     report = {

@@ -117,12 +117,19 @@ def sphinx(doc: str, builder: str, *, out: Path, extra_env: dict | None = None) 
     out.mkdir(parents=True, exist_ok=True)
     env = os.environ | {"AFFIRMATRIX_DOC_DEPLOY": str(INDICES)} | (extra_env or {})
     cmd = [
-        sys.executable, "-m", "sphinx",
-        "-b", builder,
-        "-c", str(src),
-        "-d", str(doctrees),
-        "-w", str(logdir / f"{builder}.log"),
-        str(src), str(out),
+        sys.executable,
+        "-m",
+        "sphinx",
+        "-b",
+        builder,
+        "-c",
+        str(src),
+        "-d",
+        str(doctrees),
+        "-w",
+        str(logdir / f"{builder}.log"),
+        str(src),
+        str(out),
     ]
     proc = subprocess.run(cmd, env=env)
     return proc.returncode
@@ -132,9 +139,7 @@ def build_stage(docs: list[str], builder: str, jobs: int, label: str) -> None:
     snapshot_indices(doc_ids(registry()))
     failures = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = {
-            pool.submit(sphinx, d, builder, out=DEPLOY / d / builder): d for d in docs
-        }
+        futures = {pool.submit(sphinx, d, builder, out=DEPLOY / d / builder): d for d in docs}
         for future, doc in futures.items():
             if future.result() != 0:
                 failures.append(doc)
@@ -182,7 +187,12 @@ def cmd_test_run(args: argparse.Namespace) -> None:
     revision = _git("rev-parse", "HEAD")
     dirty = _git("status", "--porcelain")
     cmd = [
-        sys.executable, "-m", "pytest", "-q", "-o", "addopts=",
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "-o",
+        "addopts=",
         f"--junitxml={out / 'junit.xml'}",
     ]
     try:
@@ -207,11 +217,17 @@ def cmd_live(args: argparse.Namespace) -> None:
     out = DEPLOY / doc / "html"
     env = os.environ | {"AFFIRMATRIX_DOC_DEPLOY": str(DEPLOY)}
     cmd = [
-        sys.executable, "-m", "sphinx_autobuild",
-        "-b", "html",
-        "-c", str(src),
-        "--watch", str(src),
-        str(src), str(out),
+        sys.executable,
+        "-m",
+        "sphinx_autobuild",
+        "-b",
+        "html",
+        "-c",
+        str(src),
+        "--watch",
+        str(src),
+        str(src),
+        str(out),
     ]
     raise SystemExit(subprocess.run(cmd, env=env).returncode)
 
@@ -338,11 +354,13 @@ def main(argv: list[str] | None = None) -> None:
     p_build.add_argument("-b", "--builder", default="html")
     p_build.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 2)
     p_build.add_argument(
-        "--no-index", action="store_true",
+        "--no-index",
+        action="store_true",
         help="skip stage 1 (fast rebuild against existing indices)",
     )
     p_build.add_argument(
-        "--test-run", metavar="DIR",
+        "--test-run",
+        metavar="DIR",
         help="the test run the test report shows (default: $AFFIRMATRIX_TEST_RUN, "
         "else build/test-run)",
     )

@@ -129,8 +129,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
             print(f"refused: {refusal}")
             for diagnostic in refusal.coverage_report.diagnostics:
                 print(
-                    f"  {diagnostic.severity.value}: {diagnostic.condition} "
-                    f"({diagnostic.subject})"
+                    f"  {diagnostic.severity.value}: {diagnostic.condition} ({diagnostic.subject})"
                 )
         return _outcome.exit_for(_outcome.NEGATIVE)
     written = proof.persist(package, write_store)

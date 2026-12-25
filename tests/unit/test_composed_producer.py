@@ -225,9 +225,7 @@ def test_from_config_relativizes_a_configuration_in_a_subdirectory(tmp_path: Pat
         "doctype": ".rst",
         "refines": [],
     }
-    export.write_text(
-        json.dumps({"versions": {"1": {"needs": {"REQ-1": need}}}}), encoding="utf-8"
-    )
+    export.write_text(json.dumps({"versions": {"1": {"needs": {"REQ-1": need}}}}), encoding="utf-8")
     file = tmp_path / "sub" / "affirmatrix.yaml"
     file.write_text(
         "repositories: {r: ..}\n"
@@ -247,9 +245,7 @@ def test_from_config_refuses_a_missing_export_as_a_source_error(
     composed_config: ConfigWriter, tmp_path: Path
 ) -> None:
     path = composed_config(content=False)
-    document = path.read_text(encoding="utf-8").replace(
-        "needs.json", "absent.json"
-    )
+    document = path.read_text(encoding="utf-8").replace("needs.json", "absent.json")
     path.write_text(document, encoding="utf-8")
     with pytest.raises(SourceError, match="cannot be read"):
         from_config(_load(path))

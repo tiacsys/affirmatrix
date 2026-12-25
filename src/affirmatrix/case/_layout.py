@@ -191,9 +191,7 @@ def proof_document(root: Path, snapshot_id: str, document_name: str) -> Path:
     The snapshot identifier is the only caller-supplied path segment the store
     ever takes, which is why it is the one the confinement rule is written for.
     """
-    return resolved_under(
-        root, PROOFS_DIRECTORY, snapshot_id, f"{document_name}{DOCUMENT_SUFFIX}"
-    )
+    return resolved_under(root, PROOFS_DIRECTORY, snapshot_id, f"{document_name}{DOCUMENT_SUFFIX}")
 
 
 def schema_directory(root: Path) -> Path:

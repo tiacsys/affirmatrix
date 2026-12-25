@@ -149,9 +149,7 @@ def leaf_satisfied(graph: Graph, local_id: str) -> bool:
     return all(_specification_confirmed(graph, spec_id) for spec_id in specifications)
 
 
-def non_leaf_satisfied(
-    graph: Graph, local_id: str, child_satisfaction: Mapping[str, bool]
-) -> bool:
+def non_leaf_satisfied(graph: Graph, local_id: str, child_satisfaction: Mapping[str, bool]) -> bool:
     """The non-leaf rule: a requirement something refines is satisfied when,
     and only when, every requirement refining it is satisfied and every
     verifies or implements edge it carries is active, regardless of whether

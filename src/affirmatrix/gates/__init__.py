@@ -388,9 +388,7 @@ def _refiners(graph: Graph, local_id: str) -> tuple[str, ...]:
     return tuple(edge.from_id for edge in graph.incoming(local_id, _REFINES))
 
 
-def _failing_outcomes(
-    graph: Graph, evaluation_date: date
-) -> tuple[frozenset[str], frozenset[str]]:
+def _failing_outcomes(graph: Graph, evaluation_date: date) -> tuple[frozenset[str], frozenset[str]]:
     """Every failing outcome, split by whether a valid waiver excuses it.
 
     :implements: SEG-SREQ-060

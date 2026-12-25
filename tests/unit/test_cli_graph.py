@@ -86,9 +86,7 @@ def test_graph_status_over_an_unbuildable_current_stream_cannot_be_judged(
     """SEG-SREQ-081."""
     root = tmp_path / "case"
     case.AffirmationStore(root=root).initialize()
-    status = main(
-        ["graph", "status", "--case", str(root), "--current", str(tmp_path / "nope")]
-    )
+    status = main(["graph", "status", "--case", str(root), "--current", str(tmp_path / "nope")])
     assert status == 2
 
 
@@ -169,9 +167,7 @@ def test_graph_status_verbose_adds_the_per_hash_comparison(
     from affirmatrix import affirmation
 
     composed = affirmation.compose(
-        EdgeRecord(
-            from_id=edge.from_id, to_id=edge.to_id, kind=edge.kind, state=LinkState.PENDING
-        ),
+        EdgeRecord(from_id=edge.from_id, to_id=edge.to_id, kind=edge.kind, state=LinkState.PENDING),
         from_node=from_node,
         to_node=to_node,
         role="SoftwareEngineer",
@@ -319,9 +315,7 @@ def test_graph_status_without_a_producer_cannot_be_judged(
     assert main(["graph", "status", "--case", str(root)]) == 2
 
 
-def test_graph_check_renders_counts_by_kind_as_words(
-    would_be_store_copy: Path, capsys
-) -> None:
+def test_graph_check_renders_counts_by_kind_as_words(would_be_store_copy: Path, capsys) -> None:
     """SEG-SREQ-077: the counts read as words, not as a Python literal."""
     main(["graph", "check", "--current", str(would_be_store_copy)])
     lines = capsys.readouterr().out.splitlines()
@@ -377,8 +371,6 @@ def test_graph_status_over_a_composed_producer_exits_0_with_every_edge_pending(
     assert status == 0
     assert len(rows) == 62
     assert {row["state"] for row in rows} == {"pending"}
-
-
 
 
 def test_graph_status_over_a_named_bundle_lists_strong_edges_and_counts_evidence(

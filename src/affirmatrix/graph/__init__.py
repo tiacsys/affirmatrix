@@ -97,9 +97,7 @@ class Graph:
         down afterwards.
         """
         kept_nodes = {local_id: node for local_id, node in self._nodes.items() if local_id in ids}
-        kept_edges = tuple(
-            edge for edge in self.edges if edge.from_id in ids and edge.to_id in ids
-        )
+        kept_edges = tuple(edge for edge in self.edges if edge.from_id in ids and edge.to_id in ids)
         return Graph(
             _nodes=MappingProxyType(kept_nodes),
             edges=kept_edges,

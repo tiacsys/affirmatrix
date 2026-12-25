@@ -705,9 +705,7 @@ class AffirmationStore:
                 "so there is nothing there to remove"
             )
         remaining = [entry for entry in existing if entry["id"] not in targets]
-        _atomic.replace_file(
-            document, _documents.collection(remaining, _layout.COLLECTION_CONTEXT)
-        )
+        _atomic.replace_file(document, _documents.collection(remaining, _layout.COLLECTION_CONTEXT))
 
 
 def read_package_directory(directory: Path) -> Mapping[str, Mapping[str, object]]:

@@ -86,9 +86,7 @@ def test_an_implementation_name_absent_from_the_map_carries_no_repository(tmp_pa
 def test_the_producer_location_is_carried(tmp_path: Path) -> None:
     """SEG-SREQ-123."""
     path = tmp_path / "affirmatrix.yaml"
-    path.write_text(
-        "producer:\n  root: ./tests/fixtures/would_be_store\n", encoding="utf-8"
-    )
+    path.write_text("producer:\n  root: ./tests/fixtures/would_be_store\n", encoding="utf-8")
     loaded = config.load(path)
     assert loaded.producer_root == tmp_path / "tests/fixtures/would_be_store"
 
@@ -302,10 +300,6 @@ def test_the_implementation_export_and_doxygen_locations_are_carried(tmp_path: P
     )
 
 
-
-
-
-
 def test_a_reader_block_not_configured_is_none(tmp_path: Path) -> None:
     """SEG-SREQ-191."""
     producer = _producer(tmp_path, "producer:\n  repository: sample-repo\n")
@@ -389,9 +383,7 @@ def test_malformed_yaml_is_a_refusal(tmp_path: Path) -> None:
 
 def test_a_requirements_block_missing_its_source_is_a_refusal(tmp_path: Path) -> None:
     with pytest.raises(config.ConfigError, match=r"producer\.requirements\.source"):
-        _producer(
-            tmp_path, "producer:\n  requirements:\n    export: e.json\n    types: [sreq]\n"
-        )
+        _producer(tmp_path, "producer:\n  requirements:\n    export: e.json\n    types: [sreq]\n")
 
 
 def test_requirement_types_that_are_not_strings_are_a_refusal(tmp_path: Path) -> None:
@@ -405,8 +397,6 @@ def test_requirement_types_that_are_not_strings_are_a_refusal(tmp_path: Path) ->
 def test_outcomes_that_are_not_a_list_are_a_refusal(tmp_path: Path) -> None:
     with pytest.raises(config.ConfigError, match=r"producer\.outcomes"):
         _producer(tmp_path, "producer:\n  outcomes: nope\n")
-
-
 
 
 def test_a_producer_sub_block_that_is_not_a_mapping_is_a_refusal(tmp_path: Path) -> None:

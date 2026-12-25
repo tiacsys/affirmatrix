@@ -23,9 +23,7 @@ def test_case_init_creates_layout_and_schemas(tmp_path: Path) -> None:
     status = main(["case", "init", "--case", str(root)])
     assert status == 0
     store = case.AffirmationStore(root=root)
-    assert store.layout() == frozenset(
-        {"nodes", "edges", "events", "proofs", "schema"}
-    )
+    assert store.layout() == frozenset({"nodes", "edges", "events", "proofs", "schema"})
     assert store.missing_schemas() == frozenset()
 
 
@@ -96,13 +94,9 @@ def test_case_sync_writes_the_derived_stream_never_demoting(
         ]
     )
 
-    status = main(
-        ["case", "sync", "--case", str(root), "--current", str(would_be_store_copy)]
-    )
+    status = main(["case", "sync", "--case", str(root), "--current", str(would_be_store_copy)])
     assert status == 0
-    edges_by_reference = {
-        (edge.from_id, edge.to_id, edge.kind): edge for edge in store.edges()
-    }
+    edges_by_reference = {(edge.from_id, edge.to_id, edge.kind): edge for edge in store.edges()}
     affirmed = edges_by_reference[(one_edge.from_id, one_edge.to_id, one_edge.kind)]
     assert affirmed.state is LinkState.ACTIVE
     assert affirmed.edge_hash is not None
@@ -177,9 +171,7 @@ def _stale_case(tmp_path: Path) -> Path:
     return root
 
 
-def test_case_refresh_prints_each_schema_it_rewrote_and_exits_zero(
-    tmp_path: Path, capsys
-) -> None:
+def test_case_refresh_prints_each_schema_it_rewrote_and_exits_zero(tmp_path: Path, capsys) -> None:
     """SEG-SREQ-141."""
     root = _stale_case(tmp_path)
     capsys.readouterr()
@@ -191,9 +183,7 @@ def test_case_refresh_prints_each_schema_it_rewrote_and_exits_zero(
     ]
 
 
-def test_case_refresh_of_a_current_case_says_the_copy_is_up_to_date(
-    tmp_path: Path, capsys
-) -> None:
+def test_case_refresh_of_a_current_case_says_the_copy_is_up_to_date(tmp_path: Path, capsys) -> None:
     """SEG-SREQ-141."""
     root = _case_root(tmp_path)
     main(["case", "init", "--case", str(root)])
@@ -385,15 +375,13 @@ def test_case_sync_over_a_composed_producer_writes_60_nodes_and_62_edges_all_pen
     assert {edge.state for edge in edges} == {LinkState.PENDING}
 
 
-
-
-
-
 def test_case_sync_with_a_source_directory_outside_the_repository_exits_2_and_writes_nothing(
     tmp_path: Path, composed_config, capsys
 ) -> None:
     status, _, root = _composed_sync(
-        tmp_path, composed_config, repositories={"toolbox": str(tmp_path / "elsewhere")},
+        tmp_path,
+        composed_config,
+        repositories={"toolbox": str(tmp_path / "elsewhere")},
         content=False,
     )
     assert status == 2

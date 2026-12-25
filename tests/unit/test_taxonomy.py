@@ -92,9 +92,7 @@ def test_each_node_kind_declares_exactly_these_content_hash_names() -> None:
     assert taxonomy.content_hash_names("TestOutcome") == frozenset({"contentHash"})
     assert taxonomy.content_hash_names("Waiver") == frozenset({"contentHash"})
     assert taxonomy.content_hash_names("Implementation") == frozenset({"apiHash", "bodyHash"})
-    assert taxonomy.content_hash_names("TestSpecification") == frozenset(
-        {"specHash", "implHash"}
-    )
+    assert taxonomy.content_hash_names("TestSpecification") == frozenset({"specHash", "implHash"})
 
 
 def test_every_declared_node_kind_carries_at_least_one_content_hash() -> None:

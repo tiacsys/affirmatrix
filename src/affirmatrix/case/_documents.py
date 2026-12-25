@@ -341,9 +341,7 @@ def review_event_record(entry: Entry, document: Path) -> ReviewEvent:
             from_content_anchors=_read_content_anchor_object(
                 entry, "seg:fromContentAnchors", document
             ),
-            to_content_anchors=_read_content_anchor_object(
-                entry, "seg:toContentAnchors", document
-            ),
+            to_content_anchors=_read_content_anchor_object(entry, "seg:toContentAnchors", document),
             role=str(entry["seg:affirmingRole"]),
             reason=str(entry["seg:reason"]),
         ),
@@ -390,9 +388,7 @@ def _read_digest(container: Mapping[str, object], field: str, label: str) -> byt
         raise AffirmationStoreError(f"{label} {field} cannot be read back: {error}") from error
 
 
-def _read_optional_digest(
-    container: Mapping[str, object], field: str, label: str
-) -> bytes | None:
+def _read_optional_digest(container: Mapping[str, object], field: str, label: str) -> bytes | None:
     """One digest field back as raw bytes, or ``None`` when the entry has none.
 
     Absent is a legitimate shape; present and malformed is still refused.
@@ -545,9 +541,7 @@ def read_document(path: Path) -> Entry:
     except (OSError, json.JSONDecodeError) as error:
         raise AffirmationStoreError(f"{path} cannot be read as a document: {error}") from error
     if not isinstance(raw, dict) or _CONTEXT not in raw:
-        raise AffirmationStoreError(
-            f"{path} is not a proof document: it carries no {_CONTEXT!r}"
-        )
+        raise AffirmationStoreError(f"{path} is not a proof document: it carries no {_CONTEXT!r}")
     return {key: value for key, value in raw.items() if key != _CONTEXT}
 
 

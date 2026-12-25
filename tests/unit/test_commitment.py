@@ -239,12 +239,13 @@ def test_each_preimage_leads_with_its_own_length_prefixed_tag() -> None:
     edge_preimage = lp(EDGE_TAG) + lp(u("a")) + lp(u("b")) + lp(u("Refines")) + lp(D1) + lp(D2)
     root_preimage = lp(ROOT_TAG) + lp(b"") + seq([D1]) + seq([])
 
-    assert commitment.node_hash("Requirement", {"nodeHash": D1}) == hashlib.sha256(
-        node_preimage
-    ).digest()
-    assert commitment.edge_hash("a", "b", "Refines", D1, D2) == hashlib.sha256(
-        edge_preimage
-    ).digest()
+    assert (
+        commitment.node_hash("Requirement", {"nodeHash": D1})
+        == hashlib.sha256(node_preimage).digest()
+    )
+    assert (
+        commitment.edge_hash("a", "b", "Refines", D1, D2) == hashlib.sha256(edge_preimage).digest()
+    )
     assert commitment.design_root(b"", [D1], []) == hashlib.sha256(root_preimage).digest()
 
     assert len({node_preimage[4:23], edge_preimage[4:23], root_preimage[4:23]}) == 3

@@ -14,7 +14,6 @@ The one thing the package itself defines is :class:`SourceError`, the base every
 adapter's own error derives from.
 """
 
-
 from __future__ import annotations
 
 

@@ -59,7 +59,7 @@ def test_length_prefix_matches_the_notation() -> None:
 def test_counted_sequence_matches_the_notation() -> None:
     assert _hashing.counted_sequence([]) == b"\x00\x00\x00\x00"
     assert _hashing.counted_sequence([b"a", b"bc"]) == (
-        b"\x00\x00\x00\x02" b"\x00\x00\x00\x01a" b"\x00\x00\x00\x02bc"
+        b"\x00\x00\x00\x02\x00\x00\x00\x01a\x00\x00\x00\x02bc"
     )
 
 

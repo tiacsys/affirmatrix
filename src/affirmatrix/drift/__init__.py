@@ -346,9 +346,7 @@ def derive(*, recorded: RecordSource, current: RecordSource) -> Derivation:
     derived = tuple(_derived_edge(edge, resolution) for edge in built.edges)
     present = {_reference(edge) for edge in built.edges}
     vanished = tuple(
-        record
-        for reference, record in resolution.affirmations.items()
-        if reference not in present
+        record for reference, record in resolution.affirmations.items() if reference not in present
     )
     return Derivation(_nodes=snapshot.taken_nodes, _edges=derived, vanished=vanished)
 
