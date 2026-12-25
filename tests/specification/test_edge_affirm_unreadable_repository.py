@@ -158,11 +158,11 @@ def test_edge_affirm_with_a_given_revision_reads_nothing_and_affirms(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A given revision is neither discovered nor checked, so edge affirm goes on.
+    """A given full commit hash is neither discovered nor checked, so edge affirm goes on.
 
     The content repository cannot be read, in each of the five ways of the
-    variants, and a case holds no extraction revision. A revision is given on the
-    command line. Running edge affirm for the edge from REQ-C to REQ-A exits
+    variants, and a case holds no extraction revision. A full commit hash is given
+    on the command line. Running edge affirm for the edge from REQ-C to REQ-A exits
     with status 0 and prints the affirmed line for the edge. It writes the node
     records of the two endpoints, and neither carries an extraction revision.
     The output has a line that names the repository and gives the number 2, the
