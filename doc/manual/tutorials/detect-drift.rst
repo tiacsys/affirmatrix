@@ -90,7 +90,9 @@ mean nothing has moved:
 
 Two edges, out of fourteen once-active ones. The verdict is now negative:
 exit 1 whenever any edge is ``directlyOutdated``, ``transitivelySuspect``,
-``doublyOutdated`` or ``broken`` (:need:`SEG-SREQ-083`). The other twelve
+``doublyOutdated`` or ``broken`` (:need:`SEG-SREQ-083`). An affirmed edge
+that the producer no longer supplies also gives exit 1 (see
+`Vanished edges`_). The other twelve
 are untouched and still active, and nothing was deleted or repaired.
 Suspicion is precise, not panicked.
 
@@ -254,62 +256,79 @@ names — from its coverage manifest:
    $ rm -f ./case-copy/.git
    $ sed -i '/^    \["SEG-TS-003", "SEG-SREQ-032"\],$/d' store-copy/edges/coverage.toml
 
-``case sync`` writes the derived stream into the case, and it reports what
-it found:
-
-.. code-block:: console
-
-   $ affirmatrix case sync --case ./case-copy --current ./store-copy
-   synced case-copy
-   no extraction revision: store-copy/content: 228 node records
-   vanished: SEG-TS-003 -> SEG-SREQ-032 (Verifies)
-   $ echo $?
-   0
-
-A vanished edge is one the case holds and the current stream no longer
-does. Sync reports it and leaves it where it is (:need:`SEG-SREQ-074`): a
-sync that silently dropped what had been affirmed would be a way to lose a
-judgement without anyone deciding to. ``graph status`` shows it too — as
-a line with no state, because the current stream has said nothing that a
-state could be derived from (:need:`SEG-SREQ-137`) — and keeps it out of
-the verdict (:need:`SEG-SREQ-138`):
+A vanished edge is one that the case holds and the current stream no longer
+supplies. ``graph status`` lists it without a state, because the current
+stream holds nothing to derive a state from (:need:`SEG-SREQ-137`). The line
+also says whether the edge was affirmed (:need:`SEG-SREQ-381`):
 
 .. code-block:: console
 
    $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep '^SEG-TS-003 --'
-   SEG-TS-003 --[Verifies]--> SEG-SREQ-032  vanished from the current stream
+   SEG-TS-003 --[Verifies]--> SEG-SREQ-032  vanished from the current stream, was affirmed
    $ affirmatrix graph status --case ./case-copy --current ./store-copy | wc -l
    280
    $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep -c '(active)'
    13
    $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
-   0
+   1
    $ affirmatrix edge show --case ./case-copy --current ./store-copy --kind Verifies --from SEG-TS-003 --to SEG-SREQ-032
    the selector matched no edge
    $ echo $?
    2
 
-The vanished edge is listed last, outside the parentheses that hold a
-state: 280 lines: the 278 edges the current stream supplies, the one it does not,
-and the last line of evidence counts. One active edge is fewer. Its listing does not turn the verdict,
-which reads only the edges that have a state. ``edge show`` does not
-select it, since it is no edge of the current stream. Removal is your
-decision, and it is by name
-(:need:`SEG-SREQ-075`), taking only what the selector names:
+The 280 lines are the 278 edges that the current stream supplies, the one
+that it does not, and the line of evidence counts. One active edge is
+missing. Someone affirmed that edge, so the verdict is negative
+(:need:`SEG-SREQ-138`). A vanished edge that was never affirmed does not
+change the verdict (:need:`SEG-SREQ-380`). ``edge show`` does not select a
+vanished edge, because it is not an edge of the current stream.
+
+If the removal is intended, run ``case sync``. It writes the derived stream
+into the case. Then it removes what has vanished and names each record that
+it removes (:need:`SEG-SREQ-074`, :need:`SEG-SREQ-382`):
 
 .. code-block:: console
 
-   $ affirmatrix case remove --case ./case-copy --kind Verifies --from SEG-TS-003 --to SEG-SREQ-032
-   removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies)
-   $ echo $?
-   0
    $ affirmatrix case sync --case ./case-copy --current ./store-copy
    synced case-copy
    no extraction revision: store-copy/content: 228 node records
+   removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
+   $ echo $?
+   0
 
-The edge's record is gone from the case and the next sync has nothing to
-report. The review event that once affirmed it stays in the events file:
-removing an edge does not rewrite what was judged.
+Review the removal before you commit it. In your own case, ``git -C case
+diff`` shows what the sync changed. The copy has no repository, so compare it
+with the case that it came from. The file of the ``Verifies`` edges shows the
+record that is gone:
+
+.. code-block:: console
+
+   $ diff case/edges/verifies.jsonld case-copy/edges/verifies.jsonld
+   21,28d20
+   <       "id": "https://affirmatrix.dev/case/edge/verifies/SEG-TS-003/SEG-SREQ-032",
+   <       "seg:edgeHash": "1f2fa496e92c04a8399d4968a8203941ed79382a20c0cfab228d8ac4bff0132b",
+   <       "seg:from": "https://affirmatrix.dev/case/node/SEG-TS-003",
+   <       "seg:linkState": "active",
+   <       "seg:to": "https://affirmatrix.dev/case/node/SEG-SREQ-032",
+   <       "type": "seg:Verifies"
+   <     },
+   <     {
+
+If the removal is not intended, do not commit it. Restore the case from its
+repository and correct the source.
+
+Now the case and the current stream agree again:
+
+.. code-block:: console
+
+   $ affirmatrix graph status --case ./case-copy --current ./store-copy | wc -l
+   279
+   $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
+   0
+
+The review event that affirmed the edge stays in the events file, because
+``case sync`` changes no review event (:need:`SEG-SREQ-383`). If the edge
+comes back, it is ``pending``, and someone must affirm it again.
 
 What status will not catch
 --------------------------

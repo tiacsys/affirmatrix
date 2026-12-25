@@ -123,12 +123,14 @@ A recorded edge with no current counterpart
 -------------------------------------------
 
 The derived stream is today's topology, so a recorded edge whose declaration
-vanished from source is not in it — and it receives no state, because the
-requirement set does not yet say what such an edge *is*. It is carried
-untouched on the derivation's ``vanished`` field instead, so an affirmed edge
-that silently disappeared is visible rather than inferred from an unexplained
-coverage gap. Retiring its record from the case remains a maintainer's
-explicit removal, never derivation's.
+vanished from source is not in it. It receives no state, because the current
+stream holds nothing to derive one from. It is carried untouched on the
+derivation's ``vanished`` field instead, so an affirmed edge that disappeared
+is visible and is not only an unexplained coverage gap. Derivation removes
+nothing. The verbs act on the field: ``graph status`` gives its negative
+verdict for an affirmed strong edge (:need:`SEG-SREQ-138`), and ``case sync``
+removes vanished strong edges (:need:`SEG-SREQ-074`;
+:doc:`command-line-interface`).
 
 One node against the case's record
 ----------------------------------

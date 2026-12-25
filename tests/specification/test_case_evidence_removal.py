@@ -243,9 +243,6 @@ def test_a_refused_sync_removes_nothing(tmp_path: Path, capsys, at_tmp: Path) ->
     assert snapshot(root) == before
 
 
-@pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-074: case sync keeps a vanished edge and says nothing of it"
-)
 def test_a_vanished_strong_edge_is_removed_and_evidence_is_not_counted_as_vanished(
     tmp_path: Path, capsys, at_tmp: Path
 ) -> None:

@@ -23,17 +23,6 @@ from affirmatrix.records import LinkState
 from . import vanished_support as base
 from .evidence_support import World, run
 
-_STRICT_VERDICT = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-138: an affirmed edge that vanished does not turn the verdict"
-)
-_STRICT_STATEMENT = pytest.mark.xfail(
-    strict=True,
-    reason="SEG-SREQ-381: the listing does not say whether a vanished edge was affirmed",
-)
-_STRICT_REMOVAL = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-074: case sync keeps a vanished edge"
-)
-
 NODES = {
     "Requirement": ["SYS-1", "SREQ-1", "SREQ-2", "SREQ-3", "SREQ-4", "SREQ-5"],
     "Implementation": ["pkg.fn"],
@@ -67,7 +56,6 @@ def _text_lines(capsys, world: World, edge: base.Edge) -> str:
     return line
 
 
-@_STRICT_VERDICT
 @pytest.mark.parametrize("others", ["active", "pending"])
 def test_a_vanished_affirmed_edge_turns_the_verdict(tmp_path: Path, capsys, others: str) -> None:
     """An affirmed strong edge that has vanished gives exit status 1.
@@ -91,7 +79,6 @@ def test_a_vanished_affirmed_edge_turns_the_verdict(tmp_path: Path, capsys, othe
     assert status == 1
 
 
-@_STRICT_VERDICT
 @pytest.mark.parametrize(
     "state",
     [
@@ -152,7 +139,6 @@ def test_a_vanished_edge_that_was_never_affirmed_does_not_turn_the_verdict(
     assert status == 0
 
 
-@_STRICT_VERDICT
 def test_one_affirmed_vanished_edge_among_others_turns_the_verdict(tmp_path: Path, capsys) -> None:
     """An affirmed and a never-affirmed vanished edge together give exit status 1.
 
@@ -188,7 +174,6 @@ def _four_vanished(capsys, tmp_path: Path) -> tuple[World, dict[base.Edge, bool]
     return world, {FIRST: True, SECOND: True, THIRD: False, dangling: False}
 
 
-@_STRICT_STATEMENT
 def test_the_text_listing_says_whether_each_vanished_edge_was_affirmed(
     tmp_path: Path, capsys
 ) -> None:
@@ -210,7 +195,6 @@ def test_the_text_listing_says_whether_each_vanished_edge_was_affirmed(
     assert said == expected
 
 
-@_STRICT_STATEMENT
 def test_the_json_listing_says_whether_each_vanished_edge_was_affirmed(
     tmp_path: Path, capsys
 ) -> None:
@@ -232,7 +216,6 @@ def test_the_json_listing_says_whether_each_vanished_edge_was_affirmed(
     assert {edge: base.json_affirmed(rows[edge]) for edge in expected} == expected
 
 
-@_STRICT_REMOVAL
 def test_graph_status_is_positive_again_after_case_sync(tmp_path: Path, capsys) -> None:
     """After case sync, graph status on the same stream exits with status 0.
 

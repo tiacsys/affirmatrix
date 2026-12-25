@@ -212,7 +212,7 @@ def test_graph_status_verbose_adds_the_per_hash_comparison(
     assert "→" in text_out  # recorded → current, finding 2
 
 
-def _case_with_a_vanished_edge(tmp_path: Path) -> Path:
+def _case_with_a_vanished_edge(tmp_path: Path, *, affirmed: bool = True) -> Path:
     root = tmp_path / "case"
     store = case.AffirmationStore(root=root)
     store.initialize()
@@ -229,8 +229,8 @@ def _case_with_a_vanished_edge(tmp_path: Path) -> Path:
                 from_id="SEG-GONE-1",
                 to_id="SEG-GONE-2",
                 kind="Refines",
-                state=LinkState.ACTIVE,
-                edge_hash=b"1" * 32,
+                state=LinkState.ACTIVE if affirmed else LinkState.PENDING,
+                edge_hash=b"1" * 32 if affirmed else None,
             )
         ]
     )
@@ -252,7 +252,21 @@ def test_graph_status_lists_a_vanished_edge_without_a_state(
     root = _case_with_a_vanished_edge(tmp_path)
     _, lines = _status_lines(root, would_be_store_copy, capsys)
     row = [line for line in lines if line.startswith("SEG-GONE-1 --")]
-    assert row == ["SEG-GONE-1 --[Refines]--> SEG-GONE-2  vanished from the current stream"]
+    assert row == [
+        "SEG-GONE-1 --[Refines]--> SEG-GONE-2  vanished from the current stream, was affirmed"
+    ]
+
+
+def test_graph_status_says_a_vanished_edge_was_never_affirmed(
+    tmp_path: Path, would_be_store_copy: Path, capsys
+) -> None:
+    """SEG-SREQ-381."""
+    root = _case_with_a_vanished_edge(tmp_path, affirmed=False)
+    _, lines = _status_lines(root, would_be_store_copy, capsys)
+    row = [line for line in lines if line.startswith("SEG-GONE-1 --")]
+    assert row == [
+        "SEG-GONE-1 --[Refines]--> SEG-GONE-2  vanished from the current stream, never affirmed"
+    ]
 
 
 def test_graph_status_json_row_of_a_vanished_edge_has_no_state_key(
@@ -263,7 +277,9 @@ def test_graph_status_json_row_of_a_vanished_edge_has_no_state_key(
     _, lines = _status_lines(root, would_be_store_copy, capsys, "--json")
     rows = json.loads("\n".join(lines))["edges"]
     vanished = [row for row in rows if row["from"] == "SEG-GONE-1"]
-    assert vanished == [{"from": "SEG-GONE-1", "to": "SEG-GONE-2", "kind": "Refines"}]
+    assert vanished == [
+        {"from": "SEG-GONE-1", "to": "SEG-GONE-2", "kind": "Refines", "affirmed": True}
+    ]
 
 
 def test_graph_status_lists_vanished_edges_after_every_derived_edge(
@@ -286,11 +302,20 @@ def test_graph_status_pending_count_ignores_a_vanished_edge(
     assert not [line for line in lines if "SEG-GONE" in line and "(" in line]
 
 
-def test_graph_status_verdict_is_positive_when_only_a_vanished_edge_was_recorded_active(
+def test_graph_status_verdict_is_negative_for_an_affirmed_vanished_edge(
     tmp_path: Path, would_be_store_copy: Path, capsys
 ) -> None:
-    """SEG-SREQ-138: a vanished edge stays out of the verdict."""
+    """SEG-SREQ-138."""
     root = _case_with_a_vanished_edge(tmp_path)
+    status, _ = _status_lines(root, would_be_store_copy, capsys)
+    assert status == 1
+
+
+def test_graph_status_verdict_is_positive_for_a_never_affirmed_vanished_edge(
+    tmp_path: Path, would_be_store_copy: Path, capsys
+) -> None:
+    """SEG-SREQ-380."""
+    root = _case_with_a_vanished_edge(tmp_path, affirmed=False)
     status, _ = _status_lines(root, would_be_store_copy, capsys)
     assert status == 0
 

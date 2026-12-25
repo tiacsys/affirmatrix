@@ -102,10 +102,10 @@ def test_case_sync_writes_the_derived_stream_never_demoting(
     assert affirmed.edge_hash is not None
 
 
-def test_case_sync_reports_vanished_edges_without_removing_them(
-    tmp_path: Path, would_be_store_copy: Path
+def test_case_sync_removes_vanished_edges_and_their_nodes(
+    tmp_path: Path, would_be_store_copy: Path, capsys
 ) -> None:
-    """SEG-SREQ-074."""
+    """SEG-SREQ-074, SEG-SREQ-382."""
     root = _case_root(tmp_path)
     store = case.AffirmationStore(root=root)
     store.initialize()
@@ -126,14 +126,27 @@ def test_case_sync_reports_vanished_edges_without_removing_them(
 
     status = main(["case", "sync", "--case", str(root), "--current", str(would_be_store_copy)])
     assert status == 0
-    # The vanished edge — its endpoints are not in the would-be store's own
-    # current stream — is reported, but still reads back from the store.
-    still_present = [
-        edge
-        for edge in store.edges()
-        if (edge.from_id, edge.to_id, edge.kind) == ("SEG-GONE-1", "SEG-GONE-2", "Refines")
-    ]
-    assert len(still_present) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert "removed: SEG-GONE-1 -> SEG-GONE-2 (Refines), never affirmed" in out
+    assert "removed: SEG-GONE-1 (Requirement)" in out
+    assert not [edge for edge in store.edges() if edge.from_id == "SEG-GONE-1"]
+    assert not [node for node in store.nodes() if node.local_id.startswith("SEG-GONE")]
+
+
+def test_case_sync_keeps_and_reports_a_vanished_calls_edge(
+    tmp_path: Path, would_be_store_copy: Path, capsys
+) -> None:
+    """A Calls edge is neither strong nor evidence: sync does not remove it."""
+    root = _case_root(tmp_path)
+    store = case.AffirmationStore(root=root)
+    store.initialize()
+    store.write_edges(
+        [EdgeRecord(from_id="gone.a", to_id="gone.b", kind="Calls", state=LinkState.PENDING)]
+    )
+
+    assert main(["case", "sync", "--case", str(root), "--current", str(would_be_store_copy)]) == 0
+    assert "vanished: gone.a -> gone.b (Calls)" in capsys.readouterr().out.splitlines()
+    assert [edge for edge in store.edges() if edge.kind == "Calls"]
 
 
 def test_case_remove_removes_only_the_selectors_names(tmp_path: Path) -> None:

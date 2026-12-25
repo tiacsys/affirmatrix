@@ -19,21 +19,12 @@ import json
 from datetime import date
 from pathlib import Path
 
-import pytest
-
 from affirmatrix import taxonomy
 from affirmatrix.case import AffirmationStore
 from affirmatrix.records import ContentAnchor, LinkState, NodeRecord
 
 from . import vanished_support as base
 from .evidence_support import World, snapshot
-
-_STRICT_EDGES = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-074: case sync keeps a vanished edge"
-)
-_STRICT_NODES = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-382: case sync keeps a vanished node"
-)
 
 EVENTS = "events/review_events.jsonld"
 
@@ -79,7 +70,6 @@ def _without(nodes: dict[str, list[str]], *gone: str) -> dict[str, list[str]]:
     return {kind: [n for n in ids if n not in gone] for kind, ids in nodes.items()}
 
 
-@_STRICT_EDGES
 def test_case_sync_removes_the_vanished_strong_edges_and_names_them(tmp_path: Path, capsys) -> None:
     """Case sync removes every vanished strong edge and says whether it had been affirmed.
 
@@ -113,7 +103,6 @@ def test_case_sync_removes_the_vanished_strong_edges_and_names_them(tmp_path: Pa
         assert base.lines_naming(out, (source, target, kind)) == []
 
 
-@_STRICT_NODES
 def test_case_sync_removes_the_vanished_nodes_and_names_them(tmp_path: Path, capsys) -> None:
     """Case sync removes every vanished node, of every kind a case holds but Waiver.
 
@@ -147,7 +136,6 @@ def test_case_sync_removes_the_vanished_nodes_and_names_them(tmp_path: Path, cap
     assert all(base.names_record(out, name) for name in gone)
 
 
-@_STRICT_NODES
 def test_case_sync_removes_a_node_that_a_current_edge_still_names(tmp_path: Path, capsys) -> None:
     """A vanished node is removed also when an edge of the current stream still ends at it.
 
@@ -279,7 +267,6 @@ def test_a_sync_the_case_schema_refuses_removes_nothing(tmp_path: Path, capsys) 
     assert snapshot(world.case) == before
 
 
-@_STRICT_EDGES
 def test_a_removed_edge_that_returns_is_pending(tmp_path: Path, capsys) -> None:
     """An edge that case sync removed is pending when it returns to the stream.
 
@@ -306,7 +293,6 @@ def test_a_removed_edge_that_returns_is_pending(tmp_path: Path, capsys) -> None:
     assert "seg:edgeHash" not in stored
 
 
-@_STRICT_EDGES
 def test_a_second_sync_has_no_vanished_record_left(tmp_path: Path, capsys) -> None:
     """A second case sync over the same stream removes and names nothing more.
 

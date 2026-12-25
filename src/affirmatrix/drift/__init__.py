@@ -38,9 +38,10 @@ them out of every dependency set.
 The output is itself a record source (ADR-0004): the current nodes unchanged
 and every current edge carrying its derived state, ready for the graph
 builder to consume — which never learns the states were derived rather than
-read. A recorded edge with no current counterpart receives no state at all —
-the requirement set does not yet say what it is — and is carried untouched in
-:attr:`Derivation.vanished` instead.
+read. A recorded edge with no current counterpart receives no state at all,
+because the current stream holds nothing to derive one from. It is carried
+untouched in :attr:`Derivation.vanished` instead. The command-line interface
+says what it means: ``graph status`` judges it and ``case sync`` removes it.
 
 Beside the truth-table state, :func:`compare` answers a finer question for
 an edge that has been affirmed: not the two-sided verdict alone, but which

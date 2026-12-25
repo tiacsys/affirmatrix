@@ -19,6 +19,9 @@ from affirmatrix.config import Config
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.sources import SourceError
 
+#: No source supplies a waiver node, so its absence from a stream says nothing.
+_WAIVER = "Waiver"
+
 
 def add_check_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--current", help="the producer supplying the current stream")
@@ -90,7 +93,7 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
 
 
 def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
-    """Write the derived stream case sync produces, then clear the test evidence the case holds.
+    """Write the derived stream of case sync, then remove what the case must not keep.
 
     :implements: SEG-SREQ-072
     :implements: SEG-SREQ-073
@@ -98,13 +101,18 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-136
     :implements: SEG-SREQ-212
     :implements: SEG-SREQ-228
+    :implements: SEG-SREQ-382
+    :implements: SEG-SREQ-383
 
     A current stream that cannot be built, and a record of it that the case
     refuses, stop the sync before any write, exit 2. The case stores no test
     evidence, so the stream's test outcomes and evidence edges are left out of
-    what is written. After the write, every test outcome node and evidence
-    edge the case still holds is removed, and each removal is named. A
-    vanished evidence edge is not reported: the removal covers it.
+    what is written. After the write, the sync removes every test outcome node
+    and evidence edge the case still holds, every vanished strong edge and
+    every node that is absent from the current stream, waiver nodes excepted.
+    It names each removal, and for a strong edge whether it had been affirmed.
+    A vanished edge of another kind is reported and kept. Review events are
+    not touched.
 
     Each node record is written with its extraction revisions, by the rule of
     :mod:`affirmatrix.cli._extraction`, compared with the node records the
@@ -122,8 +130,17 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     evidence_nodes = taxonomy.evidence_node_kinds()
     evidence_edges = taxonomy.evidence_edge_kinds()
     held = {node.local_id: node for node in store.nodes()}
-    held_nodes = [node for node in held.values() if node.kind in evidence_nodes]
-    held_edges = [edge for edge in store.edges() if edge.kind in evidence_edges]
+    current_ids = {node.local_id for node in derivation.nodes()}
+    strong = taxonomy.propagating_edge_kinds()
+    vanished = sorted(derivation.vanished, key=lambda e: (e.from_id, e.to_id, e.kind))
+    doomed_nodes = [
+        node
+        for node in held.values()
+        if node.kind in evidence_nodes
+        or (node.local_id not in current_ids and node.kind != _WAIVER)
+    ]
+    doomed_edges = [edge for edge in store.edges() if edge.kind in evidence_edges]
+    doomed_edges += [edge for edge in vanished if edge.kind in strong]
     stamped = _extraction.stamp(
         (node for node in derivation.nodes() if node.kind not in evidence_nodes), held, config
     )
@@ -134,32 +151,36 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     )
     print(f"synced {store.root}")
     _extraction.report(stamped.missing)
-    for edge in derivation.vanished:
-        if edge.kind not in evidence_edges:
+    for edge in vanished:
+        if edge.kind not in strong | evidence_edges:
             print(f"vanished: {edge.from_id} -> {edge.to_id} ({edge.kind})")
-    _remove_held_evidence(store, held_nodes, held_edges)
+    _remove_records(store, doomed_nodes, doomed_edges)
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
-def _remove_held_evidence(
+def _remove_records(
     store: AffirmationStore, nodes: list[NodeRecord], edges: list[EdgeRecord]
 ) -> None:
-    """Remove the test evidence the case held before the sync, and name each record.
+    """Remove records the case held before the sync, edges first, and name each.
 
     What is removed was read, and so checked against the case's schemas,
-    before the sync wrote anything. A kind with no held record is not touched,
-    so a case that holds no evidence is left byte for byte as it is.
+    before the sync wrote anything. A kind with no such record is not touched,
+    so a case with nothing to remove is left byte for byte as it is.
     """
-    for kind in sorted({node.kind for node in nodes}):
-        store.remove_nodes(kind, [node.local_id for node in nodes if node.kind == kind])
     for kind in sorted({edge.kind for edge in edges}):
         store.remove_edges(
             kind, [(edge.from_id, edge.to_id) for edge in edges if edge.kind == kind]
         )
+    for kind in sorted({node.kind for node in nodes}):
+        store.remove_nodes(kind, [node.local_id for node in nodes if node.kind == kind])
+    strong = taxonomy.propagating_edge_kinds()
+    for edge in edges:
+        line = f"removed: {edge.from_id} -> {edge.to_id} ({edge.kind})"
+        if edge.kind in strong:
+            line += ", was affirmed" if edge.edge_hash is not None else ", never affirmed"
+        print(line)
     for node in nodes:
         print(f"removed: {node.local_id} ({node.kind})")
-    for edge in edges:
-        print(f"removed: {edge.from_id} -> {edge.to_id} ({edge.kind})")
 
 
 def handle_refresh(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:

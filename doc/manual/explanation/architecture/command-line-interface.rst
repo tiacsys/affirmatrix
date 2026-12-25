@@ -140,6 +140,43 @@ evidence edges (Confirms, Witnesses, Excuses) that touch an absent node. An
 outcome at any revision never turns the verdict negative. A dangling evidence
 edge does, like a dangling strong edge (:need:`SEG-SREQ-083`).
 
+Records that have vanished
+--------------------------
+
+A record has vanished when the case holds it and the current stream does not.
+``graph status`` lists each vanished strong edge after the derived rows,
+without a state (:need:`SEG-SREQ-137`). It says whether the edge was affirmed,
+which means that its record holds an edge hash, whatever state the record
+names (:need:`SEG-SREQ-381`). The plain line ends with
+``vanished from the current stream, was affirmed`` or
+``vanished from the current stream, never affirmed``. The JSON row has the
+boolean ``affirmed``. An affirmed vanished edge gives exit status 1
+(:need:`SEG-SREQ-138`). A never-affirmed one does not change the verdict
+(:need:`SEG-SREQ-380`).
+
+``case sync`` and vanished records
+----------------------------------
+
+After it has written, ``case sync`` removes every vanished strong edge
+(:need:`SEG-SREQ-074`) and every vanished node, waiver nodes excepted
+(:need:`SEG-SREQ-382`). No source supplies a waiver node, so its absence says
+nothing. It prints one ``removed:`` line for each record, and for a strong
+edge the line also says whether the edge was affirmed:
+
+.. code-block:: text
+
+   removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
+
+It removes edges before nodes. It decides what to remove before it writes
+anything, so a refused sync removes nothing. It changes no review event
+(:need:`SEG-SREQ-383`). A vanished ``Calls`` edge is kept and reported with a
+``vanished:`` line.
+
+The write and the removals are not one atomic step. If a run stops between
+them, the case holds the new records and some or all of the vanished ones.
+The next sync over the same stream removes what is left. It does not name
+again what the stopped run removed; the working tree shows that.
+
 ``case sync`` and test evidence
 -------------------------------
 
@@ -151,9 +188,9 @@ none. After it has written, it removes every test outcome node and every
 evidence edge that the case still holds, and prints one ``removed:`` line for
 each. The held records are read, and so checked, before the write, so every
 refusal comes before the first removal; an interrupted run is finished by the
-next sync. A second sync has nothing to remove. A vanished evidence edge is not
-reported with the ``vanished:`` lines, because the removal covers it, and
-nothing in the case changes after a commit of the implementation repository.
+next sync. A second sync has nothing to remove. A vanished evidence edge has
+no line of its own, because this removal covers it. The case stores no
+evidence, so a commit of the implementation repository changes nothing in it.
 
 A refusal of the store to read a case (a record that fails its schema) is
 exit status 2, for every verb, and the JSON form of ``graph status`` then holds
@@ -425,7 +462,8 @@ exactly these three values:
   status, a ``node show`` whose hashes all match, an affirmation recorded, a
   ready package generated).
 * **1** — the command's negative verdict, acted on (an unbuildable
-  ``graph check``, a ``graph status`` naming a suspect or broken edge, a
+  ``graph check``, a ``graph status`` naming a suspect or broken edge or an
+  affirmed edge that has vanished, a
   ``node show`` with a hash that differs, an
   ``edge affirm`` selection with no affirmable member, a blocked
   ``proof check``, a refused ``proof generate``, a ``proof verify`` with a

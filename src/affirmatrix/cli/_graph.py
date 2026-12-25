@@ -15,7 +15,7 @@ from affirmatrix import drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import _judgement, _outcome
 from affirmatrix.config import Config
-from affirmatrix.records import EdgeReference, LinkState, NodeRecord, RecordSource
+from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, NodeRecord, RecordSource
 from affirmatrix.sources import SourceError
 
 _SUSPECT_OR_BROKEN = frozenset(
@@ -100,15 +100,17 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     :implements: SEG-SREQ-208
     :implements: SEG-SREQ-210
     :implements: SEG-SREQ-231
+    :implements: SEG-SREQ-380
 
-    The rows are the strong edges. Every recorded edge the current stream no
-    longer has is listed after them, with no state, and takes no part in the
-    verdict. The evidence section counts the test outcomes recorded at the
+    The rows are the strong edges. Every recorded strong edge the current
+    stream no longer has is listed after them, with no state, and says whether
+    it had been affirmed. The evidence section counts the test outcomes recorded at the
     current revision, those recorded at another revision, and the evidence
     edges that touch an absent node. The current revision is asked for only
     when the current stream holds a test outcome. The verdict is negative for
-    a strong edge that is suspect or broken and for a dangling evidence edge,
-    and never for an outcome at any revision.
+    a strong edge that is suspect or broken, for a vanished strong edge that
+    had been affirmed, and for a dangling evidence edge. A vanished edge that
+    was never affirmed, and an outcome at any revision, never turn it.
     """
     try:
         current = _judgement.resolve_current(args.current, config, bundles=args.bundle)
@@ -132,11 +134,12 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     strong = taxonomy.propagating_edge_kinds()
     strong_edges = [edge for edge in built.edges if edge.kind in strong]
     rows = [_status_row(built, edge, store, verbose=args.verbose) for edge in strong_edges]
-    rows += [
+    vanished_rows = [
         _vanished_row(edge)
         for edge in sorted(derivation.vanished, key=lambda e: (e.from_id, e.to_id, e.kind))
         if edge.kind in strong
     ]
+    rows += vanished_rows
     evidence = _evidence_counts(built, outcomes, revision)
     if args.json:
         _outcome.render_json({"edges": rows, "evidence": evidence})
@@ -147,7 +150,8 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
             f"{evidence['stale']} at another revision, {evidence['dangling']} dangling"
         )
     not_active = {edge.state for edge in strong_edges if edge.state is not LinkState.ACTIVE}
-    if not_active & _SUSPECT_OR_BROKEN or evidence["dangling"]:
+    affirmed_gone = any(row["affirmed"] for row in vanished_rows)
+    if not_active & _SUSPECT_OR_BROKEN or affirmed_gone or evidence["dangling"]:
         return _outcome.exit_for(_outcome.NEGATIVE)
     return _outcome.exit_for(_outcome.POSITIVE)
 
@@ -184,8 +188,20 @@ def _current_or_case(
     return store
 
 
-def _vanished_row(edge) -> dict[str, object]:
-    return {"from": edge.from_id, "to": edge.to_id, "kind": edge.kind}
+def _vanished_row(edge: EdgeRecord) -> dict[str, object]:
+    """The row of a recorded edge the current stream no longer has.
+
+    :implements: SEG-SREQ-381
+
+    An edge was affirmed when its record carries an edge hash, whatever state
+    the record names.
+    """
+    return {
+        "from": edge.from_id,
+        "to": edge.to_id,
+        "kind": edge.kind,
+        "affirmed": edge.edge_hash is not None,
+    }
 
 
 def _status_row(built, edge, store: AffirmationStore, *, verbose: bool) -> dict[str, object]:
@@ -224,7 +240,8 @@ def _print_status(rows: list[dict[str, object]]) -> None:
     for row in rows:
         head = f"{row['from']} --[{row['kind']}]--> {row['to']}"
         if "state" not in row:
-            print(f"{head}  vanished from the current stream")
+            affirmed = "was affirmed" if row["affirmed"] else "never affirmed"
+            print(f"{head}  vanished from the current stream, {affirmed}")
             continue
         print(f"{head} ({row['state']})")
         for item in row.get("comparison", []) or []:
