@@ -205,7 +205,8 @@ What an affirmation takes in
    shall refuse to record that revision, naming the differing paths.
 
 A *full commit hash* is 40 or 64 lowercase hexadecimal characters. An
-*abbreviated commit hash* is the first part of a full commit hash.
+*abbreviated commit hash* is the first part of a full commit hash, with at
+least four characters.
 
 .. sreq:: A given full commit hash overrides discovery
    :id: SEG-SREQ-109
