@@ -5,9 +5,10 @@ demonstrates the software requirement named in its ``:verifies:`` marker. Each
 test builds a git repository in ``tmp_path``, with commits that the test makes,
 affirms an edge while the repository is healthy, and then makes the repository
 unreadable, in five ways (see ``unreadable_support``). Each way is one variant of
-the same specification. Edge show with the verbose rendering recovers the
-content of each endpoint at the revision of the last affirmation, so it reads
-the repository. Every test also looks for a crash: a command that ends in a
+the same specification. Edge show with the verbose rendering reads the content of a
+changed endpoint at the revision of the last affirmation, so it reads the
+repository. The tests therefore change the endpoints after they affirm the
+edge. Every test also looks for a crash: a command that ends in a
 traceback has no exit status of its own.
 
 The edge is the one from REQ-B to REQ-A, or, over two repositories, the edge
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+from . import diff_marks
 from . import extraction_support as base
 from . import node_show_support as nodes
 from . import provenance_support as prov
@@ -46,6 +48,8 @@ def _affirmed_then_broken(
     fixture = base.build(tmp_path / "world")
     assert reads.affirm(fixture, capsys)[0] == 0
     revision = reads.head(fixture.repository)
+    fixture.rewrite(prov.FROM, "a later statement of REQ-B\n")
+    fixture.rewrite(prov.TO, "a later statement of REQ-A\n")
     support.break_repository(
         variant,
         monkeypatch,
@@ -77,6 +81,7 @@ def _two_affirmed(
         "from": reads.head(shapes.implementations),
         "to": reads.head(shapes.requirements),
     }
+    support.change_two(shapes, tmp_path)
     name = support.break_one_of_two(which, variant, monkeypatch, tmp_path, shapes)
     return shapes, name, revisions
 
@@ -111,6 +116,9 @@ def test_edge_show_reports_before_content_it_cannot_read_as_not_available(
         assert support.holds_reason(line, fixture.name, variant), line
 
 
+@pytest.mark.xfail(
+    strict=True, reason="SEG-SREQ-384: the old file is shown whole, and no line difference"
+)
 @pytest.mark.parametrize("variant", ("objects", "stand-in"))
 @pytest.mark.parametrize("which", ("to", "from"))
 def test_edge_show_still_shows_the_content_of_the_endpoint_that_it_can_read(
@@ -128,7 +136,8 @@ def test_edge_show_still_shows_the_content_of_the_endpoint_that_it_can_read(
     implementation cannot be. It is made unreadable by the removal of its
     objects, or by a stand-in git that fails every call that runs in it. Running
     edge show with the verbose rendering exits with status 0. The endpoint in the
-    readable repository shows the content that it had at its affirmation. The
+    readable repository shows the line differences of its file since the
+    affirmation, and both endpoints have changed since then. The
     other endpoint has a line that says that its before-content is not available
     and names its repository.
 
@@ -143,10 +152,10 @@ def test_edge_show_still_shows_the_content_of_the_endpoint_that_it_can_read(
     (line,) = [line for line in text.splitlines() if f"before-content @ {broken}" in line]
     assert "not available" in line
     assert name in line
-    (header,) = [line for line in text.splitlines() if f"before-content @ {readable}" in line]
-    assert "not available" not in header
-    marker = "#define LIB_MAX 8" if readable == "from" else "TITLE: alpha"
-    assert marker in text
+    assert not any(f"before-content @ {readable}" in row for row in text.splitlines())
+    before, after = support.CHANGES_OF_TWO[readable]
+    assert before in diff_marks.removed(text)
+    assert after in diff_marks.added(text)
 
 
 @_VARIANTS
@@ -188,6 +197,7 @@ def test_an_unreadable_before_content_does_not_change_the_exit_of_edge_show(
     assert _show_text(fixture, capsys, "--below", prov.TO)[0] == control_below
 
 
+@pytest.mark.xfail(strict=True, reason="SEG-SREQ-385: the entry has no files and no unchanged")
 @_VARIANTS
 def test_the_machine_readable_report_gives_a_null_content_and_an_error_for_an_unreadable_end(
     variant: str,
@@ -195,13 +205,13 @@ def test_the_machine_readable_report_gives_a_null_content_and_an_error_for_an_un
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The report of edge show has a null content and an error for an unreadable end.
+    """The report of edge show has null files and an error for an unreadable end.
 
     The edge from REQ-B to REQ-A is affirmed. Then the content repository cannot
     be read, in each of the five ways of the variants. Running edge show with
     the verbose rendering and the machine-readable report exits with status 0.
     For each endpoint, the entry of the before-content keeps the revision that the
-    affirmation recorded, has a null content, and has an error key. The error is a
+    affirmation recorded, has ``files`` null, and has an error key. The error is a
     text that holds the name of the repository as the configuration names it and a
     reason. For the path that does not exist, the reason says that it does not
     exist.
@@ -216,11 +226,16 @@ def test_the_machine_readable_report_gives_a_null_content_and_an_error_for_an_un
     for end in ("from", "to"):
         entry = row["beforeContent"][end]
         assert entry["revision"] == revision
-        assert entry["content"] is None
+        assert "content" not in entry
+        assert entry.get("files", "no files key") is None
+        assert entry["unchanged"] is False
         assert isinstance(entry.get("error"), str)
         assert support.holds_reason(entry["error"], fixture.name, variant), entry["error"]
 
 
+@pytest.mark.xfail(
+    strict=True, reason="SEG-SREQ-384: the report holds the old file and no line difference"
+)
 @pytest.mark.parametrize("variant", ("objects", "stand-in"))
 @pytest.mark.parametrize("which", ("to", "from"))
 def test_the_machine_readable_report_keeps_the_content_of_the_readable_end_and_has_no_error(
@@ -236,9 +251,10 @@ def test_the_machine_readable_report_keeps_the_content_of_the_readable_end_and_h
     implements is in another, and the edge between them is affirmed. Then one
     of the two repositories cannot be read, in the two ways of the variants.
     Running edge show with the verbose rendering and the machine-readable
-    report exits with status 0. The entry of the readable end holds its revision
-    and its content as text, and it has no error, or an error that is null. The
-    entry of the other end has a null content and an error that names its
+    report exits with status 0. Both endpoints have changed since the
+    affirmation. The entry of the readable end holds its revision and the line
+    differences of its file, and it has no error, or an error that is null. The
+    entry of the other end has ``files`` null and an error that names its
     repository.
 
     :verifies: SEG-SREQ-365
@@ -251,12 +267,15 @@ def test_the_machine_readable_report_keeps_the_content_of_the_readable_end_and_h
     broken, readable = ("to", "from") if which == "to" else ("from", "to")
     good = row["beforeContent"][readable]
     assert good["revision"] == revisions[readable]
-    assert isinstance(good["content"], str)
-    assert good["content"]
+    assert "content" not in good
+    (item,) = good["files"]
+    before, after = support.CHANGES_OF_TWO[readable]
+    assert before in diff_marks.removed(item["diff"])
+    assert after in diff_marks.added(item["diff"])
     assert good.get("error") is None
     bad = row["beforeContent"][broken]
     assert bad["revision"] == revisions[broken]
-    assert bad["content"] is None
+    assert bad.get("files", "no files key") is None
     assert name in bad["error"]
 
 

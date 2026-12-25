@@ -22,6 +22,7 @@ a failure message holds.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -151,6 +152,38 @@ CONTROL_TO = "R-2"
 def two_repositories(tmp_path: Path) -> base.Shapes:
     """Two committed repositories, a configuration and an empty case."""
     return base.build_shapes(tmp_path, held_paths=True)
+
+
+#: Per end of the edge of the two repositories: a line that ``change_two`` removes
+#: and the line that it puts there.
+CHANGES_OF_TWO = {
+    "from": ("#define LIB_MAX 8", "#define LIB_MAX 9"),
+    "to": ("TITLE: alpha", "TITLE: alpha, changed"),
+}
+
+
+def change_two(shapes: base.Shapes, tmp_path: Path) -> None:
+    """Change both endpoints of the edge of the two repositories.
+
+    The hash of the implementation comes from its source file. The hash of the
+    requirement comes from the export, so the configuration gets a changed copy
+    of the export, and the source file of the requirement changes too.
+    """
+    header = shapes.implementations / "include" / "lib.h"
+    source = shapes.requirements / "reqs" / "alpha.sdoc"
+    for path, (before, after) in zip((header, source), CHANGES_OF_TWO.values(), strict=True):
+        text = path.read_text(encoding="utf-8")
+        assert text.count(before) == 1
+        path.write_text(text.replace(before, after), encoding="utf-8")
+    document = yaml.safe_load(shapes.config.read_text(encoding="utf-8"))
+    block = document["producer"]["requirements"]
+    export = json.loads(Path(block["export"]).read_text(encoding="utf-8"))
+    needs = export["versions"][export["current_version"]]["needs"]
+    needs[TWO_TO]["content"] += " Changed."
+    copy = tmp_path / "changed-requirements.json"
+    copy.write_text(json.dumps(export), encoding="utf-8")
+    block["export"] = str(copy)
+    shapes.config.write_text(yaml.safe_dump(document), encoding="utf-8")
 
 
 def affirm_two(

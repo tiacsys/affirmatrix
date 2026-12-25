@@ -187,6 +187,9 @@ def test_node_show_reports_the_state_of_the_repository_at_the_path(
     assert not checkout.get(nodes.KEY_CHECKOUT_ERROR)
 
 
+@pytest.mark.xfail(
+    strict=True, reason="SEG-SREQ-384: the old file is shown whole, and no line difference"
+)
 @pytest.mark.parametrize("variable", SHOW_VARIABLES)
 def test_edge_show_reads_the_before_content_from_the_repository_at_the_path(
     variable: str,
@@ -200,10 +203,10 @@ def test_edge_show_reads_the_before_content_from_the_repository_at_the_path(
     changes, and the change is committed in the content repository. A second
     repository has other commits. One variable of the environment names it:
     GIT_DIR, GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running edge show with the
-    options for verbose JSON exits with status 0. The before-content of each
-    endpoint is the text that the content repository held when the edge was
-    affirmed. A control, without the variable, gives the same text. Git, called with
-    the variable, answers differently, so the decoy works.
+    options for verbose JSON exits with status 0. The diff of each endpoint
+    removes the text that the content repository held when the edge was affirmed,
+    and adds the present text. A control, without the variable, gives the same.
+    Git, called with the variable, answers differently, so the decoy works.
 
     :verifies: SEG-SREQ-332
     :test-id: SEG-TS-296
@@ -215,15 +218,21 @@ def test_edge_show_reads_the_before_content_from_the_repository_at_the_path(
     fixture.rewrite(prov.FROM, "a later statement of REQ-B\n")
     fixture.rewrite(prov.TO, "a later statement of REQ-A\n")
     base.commit_all(fixture.repository, "change both requirements")
-    expected = (f"statement of {prov.FROM}\n", f"statement of {prov.TO}\n")
+    expected = tuple(
+        ([f"statement of {name}"], [f"a later statement of {name}"])
+        for name in (prov.FROM, prov.TO)
+    )
     place = nodes.place(fixture)
     _, control = support.show_before_content(place, capsys)
-    assert (support.before_text(control, "from"), support.before_text(control, "to")) == expected
+    assert (
+        support.changed_lines(control, "from"),
+        support.changed_lines(control, "to"),
+    ) == expected
     assert support.decoy_changes(fixture.repository, variable, decoy, "show")
     support.point(monkeypatch, variable, decoy)
     status, row = support.show_before_content(place, capsys)
     assert status == 0
-    assert (support.before_text(row, "from"), support.before_text(row, "to")) == expected
+    assert tuple(support.changed_lines(row, end) for end in ("from", "to")) == expected
 
 
 @pytest.mark.parametrize(

@@ -37,6 +37,7 @@ import pytest
 from affirmatrix import case
 from affirmatrix.cli import _repository, main
 
+from . import diff_marks
 from . import extraction_support as base
 from . import node_show_support as nodes
 from . import provenance_support as prov
@@ -381,12 +382,14 @@ def show_node_once(
         return status, {}
 
 
-def before_text(row: dict | None, side: str) -> str | None:
-    """The before-content of one endpoint in a row of ``edge show -v``, or ``None``."""
-    if row is None:
+def changed_lines(row: dict | None, side: str) -> tuple[list[str], list[str]] | None:
+    """The removed and the added lines of one endpoint in a row of ``edge show -v``."""
+    entry = ((row or {}).get("beforeContent") or {}).get(side)
+    files = None if entry is None else entry.get("files")
+    if not files:
         return None
-    entry = (row.get("beforeContent") or {}).get(side)
-    return None if entry is None else entry["content"]
+    diff = "".join(item["diff"] or "" for item in files)
+    return diff_marks.removed(diff), diff_marks.added(diff)
 
 
 def event_revisions(case: Path) -> set[str]:
