@@ -38,16 +38,21 @@ affirmed content. A squash or a rebase makes new commits. The case then points t
 commits that `main` does not contain, and git can delete them later.
 
 - **Do not squash or rebase a branch after the case has recorded one of its
-  commits.** Do not use "Squash and merge" or "Rebase and merge" on GitHub.
+  commits.** The last resort is below. Do not use "Squash and merge" or
+  "Rebase and merge" on GitHub.
 - A maintainer merges an approved pull request from the command line:
 
   ```sh
   git push <remote> <branch>:main
   ```
 
+- The history of `main` is linear. GitHub refuses a merge commit there.
 - If `main` has moved, the push is refused. If the case has recorded no commit of
-  the branch, rebase the branch. If it has, use "Create a merge commit". It keeps
-  the hashes.
+  the branch, rebase the branch.
+- After the case has recorded a commit of a branch, merge that branch before any
+  other branch. If `main` has moved all the same, put a tag on the old end of the
+  branch and push the tag before you rebase. The tag keeps the commits that the
+  case names.
 - For pull requests that build on each other, merge the lowest one first. Then
   change the base of the next one to `main`, and only then delete the merged
   branch.
