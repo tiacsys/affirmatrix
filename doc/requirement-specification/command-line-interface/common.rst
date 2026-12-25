@@ -176,9 +176,11 @@ from the working directory.
    committed content, an untracked file included, naming the differing
    paths.
 
-A revision given with ``--revision`` is neither discovered nor checked. So an
-unreadable content repository does not stop edge affirm when a revision is
-given. The rules for extraction revisions apply to the node records it writes.
+For edge affirm, a full commit hash given with ``--revision`` is neither
+discovered nor checked against a repository. So an unreadable content
+repository does not stop edge affirm when a full hash is given. An abbreviated
+hash is resolved in the repository, so that repository must be readable. The
+rules for extraction revisions apply to the node records it writes.
 
 .. sreq:: The implementation repository that cannot be read is named
    :id: SEG-SREQ-367

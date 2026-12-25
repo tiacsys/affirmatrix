@@ -204,13 +204,35 @@ What an affirmation takes in
    committed at a discovered revision, then the command-line interface
    shall refuse to record that revision, naming the differing paths.
 
-.. sreq:: A given revision overrides discovery
+A *full commit hash* is 40 or 64 lowercase hexadecimal characters. An
+*abbreviated commit hash* is the first part of a full commit hash.
+
+.. sreq:: A given full commit hash overrides discovery
    :id: SEG-SREQ-109
    :refines: SEG-SREQ-105, SEG-UN-067
 
-   While a revision is given for an endpoint, the command-line interface
-   shall record that revision as given, neither discovering nor checking
-   it.
+   While a full commit hash is given as the revision for an endpoint, the
+   command-line interface shall record that hash as given, neither
+   discovering a revision nor checking the hash against a repository.
+
+.. sreq:: An abbreviated commit hash is recorded in full
+   :id: SEG-SREQ-377
+   :refines: SEG-SREQ-105, SEG-UN-067
+
+   Where a repository stands behind an endpoint's anchor, when an
+   abbreviated commit hash that identifies exactly one commit in that
+   repository is given for that endpoint, the command-line interface shall
+   record the full hash of that commit.
+
+.. sreq:: A given revision that identifies no single commit is refused
+   :id: SEG-SREQ-379
+   :refines: SEG-SREQ-105, SEG-UN-067
+
+   If a revision given for an endpoint is neither a full commit hash nor an
+   abbreviated hash that identifies exactly one commit in the repository
+   behind the endpoint's anchor, then the command-line interface shall
+   refuse edge affirm, naming the revision and the reason, and exit with
+   status 2, a request it could not judge.
 
 .. sreq:: An anchor with no repository needs an explicit revision
    :id: SEG-SREQ-110
@@ -233,18 +255,17 @@ What an affirmation takes in
    :refines: SEG-SREQ-105, SEG-UN-068
 
    If edge affirm reads a content repository to discover or to check the
-   source revision of an endpoint, and that repository cannot be read, then
-   the command-line interface shall refuse the request, naming the repository
-   and giving the reason, and exit with status 2, a request it could not
-   judge.
+   source revision of an endpoint, or to resolve an abbreviated commit hash,
+   and that repository cannot be read, then the command-line interface shall
+   refuse the request, naming the repository and giving the reason, and exit
+   with status 2, a request it could not judge.
 
 .. sreq:: A refused edge affirm writes nothing
    :id: SEG-SREQ-364
-   :refines: SEG-SREQ-086, SEG-UN-068
+   :refines: SEG-SREQ-086, SEG-SYS-011
 
-   If the command-line interface refuses edge affirm because a content
-   repository cannot be read, then it shall write no review event, no edge
-   record and no node record.
+   If the command-line interface refuses edge affirm, then it shall write no
+   review event, no edge record and no node record.
 
 .. sreq:: A configured role vocabulary is enforced
    :id: SEG-SREQ-113

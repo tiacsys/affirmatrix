@@ -82,6 +82,13 @@ case's own copy of the schemas.
    against with a record carrying no such hash, and demotion of that edge was
    not requested, then the affirmation store shall refuse the write.
 
+.. sreq:: A refused write changes nothing
+   :id: SEG-SREQ-378
+   :refines: SEG-SYS-011
+
+   If any record of one requested write is refused, then the affirmation
+   store shall leave every persisted record as it was before that write.
+
 .. sreq:: A case's schema copy is rewritten from the packaged schemas on request
    :id: SEG-SREQ-139
    :refines: SEG-SYS-007, SEG-UN-043
