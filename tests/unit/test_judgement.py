@@ -58,6 +58,27 @@ def test_a_given_revision_overrides_discovery(repo: Path) -> None:
     assert _judgement.resolve_revision(node, config=cfg, given="a" * 40, label="x") == "a" * 40
 
 
+def test_a_given_full_hash_reads_no_repository(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SEG-SREQ-109."""
+
+    def no_read(*_: object, **__: object) -> bytes:
+        raise AssertionError("a repository was read")
+
+    monkeypatch.setattr(_judgement._repository, "_run", no_read)
+    cfg = config.Config(repositories={"implementation": repo})
+    node = _node("implementation")
+    assert _judgement.resolve_revision(node, config=cfg, given="b" * 64, label="x") == "b" * 64
+
+
+@pytest.mark.parametrize("given", ["", "HEAD", "abc", "ABCDEF0", "a" * 65, "--all"])
+def test_a_given_value_that_is_no_hash_is_refused_without_a_repository(given: str) -> None:
+    """SEG-SREQ-379."""
+    with pytest.raises(_judgement.JudgementError, match="is not a commit hash"):
+        _judgement.resolve_revision(
+            _node("not-configured-anywhere"), config=config.Config(), given=given, label="x"
+        )
+
+
 def test_a_revision_is_discovered_when_the_repository_is_mapped(repo: Path) -> None:
     """SEG-SREQ-107."""
     node = _node("implementation")

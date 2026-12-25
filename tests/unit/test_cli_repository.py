@@ -61,6 +61,57 @@ def test_a_discovered_revision_looks_like_a_revision() -> None:
         _repository.Revision("not-a-revision")
 
 
+# --- look-up of an abbreviated hash --------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "full", "abbreviated"),
+    [
+        ("a" * 40, True, False),
+        ("a" * 64, True, False),
+        ("a" * 4, False, True),
+        ("a" * 39, False, True),
+        ("a" * 41, False, True),
+        ("a" * 63, False, True),
+        ("a" * 3, False, False),
+        ("a" * 65, False, False),
+        ("A" * 40, False, False),
+        ("abcdefg", False, False),
+        ("abcd\n", False, False),
+        ("", False, False),
+    ],
+)
+def test_the_forms_of_a_commit_hash(text: str, full: bool, abbreviated: bool) -> None:
+    assert _repository.is_full_hash(text) is full
+    assert _repository.is_abbreviated_hash(text) is abbreviated
+
+
+def test_the_first_digits_find_their_commit(repo: Path) -> None:
+    """SEG-SREQ-377."""
+    found = _repository.commits_starting_with(repo, _head(repo)[:7])
+    assert [str(commit) for commit in found] == [_head(repo)]
+
+
+def test_a_digit_after_a_full_hash_finds_nothing(repo: Path) -> None:
+    """Git ignores the digits after a full hash, and the look-up does not."""
+    assert _repository.commits_starting_with(repo, _head(repo) + "0") == ()
+
+
+def test_a_repository_without_a_commit_holds_no_match(tmp_path: Path) -> None:
+    """An empty repository can be read. It is not reported as unreadable."""
+    _git(tmp_path, "init", "-q")
+    assert _repository.commits_starting_with(tmp_path, "0123456") == ()
+
+
+def test_a_repository_without_its_objects_cannot_be_read(repo: Path) -> None:
+    """SEG-SREQ-363: git lists nothing and reports success, which is not an answer."""
+    digits = _head(repo)[:7]
+    shutil.rmtree(repo / ".git" / "objects")
+    (repo / ".git" / "objects").mkdir()
+    with pytest.raises(_repository.RepositoryError, match="cat-file"):
+        _repository.commits_starting_with(repo, digits)
+
+
 # --- cleanliness --------------------------------------------------------------
 
 

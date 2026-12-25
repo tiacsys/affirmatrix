@@ -23,18 +23,6 @@ from . import unreadable_support as unreadable
 
 pytestmark = base.requires_git
 
-_STRICT_FULL = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-377: an abbreviated hash is not resolved, so it is refused"
-)
-_STRICT_REASON = pytest.mark.xfail(
-    strict=True,
-    reason="SEG-SREQ-379: the refusal quotes a schema pattern, not the reason for the user",
-)
-_STRICT_UNREADABLE = pytest.mark.xfail(
-    strict=True,
-    reason="SEG-SREQ-363: no repository is read for an abbreviated hash, so none is named",
-)
-
 
 def _world(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[base.Fixture, str, str]:
     """A repository with two commits. Give the fixture, the first and the second commit."""
@@ -46,7 +34,6 @@ def _world(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[base.Fixtur
     return fixture, first, second
 
 
-@_STRICT_FULL
 @pytest.mark.parametrize("length", (given.SHORT, 12, 39))
 def test_an_abbreviated_hash_is_recorded_as_the_full_hash(
     length: int,
@@ -72,7 +59,6 @@ def test_an_abbreviated_hash_is_recorded_as_the_full_hash(
     assert given.recorded_revisions(fixture.case) == [(first, first)]
 
 
-@_STRICT_FULL
 @pytest.mark.parametrize("beside", ("blob", "branch"))
 def test_an_abbreviated_hash_means_a_commit_and_nothing_else(
     beside: str,
@@ -139,7 +125,6 @@ def _refused_value(which: str, repository: Path) -> str:
     return commit + "0"
 
 
-@_STRICT_REASON
 @pytest.mark.parametrize("which", _REFUSED)
 def test_a_revision_that_identifies_no_single_commit_is_refused(
     which: str,
@@ -170,7 +155,6 @@ def test_a_revision_that_identifies_no_single_commit_is_refused(
     assert any("commit" in line for line in given.lines_with(text, value)), text
 
 
-@_STRICT_REASON
 def test_an_unknown_and_an_ambiguous_hash_have_different_reasons(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -198,7 +182,6 @@ def test_an_unknown_and_an_ambiguous_hash_have_different_reasons(
     assert reasons[0] != reasons[1]
 
 
-@_STRICT_REASON
 def test_an_abbreviated_hash_with_no_repository_is_refused(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -227,7 +210,6 @@ def test_an_abbreviated_hash_with_no_repository_is_refused(
     assert given.recorded_revisions(fixture.case) == [(commit, commit)]
 
 
-@_STRICT_REASON
 @pytest.mark.parametrize("which", ("from", "to"))
 def test_an_abbreviated_hash_must_identify_a_commit_for_each_endpoint(
     which: str,
@@ -262,7 +244,6 @@ def test_an_abbreviated_hash_must_identify_a_commit_for_each_endpoint(
     assert given.recorded_revisions(shapes.case) == []
 
 
-@_STRICT_UNREADABLE
 @pytest.mark.parametrize("variant", unreadable.VARIANTS)
 def test_an_abbreviated_hash_needs_a_repository_that_can_be_read(
     variant: str,

@@ -109,9 +109,11 @@ silently (:need:`SEG-SREQ-105`):
   recorded at. Where an endpoint's anchor names a repository, the tool
   discovers the revision from it (:need:`SEG-SREQ-107`) and refuses to
   record it if the anchored content differs from what is committed there,
-  naming the differing paths (:need:`SEG-SREQ-108`). A revision you give
-  is recorded exactly as given, neither discovered nor checked
-  (:need:`SEG-SREQ-109`). And where no repository stands behind an
+  naming the differing paths (:need:`SEG-SREQ-108`). A full
+  commit hash you give is recorded as given, neither discovered nor
+  checked (:need:`SEG-SREQ-109`). The first digits of a hash are enough
+  when they identify one commit of that repository, and the tool records
+  the full hash (:need:`SEG-SREQ-377`). And where no repository stands behind an
   anchor, it is required (:need:`SEG-SREQ-110`).
 
 The last case is every anchor of the would-be store, whose anchors carry

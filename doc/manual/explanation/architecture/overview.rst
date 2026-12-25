@@ -213,7 +213,7 @@ things:
   checkable rather than promised.
 - ``_hashing`` is the only module that imports the hash library.
 - ``cli/_repository.py`` is the only module that imports ``subprocess``, so the
-  four repository reads are the only place git is run.
+  five repository reads are the only place git is run.
 - The record sources and the affirmation store sit below the graph and never
   import it; the store also never imports ``proof`` or ``affirmation``, which
   depend on it instead.

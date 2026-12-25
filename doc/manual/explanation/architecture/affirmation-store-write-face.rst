@@ -86,14 +86,20 @@ for that reason — one call rewrites one document per kind it touches:
 
    store.write_nodes(node_records)
    store.write_edges(edge_records)
-   store.write_records(node_records, edge_records)
+   store.write_records(node_records, edge_records, events=events)
    store.append_review_events(events)
 
-``write_records`` writes nodes and edges together. It validates both batches and
-checks the demotions before it rewrites the first document, so one refusal
-leaves every document as it was (:need:`SEG-SREQ-212`). Calling ``write_nodes``
-and then ``write_edges`` cannot promise that, because the nodes would already
-be written when the edges are refused. ``case sync`` uses ``write_records``.
+``write_records`` writes nodes, edges and review events together. It validates
+every batch and checks the demotions before it replaces the first document, so
+one refusal leaves every document as it was (:need:`SEG-SREQ-212` and
+:need:`SEG-SREQ-378`). Separate calls cannot promise that, because the first
+records are already written when a later call is refused. ``case sync`` and
+``edge affirm`` use ``write_records``.
+
+The promise covers a refusal. It does not cover a crash or a full disk between
+two documents. The document of the review events is replaced first. So an
+interrupted write can leave a review event without its edge record, and never
+an affirmed edge without its review event.
 
 A rewrite reads what the document already holds, replaces the entries this call
 produced, keeps every other entry exactly as it was, sorts by identifier and

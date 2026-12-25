@@ -24,20 +24,9 @@ from . import extraction_support as base
 from . import given_revision_support as given
 from . import repository_reads_support as reads
 
-_STRICT = pytest.mark.xfail(
-    strict=True,
-    reason="SEG-SREQ-364: nodes and edges are written before the review event is refused",
-)
-_STRICT_STORE = pytest.mark.xfail(
-    strict=True,
-    reason="SEG-SREQ-378: the store takes no review events together with nodes and edges",
-)
-
-
 # --- edge affirm -----------------------------------------------------------------
 
 
-@_STRICT
 @base.requires_git
 @pytest.mark.parametrize("held", ("empty", "affirmed"))
 @pytest.mark.parametrize("value", ("HEAD", "0123456", "C" * 40))
@@ -70,7 +59,6 @@ def test_edge_affirm_refused_for_its_revision_writes_nothing(
     assert base.tree(fixture.case) == before
 
 
-@_STRICT
 @base.requires_git
 def test_edge_affirm_refused_by_the_store_writes_nothing(
     tmp_path: Path,
@@ -183,7 +171,6 @@ def test_a_store_write_with_one_refused_record_changes_nothing(write: str, tmp_p
     assert base.tree(store.root) == before
 
 
-@_STRICT_STORE
 def test_a_refused_review_event_keeps_its_nodes_and_edges_out(tmp_path: Path) -> None:
     """Nodes, edges and review events of one write are persisted together or not at all.
 

@@ -26,9 +26,10 @@ class JudgementError(Exception):
 
     Raised for a missing role or reason argparse itself would already
     refuse, for a dirty anchor a discovered revision cannot be recorded
-    against, for an anchor with no repository and no explicit revision, and
-    for a role outside a configured vocabulary. Every case is the command
-    line's own request it could not judge (exit status 2).
+    against, for an anchor with no repository and no explicit revision, for a
+    given revision that identifies no single commit, and for a role outside a
+    configured vocabulary. Every case is the command line's own request it
+    could not judge (exit status 2).
     """
 
 
@@ -50,22 +51,21 @@ def resolve_revision(node: NodeRecord, *, config: Config, given: str | None, lab
 
     :implements: SEG-SREQ-107
     :implements: SEG-SREQ-108
-    :implements: SEG-SREQ-109
     :implements: SEG-SREQ-110
     :implements: SEG-SREQ-363
 
-    ``given`` overrides discovery entirely when present, recorded exactly as
-    given, neither discovered nor checked (SEG-SREQ-109). Otherwise, where
-    the node's anchors name a repository the configuration maps
-    (SEG-SREQ-107), the working tree's revision is discovered and the
-    anchored paths checked clean before it is trusted (SEG-SREQ-108);
+    ``given`` overrides discovery entirely when present
+    (:func:`_given_revision`). Otherwise, where the node's anchors name a
+    repository the configuration maps (SEG-SREQ-107), the working tree's
+    revision is discovered and the anchored paths checked clean before it is
+    trusted (SEG-SREQ-108);
     lacking a mapped repository, a revision must be given explicitly
     (SEG-SREQ-110). A repository that cannot be read is refused, naming the
     repository as the configuration names it and giving the reason; the read
     comes before anything is written, so the refusal writes nothing.
     """
     if given is not None:
-        return given
+        return _given_revision(node, config=config, given=given, label=label)
     repository_name = endpoint_repository_name(node)
     repository_path = config.repository(repository_name) if repository_name is not None else None
     if repository_path is None:
@@ -87,6 +87,53 @@ def resolve_revision(node: NodeRecord, *, config: Config, given: str | None, lab
             f"is committed at {revision}; refusing to record a discovered revision"
         )
     return str(revision)
+
+
+def _given_revision(node: NodeRecord, *, config: Config, given: str, label: str) -> str:
+    """The full commit hash that a given revision stands for, or a refusal.
+
+    :implements: SEG-SREQ-109
+    :implements: SEG-SREQ-363
+    :implements: SEG-SREQ-377
+    :implements: SEG-SREQ-379
+
+    A full hash is recorded as given, and no repository is read. The first
+    digits of a hash are looked up in the repository behind the endpoint's
+    anchor, and the full hash of the one commit they identify is recorded.
+    Everything else is refused, a branch name and ``HEAD`` among it: the
+    record must hold a commit, and a name means another commit tomorrow.
+    """
+    if _repository.is_full_hash(given):
+        return given
+    refused = f"{label}: the revision {given!r}"
+    if not _repository.is_abbreviated_hash(given):
+        raise JudgementError(
+            f"{refused} is not a commit hash; give a full hash (40 or 64 lowercase hexadecimal "
+            f"digits) or its first digits, at least {_repository.SHORTEST_ABBREVIATION}"
+        )
+    repository_name = endpoint_repository_name(node)
+    repository_path = config.repository(repository_name) if repository_name is not None else None
+    if repository_path is None:
+        raise JudgementError(
+            f"{refused} is not a full commit hash, and no repository is configured for this "
+            "endpoint's anchor to look it up in; give the full hash"
+        )
+    try:
+        commits = _repository.commits_starting_with(repository_path, given)
+    except _repository.RepositoryError as error:
+        raise JudgementError(
+            f"{label}: the repository {repository_name} cannot be read: {error}"
+        ) from error
+    if not commits:
+        raise JudgementError(
+            f"{refused} is the start of no commit hash in the repository {repository_name}"
+        )
+    if len(commits) > 1:
+        raise JudgementError(
+            f"{refused} is the start of {len(commits)} commit hashes in the repository "
+            f"{repository_name}; give more digits"
+        )
+    return str(commits[0])
 
 
 def check_role(role: str, config: Config) -> None:

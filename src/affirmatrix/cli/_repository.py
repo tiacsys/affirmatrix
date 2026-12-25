@@ -2,8 +2,8 @@
 
 ADR-0010 narrows "the tool never runs git" to the library and the affirmation
 store: the command-line adapter may read repository state, and this is the
-one module where that happens. ADR-0015 adds a fourth read. Four reads, no
-more:
+one module where that happens. ADR-0015 adds a fourth read and ADR-0017 a
+fifth. Five reads, no more:
 
 * **Revision discovery** — the working tree's current revision
   (:func:`discover_revision`, ``git rev-parse HEAD``).
@@ -17,11 +17,14 @@ more:
 * **Before-content recovery** — the bytes a path held at a given revision,
   for display only (:func:`read_before_content`, ``git show <rev>:<path>``).
 * **The history of the case** — the commit that recorded a review event, and
-  the facts of that commit (:func:`find_recording_commit`). The other three
+  the facts of that commit (:func:`find_recording_commit`). The other four
   reads are in content repositories. This one is in the repository of the
   case. It needs three helpers: :func:`check_own_repository` (the case is the
   top level of a repository), :func:`has_commits` (the history is not empty)
   and :func:`is_shallow`.
+* **Look-up of an abbreviated hash** — the commits whose hashes start with
+  the digits an operator gives (:func:`commits_starting_with`,
+  ``git rev-parse --disambiguate`` and ``git cat-file -t``).
 
 The adapter never writes: no add, no commit, no branch, no checkout, no
 stash, no edit to any tracked file. Every git call runs with optional locks
@@ -67,10 +70,10 @@ this check must not misread.
 
 A discovered revision is validated by :class:`Revision` on construction — the
 one check that a value this module read out of git actually looks like a
-revision. A revision the operator gives explicitly is never wrapped here and
-is never validated by this module at all: it is recorded exactly as given,
-and a malformed one is refused where every recorded revision is refused, at
-the case's own schema (SEG-SREQ-109).
+revision. A full commit hash that the operator gives is recorded as given, and
+no repository is asked about it (SEG-SREQ-109). An abbreviated one is looked up
+here, and every other value is refused before this module reads anything
+(SEG-SREQ-377, SEG-SREQ-379).
 """
 
 from __future__ import annotations
@@ -82,7 +85,11 @@ from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+#: The least number of digits of an abbreviated hash. Git takes no fewer.
+SHORTEST_ABBREVIATION = 4
+
 _REVISION_PATTERN = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
+_ABBREVIATION_PATTERN = re.compile(rf"[0-9a-f]{{{SHORTEST_ABBREVIATION},63}}")
 
 #: The most path arguments in one call of git. This is a safety cap and a seam
 #: for tests: the byte bound (:func:`_byte_bound`) decides on a real machine,
@@ -128,11 +135,11 @@ class Revision:
 
     Validated on construction against the same shape the case's own schema
     pins for a recorded revision (a git SHA-1 or SHA-256 hex string):
-    :func:`discover_revision` is the only producer, so this is the one place
+    every revision this module gives out is one, so this is the one place
     a value read out of git is checked to actually look like a revision
-    before it travels any further. A revision the operator gives explicitly
-    never passes through here — it is recorded as given, unvalidated by this
-    adapter, and refused instead by the case's schema if it is malformed.
+    before it travels any further. The commits that an abbreviated hash
+    identifies pass through here too. A full hash that the operator gives does
+    not: it is recorded as given.
     """
 
     value: str
@@ -260,6 +267,48 @@ def discover_revision(repo_path: Path) -> Revision:
     caller supplying either by hand.
     """
     return Revision(_run(repo_path, "rev-parse", "HEAD").decode("ascii").strip())
+
+
+def is_full_hash(text: str) -> bool:
+    """Whether ``text`` has the form of a full commit hash: 40 or 64 lowercase digits."""
+    return _REVISION_PATTERN.fullmatch(text) is not None
+
+
+def is_abbreviated_hash(text: str) -> bool:
+    """Whether ``text`` can be the first digits of a commit hash, and is not a full one."""
+    return _ABBREVIATION_PATTERN.fullmatch(text) is not None and not is_full_hash(text)
+
+
+def commits_starting_with(repo_path: Path, digits: str) -> tuple[Revision, ...]:
+    """Every commit of the repository whose hash starts with ``digits`` (ADR-0017).
+
+    :implements: SEG-SREQ-377
+
+    ``git rev-parse --disambiguate`` lists the objects of every type, and
+    ``git cat-file -t`` tells the commits from the others. The list looks at
+    hashes only, so a branch whose name is the same digits is never taken for
+    a commit. Git ignores the digits after a full hash, so each answer is
+    compared with ``digits`` again.
+
+    Git gives an empty list for a repository whose objects are missing. So an
+    answer without a commit counts only when the commit at ``HEAD`` can be read.
+    """
+    listed = _run(repo_path, "rev-parse", f"--disambiguate={digits}").decode("ascii").split()
+    commits = tuple(
+        Revision(name)
+        for name in sorted(listed)
+        if name.startswith(digits) and _object_type(repo_path, name) == "commit"
+    )
+    if not commits:
+        head = _run(repo_path, "rev-parse", "--verify", "--quiet", "HEAD", accept=(0, 1))
+        if head.strip():
+            _object_type(repo_path, head.decode("ascii").strip())
+    return commits
+
+
+def _object_type(repo_path: Path, name: str) -> str:
+    """The type of one object, as git names it. An object that is missing is an error."""
+    return _run(repo_path, "cat-file", "-t", name).decode("ascii").strip()
 
 
 def check_clean(repo_path: Path, paths: Sequence[Path]) -> Cleanliness:
@@ -528,6 +577,7 @@ def _identifier_pattern(identifier: str) -> str:
 __all__ = [
     "PATHS_PER_CALL",
     "PATH_BYTES_FLOOR",
+    "SHORTEST_ABBREVIATION",
     "SIGNATURE_WORDS",
     "Cleanliness",
     "Person",
@@ -536,10 +586,13 @@ __all__ = [
     "Revision",
     "check_clean",
     "check_own_repository",
+    "commits_starting_with",
     "committed_paths",
     "discover_revision",
     "find_recording_commit",
     "has_commits",
+    "is_abbreviated_hash",
+    "is_full_hash",
     "is_shallow",
     "read_before_content",
 ]

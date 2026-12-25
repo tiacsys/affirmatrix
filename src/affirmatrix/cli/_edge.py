@@ -50,7 +50,10 @@ def add_affirm_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--current", help="the producer supplying the current stream")
     parser.add_argument("--role", required=True, help="the capacity the affirmation is made in")
     parser.add_argument("--reason", required=True, help="the justification, may be empty")
-    parser.add_argument("--revision", help="record this revision as given, for every endpoint")
+    parser.add_argument(
+        "--revision",
+        help="the commit to record for every endpoint: a full hash, or its first digits",
+    )
 
 
 def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
@@ -94,6 +97,7 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     :implements: SEG-SREQ-088
     :implements: SEG-SREQ-103
     :implements: SEG-SREQ-104
+    :implements: SEG-SREQ-364
 
     Two kinds of "cannot" are kept apart. The role is one input for the
     whole invocation, checked once before any edge is even looked at; a
@@ -111,6 +115,9 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     ``--revision`` goes into the review event only, never into a node record.
     After the affirmed lines, one line names each repository that has node
     records written without a revision.
+
+    Node records, edge records and review events go to the store in one write.
+    So a record that the store refuses keeps all of them out.
     """
     selector = _selector.selector_from_args(args)
     if selector.is_empty():
@@ -174,9 +181,11 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
         held = {node.local_id: node for node in store.nodes()}
         stamped = _extraction.stamp(endpoint_nodes.values(), held, config)
         missing = stamped.missing
-        store.write_nodes(stamped.nodes)
-        store.write_edges([one.edge for one in composed])
-        store.append_review_events([one.event for one in composed])
+        store.write_records(
+            stamped.nodes,
+            [one.edge for one in composed],
+            events=[one.event for one in composed],
+        )
 
     report = {
         "affirmed": [_label(one.edge) for one in composed],

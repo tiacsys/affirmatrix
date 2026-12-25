@@ -92,6 +92,9 @@ from affirmatrix.records import EdgeRecord, EdgeReference, NodeRecord, ReviewEve
 
 _PACKAGE_DATA = resources.files(__package__)
 
+#: One collection document, and the entries that a write puts into it.
+type _Rewrite = tuple[Path, list[_documents.Entry]]
+
 
 @dataclass(frozen=True, slots=True)
 class AffirmationStore:
@@ -284,8 +287,7 @@ class AffirmationStore:
         :implements: SEG-SREQ-227
         """
         schemas = self._prepared()
-        batch = self._node_batch(schemas, records)
-        self._rewrite_nodes(batch)
+        self._rewrite(self._node_rewrites(self._node_batch(schemas, records)))
 
     def write_edges(
         self, records: Iterable[EdgeRecord], *, demote: Iterable[EdgeReference] = ()
@@ -308,31 +310,45 @@ class AffirmationStore:
         schemas = self._prepared()
         batch = self._edge_batch(schemas, records)
         self._check_demotions(batch, frozenset(demote))
-        self._rewrite_edges(batch)
+        self._rewrite(self._edge_rewrites(batch))
 
     def write_records(
         self,
         nodes: Iterable[NodeRecord],
         edges: Iterable[EdgeRecord],
         *,
+        events: Iterable[ReviewEvent] = (),
         demote: Iterable[EdgeReference] = (),
     ) -> None:
-        """Persist node and edge records together, or persist nothing.
+        """Persist node records, edge records and review events together, or persist nothing.
 
         :implements: SEG-SREQ-227
+        :implements: SEG-SREQ-378
 
-        Both batches are validated, and the demotions are checked, before the
-        first document is rewritten. A refusal anywhere therefore leaves every
-        document as it was, which :meth:`write_nodes` followed by
-        :meth:`write_edges` cannot promise, because the nodes would already
-        be written when the edges are refused.
+        Every batch is validated, and the demotions are checked, before the
+        first document is replaced. A refusal anywhere therefore leaves every
+        document as it was. Separate calls of :meth:`write_nodes`,
+        :meth:`write_edges` and :meth:`append_review_events` cannot promise
+        that, because the first records are already written when a later call
+        is refused.
+
+        The review events are appended, as :meth:`append_review_events` does
+        it, and their document is replaced first. A write that a crash
+        interrupts can leave a review event without its edge record. It never
+        leaves an affirmed edge without its review event.
         """
         schemas = self._prepared()
         node_batch = self._node_batch(schemas, nodes)
         edge_batch = self._edge_batch(schemas, edges)
         self._check_demotions(edge_batch, frozenset(demote))
-        self._rewrite_nodes(node_batch)
-        self._rewrite_edges(edge_batch)
+        event_batch = self._event_batch(schemas, events)
+        self._rewrite(
+            [
+                *self._event_rewrites(event_batch),
+                *self._node_rewrites(node_batch),
+                *self._edge_rewrites(edge_batch),
+            ]
+        )
 
     def _node_batch(
         self, schemas: _validation.SchemaSet, records: Iterable[NodeRecord]
@@ -374,15 +390,40 @@ class AffirmationStore:
             batch.setdefault(record.kind, []).append((record, entry))
         return batch
 
-    def _rewrite_nodes(self, batch: Mapping[str, list[_documents.Entry]]) -> None:
-        for kind, entries in batch.items():
-            self._rewrite(_layout.node_document(self.root, kind), entries)
+    def _event_batch(
+        self, schemas: _validation.SchemaSet, events: Iterable[ReviewEvent]
+    ) -> list[_documents.Entry]:
+        """The entries to append, each numbered after the recorded ones and validated."""
+        document = _layout.events_document(self.root)
+        existing = _documents.read_entries(document)
+        recorded = {entry["id"] for entry in existing}
+        batch: list[_documents.Entry] = []
+        for ordinal, event in enumerate(events, start=len(existing) + 1):
+            entry = _documents.event_entry(event, ordinal)
+            if entry["id"] in recorded:
+                raise AffirmationStoreError(
+                    f"{document} already holds an event at position {ordinal}; its events are "
+                    "not numbered as they were appended and appending would overwrite one"
+                )
+            _validation.validate_entry(
+                schemas, entry, _layout.EVENT_SCHEMA, f"review event {entry['id']}"
+            )
+            batch.append(entry)
+        return batch
 
-    def _rewrite_edges(
+    def _node_rewrites(self, batch: Mapping[str, list[_documents.Entry]]) -> list[_Rewrite]:
+        return [(_layout.node_document(self.root, kind), batch[kind]) for kind in batch]
+
+    def _edge_rewrites(
         self, batch: Mapping[str, list[tuple[EdgeRecord, _documents.Entry]]]
-    ) -> None:
-        for kind, pairs in batch.items():
-            self._rewrite(_layout.edge_document(self.root, kind), [entry for _, entry in pairs])
+    ) -> list[_Rewrite]:
+        return [
+            (_layout.edge_document(self.root, kind), [entry for _, entry in pairs])
+            for kind, pairs in batch.items()
+        ]
+
+    def _event_rewrites(self, batch: list[_documents.Entry]) -> list[_Rewrite]:
+        return [(_layout.events_document(self.root), batch)] if batch else []
 
     def _check_demotions(
         self,
@@ -433,23 +474,7 @@ class AffirmationStore:
         one does not exist.
         """
         schemas = self._prepared()
-        document = _layout.events_document(self.root)
-        existing = _documents.read_entries(document)
-        recorded = {entry["id"] for entry in existing}
-        entries: list[_documents.Entry] = []
-        for ordinal, event in enumerate(events, start=len(existing) + 1):
-            entry = _documents.event_entry(event, ordinal)
-            if entry["id"] in recorded:
-                raise AffirmationStoreError(
-                    f"{document} already holds an event at position {ordinal}; its events are "
-                    "not numbered as they were appended and appending would overwrite one"
-                )
-            _validation.validate_entry(
-                schemas, entry, _layout.EVENT_SCHEMA, f"review event {entry['id']}"
-            )
-            entries.append(entry)
-        if entries:
-            self._rewrite(document, entries)
+        self._rewrite(self._event_rewrites(self._event_batch(schemas, events)))
 
     def remove_nodes(self, kind: str, local_ids: Iterable[str]) -> None:
         """Remove the named node records, and only those.
@@ -642,13 +667,26 @@ class AffirmationStore:
         self._ensure_layout()
         return _validation.load(_layout.schema_directory(self.root))
 
-    def _rewrite(self, document: Path, entries: Iterable[_documents.Entry]) -> None:
-        """Replace one collection document with itself plus these entries."""
-        existing = _documents.read_entries(document)
-        payload = _documents.collection(
-            _documents.merged(existing, entries), _layout.COLLECTION_CONTEXT
-        )
-        _atomic.replace_file(document, payload)
+    def _rewrite(self, rewrites: Iterable[_Rewrite]) -> None:
+        """Replace each collection document with itself plus its new entries.
+
+        :implements: SEG-SREQ-378
+
+        The new content of every document is complete before the first one is
+        replaced. So a document that cannot be read refuses the whole write.
+        """
+        payloads = [
+            (
+                document,
+                _documents.collection(
+                    _documents.merged(_documents.read_entries(document), entries),
+                    _layout.COLLECTION_CONTEXT,
+                ),
+            )
+            for document, entries in rewrites
+        ]
+        for document, payload in payloads:
+            _atomic.replace_file(document, payload)
 
     def _remove(self, document: Path, targets: Mapping[str, str]) -> None:
         """Drop the named entries from one collection document.

@@ -26,8 +26,7 @@ from the same endpoint hashes:
        from_source_revision=impl_revision,  # supplied by the caller —
        to_source_revision=req_revision,     # the recorder runs no git
    )
-   store.append_review_events([composed.event])
-   store.write_edges([composed.edge])
+   store.write_records([implementation, requirement], [composed.edge], events=[composed.event])
 
 The pair exists because the store computes no hashes: it persists what it is
 handed, and the commitment layer is deliberately out of its reach. The

@@ -83,8 +83,8 @@ class AffirmationError(Exception):
 class Affirmation:
     """One composed affirmation: the judgement's record, and its effect.
 
-    The pair the operator hands to the store together — the event to
-    ``append_review_events``, the edge to ``write_edges``. Two views of one
+    The pair the operator hands to the store together, in one call of
+    ``write_records``. Two views of one
     act, composed from the same endpoint hashes: the event states what was
     judged, the edge record is what the graph holds once that judgement is
     recorded.

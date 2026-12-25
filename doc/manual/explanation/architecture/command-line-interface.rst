@@ -7,7 +7,7 @@ generation (``proof check``/``generate``, and ``proof show``/``verify`` for a pa
 them so an operator can drive all three on a real case without a Python
 script. Every verb's outcome is the library's alone (:mod:`affirmatrix.cli`);
 this page states what each verb calls, how an exit status is decided, the
-four repository reads the adapter alone may perform, the configuration
+five repository reads the adapter alone may perform, the configuration
 loader's keys, and a few facts an operator needs that the requirement text
 does not spell out on its own: the hex-shaped revision, the repository-name
 lookup miss, and the two different scopes a cleanliness check can have.
@@ -465,19 +465,21 @@ a structured document; for ``proof check`` this is exactly
 :func:`affirmatrix.proof.coverage_report_document`, the same serialization a
 generated package's own ``coverage_report.jsonld`` uses.
 
-The four repository reads
+The five repository reads
 -----------------------------
 
 The adapter, and only the adapter, may read a repository —
 :mod:`affirmatrix.cli._repository`, the sole importer of ``subprocess`` in
-the whole package. Four reads, no writes. Three are in source repositories:
+the whole package. Five reads, no writes. Four are in source repositories:
 
 * discovering the current revision of the working tree
 * checking that the paths an endpoint's anchors name match their committed
   content
 * recovering the bytes a path held at a past revision, for display
+* finding the commits whose hashes start with the digits that an operator
+  gives (see ADR-0017)
 
-The fourth is in the repository of the case. It finds the commit that recorded
+The fifth is in the repository of the case. It finds the commit that recorded
 a review event, for ``edge show`` (see "Showing an edge" above, and ADR-0015).
 Every git call runs with ``--no-optional-locks``. Without it, ``git status`` refreshes the index of
 the repository, and a read must not write.
@@ -520,9 +522,11 @@ names it, and then gives the reason.
 revision and the repository cannot be read, it refuses the whole request, names
 the repository and gives the reason, and exits with status 2
 (:need:`SEG-SREQ-363`). It writes no review event, no edge record and no node
-record (:need:`SEG-SREQ-364`). A revision that the operator gives is not
-discovered and not checked, so a repository that cannot be read does not stop
-that request. The proof gate does the same for the implementation repository
+record (:need:`SEG-SREQ-364`). The same holds when the store refuses a record,
+because the node records, the edge records and the review events go to the store
+in one write (:need:`SEG-SREQ-378`). A full commit hash that the operator gives
+needs no repository, so a repository that cannot be read does not stop that
+request. The proof gate does the same for the implementation repository
 (:need:`SEG-SREQ-367`), and ``proof generate`` then writes no package
 (:need:`SEG-SREQ-368`).
 
@@ -533,18 +537,32 @@ source-revision fields without an operator typing a commit hash; the
 cleanliness check is what keeps a discovered revision honest — a dirty
 anchored path refuses rather than silently misdescribing what was hashed.
 
-A revision the operator gives with ``--revision`` bypasses all of this: it
-is recorded exactly as given in the review event, never discovered, never
-checked by the adapter. It is never recorded as an extraction revision (see
-below). It is still a real fact about the record, though — the case's own
-schema pins every recorded revision to the shape of a git commit hash, 40 or
-64 lowercase hex characters, and refuses anything else on write. Passing
-``--revision`` a value that is not shaped like a commit (a label such as
-``rev1``, say) fails at that schema boundary, not at the command line —
-useful to know since the would-be store's own anchors carry a literal
-filesystem path as their "repository", which never resolves through the
-configured map, so every affirmation and generation over it needs an
-explicit, commit-shaped ``--revision`` today.
+A revision that the operator gives to ``edge affirm`` with ``--revision``
+replaces discovery and the cleanliness check. The review event always holds a
+full commit hash, so the value decides what happens:
+
+* A full hash, 40 or 64 lowercase hexadecimal digits, is recorded as given. No
+  repository is read (:need:`SEG-SREQ-109`).
+* The first digits of a hash, at least four, are looked up in the repository
+  behind the endpoint's anchor. When they identify exactly one commit, the full
+  hash of that commit is recorded (:need:`SEG-SREQ-377`).
+* Every other value is refused with status 2, and the message names the value
+  and the reason (:need:`SEG-SREQ-379`). Examples are ``HEAD``, a branch name,
+  uppercase digits, digits that no commit has, and digits that more than one
+  commit has.
+
+The look-up compares hashes only. A branch whose name is the same digits, or a
+file object whose hash starts with them, does not change the answer. A repository
+that cannot be read refuses the request, as above. One value serves both
+endpoints. For an edge across two repositories, abbreviated digits must identify
+a commit in each.
+
+A given revision is never recorded as an extraction revision (see below). The
+anchors of the would-be store carry a literal filesystem path as their
+"repository", which never resolves through the configured map. So every
+affirmation over that store needs a full commit hash.
+
+The proof gate takes ``--revision`` as given. It does no look-up.
 
 Extraction revisions
 --------------------

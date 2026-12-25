@@ -1419,3 +1419,46 @@ def test_write_records_writes_nothing_when_a_node_fails_its_schema(
     with pytest.raises(case.AffirmationStoreError, match="seg:approver"):
         store.write_records([requirement(), waiver()], [refines()])
     assert {path: path.read_bytes() for path in store.root.rglob("*") if path.is_file()} == before
+
+
+def test_write_records_appends_the_review_events_of_the_same_write(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    store.append_review_events([review_event(reason="first")])
+    store.write_records([requirement()], [refines()], events=[review_event(reason="second")])
+    assert [event.reason for event in store.review_events()] == ["first", "second"]
+    assert len(list(store.nodes())) == len(list(store.edges())) == 1
+
+
+def test_write_records_without_review_events_creates_no_events_document(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    store.write_records([requirement()], [refines()])
+    assert not (store.root / store.review_events_path()).exists()
+
+
+def test_write_records_writes_nothing_when_a_document_cannot_be_read(tmp_path: Path) -> None:
+    """SEG-SREQ-378: every new content is complete before the first document is replaced."""
+    store = make_case(tmp_path)
+    store.write_records([requirement()], [refines()], events=[review_event()])
+    _layout.node_document(store.root, "Requirement").write_text("{", encoding="utf-8")
+    before = {path: path.read_bytes() for path in store.root.rglob("*") if path.is_file()}
+    with pytest.raises(case.AffirmationStoreError):
+        store.write_records([requirement()], [refines()], events=[review_event()])
+    assert {path: path.read_bytes() for path in store.root.rglob("*") if path.is_file()} == before
+
+
+def test_write_records_replaces_the_review_events_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An interrupted write never leaves an affirmed edge without its review event."""
+    store = make_case(tmp_path)
+    store.initialize()
+    replaced: list[str] = []
+    original = _atomic.replace_file
+
+    def recording(target: Path, payload: bytes) -> None:
+        replaced.append(target.parent.name)
+        original(target, payload)
+
+    monkeypatch.setattr(_atomic, "replace_file", recording)
+    store.write_records([requirement()], [refines()], events=[review_event()])
+    assert replaced == ["events", "nodes", "edges"]
