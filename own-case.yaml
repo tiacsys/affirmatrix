@@ -1,0 +1,23 @@
+# The configuration of the case of affirmatrix itself.
+#
+# The case holds the requirements of this repository: user stories, user needs,
+# system requirements and software requirements. They come from the export that
+# the documentation build writes, so run `python -m doc build` before a sync:
+#
+#   affirmatrix --config own-case.yaml case sync
+#
+# The tutorials use affirmatrix.yaml, which reads the stand-in records under
+# tests/fixtures/. Nothing in either file enters a hash.
+
+case: ./case
+implementation: affirmatrix
+
+repositories:
+  affirmatrix: .
+
+producer:
+  requirements:
+    repository: affirmatrix
+    export: ./build/doc/deploy/requirement-specification/html/needs.json
+    types: [us, un, sys, sreq]
+    source: ./doc/requirement-specification
