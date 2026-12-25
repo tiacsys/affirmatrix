@@ -29,6 +29,8 @@ requirement-specification, test-specification, test-report) declared once in
 `doc/documents.yaml`; the repo dogfoods its own tool — the specification
 documents are the first safety evidence graph affirmatrix seals.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the way of working and the merge rule.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
