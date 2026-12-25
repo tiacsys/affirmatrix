@@ -44,8 +44,8 @@ commits as a store act.
 source: ``nodes()`` and ``edges()`` satisfy the protocol structurally and
 supply the *recorded* stream, and ``review_events()`` — outside the protocol —
 returns the recorded judgements in the order they were appended, and
-``latest_review_event_identifiers()`` gives, for each edge, the identifier the
-events document holds for its last event, as written. Every call
+``latest_review_events()`` gives, for each edge, its last event with the
+identifier the events document holds for it, as written. Every call
 re-reads the case, validates each entry against the case's own schemas, and
 reconstructs records carrying case-local identifiers again — the minting of
 ADR-0007 undone at the one boundary that performed it. Reading writes nothing.
@@ -169,8 +169,8 @@ class AffirmationStore:
                 latest = event
         return latest
 
-    def latest_review_event_identifiers(self) -> Mapping[EdgeReference, str]:
-        """The identifier of the last review event of every edge that has one.
+    def latest_review_events(self) -> Mapping[EdgeReference, tuple[str, ReviewEvent]]:
+        """The last review event of every edge that has one, with its identifier.
 
         Each identifier is the one the events document holds for the event, as
         written. It is never minted again from the position of the event. A
@@ -180,12 +180,20 @@ class AffirmationStore:
         that was never affirmed has no entry. One read of the document serves
         every edge.
         """
-        latest: dict[EdgeReference, str] = {}
+        latest: dict[EdgeReference, tuple[str, ReviewEvent]] = {}
         for identifier, event in self._identified_review_events(self._readable()):
-            latest[EdgeReference(kind=event.kind, from_id=event.from_id, to_id=event.to_id)] = (
-                identifier
-            )
+            reference = EdgeReference(kind=event.kind, from_id=event.from_id, to_id=event.to_id)
+            latest[reference] = (identifier, event)
         return MappingProxyType(latest)
+
+    def latest_review_event_identifiers(self) -> Mapping[EdgeReference, str]:
+        """The identifier of the last review event of every edge that has one.
+
+        The identifiers of :meth:`latest_review_events`, without the events.
+        """
+        return MappingProxyType(
+            {edge: identifier for edge, (identifier, _) in self.latest_review_events().items()}
+        )
 
     def review_events_path(self) -> PurePosixPath:
         """The path of the events document under the case root, as a repository names it.

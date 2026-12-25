@@ -10,13 +10,15 @@ every affirmable member of a selection.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping
+import functools
+from collections.abc import Callable, Mapping
+from pathlib import Path
 
 from affirmatrix import affirmation, drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import _extraction, _judgement, _outcome, _provenance, _repository, _selector
 from affirmatrix.config import Config
-from affirmatrix.records import EdgeReference, LinkState
+from affirmatrix.records import EdgeReference, LinkState, ReviewEvent
 from affirmatrix.sources import SourceError
 
 _RE_AFFIRMATION_TAGS = {
@@ -65,9 +67,10 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-303
 
     Every row whose edge has a last affirmation also carries the provenance
-    of that affirmation, whatever the state of the edge. The history of the
-    case is read at most once for the checks of the whole case and once for
-    each event. What it holds never changes the exit status.
+    of that affirmation, whatever the state of the edge. The review events are
+    read once, and the history of the case is searched once for the whole
+    selection. A file at one revision is read from its repository once. What
+    the history holds never changes the exit status.
     """
     built, error_status = _build(args, config, store)
     if built is None:
@@ -76,11 +79,17 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     if not matched:
         _outcome.render_refusal("the selector matched no edge", as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
-    identifiers = store.latest_review_event_identifiers()
-    history = _provenance.CaseHistory(store.root, store.review_events_path())
+    latest = store.latest_review_events()
+    references = (EdgeReference(edge.kind, edge.from_id, edge.to_id) for edge in matched)
+    history = _provenance.CaseHistory(
+        store.root,
+        store.review_events_path(),
+        [latest[reference][0] for reference in references if reference in latest],
+    )
+    # The files of this command only. A read that fails is not kept.
+    read = functools.cache(_repository.read_before_content)
     rows = [
-        _shown(built, edge, store, config, history, identifiers, verbose=args.verbose)
-        for edge in matched
+        _shown(built, edge, config, history, latest, read, verbose=args.verbose) for edge in matched
     ]
     if args.json:
         _outcome.render_json({"edges": rows})
@@ -231,10 +240,10 @@ def _state_reason(edge) -> str:
 def _shown(
     built,
     edge,
-    store: AffirmationStore,
     config: Config,
     history: _provenance.CaseHistory,
-    identifiers: Mapping[EdgeReference, str],
+    latest_events: Mapping[EdgeReference, tuple[str, ReviewEvent]],
+    read: Callable[[Path, str, Path], bytes],
     *,
     verbose: bool,
 ) -> dict:
@@ -249,11 +258,10 @@ def _shown(
         if tag:
             row["tag"] = tag
     reference = EdgeReference(kind=edge.kind, from_id=edge.from_id, to_id=edge.to_id)
-    event_identifier = identifiers.get(reference)
+    event_identifier, latest = latest_events.get(reference, (None, None))
     if event_identifier is not None:
         row[_provenance.KEY] = history.provenance(event_identifier)
     if edge.edge_hash is not None and edge.state is not LinkState.BROKEN:
-        latest = store.latest_review_event(reference)
         if latest is not None:
             comparison = drift.compare(
                 reference,
@@ -265,10 +273,10 @@ def _shown(
             if verbose:
                 row["beforeContent"] = {
                     "from": _before_content_entry(
-                        built.node(edge.from_id), latest.from_source_revision, config
+                        built.node(edge.from_id), latest.from_source_revision, config, read
                     ),
                     "to": _before_content_entry(
-                        built.node(edge.to_id), latest.to_source_revision, config
+                        built.node(edge.to_id), latest.to_source_revision, config, read
                     ),
                 }
     return row
@@ -290,7 +298,9 @@ def _rendered_comparison(comparison, *, verbose: bool) -> list[dict[str, object]
     return rows
 
 
-def _before_content_entry(node, revision: str, config: Config) -> dict[str, object]:
+def _before_content_entry(
+    node, revision: str, config: Config, read: Callable[[Path, str, Path], bytes]
+) -> dict[str, object]:
     """The before-content an endpoint's anchor recovers at ``revision``, headed by it.
 
     :implements: SEG-SREQ-111
@@ -305,7 +315,7 @@ def _before_content_entry(node, revision: str, config: Config) -> dict[str, obje
     status does not depend on it.
     """
     try:
-        content = _judgement.recover_before_content(node, revision, config)
+        content = _judgement.recover_before_content(node, revision, config, read=read)
     except _repository.RepositoryError as error:
         name = _judgement.endpoint_repository_name(node)
         return {"revision": revision, "content": None, "error": f"{name}: {error}"}

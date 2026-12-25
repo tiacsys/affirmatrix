@@ -9,6 +9,7 @@ evidence of the run bundles named with ``--bundle`` apart, with its own counts.
 from __future__ import annotations
 
 import argparse
+import functools
 from collections import Counter
 
 from affirmatrix import drift, graph, taxonomy
@@ -133,7 +134,9 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
             return _outcome.exit_for(_outcome.INDETERMINATE)
     strong = taxonomy.propagating_edge_kinds()
     strong_edges = [edge for edge in built.edges if edge.kind in strong]
-    rows = [_status_row(built, edge, store, verbose=args.verbose) for edge in strong_edges]
+    # Read at the first affirmed edge of a verbose run, and then kept.
+    latest_events = functools.cache(store.latest_review_events)
+    rows = [_status_row(built, edge, latest_events, verbose=args.verbose) for edge in strong_edges]
     vanished_rows = [
         _vanished_row(edge)
         for edge in sorted(derivation.vanished, key=lambda e: (e.from_id, e.to_id, e.kind))
@@ -204,7 +207,7 @@ def _vanished_row(edge: EdgeRecord) -> dict[str, object]:
     }
 
 
-def _status_row(built, edge, store: AffirmationStore, *, verbose: bool) -> dict[str, object]:
+def _status_row(built, edge, latest_events, *, verbose: bool) -> dict[str, object]:
     row: dict[str, object] = {
         "from": edge.from_id,
         "to": edge.to_id,
@@ -214,7 +217,7 @@ def _status_row(built, edge, store: AffirmationStore, *, verbose: bool) -> dict[
     affirmed = edge.edge_hash is not None and edge.state is not LinkState.BROKEN
     if verbose and affirmed:
         reference = EdgeReference(kind=edge.kind, from_id=edge.from_id, to_id=edge.to_id)
-        latest = store.latest_review_event(reference)
+        _, latest = latest_events().get(reference, (None, None))
         if latest is not None:
             comparison = drift.compare(
                 reference,

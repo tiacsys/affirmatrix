@@ -1,0 +1,132 @@
+"""The reads of one command do not grow with the number of its edges.
+
+``edge show`` and ``graph status --verbose`` read the review events once.
+``edge show`` calls git a constant number of times for the history of the case,
+and once for each file and revision of the before-content.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+
+from affirmatrix import case
+from affirmatrix.case import _documents
+from affirmatrix.cli import main
+
+pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not on PATH")
+
+ONE = ("--kind", "Refines", "--from", "SEG-SREQ-001", "--to", "SEG-SYS-001")
+MANY = ("--kind", "Refines")
+
+
+@pytest.fixture(autouse=True)
+def _isolated_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    for name in list(os.environ):
+        if name.startswith("GIT_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", os.devnull)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "Test")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.invalid")
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+def _commit(repo: Path) -> None:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "store act")
+
+
+@pytest.fixture
+def options(tmp_path: Path, would_be_store_copy: Path) -> list[str]:
+    """A case with many affirmed edges, recorded in two commits, and its content."""
+    content = tmp_path / "content"
+    shutil.copytree(would_be_store_copy / "content" / "requirement", content / "requirement")
+    _git(content, "init", "-q")
+    _commit(content)
+    root = tmp_path / "case"
+    case.AffirmationStore(root=root).initialize()
+    _git(root, "init", "-q")
+    config = tmp_path / "affirmatrix.yaml"
+    config.write_text(
+        yaml.safe_dump({"repositories": {str(would_be_store_copy / "content"): str(content)}}),
+        encoding="utf-8",
+    )
+    options = ["--config", str(config), "--case", str(root), "--current", str(would_be_store_copy)]
+    for selection in ((*MANY, "--to", "SEG-SYS-001"), MANY):
+        status = main(
+            ["edge", "affirm", *options, *selection, "--role", "system_architect", "--reason", ""]
+        )
+        assert status == 0
+        _commit(root)
+    return options
+
+
+def _counted(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> tuple[Counter, Counter]:
+    """The git calls by subcommand, and the documents read, of one command."""
+    calls: Counter = Counter()
+    reads: Counter = Counter()
+    read_entries = _documents.read_entries
+
+    def counting_read(document: Path):
+        reads[document.name] += 1
+        return read_entries(document)
+
+    class CountingPopen(subprocess.Popen):
+        def __init__(self, args, *rest, **named) -> None:
+            calls[args[2]] += 1  # git --no-optional-locks <subcommand>
+            super().__init__(args, *rest, **named)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_documents, "read_entries", counting_read)
+        patch.setattr(subprocess, "Popen", CountingPopen)  # subprocess.run uses it too
+        assert main(argv) in (0, 1)
+    return calls, reads
+
+
+def test_edge_show_makes_the_same_reads_for_one_edge_and_for_many(
+    options: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    one_calls, one_reads = _counted(monkeypatch, ["edge", "show", *options, *ONE])
+    assert capsys.readouterr().out.count("recorded in the case history as") == 1
+    many_calls, many_reads = _counted(monkeypatch, ["edge", "show", *options, *MANY])
+    assert capsys.readouterr().out.count("recorded in the case history as") > 100
+
+    assert many_calls == one_calls == Counter({"rev-parse": 3, "log": 1, "cat-file": 1, "show": 1})
+    events = "review_events.jsonld"
+    assert many_reads[events] == one_reads[events] == 1
+
+
+def test_edge_show_verbose_reads_each_file_at_a_revision_once(
+    options: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls, reads = _counted(monkeypatch, ["edge", "show", "-v", *options, *MANY])
+
+    store = case.AffirmationStore(root=Path(options[options.index("--case") + 1]))
+    edges = list(store.latest_review_events())
+    nodes = {edge.from_id for edge in edges} | {edge.to_id for edge in edges}
+    assert capsys.readouterr().out.count("before-content @ from") == len(edges)
+    assert len(nodes) < 2 * len(edges)
+    assert calls["show"] == len(nodes) + 1  # and one for the facts of the commits
+    assert calls["log"] == 1
+    assert reads["review_events.jsonld"] == 1
+
+
+def test_graph_status_verbose_reads_the_review_events_once(
+    options: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls, reads = _counted(monkeypatch, ["graph", "status", "-v", *options])
+
+    assert reads["review_events.jsonld"] == 1
+    assert not calls

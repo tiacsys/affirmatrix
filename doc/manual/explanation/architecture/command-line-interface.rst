@@ -37,7 +37,7 @@ Noun          Verb                Library call
                                    checkout reads and the content of the current
                                    stream (``cli/_node.py``)
 ``edge``      ``show``            :func:`~affirmatrix.drift.compare` against
-                                   :meth:`~affirmatrix.case.AffirmationStore.latest_review_event`,
+                                   :meth:`~affirmatrix.case.AffirmationStore.latest_review_events`,
                                    then the history of the case
                                    (``cli/_provenance.py``)
 ``edge``      ``affirm``          :func:`affirmatrix.affirmation.affirmable` /
@@ -314,31 +314,44 @@ adapter reads that history (ADR-0015) to find the *recording commit*: the
 earliest commit whose events document holds the event. The commit that created
 the document is not the answer, because every event sits in that one document.
 
-The adapter finds the commit in this way:
+The adapter finds the commits for all the edges of a selection at one time:
 
-1. The store gives the identifier of the last event of each edge, as the events
-   document holds it (:meth:`~affirmatrix.case.AffirmationStore.latest_review_event_identifiers`).
-   One read of the document serves the whole selection. The identifier is never
+1. The store gives the last event of each edge and its identifier, as the events
+   document holds it (:meth:`~affirmatrix.case.AffirmationStore.latest_review_events`).
+   One read of the document serves the whole command. The identifier is never
    minted again from the position of the event.
-2. The adapter runs ``git log --reverse`` over the events document with a
-   pickaxe regular expression (``-S`` with ``--pickaxe-regex``). The expression
-   matches the key ``"id"`` and the identifier together, as one JSON member,
-   with any white space between the parts. The first commit that git lists is
-   the earliest one.
-3. A second call, ``git show``, reads the facts of that one commit.
+2. The adapter runs ``git log --reverse --raw`` over the events document, one
+   time. It lists each commit that changed the document, with the blob before
+   the change and the blob after it.
+3. ``git cat-file --batch`` gives each of these blobs one time. In each blob
+   the adapter counts, for each identifier, the places where the key ``"id"``
+   has that identifier as its value, with any white space around the colon. It
+   keeps the counts and not the content. The recording commit of an event is
+   the first commit in the list where the count is not the same before and
+   after. This is the test that the pickaxe of git (``-S``) makes.
+4. One call of ``git show`` reads the facts of the recording commits. It gets
+   these commits only, so a signature check runs for them only.
+
+A merge commit has no list of changed blobs, so it is never the recording
+commit. The settings of the user do not change the answer: ``--root`` lists
+what the first commit added when ``log.showRoot`` is false, and ``--no-follow``
+does not follow a renamed document when ``log.follow`` is true.
 
 The closing quote of the identifier is not a boundary on its own. A free-text
 reason can end with the identifier of the next event, and the commit that adds
 that reason can be an earlier commit. A reason holds a quote only as ``\"``, so
 the key and the value together cannot occur inside another value.
 
-The search is one ``git log`` for each event. The cost of a selection grows with
-the number of events and with the number of commits that touched the events
-document. A single pass over the history can serve all events, but it needs the
-text of every diff and a parser for it. The checks of the whole case run once
-for each command. They make sure that the case is the top level of a repository
-and that the history has a commit. They also read whether the history is
-shallow. A selection with no affirmed edge runs no git.
+The number of calls of git does not grow with the number of edges. The time of
+the search grows with the number of commits that touched the events document
+and with its size. The checks of the whole case run once for each command. They
+make sure that the case is the top level of a repository and that the history
+has a commit. They also read whether the history is shallow. A selection with
+no affirmed edge runs no git.
+
+With ``-v``, the before-content is one ``git show`` for each file at one
+revision. A file that many edges share is read once. This number grows with
+the number of files and revisions of the selection.
 
 The JSON row has the key ``recordedInCaseHistory``. Its value always has the
 keys ``status``, ``commit``, ``subject``, ``committer``, ``author``,

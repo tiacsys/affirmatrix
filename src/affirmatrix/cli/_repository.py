@@ -16,12 +16,12 @@ fifth. Five reads, no more:
   record an extraction revision can tell the two cases apart.
 * **Before-content recovery** — the bytes a path held at a given revision,
   for display only (:func:`read_before_content`, ``git show <rev>:<path>``).
-* **The history of the case** — the commit that recorded a review event, and
-  the facts of that commit (:func:`find_recording_commit`). The other four
-  reads are in content repositories. This one is in the repository of the
-  case. It needs three helpers: :func:`check_own_repository` (the case is the
-  top level of a repository), :func:`has_commits` (the history is not empty)
-  and :func:`is_shallow`.
+* **The history of the case** — the commits that recorded review events
+  (:func:`find_recording_commits`), and the facts of those commits
+  (:func:`read_commits`). The other four reads are in content repositories.
+  This one is in the repository of the case. It needs three helpers:
+  :func:`check_own_repository` (the case is the top level of a repository),
+  :func:`has_commits` (the history is not empty) and :func:`is_shallow`.
 * **Look-up of an abbreviated hash** — the commits whose hashes start with
   the digits an operator gives (:func:`commits_starting_with`,
   ``git rev-parse --disambiguate`` and ``git cat-file -t``).
@@ -81,7 +81,8 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from collections.abc import Collection, Iterator, Sequence
+from collections import Counter
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -168,7 +169,9 @@ class Cleanliness:
     dirty_paths: tuple[str, ...]
 
 
-def _run(repo_path: Path, *args: str, accept: Collection[int] = (0,)) -> bytes:
+def _run(
+    repo_path: Path, *args: str, accept: Collection[int] = (0,), stdin: bytes | None = None
+) -> bytes:
     """Run one read-only git subcommand under ``repo_path`` and return its raw stdout.
 
     :implements: SEG-SREQ-115
@@ -177,8 +180,10 @@ def _run(repo_path: Path, *args: str, accept: Collection[int] = (0,)) -> bytes:
     Optional locks are off for every call, so no read refreshes the index.
     The environment of the call is the one of the process without the seven
     names in ``_REPOSITORY_VARIABLES``, so git finds the repository from
-    ``repo_path`` alone. The only place ``subprocess`` runs in this package.
-    A git failure of any kind becomes one :class:`RepositoryError`; nothing above this function
+    ``repo_path`` alone. This function and :func:`_read_blobs` are the only
+    places where ``subprocess`` runs in this package. ``stdin`` is the input of
+    the call, for a list that is too long for the arguments. A git failure of
+    any kind becomes one :class:`RepositoryError`; nothing above this function
     ever sees a ``subprocess`` exception. A missing working directory and a
     missing ``git`` program both raise ``FileNotFoundError``; the reason tells
     them apart, so a path that does not exist is never reported as an absent
@@ -190,22 +195,59 @@ def _run(repo_path: Path, *args: str, accept: Collection[int] = (0,)) -> bytes:
         completed = subprocess.run(
             ["git", "--no-optional-locks", *args],
             cwd=repo_path,
+            input=stdin,
             check=False,
             capture_output=True,
             env=_git_environment(),
         )
-    except FileNotFoundError as error:
-        if not repo_path.exists():
-            raise RepositoryError(f"the path {repo_path} does not exist") from error
-        raise RepositoryError(
-            "git is not on PATH; the adapter's repository reads need it"
-        ) from error
     except OSError as error:
-        raise RepositoryError(f"git could not run in {repo_path}: {error}") from error
+        raise _not_run(repo_path, error) from error
     if completed.returncode not in accept:
         stderr = completed.stderr.decode("utf-8", errors="replace").strip()
         raise RepositoryError(f"git {' '.join(args)} failed in {repo_path}: {stderr}")
     return completed.stdout
+
+
+def _not_run(repo_path: Path, error: OSError) -> RepositoryError:
+    """The :class:`RepositoryError` for a call of git that the system could not carry out."""
+    if not isinstance(error, FileNotFoundError):
+        return RepositoryError(f"git could not run in {repo_path}: {error}")
+    if not repo_path.exists():
+        return RepositoryError(f"the path {repo_path} does not exist")
+    return RepositoryError("git is not on PATH; the adapter's repository reads need it")
+
+
+def _read_blobs(repo_path: Path, object_ids: Iterable[str]) -> Iterator[tuple[str, bytes]]:
+    """Each blob of ``object_ids`` with its content, from one ``git cat-file --batch``.
+
+    One object is asked for and read at a time, so only one content is in
+    memory. The content is the blob as git stores it: no filter and no text
+    conversion apply. An object that git cannot give, and a call that fails,
+    raise :class:`RepositoryError`.
+    """
+    try:
+        with subprocess.Popen(
+            ["git", "--no-optional-locks", "cat-file", "--batch"],
+            cwd=repo_path,
+            env=_git_environment(),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        ) as process:
+            assert process.stdin is not None and process.stdout is not None
+            for object_id in object_ids:
+                process.stdin.write(object_id.encode("ascii") + b"\n")
+                process.stdin.flush()
+                header = process.stdout.readline().split()
+                if len(header) != 3 or header[1] != b"blob":
+                    raise RepositoryError(f"git cannot give the blob {object_id} in {repo_path}")
+                size = int(header[2])
+                content = process.stdout.read(size + 1)  # the content and one line end
+                if len(content) != size + 1:
+                    raise RepositoryError(f"git cut the blob {object_id} short in {repo_path}")
+                yield object_id, content[:-1]
+    except OSError as error:
+        raise _not_run(repo_path, error) from error
 
 
 def _git_environment() -> dict[str, str]:
@@ -452,7 +494,12 @@ _FORMAT_FIELDS = (
     "%(trailers:key=Signed-off-by,valueonly,unfold,separator=%x1f)",
 )
 _FORMAT = "%x00".join(_FORMAT_FIELDS)
-_ERE_SPECIAL = frozenset("\\.[]{}()*+?^$|")
+
+#: A JSON member with the key ``id``. The group is the text of its value, as
+#: written. White space, line ends too, can stand around the colon. A value in
+#: free text does not match, because a quote there is written ``\"``. Only the
+#: key is taken by a match, so no match can hide a later one.
+_ID_MEMBER = re.compile(rb'"id"(?=[ \t\n\v\f\r]*:[ \t\n\v\f\r]*"([^"]*)")')
 
 
 def check_own_repository(case_root: Path) -> None:
@@ -493,85 +540,128 @@ def is_shallow(case_root: Path) -> bool:
     return answer == "true"
 
 
-def find_recording_commit(
-    case_root: Path, document: PurePosixPath, event_identifier: str
-) -> RecordingCommit | None:
-    """The earliest commit whose events document holds ``event_identifier``, with its facts.
+def find_recording_commits(
+    case_root: Path, document: PurePosixPath, event_identifiers: Collection[str]
+) -> dict[str, Revision]:
+    """For each event, the earliest commit whose events document holds its identifier.
 
     :implements: SEG-SREQ-293
-    :implements: SEG-SREQ-294
-    :implements: SEG-SREQ-295
-    :implements: SEG-SREQ-296
-    :implements: SEG-SREQ-297
-    :implements: SEG-SREQ-299
 
-    The search is ``git log --reverse`` over ``document`` with a pickaxe
-    regular expression. The expression matches ``"id"`` and the identifier
-    together, as a JSON member, with white space allowed between the parts. The
-    closing quote alone is not a boundary, because a free-text reason can end
-    with the identifier of another event. The first commit that git lists is the
-    earliest commit that adds the text. A commit that created the document is
-    not the answer when a later commit added the event. The result is ``None``
-    when no commit adds the event.
+    One search serves all the events. The result has no entry for an event that
+    no commit adds.
 
-    A second call reads the facts of that one commit. So the signature check,
-    which can start a program, runs for one commit only. The identity is as the
-    commit records it: name, e-mail address and date, for the committer and for
-    the author. No mailmap is applied (``--no-mailmap``). ``--no-show-signature``
-    keeps the signature text that ``log.showSignature`` adds out of the output.
+    The answer is the one of ``git log --reverse -S<pattern>`` over
+    ``document`` with ``--pickaxe-regex``, for the pattern of one identifier:
+    the first commit in which the number of places that hold the identifier as
+    an ``id`` member is not the same before and after. So a commit that created
+    the document is not the answer when a later commit added the event.
+
+    ``git log --reverse --raw`` lists the commits that changed the document,
+    with the blob before and the blob after. ``git cat-file --batch`` gives each
+    of these blobs one time (:func:`_read_blobs`). The search keeps only the
+    counts of a blob, not its content. A merge commit has no such list, so it is
+    never the answer. No setting of the user changes the answer: ``--root``
+    lists what the first commit added, when ``log.showRoot`` is false too, and
+    ``--no-follow`` does not follow a rename, when ``log.follow`` is true too.
     """
     found = _run(
         case_root,
         "log",
         "--reverse",
         "--format=%H",
+        "--raw",
+        "--no-abbrev",
         "--no-textconv",
-        "--pickaxe-regex",
-        f"-S{_identifier_pattern(event_identifier)}",
+        "--no-color",
+        "--root",
+        "--no-follow",
         "--",
         document.as_posix(),
     )
-    lines = found.decode("ascii").split()
-    if not lines:
-        return None
-    commit = Revision(lines[0])
-    record = _run(
-        case_root,
-        "show",
-        "--no-patch",
-        "--no-mailmap",
-        "--no-show-signature",
-        f"--format=format:{_FORMAT}",
-        commit.value,
-        "--",
-    )
-    fields = record.decode("utf-8", errors="replace").split("\0")
-    if len(fields) != len(_FORMAT_FIELDS) or fields[0] != commit.value:
-        raise RepositoryError(f"git gave an unexpected record for the commit {commit}")
-    _, committer_name, committer_email, committer_date, *rest = fields
-    author_name, author_email, author_date, letter, subject, trailers = rest
-    if letter not in SIGNATURE_WORDS:
-        raise RepositoryError(f"git gave the unknown signature status {letter!r} for {commit}")
-    return RecordingCommit(
-        commit=commit,
-        subject=subject,
-        committer=Person(committer_name, committer_email, committer_date),
-        author=Person(author_name, author_email, author_date),
-        signed_off_by=tuple(item for item in trailers.strip("\n").split("\x1f") if item),
-        signature=SIGNATURE_WORDS[letter],
-    )
+    changes: list[tuple[str, str | None, str | None]] = []
+    commit = ""
+    for line in found.decode("utf-8", errors="replace").split("\n"):
+        if line.startswith(":"):
+            old_mode, new_mode, old, new = line[1:].split()[:4]
+            changes.append((commit, _blob_of(old_mode, old), _blob_of(new_mode, new)))
+        elif line:
+            commit = line
+    wanted = {identifier.encode("utf-8"): identifier for identifier in event_identifiers}
+    blobs = dict.fromkeys(blob for _, *pair in changes for blob in pair if blob is not None)
+    counts: dict[str | None, Counter[bytes]] = {None: Counter()}
+    for blob, content in _read_blobs(case_root, blobs):
+        counts[blob] = Counter(value for value in _ID_MEMBER.findall(content) if value in wanted)
+    recorded: dict[str, Revision] = {}
+    for commit, old_blob, new_blob in changes:
+        before, after = counts[old_blob], counts[new_blob]
+        for value in before.keys() | after.keys():
+            if before[value] != after[value] and wanted[value] not in recorded:
+                recorded[wanted[value]] = Revision(commit)
+    return recorded
 
 
-def _identifier_pattern(identifier: str) -> str:
-    """The pickaxe pattern that matches ``identifier`` as the value of an ``id`` member.
+def _blob_of(mode: str, object_id: str) -> str | None:
+    """The blob that one side of a change holds, or ``None``.
 
-    A POSIX extended regular expression. The pattern escapes the special
-    characters with a backslash and no other character. So it does not depend
-    on how a regular expression library reads a backslash before an ordinary
-    character.
+    A side that does not exist has the mode ``000000``. A submodule (mode
+    ``160000``) holds no blob.
     """
-    escaped = "".join(f"\\{one}" if one in _ERE_SPECIAL else one for one in identifier)
-    return f'"id"[[:space:]]*:[[:space:]]*"{escaped}"'
+    return None if mode in ("000000", "160000") else object_id
+
+
+def read_commits(case_root: Path, commits: Collection[Revision]) -> dict[Revision, RecordingCommit]:
+    """The facts of each commit, from one call of git for all of them.
+
+    :implements: SEG-SREQ-294
+    :implements: SEG-SREQ-295
+    :implements: SEG-SREQ-296
+    :implements: SEG-SREQ-297
+    :implements: SEG-SREQ-299
+
+    ``git show`` shows the commits that it gets as arguments, and no other. So
+    the signature check, which can start a program, runs for these commits
+    only. A list too long for one call is read in parts (:func:`_parts`).
+    The identity is as a commit records it: name, e-mail address and date, for
+    the committer and for the author. No mailmap is applied (``--no-mailmap``).
+    ``--no-show-signature`` keeps the signature text that ``log.showSignature``
+    adds out of the output. A commit with a signature status that the adapter
+    does not know has no entry.
+    """
+    asked = sorted(str(commit) for commit in commits)
+    fields: list[str] = []
+    for part in _parts(asked):
+        records = _run(
+            case_root,
+            "show",
+            "--no-patch",
+            "--no-mailmap",
+            "--no-show-signature",
+            "--no-color",
+            "-z",
+            f"--format=format:{_FORMAT}",
+            *part,
+            "--",
+        )
+        fields += records.decode("utf-8", errors="replace").split("\0")
+    width = len(_FORMAT_FIELDS)
+    if len(fields) != width * len(asked) or fields[::width] != asked:
+        raise RepositoryError(f"git gave an unexpected record for a commit in {case_root}")
+    facts: dict[Revision, RecordingCommit] = {}
+    for index, commit in enumerate(Revision(value) for value in asked):
+        record = fields[index * width : (index + 1) * width]
+        _, committer_name, committer_email, committer_date, *rest = record
+        author_name, author_email, author_date, letter, subject, trailers = rest
+        if letter not in SIGNATURE_WORDS:
+            continue
+        facts[commit] = RecordingCommit(
+            commit=commit,
+            subject=subject,
+            committer=Person(committer_name, committer_email, committer_date),
+            author=Person(author_name, author_email, author_date),
+            signed_off_by=tuple(item for item in trailers.strip("\n").split("\x1f") if item),
+            signature=SIGNATURE_WORDS[letter],
+        )
+    return facts
 
 
 __all__ = [
@@ -589,10 +679,11 @@ __all__ = [
     "commits_starting_with",
     "committed_paths",
     "discover_revision",
-    "find_recording_commit",
+    "find_recording_commits",
     "has_commits",
     "is_abbreviated_hash",
     "is_full_hash",
     "is_shallow",
     "read_before_content",
+    "read_commits",
 ]

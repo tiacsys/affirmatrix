@@ -29,7 +29,7 @@ holds never changes an exit status (SEG-SREQ-303).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -48,17 +48,23 @@ _STATUS_WORDS = {NOT_COMMITTED: "not committed", UNAVAILABLE: "not available"}
 class CaseHistory:
     """The history of one case, read for the rows of one command.
 
-    The checks of the whole case run once, when the first block is asked for.
-    They make sure that the case is the top level of a repository and that the
-    history has a commit. They also read whether the history is shallow. The
-    search for the commit of an event runs once for each event. A command with
-    no affirmed edge asks for no block, and so it runs no git.
+    The object gets the identifiers of the events of all the rows. All reads
+    run once, when the first block is asked for. First come the checks of the
+    whole case. They make sure that the case is the top level of a repository
+    and that the history has a commit. They also read whether the history is
+    shallow. Then one search finds the recording commits of all the events, and
+    one read gets the facts of those commits. A command with no affirmed edge
+    asks for no block, and so it runs no git.
     """
 
-    def __init__(self, case_root: Path, document: PurePosixPath) -> None:
+    def __init__(
+        self, case_root: Path, document: PurePosixPath, event_identifiers: Collection[str]
+    ) -> None:
         self._case_root = case_root
         self._document = document
-        self._ground: tuple[str, bool] | None = None
+        self._identifiers = tuple(event_identifiers)
+        self._answers: dict[str, dict[str, object]] | None = None
+        self._otherwise = UNAVAILABLE
 
     def provenance(self, event_identifier: str) -> dict[str, object]:
         """The block for the event that ``event_identifier`` names, as the JSON object.
@@ -68,26 +74,45 @@ class CaseHistory:
         :implements: SEG-SREQ-301
         :implements: SEG-SREQ-302
 
-        Every key is present in every block. The keys that hold an identity
-        are ``None`` unless the status is ``found``, and so are ``signature``
-        and ``shallow``. ``signedOffBy`` is an empty list unless the status is
+        ``event_identifier`` must be one of those that the object got. Every
+        key is present in every block. The keys that hold an identity are
+        ``None`` unless the status is ``found``, and so are ``signature`` and
+        ``shallow``. ``signedOffBy`` is an empty list unless the status is
         ``found``. The author is ``None`` when the author is the committer
         (SEG-SREQ-295).
         """
-        if self._ground is None:
-            self._ground = self._read_ground()
-        state, shallow = self._ground
+        if self._answers is None:
+            self._answers = self._read()
+        return self._answers.get(event_identifier) or _block(self._otherwise)
+
+    def _read(self) -> dict[str, dict[str, object]]:
+        """The blocks that the history decides for single events.
+
+        ``self._otherwise`` is set to the status of every event that has no
+        block here.
+        """
+        state, shallow = self._read_ground()
         if state != _READY:
-            return _block(state)
+            self._otherwise = state
+            return {}
         try:
-            recorded = _repository.find_recording_commit(
-                self._case_root, self._document, event_identifier
+            commits = _repository.find_recording_commits(
+                self._case_root, self._document, self._identifiers
             )
         except _repository.RepositoryError:
-            return _block(UNAVAILABLE)
-        if recorded is None:
-            return _block(NOT_COMMITTED)
-        return _block(FOUND, recorded=recorded, shallow=shallow)
+            self._otherwise = UNAVAILABLE
+            return {}
+        self._otherwise = NOT_COMMITTED
+        try:
+            facts = _repository.read_commits(self._case_root, set(commits.values()))
+        except _repository.RepositoryError:
+            facts = {}
+        return {
+            identifier: _block(FOUND, recorded=facts[commit], shallow=shallow)
+            if commit in facts
+            else _block(UNAVAILABLE)
+            for identifier, commit in commits.items()
+        }
 
     def _read_ground(self) -> tuple[str, bool]:
         try:
