@@ -54,8 +54,10 @@ The verbs that judge the graph.
    :id: SEG-SREQ-082
    :refines: SEG-SREQ-080, SEG-UN-012
 
-   While the only edges graph status reports as not active are pending, the
-   command-line interface shall exit with status 0, its positive verdict.
+   While the only edges graph status reports as not active are pending, and no
+   recorded strong edge that has been affirmed is absent from the current
+   stream, the command-line interface shall exit with status 0, its positive
+   verdict.
 
 .. sreq:: Graph status's negative verdict names the suspect states and broken
    :id: SEG-SREQ-083
@@ -73,12 +75,29 @@ The verbs that judge the graph.
    The command-line interface shall have graph status list, without a
    state, every recorded edge that is absent from the current stream.
 
-.. sreq:: A vanished edge does not affect graph status's verdict
+.. sreq:: An affirmed edge that has vanished turns graph status's verdict
    :id: SEG-SREQ-138
    :refines: SEG-SREQ-080, SEG-UN-012
 
-   The command-line interface shall leave a recorded edge that is absent
-   from the current stream out of graph status's verdict.
+   If a recorded strong edge that has been affirmed is absent from the current
+   stream, then the command-line interface shall have graph status exit with
+   status 1, its negative verdict.
+
+.. sreq:: A vanished edge that was never affirmed does not affect graph status's verdict
+   :id: SEG-SREQ-380
+   :refines: SEG-SREQ-080, SEG-UN-012
+
+   The command-line interface shall leave a recorded edge that has never been
+   affirmed and is absent from the current stream out of graph status's
+   verdict.
+
+.. sreq:: graph status says whether a vanished edge was affirmed
+   :id: SEG-SREQ-381
+   :refines: SEG-SREQ-137, SEG-UN-033
+
+   Where graph status lists a recorded edge that is absent from the current
+   stream, the command-line interface shall state whether that edge has been
+   affirmed.
 
 .. sreq:: graph status reports the test evidence apart
    :id: SEG-SREQ-210

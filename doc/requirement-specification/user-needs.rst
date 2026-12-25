@@ -96,12 +96,12 @@ Refines :need:`SEG-US-004`.
 
    A user needs to see the state of every link.
 
-.. un:: Whether any link is suspect or broken, as one verdict
+.. un:: Whether any link is suspect, broken or gone, as one verdict
    :id: SEG-UN-012
    :refines: SEG-US-004
 
-   A user needs to see whether any link is suspect or broken, as one
-   verdict.
+   A user needs to see whether any link is suspect, broken, or affirmed and
+   gone from the sources, as one verdict.
 
 .. un:: The test evidence apart from the design links
    :id: SEG-UN-013

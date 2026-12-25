@@ -56,13 +56,13 @@ migration step, and its verdicts do not depend on them.
    nothing to the case and exit with status 2, a request it could not
    judge.
 
-.. sreq:: Vanished edges are reported, not silently dropped
+.. sreq:: case sync removes the edges that have vanished
    :id: SEG-SREQ-074
    :refines: SEG-SREQ-072, SEG-UN-007
 
-   The command-line interface shall report every vanished edge case sync's
-   derivation finds, other than an edge of kind Confirms, Witnesses or
-   Excuses, without removing it from the case.
+   When case sync has written the derived stream, the command-line interface
+   shall remove from the case every recorded strong edge that is absent from
+   the current stream, naming each and stating whether it had been affirmed.
 
 .. sreq:: case sync writes all or nothing
    :id: SEG-SREQ-212
@@ -79,6 +79,22 @@ migration step, and its verdicts do not depend on them.
    When case sync has written the derived stream, the command-line interface
    shall remove from the case every test outcome node and every edge of kind
    Confirms, Witnesses or Excuses that the case holds, naming each.
+
+.. sreq:: case sync removes the nodes that have vanished
+   :id: SEG-SREQ-382
+   :refines: SEG-SREQ-072
+
+   When case sync has written the derived stream, the command-line interface
+   shall remove from the case every recorded node that is absent from the
+   current stream, other than a test outcome node or a waiver node, naming
+   each.
+
+.. sreq:: case sync leaves every review event unchanged
+   :id: SEG-SREQ-383
+   :refines: SEG-SREQ-072
+
+   The command-line interface shall leave every review event of the case
+   unchanged in response to case sync.
 
 .. sreq:: case remove takes only what its selector names
    :id: SEG-SREQ-075
