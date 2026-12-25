@@ -5,6 +5,7 @@ Status
 ------
 
 Accepted, 2026-12-25. Extends ADR-0010 by one read, after the one of ADR-0015.
+Extended by ADR-0018.
 
 Context
 -------

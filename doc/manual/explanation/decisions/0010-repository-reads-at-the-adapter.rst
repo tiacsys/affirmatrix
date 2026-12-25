@@ -4,7 +4,7 @@
 Status
 ------
 
-Accepted, 2026-09-16. Extended by ADR-0015 and ADR-0017. Reads one clause of ADR-0008 — "the tool never runs
+Accepted, 2026-09-16. Extended by ADR-0015, ADR-0017 and ADR-0018. Reads one clause of ADR-0008 — "the tool never runs
 git" — as binding the library and the affirmation store; the write policy of
 ADR-0008 and both stages of ADR-0009 stand unchanged. The review after
 iteration 0 (2026-09-29) confirmed the narrow reading: this record clarifies

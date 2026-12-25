@@ -567,7 +567,7 @@ a review event, for ``edge show`` (see "Showing an edge" above, and ADR-0015).
 
 The module has one more read, which runs no git. ``edge show -v`` reads a file
 in the working tree of a source repository, to compare it with the affirmed one.
-It never reads a path that leads out of the repository.
+It never reads a path that leads out of the repository (see ADR-0018).
 
 Every git call runs with ``--no-optional-locks``. Without it, ``git status`` refreshes the index of
 the repository, and a read must not write.
