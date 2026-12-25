@@ -437,11 +437,12 @@ Refines :need:`SEG-US-018`.
    A user needs to see for each hash of a requirement, whether it differs
    from the affirmed hash.
 
-.. un:: The text of a requirement at its last affirmation
+.. un:: What changed in a requirement since its last affirmation
    :id: SEG-UN-058
    :refines: SEG-US-018
 
-   A user needs to see the text of a requirement at its last affirmation.
+   A user needs to see what changed in the text of a requirement since its
+   last affirmation.
 
 Mark in my code documentation which requirement the code implements
 -------------------------------------------------------------------
@@ -543,11 +544,11 @@ Refines :need:`SEG-US-024`.
    A user needs to see for each hash of the code, whether it differs from
    the affirmed hash.
 
-.. un:: The code at its last affirmation
+.. un:: What changed in the code since its last affirmation
    :id: SEG-UN-070
    :refines: SEG-US-024
 
-   A user needs to see the code at its last affirmation.
+   A user needs to see what changed in the code since its last affirmation.
 
 Record that a test specification verifies its requirement
 ---------------------------------------------------------

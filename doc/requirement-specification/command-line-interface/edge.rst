@@ -10,22 +10,65 @@ The verbs that inspect and affirm edges.
    The command-line interface shall let the operator inspect an edge
    selection and record an affirmation over it, each as its own verb.
 
-.. sreq:: edge show renders the per-hash comparison and recovered before-content
+.. sreq:: edge show renders the per-hash comparison
    :id: SEG-SREQ-085
    :refines: SEG-SREQ-084, SEG-UN-050, SEG-UN-058, SEG-UN-065, SEG-UN-070, SEG-UN-074
 
-   The command-line interface shall have edge show render, for every edge
-   a selection includes, the per-hash comparison of its endpoints and, for
-   an edge that has been affirmed, when the verbose rendering is asked for,
-   the content recovered at its last affirmation's revision.
+   The command-line interface shall have edge show render, for every edge a
+   selection includes, the per-hash comparison of its endpoints.
 
-When the before-content of an endpoint cannot be read, the entry for that
-endpoint in the machine-readable report keeps its ``revision`` and has
-``content`` null. It also has an ``error`` key, a text that names the
-repository and gives the reason. The key is null or absent when the read
-worked. The text rendering prints one line for the endpoint, ``before-content
-@ <endpoint> (revision <revision>): not available: <repository>: <reason>``.
-The other endpoint keeps its own content.
+.. sreq:: edge show renders the line differences of a changed endpoint
+   :id: SEG-SREQ-384
+   :refines: SEG-SREQ-085, SEG-UN-058, SEG-UN-070
+
+   Where the verbose rendering is asked for, when a content hash of an
+   endpoint of an affirmed edge differs from the one its last affirmation
+   recorded, the command-line interface shall have edge show render the line
+   differences between the file that held the content at that affirmation and
+   the file that holds it now.
+
+.. sreq:: edge show states that an endpoint is unchanged
+   :id: SEG-SREQ-385
+   :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
+
+   Where the verbose rendering is asked for, when no content hash of an
+   endpoint of an affirmed edge differs from the one its last affirmation
+   recorded, the command-line interface shall have edge show state that the
+   endpoint is unchanged since the revision of that affirmation, without
+   rendering its content.
+
+.. sreq:: edge show states that changed content has no line difference
+   :id: SEG-SREQ-386
+   :refines: SEG-SREQ-085
+
+   If a content hash of an endpoint differs and the two files have no line
+   difference, then the command-line interface shall have edge show state that.
+
+With the verbose rendering, the machine-readable report of an affirmed edge
+has an entry ``beforeContent.<end>`` for each endpoint. The entry holds
+``revision``, the boolean ``unchanged``, and ``files``. ``files`` is a list
+with one item for each pair of files. In each item, ``before`` and ``after``
+are the paths, and ``diff`` is the text of the line differences. For an
+unchanged endpoint, ``files`` is empty. The report does not hold the whole old
+file.
+
+A diff covers the whole file, so it can show changes of neighboring items. To
+get the exact current text of one item, use ``node show``. A content hash can
+differ while the two files have no line difference, for example when the
+export is older than the source (:need:`SEG-SREQ-386`). The ``diff`` of such a
+pair is empty.
+
+When a current file cannot be read, its own item of ``files`` has an ``error``
+key, a text that names the file and gives the reason. The ``diff`` of that
+item is null, and the other items keep their differences. In the text
+rendering, one line names the file and the reason in the place of its diff.
+
+When a repository cannot be read, the entry for the endpoint keeps its
+``revision`` and has ``files`` null. It also has an ``error`` key, a text that
+names the repository and gives the reason. The key is null or absent when the
+reads worked. The text rendering prints one line for the endpoint,
+``before-content @ <endpoint> (revision <revision>): not available:
+<repository>: <reason>``. The other endpoint keeps its own entry.
 
 .. sreq:: edge show reports before-content it cannot read as not available
    :id: SEG-SREQ-365
@@ -36,13 +79,23 @@ The other endpoint keeps its own content.
    the before-content of that endpoint is not available, naming the
    repository and giving the reason.
 
-.. sreq:: An unreadable before-content does not change the exit of edge show
+.. sreq:: edge show reports a current file it cannot read
+   :id: SEG-SREQ-387
+   :refines: SEG-SREQ-085
+
+   Where the verbose rendering is asked for, if the file that holds the
+   current content of a changed endpoint of an affirmed edge cannot be read,
+   then the command-line interface shall have edge show report that the line
+   differences of that file are not available, naming the file and giving the
+   reason.
+
+.. sreq:: Unreadable content does not change the exit of edge show
    :id: SEG-SREQ-366
    :refines: SEG-SREQ-085
 
-   If the content repository that holds an endpoint's before-content cannot
-   be read, then the command-line interface shall derive the exit status of
-   edge show without regard to it.
+   If the before-content or the current content of an endpoint cannot be read,
+   then the command-line interface shall derive the exit status of edge show
+   without regard to it.
 
 .. sreq:: edge affirm records an affirmation over its affirmable members
    :id: SEG-SREQ-086
@@ -248,8 +301,9 @@ least four characters.
    :refines: SEG-SREQ-105, SEG-UN-058, SEG-UN-070
 
    When an edge is rendered for a reviewer's judgement or for inspection,
-   the command-line interface shall recover, for display only, the content
-   an anchor names as it stood at a review event's recorded revision.
+   the command-line interface shall recover, for display only, the content that
+   an anchor of the review event names, as it stood at the revision that the
+   event records.
 
 .. sreq:: edge affirm refuses when it cannot read a repository it needs
    :id: SEG-SREQ-363
