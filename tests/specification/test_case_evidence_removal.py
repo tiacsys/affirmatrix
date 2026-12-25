@@ -32,6 +32,7 @@ from urllib.parse import unquote
 import pytest
 
 from .evidence_support import LEGACY_CASE, run, snapshot
+from .vanished_support import lines_naming, says_affirmed
 
 EVIDENCE_DOCUMENTS = ("edges/confirms.jsonld", "edges/witnesses.jsonld")
 OUTCOME_DOCUMENT = "nodes/test_outcomes.jsonld"
@@ -242,22 +243,30 @@ def test_a_refused_sync_removes_nothing(tmp_path: Path, capsys, at_tmp: Path) ->
     assert snapshot(root) == before
 
 
-def test_a_vanished_strong_edge_is_reported_and_kept_and_evidence_is_not_reported(
+@pytest.mark.xfail(
+    strict=True, reason="SEG-SREQ-074: case sync keeps a vanished edge and says nothing of it"
+)
+def test_a_vanished_strong_edge_is_removed_and_evidence_is_not_counted_as_vanished(
     tmp_path: Path, capsys, at_tmp: Path
 ) -> None:
-    """Case sync reports a vanished strong edge and keeps it, and reports no vanished evidence edge.
+    """Case sync removes a vanished strong edge and names it, and treats no evidence edge so.
 
     The stream of the design lacks the Refines edge from FX-SREQ-2 to
     FX-SYS-1, which the legacy case stores as pending. Case sync exits with
-    status 0. It reports exactly one vanished edge, that Refines edge, and
-    reports no vanished edge of kind Confirms, Witnesses or Excuses, although
-    the stream holds none of the 22 evidence edges the case stored. The Refines
-    edge is still in the case.
+    status 0 and the case no longer holds that edge. The report names it and
+    says that it was never affirmed. It says this of no other record, although
+    the stream holds none of the 22 evidence edges the case stored, and it
+    names each of those edges once.
 
     :verifies: SEG-SREQ-074
     :test-id: SEG-TS-102
     """
     root, stream = _legacy(tmp_path)
+    evidence = [
+        (_local(e["seg:from"]), _local(e["seg:to"]), e["type"].removeprefix("seg:"))
+        for document in EVIDENCE_DOCUMENTS
+        for e in _entries(root, document)
+    ]
     design = stream / "edges" / "design.toml"
     text = design.read_text(encoding="utf-8")
     assert '["FX-SREQ-2", "FX-SYS-1"],' in text
@@ -266,13 +275,14 @@ def test_a_vanished_strong_edge_is_reported_and_kept_and_evidence_is_not_reporte
     status, out = _sync(capsys, tmp_path, root)
 
     assert status == 0
-    vanished = [line for line in out.splitlines() if line.startswith("vanished")]
-    assert len(vanished) == 1
-    assert "FX-SREQ-2" in vanished[0] and "FX-SYS-1" in vanished[0] and "Refines" in vanished[0]
     kept = [
         (_local(e["seg:from"]), _local(e["seg:to"])) for e in _entries(root, STRONG_DOCUMENTS[0])
     ]
-    assert ("FX-SREQ-2", "FX-SYS-1") in kept
+    assert ("FX-SREQ-2", "FX-SYS-1") not in kept
+    stated = [line for line in out.splitlines() if "affirmed" in line.lower()]
+    assert stated == lines_naming(out, ("FX-SREQ-2", "FX-SYS-1", "Refines"))
+    assert len(stated) == 1 and not says_affirmed(stated[0])
+    assert all(len(lines_naming(out, edge)) == 1 for edge in evidence)
 
 
 def test_a_stored_package_without_run_bundle_digests_still_reads(
