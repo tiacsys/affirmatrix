@@ -26,6 +26,7 @@
 pip install -e . --group dev
 pytest
 ruff check .
+ruff format --check .
 python -m robot --outputdir build/reports/robot tests/scenarios
 python -m doc build      # no warnings
 ```

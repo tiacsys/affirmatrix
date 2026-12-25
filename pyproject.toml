@@ -35,9 +35,13 @@ affirmatrix = "affirmatrix.cli:main"
 [dependency-groups]
 dev = [
     "pytest>=8",
-    "ruff>=0.8",
+    { include-group = "lint" },
     { include-group = "docs" },
     { include-group = "scenarios" },
+]
+# An exact version: another version of ruff can format the same code differently.
+lint = [
+    "ruff==0.16.10",
 ]
 docs = [
     "sphinx>=8",
@@ -60,6 +64,9 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 src = ["src", "tests", "doc"]
+# ruff also formats the Python examples in Markdown files. The agent skills are
+# copies of texts from elsewhere, so they stay as they are.
+extend-exclude = [".claude"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
