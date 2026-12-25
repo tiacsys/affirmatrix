@@ -3,7 +3,7 @@
 ADR-0010 narrows "the tool never runs git" to the library and the affirmation
 store: the command-line adapter may read repository state, and this is the
 one module where that happens. ADR-0015 adds a fourth read and ADR-0017 a
-fifth. Five reads, no more:
+fifth. Five kinds of read by git, and one read of a file:
 
 * **Revision discovery** — the working tree's current revision
   (:func:`discover_revision`, ``git rev-parse HEAD``).
@@ -16,6 +16,9 @@ fifth. Five reads, no more:
   record an extraction revision can tell the two cases apart.
 * **Before-content recovery** — the bytes a path held at a given revision,
   for display only (:func:`read_before_content`, ``git show <rev>:<path>``).
+* **The present content** — the bytes of a file in the working tree of a
+  content repository, for display only (:func:`read_working_file`). It reads
+  the file and runs no git. It never reads outside the repository.
 * **The history of the case** — the commits that recorded review events
   (:func:`find_recording_commits`), and the facts of those commits
   (:func:`read_commits`). The other four reads are in content repositories.
@@ -434,6 +437,30 @@ def read_before_content(repo_path: Path, revision: str, path: Path) -> bytes:
     return _run(repo_path, "show", f"{revision}:{path.as_posix()}")
 
 
+def read_working_file(repo_path: Path, path: Path) -> bytes:
+    """The bytes that ``path`` holds now in the working tree at ``repo_path``.
+
+    For display only (ADR-0010). ``path`` is relative to ``repo_path``, as an
+    anchor names it. A path that leads out of the repository, through ``..``,
+    as an absolute path or through a symbolic link, is not read: the rule of
+    the reader of the would-be store (:mod:`affirmatrix.sources.store`). Only a
+    regular file is read. Each failure is a :class:`RepositoryError` whose text
+    is the reason, without the path.
+    """
+    try:
+        base = repo_path.resolve()
+        target = (base / path).resolve()
+        if not target.is_relative_to(base):
+            raise RepositoryError("the path leads out of the repository")
+        if target.exists() and not target.is_file():
+            raise RepositoryError("this is not a regular file")
+        return target.read_bytes()
+    except OSError as error:
+        raise RepositoryError(error.strerror or str(error)) from error
+    except (ValueError, RuntimeError) as error:
+        raise RepositoryError(f"the path cannot be resolved: {error}") from error
+
+
 @dataclass(frozen=True, slots=True)
 class Person:
     """A name, an e-mail address and a date, as a commit records them.
@@ -686,4 +713,5 @@ __all__ = [
     "is_shallow",
     "read_before_content",
     "read_commits",
+    "read_working_file",
 ]

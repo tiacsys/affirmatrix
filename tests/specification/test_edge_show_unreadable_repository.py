@@ -116,9 +116,6 @@ def test_edge_show_reports_before_content_it_cannot_read_as_not_available(
         assert support.holds_reason(line, fixture.name, variant), line
 
 
-@pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-384: the old file is shown whole, and no line difference"
-)
 @pytest.mark.parametrize("variant", ("objects", "stand-in"))
 @pytest.mark.parametrize("which", ("to", "from"))
 def test_edge_show_still_shows_the_content_of_the_endpoint_that_it_can_read(
@@ -197,7 +194,6 @@ def test_an_unreadable_before_content_does_not_change_the_exit_of_edge_show(
     assert _show_text(fixture, capsys, "--below", prov.TO)[0] == control_below
 
 
-@pytest.mark.xfail(strict=True, reason="SEG-SREQ-385: the entry has no files and no unchanged")
 @_VARIANTS
 def test_the_machine_readable_report_gives_a_null_content_and_an_error_for_an_unreadable_end(
     variant: str,
@@ -233,9 +229,6 @@ def test_the_machine_readable_report_gives_a_null_content_and_an_error_for_an_un
         assert support.holds_reason(entry["error"], fixture.name, variant), entry["error"]
 
 
-@pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-384: the report holds the old file and no line difference"
-)
 @pytest.mark.parametrize("variant", ("objects", "stand-in"))
 @pytest.mark.parametrize("which", ("to", "from"))
 def test_the_machine_readable_report_keeps_the_content_of_the_readable_end_and_has_no_error(

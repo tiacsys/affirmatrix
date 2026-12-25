@@ -119,20 +119,6 @@ def test_no_configured_vocabulary_accepts_every_role() -> None:
     _judgement.check_role("anything at all", config.Config())
 
 
-def test_before_content_is_recovered_at_a_revision(repo: Path) -> None:
-    """SEG-SREQ-111."""
-    revision_before = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
-    ).stdout.strip()
-    (repo / "module.py").write_text("changed later\n", encoding="utf-8")
-    _git(repo, "add", "module.py")
-    _git(repo, "commit", "-q", "-m", "second commit")
-    node = _node("implementation")
-    cfg = config.Config(repositories={"implementation": repo})
-    content = _judgement.recover_before_content(node, revision_before, cfg)
-    assert content == b"original content\n"
-
-
 def test_the_gates_revision_follows_the_same_rule_as_an_endpoints(repo: Path) -> None:
     """SEG-SREQ-112."""
     cfg = config.Config(repositories={"implementation": repo}, implementation="implementation")

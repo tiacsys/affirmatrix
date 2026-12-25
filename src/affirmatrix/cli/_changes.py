@@ -1,0 +1,163 @@
+"""What changed in each end of an affirmed edge: the verbose part of ``edge show``.
+
+For each end, the hashes of the last review event are compared with the hashes
+of the present node. An end with no differing hash is unchanged, and nothing is
+read for it. For a changed end, each pair of files that holds a differing hash
+gives one unified line difference: the file at the path and revision of the
+review event, against the working-tree file at the path of the present anchor.
+
+A read that fails is reported and is never a traceback. When a repository or an
+old file cannot be read, the whole end is not available. When a present file
+cannot be read, only its own pair is not available. No result here changes an
+exit status (SEG-SREQ-366).
+"""
+
+from __future__ import annotations
+
+import difflib
+import functools
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from affirmatrix import drift
+from affirmatrix.cli import _repository
+from affirmatrix.config import Config
+from affirmatrix.records import ContentAnchor
+
+KEY = "beforeContent"
+
+#: The number of unchanged lines that a difference shows around a change.
+_CONTEXT = 3
+
+#: The number of characters of a revision in the header of a difference.
+_SHORT = 12
+
+#: One line with its line end, or a last line that has none. Only a line feed
+#: ends a line, so no other character can cut a line in two.
+_LINE = re.compile(r"[^\n]*\n|[^\n]+\Z")
+
+
+class _NotAvailable(Exception):
+    """A repository or an old file cannot be read, so an end has no differences."""
+
+
+class ContentChanges:
+    """The changes of the ends of the edges of one command.
+
+    A file at one revision, and a working-tree file, are each read once. A read
+    that fails is not kept.
+    """
+
+    def __init__(self, config: Config) -> None:
+        self._config = config
+        self._old = functools.cache(_repository.read_before_content)
+        self._new = functools.cache(_repository.read_working_file)
+
+    def entry(self, hashes: tuple[drift.HashComparison, ...], revision: str) -> dict[str, object]:
+        """The entry of one end, as the JSON object.
+
+        :implements: SEG-SREQ-111
+        :implements: SEG-SREQ-365
+        :implements: SEG-SREQ-366
+        :implements: SEG-SREQ-384
+        :implements: SEG-SREQ-385
+
+        ``hashes`` is the comparison of the end, and ``revision`` is the one
+        that the review event records for it. A hash that only one side holds
+        differs, and the anchor of that side stands for both. ``files`` has one
+        item for each pair of files, in the order of the hash names. It is
+        ``None``, and ``error`` gives the reason, when a repository is not
+        configured or cannot be read, or an old file cannot be read.
+        """
+        pairs: dict[tuple[str, str, str, str], tuple[ContentAnchor, ContentAnchor]] = {}
+        for item in hashes:
+            if item.status is drift.HashStatus.MATCHING:
+                continue
+            was = item.recorded or item.current
+            now = item.current or item.recorded
+            assert was is not None and now is not None  # one side of a hash always exists
+            pairs[was.repository, was.path, now.repository, now.path] = (was, now)
+        if not pairs:
+            return {"revision": revision, "unchanged": True, "files": []}
+        try:
+            files = [self._item(was, now, revision) for was, now in pairs.values()]
+        except _NotAvailable as error:
+            return {"revision": revision, "unchanged": False, "files": None, "error": str(error)}
+        return {"revision": revision, "unchanged": False, "files": files}
+
+    def _item(self, was: ContentAnchor, now: ContentAnchor, revision: str) -> dict[str, object]:
+        """One pair of files and its line differences.
+
+        :implements: SEG-SREQ-386
+        :implements: SEG-SREQ-387
+
+        ``diff`` is the empty text when the two files have no line difference.
+        It is ``None``, and ``error`` names the file and gives the reason, when
+        the present file cannot be read.
+        """
+        old_repository = self._location(was.repository)
+        new_repository = self._location(now.repository)
+        try:
+            old = self._old(old_repository, revision, Path(was.path))
+        except _repository.RepositoryError as error:
+            raise _NotAvailable(f"{was.repository}: {error}") from error
+        item: dict[str, object] = {"before": was.path, "after": now.path}
+        try:
+            new = self._new(new_repository, Path(now.path))
+        except _repository.RepositoryError as error:
+            return item | {"diff": None, "error": f"{now.path}: {error}"}
+        return item | {"diff": _difference(old, new, was.path, now.path, revision)}
+
+    def _location(self, repository: str) -> Path:
+        location = self._config.repository(repository)
+        if location is None:
+            raise _NotAvailable(f"{repository}: no repository is configured for it")
+        return location
+
+
+def _difference(old: bytes, new: bytes, before: str, after: str, revision: str) -> str:
+    """The unified line difference of two files, or the empty text.
+
+    Bytes that are not valid UTF-8 are shown as U+FFFD. A last line with no
+    line end is followed by the marker that git uses for it.
+    """
+    lines = difflib.unified_diff(
+        _LINE.findall(old.decode("utf-8", errors="replace")),
+        _LINE.findall(new.decode("utf-8", errors="replace")),
+        fromfile=f"{before} ({revision[:_SHORT]})",
+        tofile=f"{after} (now)",
+        n=_CONTEXT,
+    )
+    return "".join(
+        line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n" for line in lines
+    )
+
+
+def text_lines(end: str, entry: Mapping[str, Any]) -> list[str]:
+    """The lines that the text report prints for one end, indented under the edge line.
+
+    :implements: SEG-SREQ-385
+    :implements: SEG-SREQ-386
+    """
+    revision = entry["revision"]
+    if entry.get("error"):
+        return [f"  before-content @ {end} (revision {revision}): not available: {entry['error']}"]
+    if entry["unchanged"]:
+        return [f"  {end}: unchanged since revision {revision}"]
+    lines = [f"  {end}: changed since revision {revision}"]
+    for item in entry["files"]:
+        if item.get("error"):
+            lines.append(f"    not available: {item['error']}")
+        elif not item["diff"]:
+            lines.append(
+                f"    {item['after']}: no line difference from {item['before']} "
+                f"at revision {revision[:_SHORT]}"
+            )
+        else:
+            lines.extend(f"    {line}" for line in item["diff"].split("\n")[:-1])
+    return lines
+
+
+__all__ = ["KEY", "ContentChanges", "text_lines"]

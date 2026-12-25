@@ -231,7 +231,9 @@ The second line says that no commit of the case holds the review event yet.
 After the commit below, it names that commit, its committer and its date.
 Active, and each named hash of each endpoint shown recorded → current,
 matching. The digests are abbreviated; ``edge show -v`` prints them in
-full. The next tutorial is about the day one of those pairs stops
+full. It also says for each end whether it changed since the affirmation,
+and shows the line differences of a changed end when the configuration
+maps its repository. The next tutorial is about the day one of those pairs stops
 matching.
 
 The commit is the affirmation

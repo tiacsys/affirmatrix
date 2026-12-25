@@ -2,7 +2,8 @@
 
 ``edge show`` and ``graph status --verbose`` read the review events once.
 ``edge show`` calls git a constant number of times for the history of the case,
-and once for each file and revision of the before-content.
+and once for each old file that ``--verbose`` compares. It reads each present
+file once.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ import yaml
 
 from affirmatrix import case
 from affirmatrix.case import _documents
-from affirmatrix.cli import main
+from affirmatrix.cli import _repository, main
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not on PATH")
 
@@ -108,17 +109,33 @@ def test_edge_show_makes_the_same_reads_for_one_edge_and_for_many(
     assert many_reads[events] == one_reads[events] == 1
 
 
-def test_edge_show_verbose_reads_each_file_at_a_revision_once(
+def test_edge_show_verbose_reads_each_file_once(
     options: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    calls, reads = _counted(monkeypatch, ["edge", "show", "-v", *options, *MANY])
-
     store = case.AffirmationStore(root=Path(options[options.index("--case") + 1]))
     edges = list(store.latest_review_events())
     nodes = {edge.from_id for edge in edges} | {edge.to_id for edge in edges}
-    assert capsys.readouterr().out.count("before-content @ from") == len(edges)
+    current = Path(options[options.index("--current") + 1])
+    content = current.parent / "content"
+    for directory in (current / "content", content):
+        for node in nodes:
+            with (directory / "requirement" / f"{node}.txt").open("a", encoding="utf-8") as file:
+                file.write("one more line\n")
+    present: Counter = Counter()
+    read_working_file = _repository.read_working_file
+
+    def counting_read(repo_path: Path, path: Path) -> bytes:
+        present[path] += 1
+        return read_working_file(repo_path, path)
+
+    monkeypatch.setattr(_repository, "read_working_file", counting_read)
+
+    calls, reads = _counted(monkeypatch, ["edge", "show", "-v", *options, *MANY])
+
+    assert capsys.readouterr().out.count("+one more line") == 2 * len(edges)
     assert len(nodes) < 2 * len(edges)
     assert calls["show"] == len(nodes) + 1  # and one for the facts of the commits
+    assert len(present) == len(nodes) and set(present.values()) == {1}
     assert calls["log"] == 1
     assert reads["review_events.jsonld"] == 1
 

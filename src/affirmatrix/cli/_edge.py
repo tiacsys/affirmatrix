@@ -1,7 +1,8 @@
 """The edge noun: inspect a selection, and affirm it (SEG-SREQ-084).
 
-``edge show`` renders the per-hash comparison. For an affirmed edge it also
-renders recovered before-content. For every edge that has a last affirmation it
+``edge show`` renders the per-hash comparison. With ``--verbose``, for an
+affirmed edge it also renders what changed in each end
+(:mod:`affirmatrix.cli._changes`). For every edge that has a last affirmation it
 also says who recorded that affirmation, as the history of the case says
 (:mod:`affirmatrix.cli._provenance`). ``edge affirm`` records an affirmation over
 every affirmable member of a selection.
@@ -10,13 +11,11 @@ every affirmable member of a selection.
 from __future__ import annotations
 
 import argparse
-import functools
-from collections.abc import Callable, Mapping
-from pathlib import Path
+from collections.abc import Mapping
 
 from affirmatrix import affirmation, drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
-from affirmatrix.cli import _extraction, _judgement, _outcome, _provenance, _repository, _selector
+from affirmatrix.cli import _changes, _extraction, _judgement, _outcome, _provenance, _selector
 from affirmatrix.config import Config
 from affirmatrix.records import EdgeReference, LinkState, ReviewEvent
 from affirmatrix.sources import SourceError
@@ -59,7 +58,7 @@ def add_affirm_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
-    """Render the per-hash comparison and recovered before-content.
+    """Render the per-hash comparison and, when asked, what changed in each end.
 
     :implements: SEG-SREQ-085
     :implements: SEG-SREQ-103
@@ -69,8 +68,8 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     Every row whose edge has a last affirmation also carries the provenance
     of that affirmation, whatever the state of the edge. The review events are
     read once, and the history of the case is searched once for the whole
-    selection. A file at one revision is read from its repository once. What
-    the history holds never changes the exit status.
+    selection. A file is read once. What the history holds, and what the
+    content repositories give, never change the exit status.
     """
     built, error_status = _build(args, config, store)
     if built is None:
@@ -86,11 +85,8 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         store.review_events_path(),
         [latest[reference][0] for reference in references if reference in latest],
     )
-    # The files of this command only. A read that fails is not kept.
-    read = functools.cache(_repository.read_before_content)
-    rows = [
-        _shown(built, edge, config, history, latest, read, verbose=args.verbose) for edge in matched
-    ]
+    changes = _changes.ContentChanges(config)
+    rows = [_shown(built, edge, history, latest, changes, verbose=args.verbose) for edge in matched]
     if args.json:
         _outcome.render_json({"edges": rows})
     else:
@@ -240,10 +236,9 @@ def _state_reason(edge) -> str:
 def _shown(
     built,
     edge,
-    config: Config,
     history: _provenance.CaseHistory,
     latest_events: Mapping[EdgeReference, tuple[str, ReviewEvent]],
-    read: Callable[[Path, str, Path], bytes],
+    changes: _changes.ContentChanges,
     *,
     verbose: bool,
 ) -> dict:
@@ -271,13 +266,9 @@ def _shown(
             )
             row["comparison"] = _rendered_comparison(comparison, verbose=verbose)
             if verbose:
-                row["beforeContent"] = {
-                    "from": _before_content_entry(
-                        built.node(edge.from_id), latest.from_source_revision, config, read
-                    ),
-                    "to": _before_content_entry(
-                        built.node(edge.to_id), latest.to_source_revision, config, read
-                    ),
+                row[_changes.KEY] = {
+                    "from": changes.entry(comparison.from_hashes, latest.from_source_revision),
+                    "to": changes.entry(comparison.to_hashes, latest.to_source_revision),
                 }
     return row
 
@@ -298,33 +289,6 @@ def _rendered_comparison(comparison, *, verbose: bool) -> list[dict[str, object]
     return rows
 
 
-def _before_content_entry(
-    node, revision: str, config: Config, read: Callable[[Path, str, Path], bytes]
-) -> dict[str, object]:
-    """The before-content an endpoint's anchor recovers at ``revision``, headed by it.
-
-    :implements: SEG-SREQ-111
-    :implements: SEG-SREQ-365
-    :implements: SEG-SREQ-366
-
-    Carries the revision alongside the recovered bytes (or ``None``, when
-    nothing could be recovered) so a renderer can name what was recovered
-    at without a second lookup. When the repository cannot be read, the
-    entry also carries ``error``: the repository as the configuration names
-    it, and the reason. The read does not stop the command, and the exit
-    status does not depend on it.
-    """
-    try:
-        content = _judgement.recover_before_content(node, revision, config, read=read)
-    except _repository.RepositoryError as error:
-        name = _judgement.endpoint_repository_name(node)
-        return {"revision": revision, "content": None, "error": f"{name}: {error}"}
-    return {
-        "revision": revision,
-        "content": content.decode("utf-8", errors="replace") if content is not None else None,
-    }
-
-
 def _print_shown(rows: list[dict[str, object]]) -> None:
     for row in rows:
         tag = f" [{row['tag']}]" if row.get("tag") else ""
@@ -336,18 +300,9 @@ def _print_shown(rows: list[dict[str, object]]) -> None:
             recorded = item["recorded"] if item["recorded"] is not None else "—"
             current = item["current"] if item["current"] is not None else "—"
             print(f"  {item['endpoint']} {item['name']}: {recorded} → {current} ({item['status']})")
-        for endpoint, entry in (row.get("beforeContent") or {}).items():
-            if entry.get("error"):
-                print(
-                    f"  before-content @ {endpoint} (revision {entry['revision']}): "
-                    f"not available: {entry['error']}"
-                )
-                continue
-            if entry["content"] is None:
-                continue
-            print(f"  before-content @ {endpoint} (revision {entry['revision']}):")
-            for line in entry["content"].splitlines() or [""]:
-                print(f"    {line}")
+        for end, entry in (row.get(_changes.KEY) or {}).items():
+            for line in _changes.text_lines(end, entry):
+                print(line)
 
 
 __all__ = ["add_affirm_arguments", "add_show_arguments", "handle_affirm", "handle_show"]

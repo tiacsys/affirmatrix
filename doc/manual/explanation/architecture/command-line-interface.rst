@@ -38,8 +38,9 @@ Noun          Verb                Library call
                                    stream (``cli/_node.py``)
 ``edge``      ``show``            :func:`~affirmatrix.drift.compare` against
                                    :meth:`~affirmatrix.case.AffirmationStore.latest_review_events`,
-                                   then the history of the case
-                                   (``cli/_provenance.py``)
+                                   the history of the case
+                                   (``cli/_provenance.py``), and with ``-v``
+                                   the changes of each end (``cli/_changes.py``)
 ``edge``      ``affirm``          :func:`affirmatrix.affirmation.affirmable` /
                                    :func:`~affirmatrix.affirmation.compose`
 ``proof``     ``check``           :func:`affirmatrix.proof.check_readiness`
@@ -280,7 +281,7 @@ Showing an edge
 
 ``edge show`` reports each edge that the selection includes. It compares the
 hashes that the last affirmation recorded with the current ones. With ``-v`` it
-also recovers the content that the affirmation bound. For every edge that has a
+also shows what changed in each end of an affirmed edge. For every edge that has a
 last affirmation, the row also says who recorded that affirmation and when
 (:need:`SEG-SREQ-293`). The state of the edge does not matter: an outdated edge
 and a broken edge have the block too. An edge that was never affirmed has none.
@@ -300,12 +301,42 @@ requirement selects nothing, so the request has no match and exits with status 2
 (:need:`SEG-SREQ-372`). The other kinds, such as ``Calls``, are reached with
 ``--kind``, ``--from`` and ``--to``.
 
-When the repository that holds the before-content of an endpoint cannot be read,
-``-v`` does not stop (:need:`SEG-SREQ-365`). The row of the endpoint has
-``content`` set to null and an ``error`` that names the repository, as the
-configuration names it, and gives the reason. The text form prints
-``before-content @ <endpoint> (revision <revision>): not available:
-<repository>: <reason>``. The exit status does not depend on it
+With ``-v``, the row of an affirmed edge that is not broken has
+``beforeContent`` with one entry for ``from`` and one for ``to``. The state of
+the edge does not matter. Only the hashes of the end decide what the entry
+says:
+
+* No hash of the end differs: ``unchanged`` is true and ``files`` is empty
+  (:need:`SEG-SREQ-385`). Nothing is read. The text form prints one line,
+  ``<end>: unchanged since revision <revision>``.
+* A hash differs: ``files`` has one item for each pair of files that holds a
+  differing hash (:need:`SEG-SREQ-384`). ``before`` is the path of the anchor in
+  the review event and ``after`` is the path of the present anchor. A hash that
+  only one side holds differs, and its path stands for both. ``diff`` is the
+  unified difference of the file at the revision of the event
+  (:need:`SEG-SREQ-111`) against the file in the working tree, with three lines
+  of context. ``difflib`` of the standard library makes it. The text form prints
+  the line ``<end>: changed since revision <revision>`` and then each
+  difference, indented. The header lines are ``--- <before> (<revision>)``, with
+  the first 12 characters of the revision, and ``+++ <after> (now)``.
+
+Only a line feed ends a line. Bytes that are not valid UTF-8 show as U+FFFD. A
+last line without a line end has the marker ``\ No newline at end of file``.
+When the two files have no line difference, ``diff`` is empty and the text form
+says so (:need:`SEG-SREQ-386`).
+
+A present file is read from the repository that the configuration maps the
+present anchor to. A path that leads out of that repository is not read, and
+nor is a file that is not a regular file. When a present file cannot be read,
+its item has ``diff`` set to null and an ``error`` that names the file and gives
+the reason (:need:`SEG-SREQ-387`). The text form prints ``not available:
+<path>: <reason>`` in the place of the difference. The other items keep theirs.
+
+When a repository is not configured, or an old file cannot be read, the entry
+has ``files`` set to null and an ``error`` that names the repository, as the
+anchor names it, and gives the reason (:need:`SEG-SREQ-365`). The text form
+prints ``before-content @ <end> (revision <revision>): not available:
+<repository>: <reason>``. The exit status does not depend on any of this
 (:need:`SEG-SREQ-366`).
 
 A review event holds no person and no time. The history of the case holds them,
@@ -349,9 +380,10 @@ make sure that the case is the top level of a repository and that the history
 has a commit. They also read whether the history is shallow. A selection with
 no affirmed edge runs no git.
 
-With ``-v``, the before-content is one ``git show`` for each file at one
-revision. A file that many edges share is read once. This number grows with
-the number of files and revisions of the selection.
+With ``-v``, each old file of a changed end is one ``git show`` for one file at
+one revision, and each present file is one read of the working tree. A file that
+many edges share is read once. These numbers grow with the number of changed
+files of the selection. An unchanged end reads nothing.
 
 The JSON row has the key ``recordedInCaseHistory``. Its value always has the
 keys ``status``, ``commit``, ``subject``, ``committer``, ``author``,
@@ -532,6 +564,11 @@ the whole package. Five reads, no writes. Four are in source repositories:
 
 The fifth is in the repository of the case. It finds the commit that recorded
 a review event, for ``edge show`` (see "Showing an edge" above, and ADR-0015).
+
+The module has one more read, which runs no git. ``edge show -v`` reads a file
+in the working tree of a source repository, to compare it with the affirmed one.
+It never reads a path that leads out of the repository.
+
 Every git call runs with ``--no-optional-locks``. Without it, ``git status`` refreshes the index of
 the repository, and a read must not write.
 

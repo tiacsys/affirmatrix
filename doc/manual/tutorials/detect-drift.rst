@@ -140,7 +140,8 @@ transitively suspect one:
 
 Every hash matches, and the state is still suspect: the edge inherited
 it. ``-v`` prints the digests in full, on ``edge show`` and on
-``graph status`` alike.
+``graph status`` alike. On ``edge show`` it also says for each end of an
+affirmed edge whether it changed since the affirmation.
 
 Affirm the cause again
 ----------------------

@@ -51,7 +51,7 @@ def test_edge_show_renders_the_tag_and_per_hash_comparison(
     assert '"tag": "needs affirmation"' in out
 
 
-def test_edge_show_verbose_text_renders_hashes_and_before_content(
+def test_edge_show_verbose_text_renders_hashes_and_line_differences(
     tmp_path: Path, would_be_store_copy: Path, capsys
 ) -> None:
     """Text mode must show what ``-v`` computes, not only ``--json`` (finding 2)."""
@@ -97,6 +97,9 @@ def test_edge_show_verbose_text_renders_hashes_and_before_content(
     )
     assert affirm_status == 0
     capsys.readouterr()  # discard the affirm output
+    for directory in (content_dir, repo):
+        changed = directory / "requirement" / "SEG-SREQ-001.txt"
+        changed.write_text("new content for SEG-SREQ-001\n", encoding="utf-8")
 
     status = main(
         [
@@ -120,8 +123,11 @@ def test_edge_show_verbose_text_renders_hashes_and_before_content(
     assert status == 0
     out = capsys.readouterr().out
     assert "→" in out  # recorded → current
-    assert "before-content @ from" in out
-    assert "committed content for SEG-SREQ-001" in out
+    assert "  from: changed since revision " in out
+    assert "-committed content for SEG-SREQ-001" in out
+    assert "+new content for SEG-SREQ-001" in out
+    assert "  to: unchanged since revision " in out
+    assert "committed content for SEG-SYS-001" not in out
 
 
 def test_edge_show_with_no_match_cannot_be_judged(

@@ -62,7 +62,8 @@ A changed requirement and changed code make links suspect, and the reviewers aff
     ...    changes the statement of SEG-SREQ-029. The requirements engineer syncs the
     ...    case. The graph status gives its negative verdict. The refinement, the
     ...    implementations and the verification of SEG-SREQ-029 are suspect. The
-    ...    requirements engineer, the software maintainer and the test engineer
+    ...    reviewer sees the old and the new statement as removed and added lines.
+    ...    The requirements engineer, the software maintainer and the test engineer
     ...    affirm again and commit. The links are active again.
     ...
     ...    :test-id: SEG-SC-003
@@ -81,8 +82,9 @@ A changed requirement and changed code make links suspect, and the reviewers aff
     Output Should Contain    affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated)
     Output Should Contain    SEG-TS-001 --[Verifies]--> SEG-SREQ-029 (directlyOutdated)
     Edge Show    --kind    Refines    --from    SEG-SREQ-029    --verbose
-    Output Should Contain    before-content @ from
-    Output Should Contain    shall declare exactly the node kinds and edge kinds
+    Output Should Contain    from: changed since revision
+    Output Should Contain    -The taxonomy provider shall declare exactly the node kinds and edge kinds
+    Output Should Contain    +The changed statement of the requirement.
     Output Should Contain    (differing)
     Edge Show    --kind    Implements    --from    affirmatrix.taxonomy.node_kinds    --verbose
     Output Should Contain    bodyHash

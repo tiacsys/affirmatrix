@@ -73,10 +73,11 @@ Four things stand around the tool.
   never writes to that history.
 - **The source repositories.** Where requirements, code and test results
   live. The library never opens one. The command-line adapter reads them for
-  exactly three purposes: discovering the revision a working tree is at,
+  exactly four purposes: discovering the revision a working tree is at,
   checking that the paths an endpoint's anchors name match their committed
-  content, and recovering the bytes an anchor named at a past revision so a
-  reviewer can see what a judgement bound. The first two also give the
+  content, recovering the bytes an anchor named at a past revision, and reading
+  the bytes the file of a present anchor holds now. The last two show a reviewer
+  what changed since a judgement. The first two also give the
   extraction revision that ``case sync`` and ``edge affirm`` record with each
   node record. The adapter never writes to a repository. It runs every git
   call with optional locks off, so a read does not refresh the index either.
@@ -242,7 +243,8 @@ suspect ones. Walked through in :doc:`../../tutorials/build-the-graph` and
 :doc:`../../tutorials/detect-drift`.
 
 **Affirmation.** ``edge show`` compares an edge's endpoints with what its
-affirming review event recorded, hash by hash. For every edge with a last
+affirming review event recorded, hash by hash. With ``--verbose`` it also shows
+the line differences of each changed end since that event. For every edge with a last
 affirmation, it also names the commit of the case history that recorded it, and
 who made that commit. ``edge affirm`` resolves the
 judgement's inputs (role, reason, and each endpoint's revision, either given

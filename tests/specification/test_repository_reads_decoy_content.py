@@ -187,9 +187,6 @@ def test_node_show_reports_the_state_of_the_repository_at_the_path(
     assert not checkout.get(nodes.KEY_CHECKOUT_ERROR)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-384: the old file is shown whole, and no line difference"
-)
 @pytest.mark.parametrize("variable", SHOW_VARIABLES)
 def test_edge_show_reads_the_before_content_from_the_repository_at_the_path(
     variable: str,

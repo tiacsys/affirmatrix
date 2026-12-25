@@ -10,7 +10,7 @@ that depends on it.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -151,36 +151,6 @@ def check_role(role: str, config: Config) -> None:
         )
 
 
-def recover_before_content(
-    node: NodeRecord,
-    revision: str,
-    config: Config,
-    *,
-    read: Callable[[Path, str, Path], bytes] = _repository.read_before_content,
-) -> bytes | None:
-    """The bytes an endpoint's anchor names at a revision, for display only.
-
-    :implements: SEG-SREQ-111
-
-    ``None`` when no repository stands behind the anchor, or the anchor
-    carries more than one path — before-content recovery is a single
-    ``git show``, and an endpoint with a location this adapter cannot
-    resolve to one repository and one path is not this function's to guess.
-    ``read`` makes the read. A command that reads the same file for many
-    endpoints gives a function that keeps the answers.
-    """
-    repository_name = endpoint_repository_name(node)
-    if repository_name is None:
-        return None
-    repository_path = config.repository(repository_name)
-    if repository_path is None:
-        return None
-    paths = {anchor.path for anchor in node.content_anchors.values()}
-    if len(paths) != 1:
-        return None
-    return read(repository_path, revision, Path(next(iter(paths))))
-
-
 def resolve_gate_revision(config: Config, *, given: str | None) -> str:
     """The proof gate's implementation revision, under the same rule as an endpoint's.
 
@@ -280,7 +250,6 @@ __all__ = [
     "JudgementError",
     "check_role",
     "endpoint_repository_name",
-    "recover_before_content",
     "resolve_current",
     "resolve_evaluation_date",
     "resolve_gate_revision",

@@ -139,7 +139,7 @@ def _build_parser() -> argparse.ArgumentParser:
     graph_check_verb.set_defaults(handler=_graph.handle_check)
 
     graph_status_verb = graph_verbs.add_parser("status", parents=[globals_])
-    _add_json(graph_status_verb, verbose=True)
+    _add_json(graph_status_verb, verbose="full hashes")
     _graph.add_status_arguments(graph_status_verb)
     graph_status_verb.set_defaults(handler=_graph.handle_status)
 
@@ -147,7 +147,7 @@ def _build_parser() -> argparse.ArgumentParser:
     node_verbs = node_parser.add_subparsers(dest="verb")
 
     node_show_verb = node_verbs.add_parser("show", parents=[globals_])
-    _add_json(node_show_verb, verbose=True)
+    _add_json(node_show_verb, verbose="full hashes")
     _node.add_show_arguments(node_show_verb)
     node_show_verb.set_defaults(handler=_node.handle_show)
 
@@ -155,7 +155,11 @@ def _build_parser() -> argparse.ArgumentParser:
     edge_verbs = edge_parser.add_subparsers(dest="verb")
 
     edge_show_verb = edge_verbs.add_parser("show", parents=[globals_])
-    _add_json(edge_show_verb, verbose=True)
+    _add_json(
+        edge_show_verb,
+        verbose="full hashes, and for an affirmed edge the line differences of each changed end "
+        "since its last affirmation",
+    )
     _edge.add_show_arguments(edge_show_verb)
     edge_show_verb.set_defaults(handler=_edge.handle_show)
 
@@ -202,7 +206,7 @@ def _version() -> str:
         return "unknown"
 
 
-def _add_json(parser: argparse.ArgumentParser, *, verbose: bool = False) -> None:
+def _add_json(parser: argparse.ArgumentParser, *, verbose: str | None = None) -> None:
     """Register ``--json`` (SEG-SREQ-098), and ``-v`` where a verb renders hashes.
 
     Read-only verbs only: a write verb's own subparser never calls this, so
@@ -211,9 +215,7 @@ def _add_json(parser: argparse.ArgumentParser, *, verbose: bool = False) -> None
     """
     parser.add_argument("--json", action="store_true", help="a structured rendering of the report")
     if verbose:
-        parser.add_argument(
-            "-v", "--verbose", action="store_true", help="full hashes and before-content"
-        )
+        parser.add_argument("-v", "--verbose", action="store_true", help=verbose)
     else:
         parser.set_defaults(verbose=False)
 

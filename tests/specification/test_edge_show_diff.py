@@ -23,21 +23,6 @@ from . import unreadable_support as unreadable
 
 pytestmark = base.requires_git
 
-_STRICT_DIFF = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-384: the old file is shown whole, and no line difference"
-)
-_STRICT_UNCHANGED = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-385: an unchanged end shows its content and no statement"
-)
-_STRICT_MOVED = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-111: the old revision is read at the present path"
-)
-_STRICT_NONE = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-386: nothing says that there is no line difference"
-)
-_STRICT_PRESENT = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-387: the present file is not read, so no failure is reported"
-)
 
 _ENDS = {
     "requirement": ("to", support.REQUIREMENT, "REQ-A"),
@@ -45,7 +30,6 @@ _ENDS = {
 }
 
 
-@_STRICT_DIFF
 @pytest.mark.parametrize("changed", _ENDS)
 def test_the_report_of_a_changed_end_holds_the_line_differences(
     changed: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -78,7 +62,6 @@ def test_the_report_of_a_changed_end_holds_the_line_differences(
     assert support.far_line(path) not in item["diff"]
 
 
-@_STRICT_DIFF
 @pytest.mark.parametrize("changed", _ENDS)
 def test_the_text_of_a_changed_end_shows_the_line_differences(
     changed: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -107,7 +90,6 @@ def test_the_text_of_a_changed_end_shows_the_line_differences(
     assert support.far_line(path) not in text
 
 
-@_STRICT_UNCHANGED
 @pytest.mark.parametrize("changed", _ENDS)
 def test_the_report_of_an_unchanged_end_says_so_and_holds_no_content(
     changed: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -134,7 +116,6 @@ def test_the_report_of_an_unchanged_end_says_so_and_holds_no_content(
     assert entry.get("error") is None
 
 
-@_STRICT_UNCHANGED
 @pytest.mark.parametrize("changed", _ENDS)
 def test_the_text_of_an_unchanged_end_is_one_statement_with_the_revision(
     changed: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -166,7 +147,6 @@ def test_the_text_of_an_unchanged_end_is_one_statement_with_the_revision(
         assert not any(row in text for row in support.lines_of(held))
 
 
-@_STRICT_UNCHANGED
 def test_both_ends_of_a_transitively_suspect_link_are_unchanged(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -197,7 +177,6 @@ def test_both_ends_of_a_transitively_suspect_link_are_unchanged(
         assert not any(row in text for row in support.lines_of(held))
 
 
-@_STRICT_MOVED
 def test_a_moved_file_is_compared_across_its_two_paths(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -228,7 +207,6 @@ def test_a_moved_file_is_compared_across_its_two_paths(
     assert support.REQUIREMENT in text and support.MOVED in text
 
 
-@_STRICT_UNCHANGED
 def test_a_moved_file_with_the_same_content_is_unchanged(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -251,7 +229,6 @@ def test_a_moved_file_with_the_same_content_is_unchanged(
     assert entry["unchanged"] is True
 
 
-@_STRICT_DIFF
 @pytest.mark.parametrize("changed", [(support.BODY,), (support.API, support.BODY)], ids=len)
 def test_each_file_with_a_differing_hash_has_its_own_item(
     changed: tuple[str, ...], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -278,7 +255,6 @@ def test_each_file_with_a_differing_hash_has_its_own_item(
         assert support.added(item["diff"]) == [support.new_line(path)]
 
 
-@_STRICT_DIFF
 def test_two_differing_hashes_of_one_file_give_one_item(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -317,7 +293,6 @@ def _differs_without_a_line_difference(tmp_path, capsys, monkeypatch) -> support
     return world
 
 
-@_STRICT_NONE
 def test_the_report_of_a_changed_hash_without_a_line_difference_has_an_empty_diff(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -340,7 +315,6 @@ def test_the_report_of_a_changed_hash_without_a_line_difference_has_an_empty_dif
     assert (item["before"], item["after"]) == (support.REQUIREMENT, support.REQUIREMENT)
 
 
-@_STRICT_NONE
 def test_the_text_says_that_changed_content_has_no_line_difference(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -380,7 +354,6 @@ def _present_body_unreadable(how: str, tmp_path, capsys, monkeypatch) -> support
 _HOW = pytest.mark.parametrize("how", ["missing", "directory"])
 
 
-@_STRICT_PRESENT
 @_HOW
 def test_the_report_names_a_present_file_that_cannot_be_read(
     how: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -405,7 +378,6 @@ def test_the_report_names_a_present_file_that_cannot_be_read(
     assert found[support.API].get("error") is None
 
 
-@_STRICT_PRESENT
 @_HOW
 def test_the_text_names_a_present_file_that_cannot_be_read(
     how: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -451,7 +423,6 @@ def test_an_unreadable_present_file_does_not_change_the_exit_status(
     support.verbose(world, capsys, "--json")
 
 
-@_STRICT_UNCHANGED
 @pytest.mark.parametrize("variant", unreadable.VARIANTS)
 def test_an_unchanged_end_is_reported_so_although_the_repository_cannot_be_read(
     variant: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -552,7 +523,6 @@ def test_without_the_verbose_rendering_no_content_is_read_or_shown(
         assert "line 30" not in text
 
 
-@_STRICT_DIFF
 @pytest.mark.parametrize("odd", ["not-utf-8", "no-final-newline"])
 def test_unusual_content_gives_differences_and_no_traceback(
     odd: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
