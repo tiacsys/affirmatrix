@@ -98,6 +98,15 @@ each edge keeps its own complete ``files``.
    render the same current content of an endpoint only once, and refer to it
    for every further edge that the endpoint belongs to.
 
+.. sreq:: edge show states that current content is missing
+   :id: SEG-SREQ-394
+   :refines: SEG-SREQ-392
+
+   If the current stream supplies no content for a content hash of an endpoint
+   whose current content is asked for, or does not hold that endpoint, then
+   the command-line interface shall have edge show state that in the place of
+   the content.
+
 The current content is what ``node show`` shows: for each named content hash
 of the endpoint, the content that the record source of the current stream
 supplies (:need:`SEG-SREQ-315`). This applies to every edge without a last
@@ -111,13 +120,13 @@ With the verbose rendering, the machine-readable report of an edge without a
 last affirmation has an entry ``currentContent.<end>`` for each endpoint. The
 entry is a list with one item for each named content hash. An item holds
 ``name``, ``content`` and ``encoding``, in the form that ``node show`` uses.
-``content`` is null when none is supplied. Such an edge has no
-``beforeContent``, and an affirmed edge has no ``currentContent``. The report
-repeats the content for each edge.
+``content`` and ``encoding`` are null when no content is supplied. The list of
+an endpoint that the current stream does not hold is empty. Such an edge has
+no ``beforeContent``, and an affirmed edge has no ``currentContent``. The
+report repeats the content for each edge.
 
-When no content is supplied, or the endpoint is not in the current stream, the
-output says so in the place of the content. The exit status does not depend on
-it.
+:need:`SEG-SREQ-394` says what the output states when content is missing. The
+exit status does not depend on it.
 
 .. sreq:: edge show reports before-content it cannot read as not available
    :id: SEG-SREQ-365
