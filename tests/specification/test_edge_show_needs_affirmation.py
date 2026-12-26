@@ -25,21 +25,6 @@ from . import needs_affirmation_support as support
 
 pytestmark = base.requires_git
 
-_STRICT_NARROW = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-388: edge show does not know --needs-affirmation"
-)
-_STRICT_NONE = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-389: nothing says that no edge needs an affirmation"
-)
-_STRICT_NO_MATCH = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-103: edge show does not know --needs-affirmation"
-)
-_STRICT_GROUPS = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-390: the text does not group the edges by their source"
-)
-_STRICT_ONCE = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-391: the same line differences are rendered for every endpoint"
-)
 
 _SELECTORS = [
     ["--below", "SYS"],
@@ -81,7 +66,6 @@ def _inside(edge: support.Edge, selector: list[str]) -> bool:
 # --- the selection (SEG-SREQ-388) ---------------------------------------------
 
 
-@_STRICT_NARROW
 def test_the_report_holds_only_the_edges_that_need_an_affirmation(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -106,7 +90,6 @@ def test_the_report_holds_only_the_edges_that_need_an_affirmation(
     assert "recordedInCaseHistory" in narrowed[("Refines", "OUT", "SYS")]
 
 
-@_STRICT_NARROW
 def test_the_text_lists_only_the_edges_that_need_an_affirmation(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -131,7 +114,6 @@ def test_the_text_lists_only_the_edges_that_need_an_affirmation(
     assert any("→" in line for line in narrowed[("Refines", "OUT", "SYS")])
 
 
-@_STRICT_NARROW
 @pytest.mark.parametrize("selector", _SELECTORS, ids=" ".join)
 def test_the_option_narrows_what_the_selector_selects(
     selector: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -219,7 +201,6 @@ def test_no_other_verb_takes_the_option(
 # --- no edge needs one (SEG-SREQ-389) -----------------------------------------
 
 
-@_STRICT_NONE
 @pytest.mark.parametrize("selector", _NONE_NEEDED, ids=" ".join)
 def test_the_text_says_that_no_edge_needs_an_affirmation(
     selector: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -243,7 +224,6 @@ def test_the_text_says_that_no_edge_needs_an_affirmation(
     assert support.blocks(text) == {}
 
 
-@_STRICT_NARROW
 @pytest.mark.parametrize("selector", _NONE_NEEDED, ids=" ".join)
 def test_the_report_of_a_selection_without_such_an_edge_is_empty(
     selector: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -261,7 +241,6 @@ def test_the_report_of_a_selection_without_such_an_edge_is_empty(
     assert support.rows(world, capsys, support.OPTION, *selector) == {}
 
 
-@_STRICT_NO_MATCH
 @pytest.mark.parametrize("rendering", [[], ["--json"]], ids=["text", "json"])
 def test_a_selector_that_matches_no_edge_still_cannot_be_judged(
     rendering: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -288,7 +267,6 @@ _GIVEN = [[], ["--below", "SYS"], ["--kind", "Refines", "--to", "SYS"], ["--from
 _GIVEN_IDS = ["no selector", "below", "kind and to", "from"]
 
 
-@_STRICT_GROUPS
 @pytest.mark.parametrize("rendering", [[], ["-v"]], ids=["plain", "verbose"])
 @pytest.mark.parametrize("given", _GIVEN, ids=_GIVEN_IDS)
 def test_the_text_groups_the_edges_by_their_source(
@@ -318,7 +296,6 @@ def test_the_text_groups_the_edges_by_their_source(
         assert group.count == len(group.edges)
 
 
-@_STRICT_GROUPS
 @pytest.mark.parametrize("given", _GIVEN, ids=_GIVEN_IDS)
 def test_the_selection_that_a_group_states_shows_its_edges(
     given: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -344,7 +321,6 @@ def test_the_selection_that_a_group_states_shows_its_edges(
         assert sorted(again) == sorted(group.edges), group.selection
 
 
-@_STRICT_NARROW
 def test_the_machine_readable_report_has_no_groups(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -370,14 +346,13 @@ def test_the_machine_readable_report_has_no_groups(
 # --- the same differences once (SEG-SREQ-391) ---------------------------------
 
 
-def _with_and_without(reason_without: pytest.MarkDecorator | None = _STRICT_ONCE):
-    """Run without and with the option. Without it, the mark is ``reason_without``."""
-    marks = [] if reason_without is None else [reason_without]
+def _with_and_without():
+    """Run without and with the option."""
     return pytest.mark.parametrize(
         "option",
         [
-            pytest.param([], marks=marks, id="all edges"),
-            pytest.param([support.OPTION], marks=_STRICT_ONCE, id="needs affirmation"),
+            pytest.param([], id="all edges"),
+            pytest.param([support.OPTION], id="needs affirmation"),
         ],
     )
 
@@ -499,7 +474,7 @@ def test_the_same_differences_from_two_revisions_are_rendered_once(
     _assert_once(text, path, 1)
 
 
-@_with_and_without(None)
+@_with_and_without()
 def test_different_differences_of_one_file_are_both_rendered_in_full(
     option: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -535,7 +510,7 @@ def test_different_differences_of_one_file_are_both_rendered_in_full(
     assert support.reference_lines(text, path) == []
 
 
-@_with_and_without(None)
+@_with_and_without()
 def test_two_files_with_their_own_differences_are_both_rendered_in_full(
     option: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -573,7 +548,7 @@ def test_two_files_with_their_own_differences_are_both_rendered_in_full(
     "option",
     [
         pytest.param([], id="all edges"),
-        pytest.param([support.OPTION], marks=_STRICT_NARROW, id="needs affirmation"),
+        pytest.param([support.OPTION], id="needs affirmation"),
     ],
 )
 def test_the_machine_readable_report_keeps_the_differences_of_every_edge(

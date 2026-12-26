@@ -5,12 +5,15 @@ affirmed edge it also renders what changed in each end
 (:mod:`affirmatrix.cli._changes`). For every edge that has a last affirmation it
 also says who recorded that affirmation, as the history of the case says
 (:mod:`affirmatrix.cli._provenance`). ``edge affirm`` records an affirmation over
-every affirmable member of a selection.
+every affirmable member of a selection. ``edge show --needs-affirmation`` shows
+those members only, grouped by their source.
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import shlex
 from collections.abc import Mapping
 
 from affirmatrix import affirmation, drift, graph, taxonomy
@@ -34,8 +37,18 @@ _STATE_REASONS = {
 
 
 def add_show_arguments(parser: argparse.ArgumentParser) -> None:
+    """Register ``edge show``'s own arguments.
+
+    ``--needs-affirmation`` is not a field of the selection grammar, so no
+    other verb has it.
+    """
     _selector.add_selector_arguments(parser)
     parser.add_argument("--current", help="the producer supplying the current stream")
+    parser.add_argument(
+        "--needs-affirmation",
+        action="store_true",
+        help="show only the selected links that edge affirm can affirm, grouped by their source",
+    )
 
 
 def add_affirm_arguments(parser: argparse.ArgumentParser) -> None:
@@ -64,6 +77,11 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-103
     :implements: SEG-SREQ-293
     :implements: SEG-SREQ-303
+    :implements: SEG-SREQ-388
+    :implements: SEG-SREQ-389
+
+    With ``--needs-affirmation`` the selection is narrowed to its affirmable
+    edges before anything is read about them.
 
     Every row whose edge has a last affirmation also carries the provenance
     of that affirmation, whatever the state of the edge. The review events are
@@ -74,10 +92,16 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     built, error_status = _build(args, config, store)
     if built is None:
         return error_status
-    matched = _selector.select(built.edges, _selector.selector_from_args(args), built)
+    selector = _selector.selector_from_args(args)
+    matched = _selector.select(built.edges, selector, built)
     if not matched:
         _outcome.render_refusal("the selector matched no edge", as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
+    if args.needs_affirmation:
+        matched = [edge for edge in matched if affirmation.affirmable(edge.state, edge.kind)]
+        if not matched and not args.json:
+            print("no link needs an affirmation")
+            return _outcome.exit_for(_outcome.POSITIVE)
     latest = store.latest_review_events()
     references = (EdgeReference(edge.kind, edge.from_id, edge.to_id) for edge in matched)
     history = _provenance.CaseHistory(
@@ -89,8 +113,10 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     rows = [_shown(built, edge, history, latest, changes, verbose=args.verbose) for edge in matched]
     if args.json:
         _outcome.render_json({"edges": rows})
+    elif args.needs_affirmation:
+        _print_groups(rows, selector)
     else:
-        _print_shown(rows)
+        _print_shown(rows, set())
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
@@ -289,7 +315,42 @@ def _rendered_comparison(comparison, *, verbose: bool) -> list[dict[str, object]
     return rows
 
 
-def _print_shown(rows: list[dict[str, object]]) -> None:
+def _print_groups(rows: list[dict[str, object]], selector: _selector.Selector) -> None:
+    """The rows by their source, each group under the selection that shows its edges.
+
+    :implements: SEG-SREQ-390
+
+    The groups come in the order of their first edge, and the edges of a group
+    keep their order.
+    """
+    groups: dict[str, list[dict[str, object]]] = {}
+    for row in rows:
+        groups.setdefault(str(row["from"]), []).append(row)
+    shown: set[_changes.Differences] = set()
+    for number, (source, members) in enumerate(groups.items()):
+        if number:
+            print()
+        links = "link needs" if len(members) == 1 else "links need"
+        selection = _selection(dataclasses.replace(selector, from_id=source))
+        print(f"{source}: {len(members)} {links} an affirmation ({selection})")
+        _print_shown(members, shown)
+
+
+def _selection(selector: _selector.Selector) -> str:
+    """The selector as the options of the command line, quoted for a shell."""
+    fields = (
+        ("--kind", selector.kind),
+        ("--below", selector.below),
+        ("--from", selector.from_id),
+        ("--to", selector.to_id),
+    )
+    return " ".join(
+        f"{option} {shlex.quote(value)}" for option, value in fields if value is not None
+    )
+
+
+def _print_shown(rows: list[dict[str, object]], shown: set[_changes.Differences]) -> None:
+    """The rows as text. ``shown`` holds the differences already printed."""
     for row in rows:
         tag = f" [{row['tag']}]" if row.get("tag") else ""
         print(f"{row['from']} --[{row['kind']}]--> {row['to']} ({row['state']}){tag}")
@@ -301,7 +362,7 @@ def _print_shown(rows: list[dict[str, object]]) -> None:
             current = item["current"] if item["current"] is not None else "—"
             print(f"  {item['endpoint']} {item['name']}: {recorded} → {current} ({item['status']})")
         for end, entry in (row.get(_changes.KEY) or {}).items():
-            for line in _changes.text_lines(end, entry):
+            for line in _changes.text_lines(end, entry, shown):
                 print(line)
 
 

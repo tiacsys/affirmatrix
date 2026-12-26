@@ -287,6 +287,23 @@ last affirmation, the row also says who recorded that affirmation and when
 and a broken edge have the block too. An edge that was never affirmed has none.
 There is no option for it.
 
+With ``--needs-affirmation``, ``edge show`` narrows the selection to the edges
+that ``edge affirm`` can affirm (:need:`SEG-SREQ-388`):
+:func:`~affirmatrix.affirmation.affirmable` decides, so there is one rule. The
+option is not a field of the selection, so no other verb has it. The narrowing
+comes before the reads of the review events, the case history and the content,
+so nothing is read for an edge that is not shown. When no selected edge is
+affirmable, the text says ``no link needs an affirmation``, the JSON has an
+empty ``edges``, and the exit status is 0 (:need:`SEG-SREQ-389`). A selector
+that matches no edge still gives status 2.
+
+The text form of the narrowed report groups the edges by their source, in the
+order of the first edge of each source (:need:`SEG-SREQ-390`). A group starts
+with ``<source>: <n> links need an affirmation (<selection>)``. The selection is
+the given selector narrowed by ``--from <source>``, with the fields in the order
+``--kind``, ``--below``, ``--from``, ``--to``, and each value quoted for a shell.
+An empty line separates two groups. The JSON report has no groups.
+
 The selection ``--below <requirement>`` takes the edges inside the subtree of
 that requirement (:need:`SEG-SREQ-345`). The subtree holds the requirement and
 every requirement that refines it, directly or through others. A ``Refines``
@@ -338,6 +355,14 @@ anchor names it, and gives the reason (:need:`SEG-SREQ-365`). The text form
 prints ``before-content @ <end> (revision <revision>): not available:
 <repository>: <reason>``. The exit status does not depend on any of this
 (:need:`SEG-SREQ-366`).
+
+The text report prints the same differences of the same files once
+(:need:`SEG-SREQ-391`). Two differences are the same when the two files, by
+repository and path, and the text without the two header lines are the same. The
+header lines name the affirmed revision, which can differ between two edges.
+A further end keeps its line ``<end>: changed since revision <revision>``, and
+one line refers back: ``same differences as above: <after>``. The JSON report
+holds the files of every end.
 
 A review event holds no person and no time. The history of the case holds them,
 because the commit that adds an event is the act of affirming (ADR-0009). The
