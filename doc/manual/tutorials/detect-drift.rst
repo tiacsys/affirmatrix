@@ -240,6 +240,87 @@ pointing at the requirement again, and the fourth loses its second count
 and reads ``directlyOutdated``; affirm it again too and the listing is
 clean.
 
+Review what needs an affirmation
+--------------------------------
+
+In your own case, a ``case sync`` after a change of the sources can leave
+many links to review among hundreds that need nothing. This is the way
+through them. It works here on the same two copies, before any new
+affirmation.
+
+First, list the links that need an affirmation
+(:need:`SEG-SREQ-388`). The other options of the selection narrow the list
+as usual:
+
+.. code-block:: console
+
+   $ affirmatrix edge show --case ./case-copy --current ./store-copy --below SEG-SYS-009 --needs-affirmation
+   affirmatrix.taxonomy.edge_kinds: 1 link needs an affirmation (--below SEG-SYS-009 --from affirmatrix.taxonomy.edge_kinds)
+   affirmatrix.taxonomy.edge_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated) [needs re-affirmation]
+     recorded in the case history: not available
+     from apiHash: a9d3…c7ab → a9d3…c7ab (matching)
+     from bodyHash: ab0a…4058 → ab0a…4058 (matching)
+     to contentHash: 82f6…7b65 → a563…1e12 (differing)
+
+   affirmatrix.taxonomy.node_kinds: 1 link needs an affirmation (--below SEG-SYS-009 --from affirmatrix.taxonomy.node_kinds)
+   affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated) [needs re-affirmation]
+     recorded in the case history: not available
+     from apiHash: fd33…a6e7 → fd33…a6e7 (matching)
+     from bodyHash: edca…ab58 → edca…ab58 (matching)
+     to contentHash: 82f6…7b65 → a563…1e12 (differing)
+
+   SEG-SREQ-029: 1 link needs an affirmation (--below SEG-SYS-009 --from SEG-SREQ-029)
+   SEG-SREQ-029 --[Refines]--> SEG-SYS-009 (doublyOutdated) [needs re-affirmation]
+     recorded in the case history: not available
+     from contentHash: 82f6…7b65 → a563…1e12 (differing)
+     to contentHash: 21c4…90a7 → 21c4…90a7 (matching)
+
+   SEG-TS-001: 1 link needs an affirmation (--below SEG-SYS-009 --from SEG-TS-001)
+   SEG-TS-001 --[Verifies]--> SEG-SREQ-029 (directlyOutdated) [needs re-affirmation]
+     recorded in the case history: not available
+     from implHash: 7a1a…1c70 → 7a1a…1c70 (matching)
+     from specHash: aa47…f02f → aa47…f02f (matching)
+     to contentHash: 82f6…7b65 → a563…1e12 (differing)
+
+The links come in groups, one for each source (:need:`SEG-SREQ-390`).
+
+Second, look at what changed: run the same command with ``-v``. For a link
+that is not affirmed, such as a new one, it shows both texts
+(:need:`SEG-SREQ-392`). For an affirmed link, it shows the line differences of
+each changed end since the affirmation, and it shows the same differences of
+the same files only once. The differences need a configuration that maps the
+repository of the content. The would-be store has no repository, so here
+``-v`` only says that the differences are not available.
+
+Third, when you have reviewed a group, affirm it with the selection that
+its first line states:
+
+.. code-block:: console
+
+   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from affirmatrix.taxonomy.edge_kinds --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   affirmed: affirmatrix.taxonomy.edge_kinds -> SEG-SREQ-029 (Implements)
+   no extraction revision: store-copy/content: 2 node records
+   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from affirmatrix.taxonomy.node_kinds --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   affirmed: affirmatrix.taxonomy.node_kinds -> SEG-SREQ-029 (Implements)
+   no extraction revision: store-copy/content: 2 node records
+   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from SEG-TS-001 --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   affirmed: SEG-TS-001 -> SEG-SREQ-029 (Verifies)
+   no extraction revision: store-copy/content: 2 node records
+   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from SEG-SREQ-029 --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   affirmed: SEG-SREQ-029 -> SEG-SYS-009 (Refines)
+   no extraction revision: store-copy/content: 2 node records
+   $ affirmatrix edge show --case ./case-copy --current ./store-copy --below SEG-SYS-009 --needs-affirmation
+   no link needs an affirmation
+
+Last, commit the affirmations in the repository of the case, because the
+commit records who affirmed and when. The copy has no repository. In your
+own case, the commands are:
+
+.. code-block:: shell
+
+   git -C case add -A
+   git -C case commit -m "Affirm the links of the changed statement"
+
 Vanished edges
 --------------
 

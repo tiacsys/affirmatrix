@@ -132,7 +132,9 @@ def test_edge_show_verbose_reads_each_file_once(
 
     calls, reads = _counted(monkeypatch, ["edge", "show", "-v", *options, *MANY])
 
-    assert capsys.readouterr().out.count("+one more line") == 2 * len(edges)
+    out = capsys.readouterr().out
+    assert out.count("+one more line") == len(nodes)
+    assert out.count("same differences as above: ") == 2 * len(edges) - len(nodes)
     assert len(nodes) < 2 * len(edges)
     assert calls["show"] == len(nodes) + 1  # and one for the facts of the commits
     assert len(present) == len(nodes) and set(present.values()) == {1}

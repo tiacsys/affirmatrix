@@ -72,22 +72,27 @@ both endpoints — it reports that edge's state:
 A pending edge has no earlier affirmation to compare against, so there is
 no per-hash comparison to show yet; those lines appear once an edge has
 been affirmed, as below (:need:`SEG-SREQ-085`). What you review is the
-content itself; the hashes only pin its exact bytes. Today the
-would-be store's content files stand in for the source, so you read them
-there — the requirement statement and the marked definition:
+content itself; the hashes only pin its exact bytes. ``-v`` shows it: for
+a link that is not affirmed, the current content of both ends
+(:need:`SEG-SREQ-392`) — here the marked definition and the requirement
+statement, as the would-be store supplies them:
 
 .. code-block:: console
 
-   $ cat tests/fixtures/would_be_store/content/requirement/SEG-SREQ-029.txt
-   The taxonomy provider shall declare exactly the node kinds and edge kinds
-   of the built-in safety-evidence graph type.
-   $ cat tests/fixtures/would_be_store/content/implementation/affirmatrix.taxonomy.node_kinds.api.txt
-   def node_kinds() -> frozenset[str]:
-       """The node kinds of the built-in safety-evidence graph type.
-       :implements: SEG-SREQ-029
-       """
-   $ cat tests/fixtures/would_be_store/content/implementation/affirmatrix.taxonomy.node_kinds.body.txt
-       return frozenset(_CONTENT_HASH_NAMES)
+   $ affirmatrix edge show --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029 -v
+   affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (pending) [needs affirmation]
+     from: affirmatrix.taxonomy.node_kinds, not affirmed on this link
+       [apiHash]
+       def node_kinds() -> frozenset[str]:
+           """The node kinds of the built-in safety-evidence graph type.
+       
+           :implements: SEG-SREQ-029
+           """
+       [bodyHash]
+           return frozenset(_CONTENT_HASH_NAMES)
+     to: SEG-SREQ-029, not affirmed on this link
+       The taxonomy provider shall declare exactly the node kinds and edge kinds
+       of the built-in safety-evidence graph type.
 
 Read them side by side. Does the function do what the requirement says?
 Repeat for the rest of the fourteen; the four tests are reviewed the same

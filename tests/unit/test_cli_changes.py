@@ -110,7 +110,7 @@ def test_a_changed_end_with_no_configured_repository_says_so(tmp_path: Path) -> 
 
     assert entry["files"] is None
     assert entry["error"] == "elsewhere: no repository is configured for it"
-    (line,) = _changes.text_lines("to", entry)
+    (line,) = _changes.text_lines("to", entry, set())
     assert line == (
         f"  before-content @ to (revision {repo.revision}): not available: "
         "elsewhere: no repository is configured for it"
@@ -144,7 +144,7 @@ def test_a_present_path_that_leads_out_of_the_repository_is_not_read(
     (item,) = entry["files"]
     assert item["diff"] is None
     assert item["error"] == f"{path}: the path leads out of the repository"
-    assert "not for the report" not in "\n".join(_changes.text_lines("to", entry))
+    assert "not for the report" not in "\n".join(_changes.text_lines("to", entry, set()))
 
 
 def test_a_present_file_that_is_a_pipe_is_not_opened(tmp_path: Path) -> None:
@@ -180,3 +180,33 @@ def test_the_headers_name_both_paths_and_the_short_revision(tmp_path: Path) -> N
     (item,) = repo.entry(_hash("contentHash", _anchor("a"), _anchor("b")))["files"]
 
     assert item["diff"].startswith(f"--- a ({repo.revision[:12]})\n+++ b (now)\n@@ ")
+
+
+def test_a_moved_file_is_shown_once_and_named_by_its_present_path(tmp_path: Path) -> None:
+    repo = Repository(tmp_path / "repo", {"a": b"old\n"})
+    (repo.root / "b").write_bytes(b"new\n")
+    moved = _hash("contentHash", _anchor("a"), _anchor("b"))
+    shown: set[_changes.Differences] = set()
+
+    first = _changes.text_lines("to", repo.entry(moved), shown)
+    further = _changes.text_lines("to", repo.entry(moved), shown)
+
+    assert f"    --- a ({repo.revision[:12]})" in first
+    assert further == [first[0], "    same differences as above: b"]
+
+
+def test_the_same_path_in_two_repositories_is_two_files(tmp_path: Path) -> None:
+    repositories = {}
+    for name in ("one", "two"):
+        repo = Repository(tmp_path / name, {"a": b"old\n"})
+        (repo.root / "a").write_bytes(b"new\n")
+        repositories[name] = repo.root
+    changes = _changes.ContentChanges(config.Config(repositories=repositories))
+    shown: set[_changes.Differences] = set()
+
+    for name in repositories:
+        anchor = _anchor("a", repository=name)
+        entry = changes.entry((_hash("contentHash", anchor, anchor),), "HEAD")
+        lines = _changes.text_lines("to", entry, shown)
+
+        assert "    +new" in lines

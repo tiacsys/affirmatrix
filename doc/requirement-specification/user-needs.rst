@@ -370,6 +370,13 @@ Refines :need:`SEG-US-015`.
 
    A user needs to input the role in which the affirmation is made.
 
+.. un:: The links that need an affirmation
+   :id: SEG-UN-098
+   :refines: SEG-US-015, SEG-US-022, SEG-US-025
+
+   A user needs to see the links that need an affirmation, without the other
+   links.
+
 .. un:: The content of both ends that an affirmation binds
    :id: SEG-UN-050
    :refines: SEG-US-015

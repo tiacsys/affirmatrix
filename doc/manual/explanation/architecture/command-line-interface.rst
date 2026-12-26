@@ -41,6 +41,8 @@ Noun          Verb                Library call
                                    the history of the case
                                    (``cli/_provenance.py``), and with ``-v``
                                    the changes of each end (``cli/_changes.py``)
+                                   or, for an edge that is not affirmed, their
+                                   current content (``cli/_content.py``)
 ``edge``      ``affirm``          :func:`affirmatrix.affirmation.affirmable` /
                                    :func:`~affirmatrix.affirmation.compose`
 ``proof``     ``check``           :func:`affirmatrix.proof.check_readiness`
@@ -281,11 +283,29 @@ Showing an edge
 
 ``edge show`` reports each edge that the selection includes. It compares the
 hashes that the last affirmation recorded with the current ones. With ``-v`` it
-also shows what changed in each end of an affirmed edge. For every edge that has a
+also shows what changed in each end of an affirmed edge, and the current content
+of both ends of an edge that is not affirmed. For every edge that has a
 last affirmation, the row also says who recorded that affirmation and when
 (:need:`SEG-SREQ-293`). The state of the edge does not matter: an outdated edge
 and a broken edge have the block too. An edge that was never affirmed has none.
 There is no option for it.
+
+With ``--needs-affirmation``, ``edge show`` narrows the selection to the edges
+that ``edge affirm`` can affirm (:need:`SEG-SREQ-388`):
+:func:`~affirmatrix.affirmation.affirmable` decides, so there is one rule. The
+option is not a field of the selection, so no other verb has it. The narrowing
+comes before the reads of the review events, the case history and the content,
+so nothing is read for an edge that is not shown. When no selected edge is
+affirmable, the text says ``no link needs an affirmation``, the JSON has an
+empty ``edges``, and the exit status is 0 (:need:`SEG-SREQ-389`). A selector
+that matches no edge still gives status 2.
+
+The text form of the narrowed report groups the edges by their source, in the
+order of the first edge of each source (:need:`SEG-SREQ-390`). A group starts
+with ``<source>: <n> links need an affirmation (<selection>)``. The selection is
+the given selector narrowed by ``--from <source>``, with the fields in the order
+``--kind``, ``--below``, ``--from``, ``--to``, and each value quoted for a shell.
+An empty line separates two groups. The JSON report has no groups.
 
 The selection ``--below <requirement>`` takes the edges inside the subtree of
 that requirement (:need:`SEG-SREQ-345`). The subtree holds the requirement and
@@ -338,6 +358,40 @@ anchor names it, and gives the reason (:need:`SEG-SREQ-365`). The text form
 prints ``before-content @ <end> (revision <revision>): not available:
 <repository>: <reason>``. The exit status does not depend on any of this
 (:need:`SEG-SREQ-366`).
+
+The text report prints the same differences of the same files once
+(:need:`SEG-SREQ-391`). Two differences are the same when the two files, by
+repository and path, and the text without the two header lines are the same. The
+header lines name the affirmed revision, which can differ between two edges.
+A further end keeps its line ``<end>: changed since revision <revision>``, and
+one line refers back: ``same differences as above: <after>``. The JSON report
+holds the files of every end.
+
+With ``-v``, the row of an edge that is pending or has no last affirmation, of
+any kind, has ``currentContent`` with a list for ``from`` and one for ``to``
+(:need:`SEG-SREQ-392`). An edge has no last affirmation when no review event
+names it. A pending edge can have one: it was affirmed, left the sources, was
+removed by a sync and came back. Its row also has ``recordedInCaseHistory``. No
+row has both ``beforeContent`` and ``currentContent``. A list has one item
+``{name, content, encoding}`` for each named content hash of the endpoint, in
+the form of ``node show``: both verbs use ``cli/_content.py``. ``content`` and
+``encoding`` are null when the current stream supplies no content. When the
+source cannot read a content, the item also has ``error``, the reason. The list
+is empty for an endpoint that the current stream does not hold. The content of a
+node is read once, only for an edge that is shown, and only with ``-v``.
+
+The text report prints for each end the line ``<end>: <identifier>, not
+affirmed on this link`` and then the content, indented by four spaces. With
+several hashes, a line ``[<name>]`` comes before each content. A content that is
+a JSON object is laid out by field: ``title``, then ``content``, then the other
+fields. A short value stands on the line of its name, a text of several lines
+stands below it, and a list of plain values is joined with commas. Every other
+content is shown line by line. In the place of a content the text can say ``none
+supplied``, ``not available: <reason>``, ``empty (0 bytes)`` or ``not in the
+current sources`` (:need:`SEG-SREQ-394`). The content of
+one endpoint is printed once in a report (:need:`SEG-SREQ-393`). A further edge
+of the endpoint has the line ``same content as above``. Two endpoints with equal
+content are both printed. None of this changes the exit status.
 
 A review event holds no person and no time. The history of the case holds them,
 because the commit that adds an event is the act of affirming (ADR-0009). The

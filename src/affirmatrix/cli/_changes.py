@@ -10,6 +10,9 @@ A read that fails is reported and is never a traceback. When a repository or an
 old file cannot be read, the whole end is not available. When a present file
 cannot be read, only its own pair is not available. No result here changes an
 exit status (SEG-SREQ-366).
+
+The text report prints the same differences of the same files once, and refers
+to them for each further end. The JSON report holds them for each end.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ from __future__ import annotations
 import difflib
 import functools
 import re
-from collections.abc import Mapping
+from collections.abc import Hashable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +40,21 @@ _SHORT = 12
 #: One line with its line end, or a last line that has none. Only a line feed
 #: ends a line, so no other character can cut a line in two.
 _LINE = re.compile(r"[^\n]*\n|[^\n]+\Z")
+
+
+#: What makes two differences the same: the two files, by repository and path,
+#: and the text of the difference without its two header lines.
+type Differences = tuple[str, str, str, str, str]
+
+
+class _Item(dict[str, object]):
+    """One item of ``files``, which also knows the repositories of its two files.
+
+    The repositories are not part of the JSON object. Two files of one path in
+    two repositories are two files, so the text report needs them.
+    """
+
+    repositories: tuple[str, str]
 
 
 class _NotAvailable(Exception):
@@ -103,12 +121,15 @@ class ContentChanges:
             old = self._old(old_repository, revision, Path(was.path))
         except _repository.RepositoryError as error:
             raise _NotAvailable(f"{was.repository}: {error}") from error
-        item: dict[str, object] = {"before": was.path, "after": now.path}
+        item = _Item(before=was.path, after=now.path)
+        item.repositories = (was.repository, now.repository)
         try:
             new = self._new(new_repository, Path(now.path))
         except _repository.RepositoryError as error:
-            return item | {"diff": None, "error": f"{now.path}: {error}"}
-        return item | {"diff": _difference(old, new, was.path, now.path, revision)}
+            item.update(diff=None, error=f"{now.path}: {error}")
+        else:
+            item["diff"] = _difference(old, new, was.path, now.path, revision)
+        return item
 
     def _location(self, repository: str) -> Path:
         location = self._config.repository(repository)
@@ -135,11 +156,17 @@ def _difference(old: bytes, new: bytes, before: str, after: str, revision: str) 
     )
 
 
-def text_lines(end: str, entry: Mapping[str, Any]) -> list[str]:
+def text_lines(end: str, entry: Mapping[str, Any], shown: set[Hashable]) -> list[str]:
     """The lines that the text report prints for one end, indented under the edge line.
 
     :implements: SEG-SREQ-385
     :implements: SEG-SREQ-386
+    :implements: SEG-SREQ-391
+
+    ``shown`` holds the differences that the report has already printed, and
+    this function adds to it. A difference that is in it gives one line that
+    refers to it. The two header lines do not count, because the affirmed
+    revision can differ between two edges.
     """
     revision = entry["revision"]
     if entry.get("error"):
@@ -156,8 +183,15 @@ def text_lines(end: str, entry: Mapping[str, Any]) -> list[str]:
                 f"at revision {revision[:_SHORT]}"
             )
         else:
-            lines.extend(f"    {line}" for line in item["diff"].split("\n")[:-1])
+            body = item["diff"].split("\n", 2)[2]
+            was, now = item.repositories
+            differences = (was, item["before"], now, item["after"], body)
+            if differences in shown:
+                lines.append(f"    same differences as above: {item['after']}")
+            else:
+                shown.add(differences)
+                lines.extend(f"    {line}" for line in item["diff"].split("\n")[:-1])
     return lines
 
 
-__all__ = ["KEY", "ContentChanges", "text_lines"]
+__all__ = ["KEY", "ContentChanges", "Differences", "text_lines"]
