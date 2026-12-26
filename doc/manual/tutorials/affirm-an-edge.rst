@@ -73,7 +73,7 @@ A pending edge has no earlier affirmation to compare against, so there is
 no per-hash comparison to show yet; those lines appear once an edge has
 been affirmed, as below (:need:`SEG-SREQ-085`). What you review is the
 content itself; the hashes only pin its exact bytes. ``-v`` shows it: for
-a link that was never affirmed, the current content of both ends
+a link that is not affirmed, the current content of both ends
 (:need:`SEG-SREQ-392`) — here the marked definition and the requirement
 statement, as the would-be store supplies them:
 
@@ -81,7 +81,7 @@ statement, as the would-be store supplies them:
 
    $ affirmatrix edge show --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029 -v
    affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (pending) [needs affirmation]
-     from: affirmatrix.taxonomy.node_kinds, never affirmed on this link
+     from: affirmatrix.taxonomy.node_kinds, not affirmed on this link
        [apiHash]
        def node_kinds() -> frozenset[str]:
            """The node kinds of the built-in safety-evidence graph type.
@@ -90,7 +90,7 @@ statement, as the would-be store supplies them:
            """
        [bodyHash]
            return frozenset(_CONTENT_HASH_NAMES)
-     to: SEG-SREQ-029, never affirmed on this link
+     to: SEG-SREQ-029, not affirmed on this link
        The taxonomy provider shall declare exactly the node kinds and edge kinds
        of the built-in safety-evidence graph type.
 

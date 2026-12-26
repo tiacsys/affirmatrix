@@ -158,7 +158,8 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_json(
         edge_show_verb,
         verbose="full hashes; for an affirmed edge, the line differences of each changed end "
-        "since its last affirmation; for an edge never affirmed, the current content of both ends",
+        "since its last affirmation; for an edge that is not affirmed, the current content of "
+        "both ends",
     )
     _edge.add_show_arguments(edge_show_verb)
     edge_show_verb.set_defaults(handler=_edge.handle_show)

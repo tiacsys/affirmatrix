@@ -1,4 +1,4 @@
-"""The content of the ends of a never-affirmed edge, at its edges.
+"""The content of the ends of an edge that is not affirmed, at its edges.
 
 The specifications cover what the report shows for a would-be store. These
 tests cover an endpoint that the current stream does not hold, a content that
@@ -76,19 +76,32 @@ def test_an_endpoint_that_the_stream_does_not_hold_has_an_empty_list() -> None:
     for _ in range(2):
         lines = _content.text_lines("to", "GONE", entry, shown)
         assert lines == [
-            "  to: GONE, never affirmed on this link",
+            "  to: GONE, not affirmed on this link",
             "    not in the current sources",
         ]
 
 
-@pytest.mark.parametrize("answer", [None, SourceError("the file is gone")])
-def test_a_content_that_is_not_supplied_is_said_to_be_so(answer: bytes | None | Exception) -> None:
-    current, _ = _current({"A": answer, "B": b""})
+def test_a_content_that_is_not_supplied_is_said_to_be_so() -> None:
+    current, _ = _current({"A": None, "B": b""})
 
     entry = current.entry("A")
 
     assert entry == [{"name": "contentHash", "content": None, "encoding": None}]
     assert _content.text_lines("from", "A", entry, set())[1:] == ["    none supplied"]
+
+
+@pytest.mark.parametrize("failure", [SourceError("the file is gone"), OSError("the file is gone")])
+def test_a_content_that_the_source_cannot_read_gives_the_reason(failure: Exception) -> None:
+    current, _ = _current({"A": failure, "B": b""})
+
+    entry = current.entry("A")
+
+    assert entry == [
+        {"name": "contentHash", "content": None, "encoding": None, "error": "the file is gone"}
+    ]
+    assert _content.text_lines("from", "A", entry, set())[1:] == [
+        "    not available: the file is gone"
+    ]
 
 
 def test_an_empty_content_is_said_to_be_empty() -> None:

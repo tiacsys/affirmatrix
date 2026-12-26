@@ -4,9 +4,9 @@ The content of a hash is what the record source of the current stream supplies
 for it. JSON carries it in one form (:func:`encoded`), and text shows it in
 lines (:func:`plain_lines`). Both verbs use these two, so there is one rule.
 
-``edge show -v`` gives the content of both ends of an edge that was never
-affirmed, because there is no earlier content to compare with
-(:class:`CurrentContent`). Its text lays a content that is a JSON object out by
+``edge show -v`` gives the content of both ends of an edge that is not affirmed:
+one that is pending or has no last affirmation. There is no affirmation to
+compare with (:class:`CurrentContent`). Its text lays a content that is a JSON object out by
 field, and shows the content of one endpoint once.
 """
 
@@ -79,9 +79,11 @@ class CurrentContent:
         :implements: SEG-SREQ-392
 
         The items are in the order of the hash names. ``content`` and
-        ``encoding`` are ``None`` when no content is supplied, also when the
-        source cannot read it. The list is empty for a node that the current
-        stream does not hold.
+        ``encoding`` are ``None`` when no content is supplied. When the source
+        cannot read it, the item also has ``error``, the reason. The list is
+        empty for a node that the current stream does not hold.
+
+        :implements: SEG-SREQ-394
         """
         if local_id not in self._entries:
             self._entries[local_id] = self._read(local_id)
@@ -93,25 +95,20 @@ class CurrentContent:
         items = []
         for name in sorted(self._built.node(local_id).content_anchors):
             item: dict[str, object] = {"name": name, "content": None, "encoding": None}
-            data = self._supplied(local_id, name)
+            try:
+                data = None if self._source is None else self._source.content(local_id, name)
+            except (SourceError, OSError) as error:
+                data, item["error"] = None, str(error)
             if data is not None:
                 item["content"], item["encoding"] = encoded(data)
             items.append(item)
         return items
 
-    def _supplied(self, local_id: str, name: str) -> bytes | None:
-        if self._source is None:
-            return None
-        try:
-            return self._source.content(local_id, name)
-        except SourceError:
-            return None
-
 
 def text_lines(
     end: str, local_id: str, items: Sequence[Mapping[str, object]], shown: set[Hashable]
 ) -> list[str]:
-    """The lines that the text report prints for one end of a never-affirmed edge.
+    """The lines that the text report prints for one end of an edge that is not affirmed.
 
     :implements: SEG-SREQ-392
     :implements: SEG-SREQ-393
@@ -120,7 +117,7 @@ def text_lines(
     and this function adds to it. The content of such an endpoint is referred
     to. Two endpoints with equal content are two endpoints.
     """
-    header = f"  {end}: {local_id}, never affirmed on this link"
+    header = f"  {end}: {local_id}, not affirmed on this link"
     if not items:
         return [header, f"{_INDENT}not in the current sources"]
     if (KEY, local_id) in shown:
@@ -137,6 +134,8 @@ def text_lines(
 def _item_lines(item: Mapping[str, object]) -> list[str]:
     """The lines of one content, or the reason there are none to show."""
     content = item["content"]
+    if "error" in item:
+        return [f"not available: {item['error']}"]
     if content is None:
         return ["none supplied"]
     assert isinstance(content, str)

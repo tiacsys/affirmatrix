@@ -28,10 +28,6 @@ from . import needs_affirmation_support as listing
 pytestmark = base.requires_git
 
 
-_STRICT_PENDING = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-392: a pending edge with an old affirmation shows no content"
-)
-
 _SYNCED_AGAIN = pytest.mark.parametrize(
     "synced_again", [False, True], ids=["no further sync", "synced again"]
 )
@@ -529,7 +525,6 @@ def test_one_hash_of_an_end_can_have_content_and_another_none(
 # --- a pending edge that was affirmed before (SEG-SREQ-392) -------------------
 
 
-@_STRICT_PENDING
 @_SYNCED_AGAIN
 @_OPTION
 def test_the_report_of_an_edge_that_came_back_holds_the_current_content(
@@ -560,7 +555,6 @@ def test_the_report_of_an_edge_that_came_back_holds_the_current_content(
     assert "beforeContent" not in row
 
 
-@_STRICT_PENDING
 @_SYNCED_AGAIN
 @_OPTION
 def test_the_text_of_an_edge_that_came_back_shows_the_current_content(

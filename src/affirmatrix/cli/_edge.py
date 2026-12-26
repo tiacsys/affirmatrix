@@ -2,7 +2,7 @@
 
 ``edge show`` renders the per-hash comparison. With ``--verbose``, for an
 affirmed edge it also renders what changed in each end
-(:mod:`affirmatrix.cli._changes`), and for an edge that was never affirmed the
+(:mod:`affirmatrix.cli._changes`), and for an edge that is not affirmed the
 current content of both ends (:mod:`affirmatrix.cli._content`). For every edge
 that has a last affirmation it also says who recorded that affirmation, as the
 history of the case says (:mod:`affirmatrix.cli._provenance`). ``edge affirm``
@@ -297,7 +297,8 @@ def _shown(
     event_identifier, latest = latest_events.get(reference, (None, None))
     if event_identifier is not None:
         row[_provenance.KEY] = history.provenance(event_identifier)
-    if verbose and latest is None:
+    # A pending edge can have an old event: it left the sources and came back.
+    if verbose and (latest is None or edge.state is LinkState.PENDING):
         row[_content.KEY] = {
             "from": contents.entry(edge.from_id),
             "to": contents.entry(edge.to_id),
