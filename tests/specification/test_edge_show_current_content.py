@@ -18,6 +18,8 @@ import json
 
 import pytest
 
+from affirmatrix.sources.store import StoreLoader
+
 from . import current_content_support as content
 from . import edge_diff_support as diff
 from . import extraction_support as base
@@ -209,8 +211,9 @@ def test_every_edge_without_a_last_affirmation_has_its_content(
 
     The case holds edges in every state, among them evidence edges, and some
     edges are affirmed. In the verbose JSON report, every edge without a last
-    affirmation, apart from the broken one, has an entry ``currentContent``
-    with both ends. No affirmed edge has one.
+    affirmation has an entry ``currentContent`` with both ends, and no affirmed
+    edge has one. The list of an end that the current stream does not hold, the
+    target of the broken edge, is empty.
 
     :verifies: SEG-SREQ-392
     :test-id: SEG-TS-513
@@ -219,12 +222,14 @@ def test_every_edge_without_a_last_affirmation_has_its_content(
 
     found = content.rows(world, capsys)
 
-    del found[("Refines", "DANG", "SYS-GONE")]
+    broken = ("Refines", "DANG", "SYS-GONE")
     never = {edge for edge, row in found.items() if "recordedInCaseHistory" not in row}
     assert set(listing.EVIDENCE) <= never
     assert {edge for edge, row in found.items() if content.KEY in row} == never
+    assert broken in never
     for edge in never:
-        assert content.items(found[edge], "from") and content.items(found[edge], "to")
+        assert content.items(found[edge], "from"), edge
+        assert bool(content.items(found[edge], "to")) == (edge != broken), edge
 
 
 def test_without_the_verbose_rendering_there_is_no_content(
@@ -408,3 +413,102 @@ def test_the_machine_readable_report_repeats_the_content(
     whole = {"contentHash": (_first_text(diff.REQUIREMENT), "utf-8")}
     assert content.items(found[diff.IMPLEMENTS], "to") == whole
     assert content.items(found[diff.REFINES], "from") == whole
+
+
+# --- content that is missing (SEG-SREQ-394) -----------------------------------
+
+
+@pytest.mark.parametrize("absent", ["from", "to"])
+def test_an_end_that_the_current_stream_does_not_hold_is_said_to_be_absent(
+    absent: str, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An endpoint that the current stream does not hold is stated in place of its content.
+
+    A never-affirmed edge names the requirement A and a requirement that the
+    stream does not hold, as its source or as its target. The verbose text says
+    in the section of the absent end that it is not in the current sources, and
+    shows the content of A. The verbose JSON report has an empty list for the
+    absent end and the content of A for the other.
+
+    :verifies: SEG-SREQ-394
+    :test-id: SEG-TS-521
+    """
+    edge = ("Refines", "GONE", "A") if absent == "from" else ("Refines", "A", "GONE")
+    present = "to" if absent == "from" else "from"
+    world = listing.build(tmp_path, monkeypatch, nodes={"A": "Requirement"}, edges=[edge])
+    text_of_a = _first_text(listing.requirement("A"))
+
+    text = content.verbose(world, capsys)
+    row = content.rows(world, capsys)[edge]
+
+    found = {section.end: section for section in content.sections(text)}
+    assert set(found) == {"from", "to"}
+    assert found[absent].local_id == "GONE"
+    assert content.says_not_in_the_sources(found[absent].body)
+    assert not content.says_not_in_the_sources(found[present].body)
+    assert content.shows(found[present].body, text_of_a)
+    assert content.items(row, absent) == {}
+    assert content.items(row, present) == {"contentHash": (text_of_a, "utf-8")}
+
+
+def test_a_source_that_supplies_no_content_is_said_to_supply_none(
+    tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A hash for which the source supplies no content is stated in place of the content.
+
+    The current stream is a record source that reads no content. The verbose
+    text says in the section of each end that none is supplied, and shows no
+    line of a file. The verbose JSON report has for each hash an item with
+    ``content`` and ``encoding`` null.
+
+    :verifies: SEG-SREQ-394
+    :test-id: SEG-TS-522
+    """
+    world = diff.build(tmp_path, monkeypatch)
+    base.supply(monkeypatch, content.StreamWithoutContent(StoreLoader(root=world.root)))
+
+    text = content.verbose(world, capsys, "--from", "pkg.fn")
+    row = content.rows(world, capsys, "--from", "pkg.fn")[diff.IMPLEMENTS]
+
+    found = {section.end: section for section in content.sections(text)}
+    assert set(found) == {"from", "to"}
+    assert all(content.says_none_supplied(section.body) for section in found.values())
+    assert "line 30" not in text
+    for end, hashes in _HASHES.items():
+        assert content.items(row, end) == dict.fromkeys(hashes, (None, None))
+
+
+def test_one_hash_of_an_end_can_have_content_and_another_none(
+    tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each hash of an endpoint states its own missing content.
+
+    The current stream supplies the content of the body hash of the
+    implementation and none for its interface hash. The verbose text says after
+    the name apiHash that none is supplied, and shows the body content after the
+    name bodyHash. The verbose JSON report has null content and encoding for the
+    interface hash only.
+
+    :verifies: SEG-SREQ-394
+    :test-id: SEG-TS-523
+    """
+    world = diff.build(tmp_path, monkeypatch)
+    stream = content.StreamWithoutSomeContent(StoreLoader(root=world.root), "apiHash")
+    base.supply(monkeypatch, stream)
+
+    text = content.verbose(world, capsys, "--from", "pkg.fn")
+    row = content.rows(world, capsys, "--from", "pkg.fn")[diff.IMPLEMENTS]
+
+    sections = [section for section in content.sections(text) if section.end == "from"]
+    assert len(sections) == 1, text
+    body = sections[0].body
+    starts = [n for name in ("apiHash", "bodyHash") for n, line in enumerate(body) if name in line]
+    assert len(starts) == 2 and starts[0] < starts[1], body
+    interface, implementation = body[starts[0] : starts[1]], body[starts[1] + 1 :]
+    assert content.says_none_supplied(interface)
+    assert not content.says_none_supplied(implementation)
+    assert content.shows(implementation, _first_text(diff.BODY))
+    assert content.items(row, "from") == {
+        "apiHash": (None, None),
+        "bodyHash": (_first_text(diff.BODY), "utf-8"),
+    }

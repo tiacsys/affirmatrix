@@ -5,7 +5,9 @@ Not a specification. The worlds are those of ``edge_diff_support`` and
 requirements leave open in the text rendering:
 
 * the content of one end follows a line ``<end>: <identifier>, never affirmed
-  on this link``, where ``<end>`` is ``from`` or ``to``;
+  on this link`` (or "not affirmed"), where ``<end>`` is ``from`` or ``to``;
+* an endpoint that the current stream does not hold reads "not in the current
+  sources", and a hash without content reads "none supplied";
 * a reference to content that was already shown says "same content as above"
   (or "as above"), on that line or below it;
 * each content line is printed as it is, after blanks;
@@ -17,7 +19,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
+from typing import Any
 
 from . import edge_diff_support as diff
 from . import needs_affirmation_support as listing
@@ -26,9 +30,47 @@ from . import repository_reads_support as reads
 KEY = "currentContent"
 
 _HEADER = re.compile(
-    r"^\s*(?P<end>from|to):\s+(?P<id>[^\s,]+?),?\s.*?(?:never (?:been )?affirmed|\babove\b)"
+    r"^\s*(?P<end>from|to):\s+(?P<id>[^\s,]+?),?\s.*?(?:(?:never|not) (?:been )?affirmed|\babove\b)"
 )
 _REFERENCE = re.compile(r"\bsame content\b|\bas above\b", re.IGNORECASE)
+
+
+_ABSENT = re.compile(r"\bnot in the current (?:sources|stream)\b", re.IGNORECASE)
+_NONE_SUPPLIED = re.compile(r"\bnone (?:is )?supplied\b|\bno content (?:is )?supplied\b", re.I)
+
+
+def says_not_in_the_sources(lines: list[str]) -> bool:
+    return any(_ABSENT.search(line) for line in lines)
+
+
+def says_none_supplied(lines: list[str]) -> bool:
+    return any(_NONE_SUPPLIED.search(line) for line in lines)
+
+
+class StreamWithoutContent:
+    """The records of a stream, from a source that reads no content."""
+
+    def __init__(self, stream: Any) -> None:
+        self._stream = stream
+
+    def nodes(self) -> Iterator[Any]:
+        return self._stream.nodes()
+
+    def edges(self) -> Iterator[Any]:
+        return self._stream.edges()
+
+
+class StreamWithoutSomeContent(StreamWithoutContent):
+    """The records of a stream that supplies no content for one hash name."""
+
+    def __init__(self, stream: Any, missing: str) -> None:
+        super().__init__(stream)
+        self._missing = missing
+
+    def content(self, local_id: str, hash_name: str) -> bytes | None:
+        if hash_name == self._missing:
+            return None
+        return self._stream.content(local_id, hash_name)
 
 
 @dataclass
