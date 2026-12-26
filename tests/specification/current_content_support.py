@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import edge_diff_support as diff
+from . import extraction_support as base
 from . import needs_affirmation_support as listing
 from . import repository_reads_support as reads
 
@@ -169,3 +170,28 @@ def node_show(world: diff.World, capsys, local_id: str) -> dict[str, tuple[str, 
     return {
         entry["name"]: (entry["content"], entry["encoding"]) for entry in json.loads(text)["hashes"]
     }
+
+
+# --- an affirmed edge that left the sources and came back ---------------------
+
+_DESIGN = "edges/design.toml"
+_WITHOUT_IMPLEMENTS = '[edges]\nRefines = [["REQ-A", "SYS-1"]]\n'
+
+
+def came_back(world: diff.World, capsys, *, synced_again: bool) -> dict:
+    """Affirm the edge from pkg.fn to REQ-A, take it away with a sync, and bring it back.
+
+    The world is the one of ``edge_diff_support.build``. With ``synced_again``,
+    a further sync follows the return. Give the block of the case history that
+    the row of the edge had while it was affirmed.
+    """
+    diff.affirm(world, capsys)
+    recorded = rows(world, capsys)[diff.IMPLEMENTS]["recordedInCaseHistory"]
+    design = (world.root / _DESIGN).read_text(encoding="utf-8")
+    base.write(world.root, _DESIGN, _WITHOUT_IMPLEMENTS)
+    sync(world, capsys)
+    assert diff.IMPLEMENTS not in rows(world, capsys)
+    base.write(world.root, _DESIGN, design)
+    if synced_again:
+        sync(world, capsys)
+    return recorded
