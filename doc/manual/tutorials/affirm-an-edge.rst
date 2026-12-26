@@ -262,6 +262,20 @@ affirmations — the review events, the affirmed edge records and the
 endpoints' current node records — the synced records having been
 committed on the previous page.
 
+If an agent helped you to prepare the affirmations, say so in the message of
+the commit:
+
+.. code-block:: text
+
+   case: affirm the refinements of the heater limit
+
+   Assisted-by: Claude Code (analysis of the suspect links)
+   Signed-off-by: Jane Doe <jane@example.org>
+
+You still review each link and make the commit yourself. Do not use
+``Co-Authored-By`` here: the commit has to show one person who affirmed
+(:doc:`ADR-0009 <../explanation/decisions/0009-store-as-repository>`).
+
 Check where the graph stands:
 
 .. code-block:: console

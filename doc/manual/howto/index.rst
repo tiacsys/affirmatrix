@@ -7,6 +7,7 @@ Task-oriented recipes. (Diátaxis: how-to.)
    :maxdepth: 1
 
    upgrade-an-existing-case
+   merge-without-losing-recorded-commits
    narrow-an-implementation-export
 
 .. contents::

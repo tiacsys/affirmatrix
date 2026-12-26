@@ -35,7 +35,8 @@ python -m doc build      # no warnings
 
 The case of this project records the full hash of the commits that hold the
 affirmed content. A squash or a rebase makes new commits. The case then points to
-commits that `main` does not contain, and git can delete them later.
+commits that `main` does not contain, and git can delete them later (see the
+[how-to](doc/manual/howto/merge-without-losing-recorded-commits.rst)).
 
 - **Do not squash or rebase a branch after the case has recorded one of its
   commits.** The last resort is below. Do not use "Squash and merge" or

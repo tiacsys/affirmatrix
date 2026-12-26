@@ -46,6 +46,10 @@ that makes those files *count* is a git commit you make yourself. That
 division is the deepest rule in the design — the tool computes, a human
 affirms — and you will feel it in every tutorial that follows.
 
+The case records the full hash of the commits that hold your content. Do not
+squash or rebase a branch after the case has recorded one of its commits. See
+the how-to :doc:`../howto/merge-without-losing-recorded-commits`.
+
 Starting from nothing
 ---------------------
 
@@ -76,7 +80,27 @@ the file changes what the tool reads, never what it proves (see
 
 Both paths are relative, and the values inside the file resolve against
 the **directory that holds the file**, not against the working directory
-(:need:`SEG-SREQ-135`). A bare ``affirmatrix`` still looks for
+(:need:`SEG-SREQ-135`).
+
+The same rule holds for every path in the file, for example ``export`` and
+``source`` of the requirements, and each entry of ``repositories``. So one file
+works on every machine and in CI:
+
+.. code-block:: yaml
+
+   repositories:
+     docs: .
+   producer:
+     requirements:
+       repository: docs
+       export: ./build/needs.json
+       types: [req]
+       source: ./doc/requirements
+
+A path that you give as an option, such as ``--case`` or ``--bundle``, starts
+from the working directory.
+
+A bare ``affirmatrix`` still looks for
 ``./affirmatrix.yaml`` in the working directory, so every command shown
 across these tutorials runs from the repository root, where the committed
 file is found — and runs flag-free. From any other directory — from

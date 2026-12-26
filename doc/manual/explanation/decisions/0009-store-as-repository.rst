@@ -4,7 +4,7 @@
 Status
 ------
 
-Accepted, 2026-08-06 (proposed 2026-07-25). Read by the command-line adapter, as ADR-0015 says. Stage 1 is in force and describes
+Accepted, 2026-08-06 (proposed 2026-07-25); "Help by an agent" added 2026-12-26. Read by the command-line adapter, as ADR-0015 says. Stage 1 is in force and describes
 what is already true today; stage 2 is not yet scheduled, and the ADR-0008
 clauses it would supersede stand unchanged until it is.
 
@@ -160,6 +160,23 @@ human-in-the-loop, git-committed review, never headless.
   that makes
   affirmation attributable. At most the tool may record its version in a
   trailer, as provenance about the *preparation*, not the act.
+
+**Help by an agent** (added 2026-12-26). An agent, for example an AI
+assistant, may prepare an affirmation: it analyses the suspect links and drafts
+the reasons. Preparing is not affirming. A person reviews each link, runs
+``edge affirm``, and makes the commit.
+
+If an agent helped, the commit says so in a trailer that names the agent as a
+tool, and what it did:
+
+.. code-block:: text
+
+   Assisted-by: <agent> (<what it did>)
+
+``Co-Authored-By`` stays ruled out on a store commit. It puts a second identity
+on the commit that shows who affirmed. The role in the review event does not
+name an agent either, because it is the capacity in which the person judges.
+The tool neither writes nor checks the trailer.
 
 **Authorization mechanism.** The authorised committer list becomes the
 check for store commits, as it already is for waivers: committer identity and
