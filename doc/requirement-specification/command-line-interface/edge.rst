@@ -17,6 +17,10 @@ The verbs that inspect and affirm edges.
    The command-line interface shall have edge show render, for every edge a
    selection includes, the per-hash comparison of its endpoints.
 
+An *affirmed edge* is an edge whose record in the case holds an affirmation
+now. A pending edge is not an affirmed edge, also when an old review event
+names it (see :need:`SEG-SREQ-016`).
+
 .. sreq:: edge show renders the line differences of a changed endpoint
    :id: SEG-SREQ-384
    :refines: SEG-SREQ-085, SEG-UN-058, SEG-UN-070
@@ -82,13 +86,13 @@ reads worked. The text rendering prints one line for the endpoint,
 affirmed revisions of the edges can differ. In the machine-readable report,
 each edge keeps its own complete ``files``.
 
-.. sreq:: edge show renders the current content of an edge that was never affirmed
+.. sreq:: edge show renders the current content of an edge that is not affirmed
    :id: SEG-SREQ-392
    :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
 
-   Where the verbose rendering is asked for, when an edge has no last
-   affirmation, the command-line interface shall have edge show render the
-   current content of both of its endpoints.
+   Where the verbose rendering is asked for, when an edge is pending or has no
+   last affirmation, the command-line interface shall have edge show render
+   the current content of both of its endpoints.
 
 .. sreq:: The same current content is rendered once
    :id: SEG-SREQ-393
@@ -109,21 +113,26 @@ each edge keeps its own complete ``files``.
 
 The current content is what ``node show`` shows: for each named content hash
 of the endpoint, the content that the record source of the current stream
-supplies (:need:`SEG-SREQ-315`). This applies to every edge without a last
-affirmation, with and without ``--needs-affirmation``.
+supplies (:need:`SEG-SREQ-315`). This applies to every edge that is pending or
+has no last affirmation, with and without ``--needs-affirmation``.
 
 A requirement's content is a JSON object. The text rendering lays such a
 content out field by field, so that a reader sees the title and the text
 without JSON escapes. ``node show`` prints the exact bytes.
 
-With the verbose rendering, the machine-readable report of an edge without a
-last affirmation has an entry ``currentContent.<end>`` for each endpoint. The
-entry is a list with one item for each named content hash. An item holds
-``name``, ``content`` and ``encoding``, in the form that ``node show`` uses.
-``content`` and ``encoding`` are null when no content is supplied. The list of
-an endpoint that the current stream does not hold is empty. Such an edge has
-no ``beforeContent``, and an affirmed edge has no ``currentContent``. The
-report repeats the content for each edge.
+A link that vanished after its affirmation, that a sync removed and that came
+back is pending, but its old review event still exists. Such a link shows its
+current content, and still reports who made its last affirmation
+(:need:`SEG-SREQ-293`).
+
+With the verbose rendering, the machine-readable report of an edge that is
+pending or has no last affirmation has an entry ``currentContent.<end>`` for
+each endpoint. The entry is a list with one item for each named content hash.
+An item holds ``name``, ``content`` and ``encoding``, in the form that ``node
+show`` uses. ``content`` and ``encoding`` are null when no content is
+supplied. The list of an endpoint that the current stream does not hold is
+empty. An edge has ``beforeContent`` or ``currentContent`` or neither, never
+both. The report repeats the content for each edge.
 
 :need:`SEG-SREQ-394` says what the output states when content is missing. The
 exit status does not depend on it.
