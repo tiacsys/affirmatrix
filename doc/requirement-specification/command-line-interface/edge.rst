@@ -82,6 +82,43 @@ reads worked. The text rendering prints one line for the endpoint,
 affirmed revisions of the edges can differ. In the machine-readable report,
 each edge keeps its own complete ``files``.
 
+.. sreq:: edge show renders the current content of an edge that was never affirmed
+   :id: SEG-SREQ-392
+   :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
+
+   Where the verbose rendering is asked for, when an edge has no last
+   affirmation, the command-line interface shall have edge show render the
+   current content of both of its endpoints.
+
+.. sreq:: The same current content is rendered once
+   :id: SEG-SREQ-393
+   :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
+
+   The command-line interface shall have the text rendering of edge show
+   render the same current content of an endpoint only once, and refer to it
+   for every further edge that the endpoint belongs to.
+
+The current content is what ``node show`` shows: for each named content hash
+of the endpoint, the content that the record source of the current stream
+supplies (:need:`SEG-SREQ-315`). This applies to every edge without a last
+affirmation, with and without ``--needs-affirmation``.
+
+A requirement's content is a JSON object. The text rendering lays such a
+content out field by field, so that a reader sees the title and the text
+without JSON escapes. ``node show`` prints the exact bytes.
+
+With the verbose rendering, the machine-readable report of an edge without a
+last affirmation has an entry ``currentContent.<end>`` for each endpoint. The
+entry is a list with one item for each named content hash. An item holds
+``name``, ``content`` and ``encoding``, in the form that ``node show`` uses.
+``content`` is null when none is supplied. Such an edge has no
+``beforeContent``, and an affirmed edge has no ``currentContent``. The report
+repeats the content for each edge.
+
+When no content is supplied, or the endpoint is not in the current stream, the
+output says so in the place of the content. The exit status does not depend on
+it.
+
 .. sreq:: edge show reports before-content it cannot read as not available
    :id: SEG-SREQ-365
    :refines: SEG-SREQ-085
