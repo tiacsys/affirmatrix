@@ -134,8 +134,11 @@ supplied. The list of an endpoint that the current stream does not hold is
 empty. An edge has ``beforeContent`` or ``currentContent`` or neither, never
 both. The report repeats the content for each edge.
 
-:need:`SEG-SREQ-394` says what the output states when content is missing. The
-exit status does not depend on it.
+:need:`SEG-SREQ-394` says what the output states when content is missing. When
+the source cannot read a content, the text rendering gives the reason in the
+place of the content. The item in the machine-readable report then also has an
+``error`` key with the reason, and its ``content`` and ``encoding`` are null.
+The exit status does not depend on missing or unreadable content.
 
 .. sreq:: edge show reports before-content it cannot read as not available
    :id: SEG-SREQ-365
