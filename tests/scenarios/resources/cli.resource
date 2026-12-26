@@ -25,11 +25,11 @@ Persona Environment
     RETURN    &{environment}
 
 Affirmatrix
-    [Documentation]    Run one affirmatrix command in the project directory.
+    [Documentation]    Run one affirmatrix command in the directory ${WORKSPACE}.
     ...    The result stays in ${RESULT} for the keywords that follow.
     [Arguments]    @{arguments}
     ${result}=    Run Process    ${AFFIRMATRIX}    @{arguments}
-    ...    cwd=${PROJECT}    timeout=${COMMAND_LIMIT}
+    ...    cwd=${WORKSPACE}    timeout=${COMMAND_LIMIT}
     ...    env:GIT_CONFIG_GLOBAL=/dev/null    env:GIT_CONFIG_SYSTEM=/dev/null
     Set Test Variable    ${RESULT}    ${result}
     RETURN    ${result}
@@ -38,41 +38,6 @@ Exit Status Should Be
     [Arguments]    ${expected}
     Should Be Equal As Integers    ${RESULT.rc}    ${expected}
     ...    msg=Exit status ${RESULT.rc}, not ${expected}.\nstdout: ${RESULT.stdout}\nstderr: ${RESULT.stderr}
-
-Output Should Contain
-    [Arguments]    ${text}
-    Should Contain    ${RESULT.stdout}    ${text}
-
-Output Should Not Contain
-    [Arguments]    ${text}
-    Should Not Contain    ${RESULT.stdout}    ${text}
-
-Case Init
-    Affirmatrix    case    init
-
-Case Check
-    Affirmatrix    case    check
-
-Case Sync
-    Affirmatrix    case    sync
-
-Graph Status
-    Affirmatrix    graph    status
-
-Edge Show
-    [Arguments]    @{selection}
-    Affirmatrix    edge    show    @{selection}
-
-Edge Show As Json
-    [Arguments]    @{selection}
-    ${result}=    Affirmatrix    edge    show    --json    @{selection}
-    ${data}=    Evaluate    json.loads($result.stdout)    modules=json
-    RETURN    ${data}
-
-Edge Affirm
-    [Documentation]    Affirm the edges of one kind, in one act.
-    [Arguments]    ${kind}    ${role}    ${reason}    @{more}
-    Affirmatrix    edge    affirm    --kind    ${kind}    --role    ${role}    --reason    ${reason}    @{more}
 
 Git
     [Documentation]    Run git in ${directory}, as ${persona}.
