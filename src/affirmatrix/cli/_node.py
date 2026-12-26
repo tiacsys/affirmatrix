@@ -32,19 +32,15 @@ writes nothing and runs git only through the read-only operations of
 from __future__ import annotations
 
 import argparse
-import base64
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from affirmatrix import drift
 from affirmatrix.case import AffirmationStore
-from affirmatrix.cli import _extraction, _judgement, _outcome, _repository
+from affirmatrix.cli import _content, _extraction, _judgement, _outcome, _repository
 from affirmatrix.config import Config
 from affirmatrix.records import ContentSource, NodeRecord, RecordSource, hex_digest
 from affirmatrix.sources import SourceError
-
-_UTF_8 = "utf-8"
-_BASE64 = "base64"
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +99,7 @@ class _Shown:
             "encoding": None,
         }
         if self.content is not None:
-            entry["content"], entry["encoding"] = _encoded(self.content)
+            entry["content"], entry["encoding"] = _content.encoded(self.content)
         return entry
 
 
@@ -236,20 +232,6 @@ def _full(anchor) -> str | None:
     return None if anchor is None else hex_digest(anchor.digest)
 
 
-def _encoded(data: bytes) -> tuple[str, str]:
-    """The content as JSON carries it, and the name of its encoding.
-
-    :implements: SEG-SREQ-328
-
-    Text when the bytes are valid UTF-8. Otherwise their base64 form, so the
-    JSON never changes a byte.
-    """
-    try:
-        return data.decode(_UTF_8), _UTF_8
-    except UnicodeDecodeError:
-        return base64.b64encode(data).decode("ascii"), _BASE64
-
-
 def _print(local_id: str, kind: str, shown: list[_Shown], *, verbose: bool) -> None:
     print(f"node {local_id} ({kind})")
     for one in shown:
@@ -277,14 +259,8 @@ def _print_content(one: _Shown) -> None:
     elif not one.content:
         print("  content: empty (0 bytes)")
     else:
-        text = one.content.decode(_UTF_8, errors="replace")
-        if text.encode(_UTF_8) == one.content:
-            print("  content:")
-        else:
-            print("  content (not valid UTF-8; U+FFFD marks the bytes that fail, --json is exact):")
-        lines = text.split("\n")
-        if lines[-1] == "":
-            lines.pop()
+        lines, exact = _content.plain_lines(one.content)
+        print("  content:" if exact else f"  content ({_content.NOT_UTF_8}):")
         for line in lines:
             print(f"    {line}")
 

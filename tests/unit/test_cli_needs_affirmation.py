@@ -14,6 +14,7 @@ import pytest
 
 from affirmatrix import case
 from affirmatrix.cli import _edge, _selector, main
+from affirmatrix.sources.store import StoreLoader
 
 
 def _rows(*edges: tuple[str, str]) -> list[dict[str, object]]:
@@ -70,3 +71,28 @@ def test_nothing_is_read_for_an_edge_that_is_not_shown(
 
     assert main(["edge", "show", *place, *one, "--needs-affirmation"]) == 0
     assert capsys.readouterr().out == "no link needs an affirmation\n"
+
+
+@pytest.mark.parametrize("extra", [[], ["-v"]], ids=["plain", "verbose"])
+def test_the_current_content_is_read_only_for_the_verbose_rendering_of_a_shown_edge(
+    extra: list[str],
+    tmp_path: Path,
+    would_be_store_copy: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path / "case"
+    case.AffirmationStore(root=root).initialize()
+    reads: list[str] = []
+    content = StoreLoader.content
+
+    def counting(self: StoreLoader, local_id: str, hash_name: str) -> bytes | None:
+        reads.append(local_id)
+        return content(self, local_id, hash_name)
+
+    monkeypatch.setattr(StoreLoader, "content", counting)
+    place = ["--case", str(root), "--current", str(would_be_store_copy)]
+    one = ["--kind", "Refines", "--from", "SEG-SREQ-001", "--to", "SEG-SYS-001"]
+
+    assert main(["edge", "show", *place, *one, "--needs-affirmation", *extra]) == 0
+
+    assert sorted(reads) == (["SEG-SREQ-001", "SEG-SYS-001"] if extra else [])

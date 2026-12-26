@@ -284,8 +284,9 @@ as usual:
 
 The links come in groups, one for each source (:need:`SEG-SREQ-390`).
 
-Second, look at what changed: run the same command with ``-v``. For each
-changed end it shows the line differences since the affirmation, and it
+Second, look at what changed: run the same command with ``-v``. For a new
+link, one that was never affirmed, it shows both texts
+(:need:`SEG-SREQ-392`). For an affirmed link, for each changed end it shows the line differences since the affirmation, and it
 shows the same differences of the same files only once. It needs a
 configuration that maps the repository of the content. The would-be store
 has no repository, so here ``-v`` only says that the differences are not

@@ -20,7 +20,7 @@ from __future__ import annotations
 import difflib
 import functools
 import re
-from collections.abc import Mapping
+from collections.abc import Hashable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -156,7 +156,7 @@ def _difference(old: bytes, new: bytes, before: str, after: str, revision: str) 
     )
 
 
-def text_lines(end: str, entry: Mapping[str, Any], shown: set[Differences]) -> list[str]:
+def text_lines(end: str, entry: Mapping[str, Any], shown: set[Hashable]) -> list[str]:
     """The lines that the text report prints for one end, indented under the edge line.
 
     :implements: SEG-SREQ-385

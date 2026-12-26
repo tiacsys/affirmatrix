@@ -41,6 +41,8 @@ Noun          Verb                Library call
                                    the history of the case
                                    (``cli/_provenance.py``), and with ``-v``
                                    the changes of each end (``cli/_changes.py``)
+                                   or, for a never-affirmed edge, their current
+                                   content (``cli/_content.py``)
 ``edge``      ``affirm``          :func:`affirmatrix.affirmation.affirmable` /
                                    :func:`~affirmatrix.affirmation.compose`
 ``proof``     ``check``           :func:`affirmatrix.proof.check_readiness`
@@ -281,7 +283,8 @@ Showing an edge
 
 ``edge show`` reports each edge that the selection includes. It compares the
 hashes that the last affirmation recorded with the current ones. With ``-v`` it
-also shows what changed in each end of an affirmed edge. For every edge that has a
+also shows what changed in each end of an affirmed edge, and the current content
+of both ends of an edge that was never affirmed. For every edge that has a
 last affirmation, the row also says who recorded that affirmation and when
 (:need:`SEG-SREQ-293`). The state of the edge does not matter: an outdated edge
 and a broken edge have the block too. An edge that was never affirmed has none.
@@ -363,6 +366,28 @@ header lines name the affirmed revision, which can differ between two edges.
 A further end keeps its line ``<end>: changed since revision <revision>``, and
 one line refers back: ``same differences as above: <after>``. The JSON report
 holds the files of every end.
+
+With ``-v``, the row of an edge with no last affirmation, of any kind and state,
+has ``currentContent`` with a list for ``from`` and one for ``to``
+(:need:`SEG-SREQ-392`). "No last affirmation" means that no review event names
+the edge. Such a row has no ``beforeContent``. A list has one item ``{name,
+content, encoding}`` for each named content hash of the endpoint, in the form of
+``node show``: both verbs use ``cli/_content.py``. ``content`` and ``encoding``
+are null when the current stream supplies no content. The list is empty for an
+endpoint that the current stream does not hold. The content of a node is read
+once, only for an edge that is shown, and only with ``-v``.
+
+The text report prints for each end the line ``<end>: <identifier>, never
+affirmed on this link`` and then the content, indented by four spaces. With
+several hashes, a line ``[<name>]`` comes before each content. A content that is
+a JSON object is laid out by field: ``title``, then ``content``, then the other
+fields. A short value stands on the line of its name, a text of several lines
+stands below it, and a list of plain values is joined with commas. Every other
+content is shown line by line. In the place of a content the text can say ``none
+supplied``, ``empty (0 bytes)`` or ``not in the current sources``. The content of
+one endpoint is printed once in a report (:need:`SEG-SREQ-393`). A further edge
+of the endpoint has the line ``same content as above``. Two endpoints with equal
+content are both printed. None of this changes the exit status.
 
 A review event holds no person and no time. The history of the case holds them,
 because the commit that adds an event is the act of affirming (ADR-0009). The

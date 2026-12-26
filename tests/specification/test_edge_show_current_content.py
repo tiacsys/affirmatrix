@@ -25,12 +25,6 @@ from . import needs_affirmation_support as listing
 
 pytestmark = base.requires_git
 
-_STRICT_CONTENT = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-392: a never-affirmed edge shows no current content"
-)
-_STRICT_ONCE = pytest.mark.xfail(
-    strict=True, reason="SEG-SREQ-393: no current content is shown, so none is shown once"
-)
 
 _OPTION = pytest.mark.parametrize(
     "option", [[], [listing.OPTION]], ids=["all edges", "needs affirmation"]
@@ -47,7 +41,6 @@ def _first_text(path: str) -> str:
     return diff.text_of(diff.lines_of(path))
 
 
-@_STRICT_CONTENT
 @_OPTION
 def test_the_report_holds_the_current_content_of_both_ends(
     option: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -76,7 +69,6 @@ def test_the_report_holds_the_current_content_of_both_ends(
     assert "beforeContent" not in row
 
 
-@_STRICT_CONTENT
 def test_content_that_is_not_utf_8_is_given_as_node_show_gives_it(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -101,7 +93,6 @@ def test_content_that_is_not_utf_8_is_given_as_node_show_gives_it(
     assert "Traceback" not in text
 
 
-@_STRICT_CONTENT
 @_OPTION
 def test_the_text_shows_every_hash_of_both_ends(
     option: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -134,7 +125,6 @@ def test_the_text_shows_every_hash_of_both_ends(
     assert content.shows(found["to"].body, _first_text(diff.REQUIREMENT))
 
 
-@_STRICT_CONTENT
 def test_a_json_object_is_laid_out_without_escapes(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -165,7 +155,6 @@ def test_a_json_object_is_laid_out_without_escapes(
     assert content.items(row, "to") == {"contentHash": (raw, "utf-8")}
 
 
-@_STRICT_CONTENT
 def test_other_content_appears_as_it_is(tmp_path, capsys, monkeypatch: pytest.MonkeyPatch) -> None:
     """Content that is not a JSON object is shown as it is.
 
@@ -191,7 +180,6 @@ def test_other_content_appears_as_it_is(tmp_path, capsys, monkeypatch: pytest.Mo
     assert content.shows(section.body, listed)
 
 
-@_STRICT_CONTENT
 def test_the_content_is_the_present_one(tmp_path, capsys, monkeypatch: pytest.MonkeyPatch) -> None:
     """The content is that of the current stream, not that of the last sync.
 
@@ -214,7 +202,6 @@ def test_the_content_is_the_present_one(tmp_path, capsys, monkeypatch: pytest.Mo
     assert content.times(text, diff.old_line(diff.REQUIREMENT)) == 0
 
 
-@_STRICT_CONTENT
 def test_every_edge_without_a_last_affirmation_has_its_content(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -308,7 +295,6 @@ def test_a_never_affirmed_edge_has_no_before_content(
 # --- the same content once (SEG-SREQ-393) -------------------------------------
 
 
-@_STRICT_ONCE
 @_OPTION
 def test_an_endpoint_of_two_edges_shows_its_content_once(
     option: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -338,7 +324,6 @@ def test_an_endpoint_of_two_edges_shows_its_content_once(
         assert content.times(text, line) == 1
 
 
-@_STRICT_ONCE
 @_OPTION
 def test_every_further_edge_of_an_endpoint_refers_to_its_content(
     option: list[str], tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
@@ -374,7 +359,6 @@ def test_every_further_edge_of_an_endpoint_refers_to_its_content(
         assert content.times(text, line) == 1
 
 
-@_STRICT_ONCE
 def test_two_endpoints_with_equal_content_are_both_shown(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -406,7 +390,6 @@ def test_two_endpoints_with_equal_content_are_both_shown(
         assert not section.refers and content.shows(section.body, same)
 
 
-@_STRICT_ONCE
 def test_the_machine_readable_report_repeats_the_content(
     tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:

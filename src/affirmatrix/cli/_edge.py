@@ -2,11 +2,12 @@
 
 ``edge show`` renders the per-hash comparison. With ``--verbose``, for an
 affirmed edge it also renders what changed in each end
-(:mod:`affirmatrix.cli._changes`). For every edge that has a last affirmation it
-also says who recorded that affirmation, as the history of the case says
-(:mod:`affirmatrix.cli._provenance`). ``edge affirm`` records an affirmation over
-every affirmable member of a selection. ``edge show --needs-affirmation`` shows
-those members only, grouped by their source.
+(:mod:`affirmatrix.cli._changes`), and for an edge that was never affirmed the
+current content of both ends (:mod:`affirmatrix.cli._content`). For every edge
+that has a last affirmation it also says who recorded that affirmation, as the
+history of the case says (:mod:`affirmatrix.cli._provenance`). ``edge affirm``
+records an affirmation over every affirmable member of a selection. ``edge show
+--needs-affirmation`` shows those members only, grouped by their source.
 """
 
 from __future__ import annotations
@@ -14,11 +15,19 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import shlex
-from collections.abc import Mapping
+from collections.abc import Hashable, Mapping
 
 from affirmatrix import affirmation, drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
-from affirmatrix.cli import _changes, _extraction, _judgement, _outcome, _provenance, _selector
+from affirmatrix.cli import (
+    _changes,
+    _content,
+    _extraction,
+    _judgement,
+    _outcome,
+    _provenance,
+    _selector,
+)
 from affirmatrix.config import Config
 from affirmatrix.records import EdgeReference, LinkState, ReviewEvent
 from affirmatrix.sources import SourceError
@@ -79,6 +88,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-303
     :implements: SEG-SREQ-388
     :implements: SEG-SREQ-389
+    :implements: SEG-SREQ-392
 
     With ``--needs-affirmation`` the selection is narrowed to its affirmable
     edges before anything is read about them.
@@ -89,7 +99,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     selection. A file is read once. What the history holds, and what the
     content repositories give, never change the exit status.
     """
-    built, error_status = _build(args, config, store)
+    built, current, error_status = _build(args, config, store)
     if built is None:
         return error_status
     selector = _selector.selector_from_args(args)
@@ -110,7 +120,11 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         [latest[reference][0] for reference in references if reference in latest],
     )
     changes = _changes.ContentChanges(config)
-    rows = [_shown(built, edge, history, latest, changes, verbose=args.verbose) for edge in matched]
+    contents = _content.CurrentContent(built, current)
+    rows = [
+        _shown(built, edge, history, latest, changes, contents, verbose=args.verbose)
+        for edge in matched
+    ]
     if args.json:
         _outcome.render_json({"edges": rows})
     elif args.needs_affirmation:
@@ -154,7 +168,7 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     if selector.is_empty():
         _outcome.render_refusal("edge affirm requires an explicit selector", as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
-    built, error_status = _build(args, config, store)
+    built, _, error_status = _build(args, config, store)
     if built is None:
         return error_status
     matched = _selector.select(built.edges, selector, built)
@@ -234,19 +248,19 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
 
 
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
-    """The built graph over both streams, or ``(None, exit_status)`` on refusal."""
+    """The built graph and the current stream, or ``(None, None, exit_status)`` on refusal."""
     try:
         current = _judgement.resolve_current(args.current, config)
     except _judgement.JudgementError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
-        return None, _outcome.exit_for(_outcome.INDETERMINATE)
+        return None, None, _outcome.exit_for(_outcome.INDETERMINATE)
     try:
         derivation = drift.derive(recorded=store, current=current)
         built = graph.build(derivation)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
-        return None, _outcome.exit_for(_outcome.INDETERMINATE)
-    return built, None
+        return None, None, _outcome.exit_for(_outcome.INDETERMINATE)
+    return built, current, None
 
 
 def _label(edge) -> str:
@@ -265,6 +279,7 @@ def _shown(
     history: _provenance.CaseHistory,
     latest_events: Mapping[EdgeReference, tuple[str, ReviewEvent]],
     changes: _changes.ContentChanges,
+    contents: _content.CurrentContent,
     *,
     verbose: bool,
 ) -> dict:
@@ -282,6 +297,11 @@ def _shown(
     event_identifier, latest = latest_events.get(reference, (None, None))
     if event_identifier is not None:
         row[_provenance.KEY] = history.provenance(event_identifier)
+    if verbose and latest is None:
+        row[_content.KEY] = {
+            "from": contents.entry(edge.from_id),
+            "to": contents.entry(edge.to_id),
+        }
     if edge.edge_hash is not None and edge.state is not LinkState.BROKEN:
         if latest is not None:
             comparison = drift.compare(
@@ -326,7 +346,7 @@ def _print_groups(rows: list[dict[str, object]], selector: _selector.Selector) -
     groups: dict[str, list[dict[str, object]]] = {}
     for row in rows:
         groups.setdefault(str(row["from"]), []).append(row)
-    shown: set[_changes.Differences] = set()
+    shown: set[Hashable] = set()
     for number, (source, members) in enumerate(groups.items()):
         if number:
             print()
@@ -349,8 +369,8 @@ def _selection(selector: _selector.Selector) -> str:
     )
 
 
-def _print_shown(rows: list[dict[str, object]], shown: set[_changes.Differences]) -> None:
-    """The rows as text. ``shown`` holds the differences already printed."""
+def _print_shown(rows: list[dict[str, object]], shown: set[Hashable]) -> None:
+    """The rows as text. ``shown`` holds the differences and contents already printed."""
     for row in rows:
         tag = f" [{row['tag']}]" if row.get("tag") else ""
         print(f"{row['from']} --[{row['kind']}]--> {row['to']} ({row['state']}){tag}")
@@ -363,6 +383,9 @@ def _print_shown(rows: list[dict[str, object]], shown: set[_changes.Differences]
             print(f"  {item['endpoint']} {item['name']}: {recorded} → {current} ({item['status']})")
         for end, entry in (row.get(_changes.KEY) or {}).items():
             for line in _changes.text_lines(end, entry, shown):
+                print(line)
+        for end, items in (row.get(_content.KEY) or {}).items():
+            for line in _content.text_lines(end, str(row[end]), items, shown):
                 print(line)
 
 
