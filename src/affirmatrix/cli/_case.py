@@ -14,7 +14,7 @@ import argparse
 
 from affirmatrix import drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore, AffirmationStoreError
-from affirmatrix.cli import _extraction, _judgement, _outcome, _selector
+from affirmatrix.cli import _extraction, _judgement, _outcome, _selector, _sync_summary
 from affirmatrix.config import Config
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.sources import SourceError
@@ -103,6 +103,7 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-228
     :implements: SEG-SREQ-382
     :implements: SEG-SREQ-383
+    :implements: SEG-SREQ-398
 
     A current stream that cannot be built, and a record of it that the case
     refuses, stop the sync before any write, exit 2. The case stores no test
@@ -116,8 +117,11 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
 
     Each node record is written with its extraction revisions, by the rule of
     :mod:`affirmatrix.cli._extraction`, compared with the node records the
-    case holds before this write. After the sync line, one line names each
-    repository that has node records written without a revision.
+    case holds before this write. One line names each repository that has node
+    records written without a revision.
+
+    The output ends with the summary of :mod:`affirmatrix.cli._sync_summary`,
+    after every record it names as removed. A refused sync prints none of it.
     """
     try:
         current = _judgement.resolve_current(args.current, config)
@@ -129,7 +133,9 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
         return _outcome.exit_for(_report_refusal(str(error), _outcome.INDETERMINATE))
     evidence_nodes = taxonomy.evidence_node_kinds()
     evidence_edges = taxonomy.evidence_edge_kinds()
-    held = {node.local_id: node for node in store.nodes()}
+    recorded_nodes = list(store.nodes())
+    recorded_edges = list(store.edges())
+    held = {node.local_id: node for node in recorded_nodes}
     current_ids = {node.local_id for node in derivation.nodes()}
     strong = taxonomy.propagating_edge_kinds()
     vanished = sorted(derivation.vanished, key=lambda e: (e.from_id, e.to_id, e.kind))
@@ -139,22 +145,28 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
         if node.kind in evidence_nodes
         or (node.local_id not in current_ids and node.kind != _WAIVER)
     ]
-    doomed_edges = [edge for edge in store.edges() if edge.kind in evidence_edges]
+    doomed_edges = [edge for edge in recorded_edges if edge.kind in evidence_edges]
     doomed_edges += [edge for edge in vanished if edge.kind in strong]
     stamped = _extraction.stamp(
         (node for node in derivation.nodes() if node.kind not in evidence_nodes), held, config
     )
-    store.write_records(
-        stamped.nodes,
-        (edge for edge in derivation.edges() if edge.kind not in evidence_edges),
-        demote=(),
+    written_edges = [edge for edge in derivation.edges() if edge.kind not in evidence_edges]
+    summary = _sync_summary.summarize(
+        recorded_nodes=recorded_nodes,
+        recorded_edges=recorded_edges,
+        written_nodes=stamped.nodes,
+        written_edges=written_edges,
+        removed_nodes=doomed_nodes,
+        removed_edges=doomed_edges,
     )
-    print(f"synced {store.root}")
+    store.write_records(stamped.nodes, written_edges, demote=())
     _extraction.report(stamped.missing)
     for edge in vanished:
         if edge.kind not in strong | evidence_edges:
             print(f"vanished: {edge.from_id} -> {edge.to_id} ({edge.kind})")
     _remove_records(store, doomed_nodes, doomed_edges)
+    for line in _sync_summary.text_lines(summary, args, str(store.root)):
+        print(line)
     return _outcome.exit_for(_outcome.POSITIVE)
 
 

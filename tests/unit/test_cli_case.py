@@ -425,6 +425,6 @@ def test_case_sync_over_a_store_with_outcomes_leaves_them_out_of_the_case(
     status = main(["case", "sync", "--case", str(root), "--current", str(would_be_store_copy)])
     store = case.AffirmationStore(root=root)
     assert status == 0
-    assert "removed" not in capsys.readouterr().out
+    assert not [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("removed:")]
     assert {node.kind for node in store.nodes()}.isdisjoint(taxonomy.evidence_node_kinds())
     assert {edge.kind for edge in store.edges()}.isdisjoint(taxonomy.evidence_edge_kinds())

@@ -26,15 +26,31 @@ stream straight into the case (:need:`SEG-SREQ-072`):
 .. code-block:: console
 
    $ affirmatrix case sync
-   synced case
    no extraction revision: tests/fixtures/would_be_store/content: 228 node records
+   synced case with affirmatrix.yaml
+     items: 228 new, 0 changed, 0 removed (228 in the case)
+     links: 279 new, 0 removed, 0 with a new state (279 in the case)
+     279 links need an affirmation. To list them:
+       affirmatrix edge show --needs-affirmation
    $ echo $?
    0
 
-The second line counts the node records that got no extraction revision: the
+The first line counts the node records that got no extraction revision: the
 revision of the repository their content was read from. The would-be store
 names its own ``content/`` directory as the repository of every node. The
 configuration maps no such repository, so the tool cannot discover a revision.
+
+The other lines say what the sync did:
+
+- ``synced`` names the case and the configuration file. If there is no
+  configuration file, it says ``with the defaults`` (:need:`SEG-SREQ-399`).
+- ``items`` counts the node records: the new ones, those with a changed content
+  hash, those removed, and those that the case now holds
+  (:need:`SEG-SREQ-395`).
+- ``links`` counts the edge records: the new ones, those removed, those with a
+  new state, and those that the case now holds (:need:`SEG-SREQ-396`).
+- The last two lines say how many links you can affirm, and give the command
+  that lists them (:need:`SEG-SREQ-397`).
 
 .. code-block:: console
 

@@ -372,11 +372,19 @@ it removes (:need:`SEG-SREQ-074`, :need:`SEG-SREQ-382`):
 .. code-block:: console
 
    $ affirmatrix case sync --case ./case-copy --current ./store-copy
-   synced case-copy
    no extraction revision: store-copy/content: 228 node records
    removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
+   synced case-copy with affirmatrix.yaml
+     items: 0 new, 0 changed, 0 removed (228 in the case)
+     links: 0 new, 1 removed, 0 with a new state (278 in the case)
+     265 links need an affirmation. To list them:
+       affirmatrix --case ./case-copy edge show --needs-affirmation --current ./store-copy
    $ echo $?
    0
+
+The counts come after the removals, and they agree with them
+(:need:`SEG-SREQ-398`). The command at the end repeats the ``--case`` and
+``--current`` that you gave, so it reads the same copies.
 
 Review the removal before you commit it. In your own case, ``git -C case
 diff`` shows what the sync changed. The copy has no repository, so compare it

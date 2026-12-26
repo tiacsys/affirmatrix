@@ -87,12 +87,22 @@ The commit is a store act. You make it; the tool runs no git.
 .. code-block:: console
 
    $ affirmatrix case sync
-   synced case
+   synced case with affirmatrix.yaml
+     items: 0 new, 0 changed, 0 removed (228 in the case)
+     links: 0 new, 0 removed, 0 with a new state (279 in the case)
+     265 links need an affirmation. To list them:
+       affirmatrix edge show --needs-affirmation
    $ echo $?
    0
 
+The numbers are those of your case. If no content changed since the last sync,
+``items`` and ``links`` show no new, changed or removed record. The sync counts
+a node as changed only when a content hash differs, so the new field does not
+count.
+
 If the sync cannot record a revision for some node records, it prints one
-line for each repository, with the number of node records:
+line for each repository before the ``synced`` line, with the number of node
+records:
 
 .. code-block:: console
 

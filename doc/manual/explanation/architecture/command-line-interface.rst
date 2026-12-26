@@ -157,6 +157,35 @@ boolean ``affirmed``. An affirmed vanished edge gives exit status 1
 (:need:`SEG-SREQ-138`). A never-affirmed one does not change the verdict
 (:need:`SEG-SREQ-380`).
 
+What ``case sync`` says it did
+------------------------------
+
+The output of ``case sync`` ends with a summary, after every record that the
+sync names as removed (:need:`SEG-SREQ-398`):
+
+.. code-block:: text
+
+   removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
+   synced case-copy with affirmatrix.yaml
+     items: 0 new, 0 changed, 0 removed (228 in the case)
+     links: 0 new, 1 removed, 0 with a new state (278 in the case)
+     265 links need an affirmation. To list them:
+       affirmatrix --case ./case-copy edge show --needs-affirmation --current ./store-copy
+
+The first line names the configuration file as ``--config`` gave it, or
+``affirmatrix.yaml``. If there is no such file, it says ``with the defaults``
+(:need:`SEG-SREQ-399`). ``items`` are node records and ``links`` are edge
+records (:need:`SEG-SREQ-395`, :need:`SEG-SREQ-396`). A node is changed when a
+content hash differs; an anchor or an extraction revision alone does not change
+it.
+
+The sync counts from the records that it read before the write and the records
+that it writes, so it does not read the case again. Which edge needs an
+affirmation is the rule of :func:`~affirmatrix.affirmation.affirmable`, which
+``edge show --needs-affirmation`` also uses. The printed command repeats
+``--config``, ``--case`` and ``--current`` as given (:need:`SEG-SREQ-397`). The
+code is in ``cli/_sync_summary.py``. A refused sync prints no summary.
+
 ``case sync`` and vanished records
 ----------------------------------
 
@@ -736,7 +765,7 @@ repository, is the same as a revision that cannot be discovered.
 When a revision cannot be discovered, the node is written with no revision for
 that repository and the verb does not fail. It prints one line for each such
 repository, ``no extraction revision: <repository>: <count> node records``,
-after the ``synced`` line of ``case sync`` and after the ``affirmed`` lines of
+before the ``synced`` line of ``case sync`` and after the ``affirmed`` lines of
 ``edge affirm``. A revision given with ``--revision`` goes into the review event
 only (:need:`SEG-SREQ-327`).
 

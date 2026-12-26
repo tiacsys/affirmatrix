@@ -32,18 +32,8 @@ from . import vanished_support as stored
 from .evidence_support import LEGACY_CASE
 from .sync_summary_support import EDGES, IMPLEMENTS, NODES, REFINES, VERIFIES, Items, Links
 
-_NO_ITEMS = "SEG-SREQ-395: case sync states no count of the nodes"
-_NO_LINKS = "SEG-SREQ-396: case sync states no count of the edges"
-_NO_NEEDS = "SEG-SREQ-397: case sync does not state what needs an affirmation"
-_NO_ORDER = "SEG-SREQ-398: case sync prints no counts after the removals"
-_NO_CONFIG = "SEG-SREQ-399: case sync does not name the configuration it used"
-
 CALLS = ("Calls", "pkg.fn", "pkg.other")
 WITH_CALL = {**NODES, "pkg.other": "Implementation"}
-
-
-def red(reason: str):
-    return pytest.mark.xfail(strict=True, reason=reason)
 
 
 def _synced(capsys, tmp_path: Path, monkeypatch, **graph) -> diff.World:
@@ -56,7 +46,6 @@ def _synced(capsys, tmp_path: Path, monkeypatch, **graph) -> diff.World:
 # --- the nodes ----------------------------------------------------------------
 
 
-@red(_NO_ITEMS)
 def test_a_first_sync_counts_every_node_as_new(tmp_path: Path, capsys, monkeypatch) -> None:
     """A first case sync states that every node it wrote is new.
 
@@ -74,7 +63,6 @@ def test_a_first_sync_counts_every_node_as_new(tmp_path: Path, capsys, monkeypat
     assert len(stored.stored_nodes(world)) == 4
 
 
-@red(_NO_ITEMS)
 def test_a_second_sync_counts_no_node_as_new_changed_or_removed(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -93,7 +81,6 @@ def test_a_second_sync_counts_no_node_as_new_changed_or_removed(
     assert support.items(out) == Items(new=0, changed=0, removed=0, held=4)
 
 
-@red(_NO_ITEMS)
 @pytest.mark.parametrize(
     ("local_id", "hash_names"),
     [
@@ -126,7 +113,6 @@ def test_a_node_with_a_changed_content_hash_counts_once_as_changed(
     assert support.items(out) == Items(new=0, changed=1, removed=0, held=4)
 
 
-@red(_NO_ITEMS)
 def test_a_new_node_is_not_counted_as_changed(tmp_path: Path, capsys, monkeypatch) -> None:
     """A node that the case did not hold counts as new only.
 
@@ -144,7 +130,6 @@ def test_a_new_node_is_not_counted_as_changed(tmp_path: Path, capsys, monkeypatc
     assert support.items(out) == Items(new=1, changed=0, removed=0, held=5)
 
 
-@red(_NO_ITEMS)
 def test_a_node_with_a_new_anchor_and_the_same_hash_is_not_changed(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -171,7 +156,6 @@ def test_a_node_with_a_new_anchor_and_the_same_hash_is_not_changed(
     assert support.items(out) == Items(new=0, changed=0, removed=0, held=4)
 
 
-@red(_NO_ITEMS)
 def test_a_node_that_only_gets_an_extraction_revision_is_not_changed(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -198,7 +182,6 @@ def test_a_node_that_only_gets_an_extraction_revision_is_not_changed(
     assert support.items(out) == Items(new=0, changed=0, removed=0, held=4)
 
 
-@red(_NO_ITEMS)
 def test_a_removed_node_is_counted_and_is_not_held(tmp_path: Path, capsys, monkeypatch) -> None:
     """The number of nodes in the case is the number after the removals.
 
@@ -219,7 +202,6 @@ def test_a_removed_node_is_counted_and_is_not_held(tmp_path: Path, capsys, monke
     assert len(stored.stored_nodes(world)) == 3
 
 
-@red(_NO_ITEMS)
 def test_the_removed_counts_include_the_stored_evidence(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -253,7 +235,6 @@ def test_the_removed_counts_include_the_stored_evidence(
     assert (found_links.removed, found_links.held) == (len(edges - edges_after), len(edges_after))
 
 
-@red(_NO_ITEMS)
 def test_a_kept_waiver_node_is_held_and_not_removed(tmp_path: Path, capsys, monkeypatch) -> None:
     """A waiver node that is not in the stream counts as held.
 
@@ -279,7 +260,6 @@ def test_a_kept_waiver_node_is_held_and_not_removed(tmp_path: Path, capsys, monk
 # --- the edges ----------------------------------------------------------------
 
 
-@red(_NO_LINKS)
 def test_a_first_sync_counts_every_edge_as_new(tmp_path: Path, capsys, monkeypatch) -> None:
     """A first case sync states that every edge it wrote is new.
 
@@ -297,7 +277,6 @@ def test_a_first_sync_counts_every_edge_as_new(tmp_path: Path, capsys, monkeypat
     assert len(stored.stored_edges(world)) == 3
 
 
-@red(_NO_LINKS)
 @pytest.mark.parametrize("changed", [False, True], ids=["unchanged", "after-change"])
 def test_a_sync_of_a_stream_already_synced_counts_no_edge(
     tmp_path: Path, capsys, monkeypatch, changed: bool
@@ -324,7 +303,6 @@ def test_a_sync_of_a_stream_already_synced_counts_no_edge(
     assert support.links(out) == Links(new=0, removed=0, new_state=0, held=3)
 
 
-@red(_NO_LINKS)
 def test_a_new_edge_counts_only_as_new(tmp_path: Path, capsys, monkeypatch) -> None:
     """An edge that the case did not hold does not count as an edge with a new state.
 
@@ -348,7 +326,6 @@ def test_a_new_edge_counts_only_as_new(tmp_path: Path, capsys, monkeypatch) -> N
     assert support.links(out) == Links(new=2, removed=0, new_state=0, held=5)
 
 
-@red(_NO_LINKS)
 @pytest.mark.parametrize("affirmed", [True, False], ids=["affirmed", "never-affirmed"])
 def test_a_removed_edge_is_counted_and_is_not_held(
     tmp_path: Path, capsys, monkeypatch, affirmed: bool
@@ -373,7 +350,6 @@ def test_a_removed_edge_is_counted_and_is_not_held(
     assert len(stored.stored_edges(world)) == 2
 
 
-@red(_NO_LINKS)
 def test_a_kept_vanished_edge_is_held_and_not_removed(tmp_path: Path, capsys, monkeypatch) -> None:
     """A vanished edge of a kind that is not strong counts as held.
 
@@ -393,7 +369,6 @@ def test_a_kept_vanished_edge_is_held_and_not_removed(tmp_path: Path, capsys, mo
     assert len(stored.stored_edges(world)) == 4
 
 
-@red(_NO_LINKS)
 @pytest.mark.parametrize("what", ["outdated", "broken"])
 def test_an_edge_whose_stored_state_differs_counts_as_a_new_state(
     tmp_path: Path, capsys, monkeypatch, what: str
@@ -429,7 +404,6 @@ def test_an_edge_whose_stored_state_differs_counts_as_a_new_state(
 # --- what needs an affirmation ------------------------------------------------
 
 
-@red(_NO_NEEDS)
 def test_case_sync_states_how_many_edges_need_an_affirmation(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -452,7 +426,6 @@ def test_case_sync_states_how_many_edges_need_an_affirmation(
     assert support.needing(second) == 8
 
 
-@red(_NO_NEEDS)
 def test_one_affirmable_edge_is_stated_in_the_singular(tmp_path: Path, capsys, monkeypatch) -> None:
     """One affirmable edge gives ``1 link needs an affirmation``.
 
@@ -485,7 +458,6 @@ _GIVEN = {
 }
 
 
-@red(_NO_NEEDS)
 @pytest.mark.parametrize("given", list(_GIVEN.values()), ids=list(_GIVEN))
 def test_the_printed_command_lists_the_stated_edges(
     tmp_path: Path, capsys, monkeypatch, given: tuple[str | None, str | None, str | None]
@@ -540,7 +512,6 @@ def test_the_printed_command_lists_the_stated_edges(
     assert len(listed) == stated, words
 
 
-@red(_NO_NEEDS)
 @pytest.mark.parametrize("why", ["all-affirmed", "none-affirmable", "no-edges"])
 def test_no_command_is_printed_when_no_edge_needs_an_affirmation(
     tmp_path: Path, capsys, monkeypatch, why: str
@@ -572,7 +543,6 @@ def test_no_command_is_printed_when_no_edge_needs_an_affirmation(
 # --- the order ----------------------------------------------------------------
 
 
-@red(_NO_ORDER)
 @pytest.mark.parametrize("some_need", [True, False], ids=["some-need", "none-needs"])
 def test_the_counts_come_after_the_last_removal(
     tmp_path: Path, capsys, monkeypatch, some_need: bool
@@ -612,7 +582,6 @@ def test_the_counts_come_after_the_last_removal(
 # --- the configuration --------------------------------------------------------
 
 
-@red(_NO_CONFIG)
 @pytest.mark.parametrize(
     "given",
     ["own-case.yaml", "./own-case.yaml", "{root}/own-case.yaml"],
@@ -641,7 +610,6 @@ def test_case_sync_names_the_given_configuration_file(
     assert any(given in line for line in support.prose(out)), out
 
 
-@red(_NO_CONFIG)
 def test_case_sync_names_a_configuration_file_that_it_found(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -661,7 +629,6 @@ def test_case_sync_names_a_configuration_file_that_it_found(
     assert any("affirmatrix.yaml" in line for line in support.prose(out)), out
 
 
-@red(_NO_CONFIG)
 @pytest.mark.parametrize(
     "option", [[], ["--config", "not-there.yaml"]], ids=["no-option", "missing-file"]
 )
