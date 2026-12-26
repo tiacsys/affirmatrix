@@ -270,7 +270,7 @@ the commit:
    case: affirm the refinements of the heater limit
 
    Assisted-by: Claude Code (analysis of the suspect links)
-   Signed-off-by: Jane Doe <jane@example.org>
+   Signed-off-by: Jane Doe <her e-mail address>
 
 You still review each link and make the commit yourself. Do not use
 ``Co-Authored-By`` here: the commit has to show one person who affirmed
