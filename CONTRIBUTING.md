@@ -10,6 +10,24 @@
   and decisions by the identifiers in this repository, such as `SEG-SREQ-109` or
   ADR-0010.
 
+## The goal of an iteration
+
+An iteration starts with its target journeys: scenarios in `tests/scenarios/` for what a persona
+can do at the end of the iteration. They describe behaviour that affirmatrix does not have yet,
+so they fail. The iteration has reached its goal when all of them pass.
+
+- Give a target journey the tag `target`. While it fails, it is reported as skipped, and the
+  checks stay green. The end of the output lists the targets that are still open.
+- When a target journey passes, the run fails until you remove the tag. From then on, the
+  journey protects the new behaviour.
+- Agree on the wording before the work starts. The sentences are enough: a step without a keyword
+  counts as not reached.
+- Do not turn a journey that passes into a target. Write a new one, or copy it and change the
+  steps.
+- Keep only targets of the current iteration here. Everything later belongs in the backlog.
+- A target journey does not replace requirements and their tests. It shows that the goal is
+  reached, not that each detail is right.
+
 ## A change
 
 1. Requirements come first. A change of behaviour starts in
@@ -27,7 +45,7 @@ pip install -e . --group dev
 pytest
 ruff check .
 ruff format --check .
-python -m robot --outputdir build/reports/robot tests/scenarios
+python -m robot --listener tests/scenarios/targets.py --outputdir build/reports/robot tests/scenarios
 python -m doc build      # no warnings
 ```
 

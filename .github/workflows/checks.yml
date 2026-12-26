@@ -79,6 +79,7 @@ jobs:
         run: |
           python -m pip install -r doc/requirements.txt
           python -m pip install --no-deps .
+          python -m pip install --group scenarios
 
       - name: Run the tests
         run: python -m pytest
@@ -111,6 +112,7 @@ jobs:
       - name: Run the scenarios
         run: >-
           python -m robot
+          --listener tests/scenarios/targets.py
           --variable "AFFIRMATRIX:$(command -v affirmatrix)"
           --outputdir build/reports/robot
           tests/scenarios
