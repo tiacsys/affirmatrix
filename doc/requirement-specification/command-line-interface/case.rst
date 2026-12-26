@@ -96,6 +96,51 @@ migration step, and its verdicts do not depend on them.
    The command-line interface shall leave every review event of the case
    unchanged in response to case sync.
 
+.. sreq:: case sync states what it did to the nodes
+   :id: SEG-SREQ-395
+   :refines: SEG-SREQ-072, SEG-UN-005
+
+   When case sync has written the derived stream, the command-line interface
+   shall state how many nodes the sync added to the case, how many nodes it
+   wrote with a changed content hash, how many nodes it removed, and how many
+   nodes the case holds.
+
+.. sreq:: case sync states what it did to the edges
+   :id: SEG-SREQ-396
+   :refines: SEG-SREQ-072, SEG-UN-005
+
+   When case sync has written the derived stream, the command-line interface
+   shall state how many edges the sync added to the case, how many edges it
+   removed, how many edges it wrote with a changed state, and how many edges
+   the case holds.
+
+An edge is affirmable when :need:`SEG-SREQ-027` and :need:`SEG-SREQ-056` let
+an affirmation be accepted for it.
+
+.. sreq:: case sync states what needs an affirmation
+   :id: SEG-SREQ-397
+   :refines: SEG-SREQ-072, SEG-UN-098
+
+   When case sync has written the derived stream, the command-line interface
+   shall state how many affirmable edges the case holds and, if there is at
+   least one, the command that lists them, with the options that select the
+   same configuration, case and producer.
+
+.. sreq:: case sync prints its counts after the removals
+   :id: SEG-SREQ-398
+   :refines: SEG-SREQ-395, SEG-SREQ-396, SEG-SREQ-397
+
+   The command-line interface shall print the counts of case sync after every
+   record that it names as removed.
+
+.. sreq:: case sync names the configuration it used
+   :id: SEG-SREQ-399
+   :refines: SEG-SREQ-072, SEG-UN-005
+
+   When case sync has written the derived stream, the command-line interface
+   shall name the configuration file it used, or state that it used the
+   defaults.
+
 .. sreq:: case remove takes only what its selector names
    :id: SEG-SREQ-075
    :refines: SEG-SREQ-069, SEG-UN-032
