@@ -1,0 +1,1 @@
+cc -Iinclude src/heater.c tests/test_heater.c -o test_heater

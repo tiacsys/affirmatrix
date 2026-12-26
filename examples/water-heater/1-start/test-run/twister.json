@@ -1,0 +1,23 @@
+{
+  "testsuites": [
+    {
+      "name": "water_heater.unit",
+      "platform": "host",
+      "status": "passed",
+      "testcases": [
+        {
+          "identifier": "water_heater.unit.heater.off_above_limit",
+          "status": "passed"
+        },
+        {
+          "identifier": "water_heater.unit.heater.off_without_temperature",
+          "status": "passed"
+        },
+        {
+          "identifier": "water_heater.unit.heater.on_when_cold",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

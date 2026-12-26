@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.16.1" xml:lang="en-US">
+  <compounddef id="group__heater" kind="group">
+    <compoundname>heater</compoundname>
+    <title>Heater</title>
+    <sectiondef kind="func">
+      <memberdef kind="function" id="group__heater_1gaec0a6c5b68d9d42af703b9681338becb" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool temperature_is_valid</definition>
+        <argsstring>(int celsius)</argsstring>
+        <name>temperature_is_valid</name>
+        <param>
+          <type>int</type>
+          <declname>celsius</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Whether a sensor value is a temperature that water in the tank can have. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/heater.h" line="9" column="6" bodyfile="src/heater.c" bodystart="3" bodyend="6" declfile="include/heater.h" declline="9" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="group__heater_1ga4dc71bb77b70db4b8fbcc29307e37f2b" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool heater_is_on</definition>
+        <argsstring>(int celsius, int set_celsius)</argsstring>
+        <name>heater_is_on</name>
+        <param>
+          <type>int</type>
+          <declname>celsius</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>set_celsius</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Whether the heater is on, for the measured and the set temperature. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="include/heater.h" line="12" column="6" bodyfile="src/heater.c" bodystart="8" bodyend="16" declfile="include/heater.h" declline="12" declcolumn="6"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+  </compounddef>
+</doxygen>

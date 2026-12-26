@@ -9,6 +9,10 @@ sync the records, check the graph, affirm the edges, drift the content,
 watch the suspicion, seal a scope into a proof, and verify that proof from
 the other side of the table.
 
+The tutorials use stand-in records. For a small project with a sphinx-needs
+export, Doxygen output and test runs, see ``examples/water-heater/README.md``
+in the repository.
+
 .. toctree::
    :maxdepth: 1
 

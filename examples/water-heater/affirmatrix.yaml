@@ -1,0 +1,20 @@
+case: ./case
+implementation: water-heater
+repositories:
+  water-heater: ./water-heater
+producer:
+  requirements:
+    repository: water-heater
+    export: ./generated/needs.json
+    types: [need, requirement]
+    source: ./water-heater/doc
+  implementations:
+    repository: water-heater
+    export: ./generated/needs.json
+    types: [impl]
+    doxygen: ./generated/xml
+  specifications:
+    repository: water-heater
+    export: ./generated/needs.json
+    types: [test_case]
+    doxygen: ./generated/xml

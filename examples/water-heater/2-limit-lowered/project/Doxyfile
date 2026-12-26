@@ -1,0 +1,11 @@
+# Doxygen writes the XML that affirmatrix reads to find functions and tests.
+INPUT            = include src tests
+RECURSIVE        = YES
+EXTRACT_ALL      = YES
+GENERATE_HTML    = NO
+GENERATE_LATEX   = NO
+GENERATE_XML     = YES
+XML_PROGRAMLISTING = NO
+STRIP_FROM_PATH  = .
+QUIET            = YES
+WARNINGS         = NO
