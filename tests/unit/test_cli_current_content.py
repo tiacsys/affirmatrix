@@ -133,7 +133,11 @@ def test_a_json_object_shows_the_title_then_the_text_then_the_other_fields() -> 
     ]
 
 
-@pytest.mark.parametrize("data", [b'["a"]', b"{}", b'"text"', b"{not json}", b"[" * 100_000])
+@pytest.mark.parametrize(
+    "data",
+    [b'["a"]', b"{}", b'"text"', b"{not json}", b"[" * 100_000],
+    ids=["list", "empty object", "string", "not json", "too deep to parse"],
+)
 def test_any_other_content_is_shown_line_by_line(data: bytes) -> None:
     assert _lines(data) == [f"    {data.decode()}"]
 
