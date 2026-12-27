@@ -141,8 +141,8 @@ def _inside(entry: dict[str, Any], base: str | None, root: Path | str | None) ->
         if base is not None and key in entry:
             entry[key] = os.path.relpath(entry[key], base)
     if root is not None:
-        if isinstance(entry.get("source"), str):
-            entry["source"] = _below(entry["source"], root)
+        if isinstance(entry.get("source-folder"), str):
+            entry["source-folder"] = _below(entry["source-folder"], root)
         if isinstance(entry.get("source-map"), Mapping):
             entry["source-map"] = {
                 name: _below(path, root) for name, path in entry["source-map"].items()

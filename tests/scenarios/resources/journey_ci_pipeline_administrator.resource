@@ -93,7 +93,7 @@ the administrator asks for a local file on the build machine
 
 affirmatrix writes a file that lists each input, with its location left open
     ${text}=    Get File    ${LOCAL FILE}
-    FOR    ${input}    IN    water-heater    docs    test-run
+    FOR    ${input}    IN    water-heater    docs-build    test-run
         Should Contain    ${text}    \n${input}:\n
     END
     ${configuration}=    Ask for JSON    config    show
@@ -104,7 +104,7 @@ affirmatrix writes a file that lists each input, with its location left open
 the administrator fills in the locations, and the pipeline asks for a verdict
     ${text}=    Get File    ${LOCAL FILE}
     ${text}=    Replace String    ${text}    water-heater:\n    water-heater: ../checkout\n
-    ${text}=    Replace String    ${text}    docs:\n    docs: ../html\n
+    ${text}=    Replace String    ${text}    docs-build:\n    docs-build: ../html\n
     ${text}=    Replace String    ${text}    test-run:\n    test-run: ../results\n
     Create File    ${LOCAL FILE}    ${text}
     ${answer}=    Ask for JSON    proof    check    @{BOTH NEEDS}

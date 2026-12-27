@@ -264,7 +264,7 @@ def _locator(tmp_path: Path):
         "requirements",
         export="needs/needs.json",
         types=["sreq", "sys", "sreq"],
-        source="doc",
+        **{"source-folder": "doc"},
     )
 
 
@@ -302,4 +302,4 @@ def test_the_requirement_source_directory_is_loaded(tmp_path: Path) -> None:
     :verifies: SEG-SREQ-198
     :test-id: SEG-TS-021
     """
-    assert _locator(tmp_path).source == "doc"
+    assert _locator(tmp_path).source_folder == "doc"

@@ -106,7 +106,7 @@ def write_config(
         requirements={
             "export": str(TOOLBOX / "needs/requirement-specification/needs.json"),
             "types": ["requirement", "top_requirement"],
-            "source": str(TOOLBOX / "sources/doc/requirement-specification"),
+            "source-folder": str(TOOLBOX / "sources/doc/requirement-specification"),
         },
         implementations={
             "export": str(implementation_export or TOOLBOX / "needs/api-traceability/needs.json"),

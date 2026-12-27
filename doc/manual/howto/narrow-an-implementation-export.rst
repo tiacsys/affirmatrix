@@ -25,10 +25,10 @@ list of need identifiers to read. The example below also sets ``types`` and
    namespace: https://example.org/queue/
    inputs:
      library: { kind: repository }
-     docs: { kind: docs-build, built-from: library }
+     docs-build: { kind: docs-build, built-from: library }
    locators:
      implementations:
-       - input: docs
+       - input: docs-build
          export: needs/api-needs.json
          doxygen: xml/api
          types: [impl]

@@ -23,7 +23,7 @@ inputs:
   checks: { kind: verification-run, tested: water-heater }
 locators:
   requirements:
-    - { input: docs, export: needs.json, types: [need, requirement], source: doc }
+    - { input: docs, export: needs.json, types: [need, requirement], source-folder: doc }
   implementations:
     - { input: docs, export: needs.json, types: [impl], doxygen: xml }
   test-specifications:
@@ -225,7 +225,7 @@ def test_the_locators_are_carried(tmp_path: Path) -> None:
             input="docs",
             export="needs.json",
             types=frozenset({"need", "requirement"}),
-            source="doc",
+            source_folder="doc",
         ),
     )
     assert locators.implementations == (
@@ -263,9 +263,9 @@ def test_several_locators_of_one_kind_keep_their_order(tmp_path: Path) -> None:
         ("test-outcomes", "{input: docs}", "kind 'docs-build'"),
         ("implementations", "{export: a}", "locators.implementations[1].input"),
         ("implementations", "text", "locators.implementations[1]"),
-        ("requirements", "{input: docs, export: a, types: [t]}", "source"),
-        ("requirements", "{input: docs, export: a, types: [1], source: d}", "[1].types"),
-        ("requirements", "{input: docs, export: a, source: d}", "[1].types"),
+        ("requirements", "{input: docs, export: a, types: [t]}", "source-folder"),
+        ("requirements", "{input: docs, export: a, types: [1], source-folder: d}", "[1].types"),
+        ("requirements", "{input: docs, export: a, source-folder: d}", "[1].types"),
         ("implementations", "{input: docs, export: a, doxygen: 3}", "[1].doxygen"),
         ("implementations", "{input: docs, export: a, repository: code}", "'repository'"),
     ],
@@ -289,12 +289,12 @@ def test_a_run_named_twice_is_refused(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", ["/abs/x", "../x", "a/../../x"])
-@pytest.mark.parametrize("key", ["export", "source", "source-map"])
+@pytest.mark.parametrize("key", ["export", "source-folder", "source-map"])
 def test_a_path_that_leaves_its_input_is_refused(tmp_path: Path, path: str, key: str) -> None:
     """SEG-SREQ-410."""
-    keys = {"export": "needs.json", "source": "doc", key: path}
+    keys = {"export": "needs.json", "source-folder": "doc", key: path}
     if key == "source-map":
-        del keys["source"]
+        del keys["source-folder"]
         keys[key] = f"{{index: {path}}}"
     entry = ", ".join(f"{name}: {value}" for name, value in keys.items())
     text = f"{INPUTS}locators:\n  requirements:\n    - {{input: docs, types: [t], {entry}}}\n"

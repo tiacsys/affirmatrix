@@ -31,7 +31,7 @@ NAMESPACE = "https://example.org/water-heater/"
 _SCRIPT = Path(__file__).resolve().parents[2] / "examples" / "water-heater" / "workspace.py"
 _BUILD = {"kind": "docs-build", "built-from": "code"}
 _RUN = {"kind": "verification-run", "tested": "code"}
-_REQUIREMENTS = {"input": "docs", "export": "needs.json", "types": ["req"], "source": "doc"}
+_REQUIREMENTS = {"input": "docs", "export": "needs.json", "types": ["req"], "source-folder": "doc"}
 _CONTENT = {"input": "docs", "export": "needs.json", "doxygen": "xml"}
 
 
@@ -442,19 +442,19 @@ def test_config_locate_adds_the_missing_entries_and_keeps_the_rest(heater: Path,
 
     status, text = _run(capsys, "config", "locate")
     assert status == 0
-    names = {"water-heater", "docs", "test-run"}
+    names = {"water-heater", "docs-build", "test-run"}
     assert yaml.safe_load(path.read_text(encoding="utf-8")) == dict.fromkeys(names)
     assert all(f"{name} (" in text for name in names)
 
-    mine = "# my machine\ndocs: ../generated   # the build of today\n"
+    mine = "# my machine\ndocs-build: ../generated   # the build of today\n"
     path.write_text(mine, encoding="utf-8")
     status, text = _run(capsys, "config", "locate")
     assert status == 0
     written = path.read_text(encoding="utf-8")
     assert written.startswith(mine)
-    expected = {"docs": "../generated", "water-heater": None, "test-run": None}
+    expected = {"docs-build": "../generated", "water-heater": None, "test-run": None}
     assert yaml.safe_load(written) == expected
-    assert "test-run (" in text and "docs (" not in text
+    assert "test-run (" in text and "docs-build (" not in text
 
     assert _run(capsys, "config", "locate")[0] == 0
     assert path.read_text(encoding="utf-8") == written
@@ -473,21 +473,21 @@ def test_the_input_option_locates_an_input_for_one_invocation(heater: Path, caps
     :test-id: SEG-TS-567
     """
     path = heater / "case" / LOCAL
-    path.write_text("water-heater: ../water-heater\ndocs: ../gone\n", encoding="utf-8")
+    path.write_text("water-heater: ../water-heater\ndocs-build: ../gone\n", encoding="utf-8")
     assert _run(capsys, "graph", "status")[0] == 2
 
-    assert _run(capsys, "graph", "status", "--input", "docs=generated")[0] == 0
+    assert _run(capsys, "graph", "status", "--input", "docs-build=generated")[0] == 0
     assert "../gone" in path.read_text(encoding="utf-8")
 
-    twice = ("docs=generated", "docs=other")
-    for entries in (("docs=",), ("=generated",), ("docs",), twice):
+    twice = ("docs-build=generated", "docs-build=other")
+    for entries in (("docs-build=",), ("=generated",), ("docs-build",), twice):
         options = [word for entry in entries for word in ("--input", entry)]
         try:
             status, text = _run(capsys, "graph", "status", *options)
         except SystemExit as stopped:
             status, text = stopped.code, capsys.readouterr().err
         assert status == 2, entries
-        assert "--input" in text or "docs" in text, entries
+        assert "--input" in text or "docs-build" in text, entries
 
 
 def test_an_input_that_is_needed_and_has_no_location_is_named(heater: Path, capsys) -> None:
@@ -502,12 +502,12 @@ def test_an_input_that_is_needed_and_has_no_location_is_named(heater: Path, caps
     :test-id: SEG-TS-568
     """
     path = heater / "case" / LOCAL
-    path.write_text("water-heater: ../water-heater\ndocs:\n", encoding="utf-8")
+    path.write_text("water-heater: ../water-heater\ndocs-build:\n", encoding="utf-8")
 
     for command in (["case", "sync"], ["graph", "status"], ["edge", "show"]):
         status, text = _run(capsys, *command)
         assert status == 2, command
-        assert all(part in text for part in ("'docs'", LOCAL, "--input")), text
+        assert all(part in text for part in ("'docs-build'", LOCAL, "--input")), text
     assert _run(capsys, "graph", "check")[0] == 0
 
 
@@ -618,14 +618,14 @@ def test_config_show_reports_the_configuration(heater: Path, capsys) -> None:
     inputs = document["inputs"]
     assert {name: one["kind"] for name, one in inputs.items()} == {
         "water-heater": "repository",
-        "docs": "docs-build",
+        "docs-build": "docs-build",
         "test-run": "verification-run",
     }
-    assert inputs["docs"]["repository"] == inputs["test-run"]["repository"] == "water-heater"
+    assert inputs["docs-build"]["repository"] == inputs["test-run"]["repository"] == "water-heater"
     assert inputs["test-run"]["location"] is None
-    assert Path(inputs["docs"]["location"]).resolve() == (heater / "generated").resolve()
+    assert Path(inputs["docs-build"]["location"]).resolve() == (heater / "generated").resolve()
     records = document["records"]
-    assert records["requirements"] == records["implementations"] == ["docs"]
+    assert records["requirements"] == records["implementations"] == ["docs-build"]
     assert records["test-outcomes"] == ["test-run"]
 
     status, text = _run(capsys, "config", "show")

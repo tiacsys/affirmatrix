@@ -107,7 +107,13 @@ def test_a_key_of_an_input_that_is_not_known_is_refused(
 #: A mistyped key of each kind of locator, and a key that another kind knows.
 MISTYPED = {
     "requirements": ["source_map", "parent_field", "doxygen-prefix", "path-root", "need-ids"],
-    "test-specifications": ["doxygen_prefix", "path_root", "need-ids", "source", "parent-field"],
+    "test-specifications": [
+        "doxygen_prefix",
+        "path_root",
+        "need-ids",
+        "source-folder",
+        "parent-field",
+    ],
     "implementations": ["doxygen_prefix", "path_root", "need_ids", "need-id", "source-map"],
     "test-outcomes": ["export", "repository"],
 }
@@ -145,14 +151,14 @@ def test_a_file_that_holds_only_known_keys_loads(tmp_path: Path) -> None:
 
     A project layer holds every key that the loader knows: at the top, namespace,
     roles, inputs and locators; an input of each kind; and a locator of each kind
-    of record with every key of that kind, with source in the requirements
+    of record with every key of that kind, with source-folder in the requirements
     locator. The file loads. A second file that holds source-map in place of
-    source loads too. Neither load raises a configuration error.
+    source-folder loads too. Neither load raises a configuration error.
 
     :verifies: SEG-SREQ-376
     :test-id: SEG-TS-422
     """
-    requirements = {k: v for k, v in KNOWN["requirements"].items() if k != "source"}
+    requirements = {k: v for k, v in KNOWN["requirements"].items() if k != "source-folder"}
     requirements["source-map"] = {"reqs/alpha": "docs/alpha.sdoc"}
     for name, own in (("source", KNOWN["requirements"]), ("map", requirements)):
         entries = {kind: [entry] for kind, entry in {**KNOWN, "requirements": own}.items()}
