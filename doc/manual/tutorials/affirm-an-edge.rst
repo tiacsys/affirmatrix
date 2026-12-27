@@ -32,7 +32,7 @@ kinds and content-hash names of the graph type — hangs below
 
 .. code-block:: console
 
-   $ affirmatrix edge show --below SEG-SYS-009
+   $ affirmatrix edge show --current tests/fixtures/would_be_store --below SEG-SYS-009
    affirmatrix.graph.build --[Implements]--> SEG-SREQ-031 (pending) [needs affirmation]
    affirmatrix.taxonomy.content_hash_names --[Implements]--> SEG-SREQ-032 (pending) [needs affirmation]
    affirmatrix.taxonomy.edge_kinds --[Implements]--> SEG-SREQ-029 (pending) [needs affirmation]
@@ -66,7 +66,7 @@ both endpoints — it reports that edge's state:
 
 .. code-block:: console
 
-   $ affirmatrix edge show --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029
+   $ affirmatrix edge show --current tests/fixtures/would_be_store --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029
    affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (pending) [needs affirmation]
 
 A pending edge has no earlier affirmation to compare against, so there is
@@ -79,7 +79,7 @@ statement, as the would-be store supplies them:
 
 .. code-block:: console
 
-   $ affirmatrix edge show --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029 -v
+   $ affirmatrix edge show --current tests/fixtures/would_be_store --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029 -v
    affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (pending) [needs affirmation]
      from: affirmatrix.taxonomy.node_kinds, not affirmed on this link
        [apiHash]
@@ -126,7 +126,7 @@ a plain directory path rather than a repository. Ask without one:
 
 .. code-block:: console
 
-   $ affirmatrix edge affirm --below SEG-SYS-009 --role Maintainer --reason "Reviewed the vocabulary requirements SEG-SREQ-029 to 032 against the taxonomy module, and the verification tests SEG-TS-001, 002, 003 and 009 against the requirements they cover; all fourteen edges below SEG-SYS-009 hold."
+   $ affirmatrix edge affirm --current tests/fixtures/would_be_store --below SEG-SYS-009 --role Maintainer --reason "Reviewed the vocabulary requirements SEG-SREQ-029 to 032 against the taxonomy module, and the verification tests SEG-TS-001, 002, 003 and 009 against the requirements they cover; all fourteen edges below SEG-SYS-009 hold."
    affirmatrix.graph.build: no repository is configured for this endpoint's anchor; a revision must be given explicitly (--revision)
    $ echo $?
    2
@@ -146,7 +146,7 @@ Affirm
 
 .. code-block:: console
 
-   $ affirmatrix edge affirm --below SEG-SYS-009 --role Maintainer --reason "Reviewed the vocabulary requirements SEG-SREQ-029 to 032 against the taxonomy module, and the verification tests SEG-TS-001, 002, 003 and 009 against the requirements they cover; all fourteen edges below SEG-SYS-009 hold." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   $ affirmatrix edge affirm --current tests/fixtures/would_be_store --below SEG-SYS-009 --role Maintainer --reason "Reviewed the vocabulary requirements SEG-SREQ-029 to 032 against the taxonomy module, and the verification tests SEG-TS-001, 002, 003 and 009 against the requirements they cover; all fourteen edges below SEG-SYS-009 hold." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    affirmed: affirmatrix.graph.build -> SEG-SREQ-031 (Implements)
    affirmed: affirmatrix.taxonomy.content_hash_names -> SEG-SREQ-032 (Implements)
    affirmed: affirmatrix.taxonomy.edge_kinds -> SEG-SREQ-029 (Implements)
@@ -225,7 +225,7 @@ Now ask about one edge again:
 
 .. code-block:: console
 
-   $ affirmatrix edge show --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029
+   $ affirmatrix edge show --current tests/fixtures/would_be_store --kind Implements --from affirmatrix.taxonomy.node_kinds --to SEG-SREQ-029
    affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (active)
      recorded in the case history: not committed
      from apiHash: fd33…a6e7 → fd33…a6e7 (matching)
@@ -280,13 +280,13 @@ Check where the graph stands:
 
 .. code-block:: console
 
-   $ affirmatrix graph status | head -3
+   $ affirmatrix graph status --current tests/fixtures/would_be_store | head -3
    affirmatrix.affirmation.affirmable --[Implements]--> SEG-SREQ-027 (pending)
    affirmatrix.affirmation.affirmable --[Implements]--> SEG-SREQ-056 (pending)
    affirmatrix.affirmation.compose --[Implements]--> SEG-SREQ-024 (pending)
-   $ affirmatrix graph status | grep -c '(active)'
+   $ affirmatrix graph status --current tests/fixtures/would_be_store | grep -c '(active)'
    14
-   $ affirmatrix graph status | tail -1
+   $ affirmatrix graph status --current tests/fixtures/would_be_store | tail -1
    evidence: 0 at the current revision, 0 at another revision, 0 dangling
 
 :cmd:`graph status` lists every strong edge with the state derived from the
@@ -294,7 +294,7 @@ recorded and the current stream — 279 lines, of which the head is quoted
 here; fourteen are active, the other 265 remain pending. Pending edges do not
 fail the verdict, so it exits 0 (:need:`SEG-SREQ-082`). The last line is not
 an edge. It reports the test evidence apart from the edges, with its counts
-(:need:`SEG-SREQ-210`); no run bundle is named here (a bundle is named with ``--bundle``),
+(:need:`SEG-SREQ-210`); no run bundle is named here (a run is an input of the case configuration),
 so all three are zero.
 
 What is not affirmable
@@ -305,7 +305,7 @@ active:
 
 .. code-block:: console
 
-   $ affirmatrix edge affirm --below SEG-SYS-009 --role Maintainer --reason "again" --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   $ affirmatrix edge affirm --current tests/fixtures/would_be_store --below SEG-SYS-009 --role Maintainer --reason "again" --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    not affirmed: affirmatrix.graph.build -> SEG-SREQ-031 (Implements) (it is active — nothing to affirm)
    not affirmed: affirmatrix.taxonomy.content_hash_names -> SEG-SREQ-032 (Implements) (it is active — nothing to affirm)
    not affirmed: affirmatrix.taxonomy.edge_kinds -> SEG-SREQ-029 (Implements) (it is active — nothing to affirm)
@@ -335,7 +335,7 @@ select:
 
 .. code-block:: console
 
-   $ affirmatrix edge affirm --kind Confirms --from run-0001/SEG-TS-001 --role Maintainer --reason "x" --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   $ affirmatrix edge affirm --current tests/fixtures/would_be_store --kind Confirms --from run-0001/SEG-TS-001 --role Maintainer --reason "x" --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    the selector matched no edge
    $ echo $?
    2

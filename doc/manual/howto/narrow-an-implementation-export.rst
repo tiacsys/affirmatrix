@@ -10,34 +10,35 @@ Before you start
 
 - The export and the Doxygen output of the implementation exist. The content
   extractor reads both (see :doc:`../explanation/architecture/content-extractor`).
-- The source files that the Doxygen output names are in a repository that the
-  configuration maps under ``repositories:``.
+- The source files that the Doxygen output names are in the repository that the
+  documentation build names with ``built-from``.
 
 Name the needs you want
 -----------------------
 
-Put the key ``need-ids`` in the implementations block. Its value is the list
-of need identifiers to read. The example below also sets ``types`` and
-``path-root``, because most real exports need them. All paths are relative to
-the directory of the file.
+Put the key ``need-ids`` in the entry under ``implementations``. Its value is the
+list of need identifiers to read. The example below also sets ``types`` and
+``path-root``, because most real exports need them.
 
 .. code-block:: yaml
 
-   case: ./case
-   repositories:
-     library: ../library
-   producer:
+   schema-version: 1
+   namespace: https://example.org/queue/
+   inputs:
+     library: { kind: repository }
+     docs: { kind: docs-build, built-from: library }
+   locators:
      implementations:
-       repository: library
-       export: needs/api-needs.json
-       doxygen: xml/api
-       types: [impl]
-       path-root: include/
-       need-ids:
-         - IMPL-QUEUE-DEFINE
-         - IMPL-queue-put
-         - IMPL-queue-get
-         - IMPL-queue-peek
+       - input: docs
+         export: needs/api-needs.json
+         doxygen: xml/api
+         types: [impl]
+         path-root: include/
+         need-ids:
+           - IMPL-QUEUE-DEFINE
+           - IMPL-queue-put
+           - IMPL-queue-get
+           - IMPL-queue-peek
 
 What each key does:
 
@@ -50,10 +51,8 @@ When you give both ``types`` and ``need-ids``, a need is read only when both
 admit it. Give ``need-ids`` alone, and the type of a need does not matter. Give
 neither, and every need is read.
 
-The names of all the keys, for every block, are in the key list of the
-configuration loader: :external+srs:ref:`the-names-of-the-keys`. This page
-does not repeat the list. A key that is not on that list is refused
-(:need:`SEG-SREQ-376`).
+All the keys are in :doc:`../reference/configuration`. A key that is not on that
+page is refused (:need:`SEG-SREQ-376`).
 
 What happens to a need you did not name
 ---------------------------------------

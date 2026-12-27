@@ -11,7 +11,7 @@ command line composes it into the current stream, and only for the verbs that
 judge evidence (see the last section).
 
 The case stores none of these records. They are built when a verdict is made,
-from the bundles the command line names, and they are not kept
+from the runs that the configuration declares, and they are not kept
 (:need:`SEG-SYS-013`).
 
 The run bundle
@@ -327,33 +327,26 @@ How the command line composes it
 
 The command line chains the requirements reader, the content extractor and this
 extractor into the current stream, in that order, but it builds this extractor
-only for :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate`, and
-only when the operator names bundles with the option ``--bundle PATH``
-(:need:`SEG-SREQ-229`). The option may be given more than once. A relative path
-is taken from the working directory. With no ``--bundle``, the stream holds no
-test evidence. The same directory named twice, also through a link, is read once
+only for :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate`
+(:need:`SEG-SREQ-229`). It reads the runs that the locators of ``test-outcomes``
+name, each at the location that the local layer or the option ``--input`` gives.
+Two runs at the same location, also through a link, are read once
 (:need:`SEG-SREQ-232`); two copies of one bundle give the same outcome
 identities and are refused.
 
 :cmd:`case sync`, :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`,
-:cmd:`edge show` and :cmd:`edge affirm` take no ``--bundle``
-(:need:`SEG-SREQ-230`): the option is an argument error for them, with exit
-status 2, and they never open a bundle. A bundle that the extractor refuses ends
-the verb with exit status 2 and no verdict (:need:`SEG-SREQ-231`). Naming
-bundles together with ``--current`` is refused with exit status 2, because a
-given stream holds its own evidence (:need:`SEG-SREQ-233`). Naming bundles with
-no test-case export in the configuration, or with a store at ``producer.root``,
-is refused with exit status 2 (:need:`SEG-SREQ-235`): the extractor needs
-``producer.specifications``. The implementation export is optional; without it,
-no Witnesses edge is supplied.
+:cmd:`edge show` and :cmd:`edge affirm` never open a run (:need:`SEG-SREQ-230`).
+A run that the extractor refuses ends the verb with exit status 2 and no verdict
+(:need:`SEG-SREQ-231`). A run given together with ``--current`` is refused with
+exit status 2, because a given stream holds its own evidence
+(:need:`SEG-SREQ-233`). A run with no locator of ``test-specifications`` in the
+configuration is refused with exit status 2 (:need:`SEG-SREQ-235`): the extractor
+needs the test-case export. The implementation export is optional; without it, no
+Witnesses edge is supplied.
 
 This extractor supplies no content behind its hashes. Its hash covers a record
 that it builds from a run bundle, so it does not meet the protocol
 :class:`~affirmatrix.records.ContentSource` (:need:`SEG-SREQ-311`).
-
-The configuration names no run. A ``producer`` block that holds the key
-``outcomes`` is refused when the file is read, whatever the key holds
-(:need:`SEG-SREQ-234`).
 
 A proof records the digest of each bundle that supplied an outcome in its scope
 (see :doc:`proof-package`), so a reader can fetch the same bundles and build the

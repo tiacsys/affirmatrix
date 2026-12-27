@@ -11,16 +11,22 @@ extraction revision on each node record
 (:doc:`../explanation/decisions/0016-node-extraction-revision`). The steps
 are the same for every schema change.
 
-Run every command from the directory that holds ``affirmatrix.yaml``. The
-examples name the case ``case/``.
+Run every command from the directory that holds the case. The examples name the
+case ``case/``.
+
+This page is about the schemas of a case. A case from before the configuration
+lay in the case also needs its ``affirmatrix.yaml``: write it with the keys of
+:doc:`../reference/configuration` and commit it in the case. The namespace of
+such a case is ``https://affirmatrix.dev/case``.
 
 Before you start
 ----------------
 
 - Commit every change in the case. The steps below give one commit each,
   and an earlier change mixed into them is hard to review.
-- Map each content repository under ``repositories:`` in the configuration.
-  The tool records a revision only for a repository the configuration maps.
+- Declare each content repository under ``inputs``, and give its location in
+  ``affirmatrix.local.yaml``. The tool records a revision only for a repository
+  that has a location.
 - Commit the content in each content repository. A node whose anchored path
   has a change that is not committed, or that no commit holds, gets no
   revision.
@@ -87,7 +93,7 @@ The commit is a store act. You make it; the tool runs no git.
 .. code-block:: console
 
    $ affirmatrix case sync
-   synced case with affirmatrix.yaml
+   synced case with case/affirmatrix.yaml, case/affirmatrix.local.yaml
      items: 0 new, 0 changed, 0 removed (228 in the case)
      links: 0 new, 0 removed, 0 with a new state (279 in the case)
      265 links need an affirmation. To list them:
@@ -108,8 +114,8 @@ records:
 
    no extraction revision: <repository>: <count> node records
 
-The usual causes are in "Before you start": a repository the configuration
-does not map, or an anchored path with a change that is not committed. Fix the
+The usual causes are in "Before you start": a repository that has no
+location, or an anchored path with a change that is not committed. Fix the
 cause and sync again.
 
 5. Review and commit the sync

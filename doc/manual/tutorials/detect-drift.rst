@@ -22,15 +22,15 @@ them, one line per edge:
 
 .. code-block:: console
 
-   $ affirmatrix graph status | head -3
+   $ affirmatrix graph status --current tests/fixtures/would_be_store | head -3
    affirmatrix.affirmation.affirmable --[Implements]--> SEG-SREQ-027 (pending)
    affirmatrix.affirmation.affirmable --[Implements]--> SEG-SREQ-056 (pending)
    affirmatrix.affirmation.compose --[Implements]--> SEG-SREQ-024 (pending)
-   $ affirmatrix graph status | grep -c '(active)'
+   $ affirmatrix graph status --current tests/fixtures/would_be_store | grep -c '(active)'
    14
-   $ affirmatrix graph status | grep -c '(pending)'
+   $ affirmatrix graph status --current tests/fixtures/would_be_store | grep -c '(pending)'
    265
-   $ affirmatrix graph status > /dev/null; echo $?
+   $ affirmatrix graph status --current tests/fixtures/would_be_store > /dev/null; echo $?
    0
 
 The line shape is the one :cmd:`edge show` prints: source, the kind between
@@ -374,7 +374,7 @@ it removes (:need:`SEG-SREQ-074`, :need:`SEG-SREQ-382`):
    $ affirmatrix case sync --case ./case-copy --current ./store-copy
    no extraction revision: store-copy/content: 228 node records
    removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
-   synced case-copy with affirmatrix.yaml
+   synced case-copy with case-copy/affirmatrix.yaml
      items: 0 new, 0 changed, 0 removed (228 in the case)
      links: 0 new, 1 removed, 0 with a new state (278 in the case)
      265 links need an affirmation. To list them:

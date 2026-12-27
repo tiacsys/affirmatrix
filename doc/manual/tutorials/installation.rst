@@ -58,108 +58,77 @@ is deliberately git-native rather than hidden behind the tool.
 
 The tool never runs git (ADR-0008, ADR-0009): there is no ``affirmatrix
 init`` that would do this invisibly. What the tool does once a worktree
-exists to write into is the subject of the next two sections.
+exists to write into is the subject of the next sections.
 
-The configuration file
-----------------------
+Start the case
+--------------
 
-Every command below reads ``affirmatrix.yaml``. This repository already
-commits one at its root:
-
-.. code-block:: yaml
-
-   case: ./case
-   producer:
-     root: ./tests/fixtures/would_be_store
-
-It names the case — ``./case``, the worktree just mounted — and the
-producer: the source the current stream is read from, the subject of
-:doc:`build-the-graph`. Nothing it carries ever enters a hash; changing
-the file changes what the tool reads, never what it proves (see
-:doc:`../explanation/architecture/command-line-interface`).
-
-Both paths are relative, and the values inside the file resolve against
-the **directory that holds the file**, not against the working directory
-(:need:`SEG-SREQ-135`).
-
-The same rule holds for every path in the file, for example ``export`` and
-``source`` of the requirements, and each entry of ``repositories``. So one file
-works on every machine and in CI:
-
-.. code-block:: yaml
-
-   repositories:
-     docs: .
-   producer:
-     requirements:
-       repository: docs
-       export: ./build/needs.json
-       types: [req]
-       source: ./doc/requirements
-
-A path that you give as an option, such as ``--case`` or ``--bundle``, starts
-from the working directory.
-
-A bare ``affirmatrix`` still looks for
-``./affirmatrix.yaml`` in the working directory, so every command shown
-across these tutorials runs from the repository root, where the committed
-file is found — and runs flag-free. From any other directory — from
-inside ``case/``, where you will later go to commit, say — pass the file
-with ``--config``: ``affirmatrix --config <repository>/affirmatrix.yaml
-case check`` names the same case and the same producer from there.
-
-:cmd:`case init`
-----------------
-
-With the worktree mounted but nothing laid into it yet, ask what the tool
-finds there:
+Every command reads the configuration of the case. It is the file
+``affirmatrix.yaml`` in the folder of the case, and :cmd:`case init` writes it.
+A new case needs one thing that only you can decide: its **namespace**, the
+address that every identifier in the case starts with
+(:need:`SEG-SREQ-401`):
 
 .. code-block:: console
 
-   $ affirmatrix case check
-   layout: (none)
-   missing schemas: coverage_report.schema.json, design_consistency_proof.schema.json, edge-calls.schema.json, edge-confirms.schema.json, edge-excuses.schema.json, edge-implements.schema.json, edge-refines.schema.json, edge-verifies.schema.json, edge-witnesses.schema.json, evidence_manifest.schema.json, execution_coverage_record.schema.json, implementation.schema.json, requirement.schema.json, review_event.schema.json, test_outcome.schema.json, test_specification.schema.json, waiver.schema.json
-   record counts: nodes 0, edges 0, review events 0
-   configuration found: True
-   producer readable: True
-   $ echo $?
-   1
-
-No layout, every schema missing: nothing is there yet. :cmd:`case init` lays
-the store's layout and schema set into the mounted worktree, and nothing
-else (:need:`SEG-SREQ-070`):
-
-.. code-block:: console
-
-   $ affirmatrix case init
+   $ affirmatrix case init --namespace https://affirmatrix.dev/case
    case initialized at case
 
-It is idempotent — run it again over a case that already carries the
-layout and schema set, and it changes neither, printing the same line.
+For the case of your own project, use an address of your own, for example
+``https://example.org/water-heater/``.
 
-:cmd:`case check`
------------------
+The command also lays the store's layout and schema set into the mounted
+worktree, and writes a ``.gitignore`` file (:need:`SEG-SREQ-070`). It is
+idempotent: run it again, and it changes nothing and prints the same line.
 
-Ask again:
+What the case reads
+-------------------
+
+The new configuration holds the version of its schema and the namespace, and nothing else:
+
+.. code-block:: yaml
+
+   schema-version: 1
+   namespace: https://affirmatrix.dev/case
+
+The case of a project also names its **inputs** in this file: a repository, a
+documentation build, a test run. Where these inputs lie on your machine stands
+in a second file, ``case/affirmatrix.local.yaml``, which git ignores. The page
+:doc:`../reference/configuration` has all the keys of both files and a full
+example.
+
+The tutorials need no inputs. They read stand-in records that this repository
+holds, and each command names them with ``--current``. The next page says what
+they are.
+
+Nothing in the configuration ever enters a hash. A change of the file changes
+what the tool reads, never what it proves (see
+:doc:`../explanation/architecture/command-line-interface`).
+
+The commands look for the case in ``./case``, so every command of these
+tutorials runs from the root of the repository. From any other directory, give
+the case with ``--case``.
+
+Check the case
+--------------
 
 .. code-block:: console
 
-   $ affirmatrix case check
+   $ affirmatrix case check --current tests/fixtures/would_be_store
    layout: edges, events, nodes, proofs, schema
    missing schemas: (none)
    record counts: nodes 0, edges 0, review events 0
-   configuration found: True
+   configuration: case/affirmatrix.yaml
    producer readable: True
    $ echo $?
    0
 
 :cmd:`case check` reports five judgements about the case, not one verdict
 about its content: the layout it finds, its schema set — naming any
-schema missing rather than supplying one — its record counts, whether a
-configuration file was found or defaults are in effect, and whether the
-configured producer is readable (:need:`SEG-SREQ-071`). It exits 0 only
-while every declared schema is present and the producer is readable;
-every other outcome is 1.
+schema missing rather than supplying one — its record counts, the
+configuration files it read, and whether the source of the records is
+readable (:need:`SEG-SREQ-071`). It exits 0 only while every declared schema
+is present and the records are readable; every other outcome is 1.
 
 Commit the layout
 -----------------

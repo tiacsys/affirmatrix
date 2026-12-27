@@ -6,4 +6,5 @@ Information-oriented. (Diátaxis: reference.)
 .. toctree::
    :maxdepth: 1
 
+   configuration
    glossary

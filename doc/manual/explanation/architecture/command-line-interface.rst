@@ -8,14 +8,14 @@ and :cmd:`proof verify` for a package that exists), with ``case``, ``node`` and
 ``edge`` around them so an operator can drive all three on a real case without a
 Python script. Every verb's outcome is the library's alone
 (:mod:`affirmatrix.cli`); this page states what each verb calls, how an exit
-status is decided, the five repository reads the adapter alone may perform, the
-configuration loader's keys, and a few facts an operator needs that the
+status is decided, the five repository reads the adapter alone may perform, how
+a command finds its inputs, and a few facts an operator needs that the
 requirement text does not spell out on its own: the hex-shaped revision, the
 repository-name lookup miss, and the two different scopes a cleanliness check
 can have.
 
-Fourteen commands, one dispatch entry
----------------------------------------
+Sixteen commands, one dispatch entry
+--------------------------------------
 
 ``affirmatrix <noun> <verb>``, parsed and dispatched by
 :func:`affirmatrix.cli.main`:
@@ -33,6 +33,8 @@ Noun          Verb                Library call
                                    then the removal of held test evidence
 ``case``      ``refresh``         :meth:`~affirmatrix.case.AffirmationStore.refresh_schemas`
 ``case``      ``remove``          :meth:`~affirmatrix.case.AffirmationStore.remove_edges`
+``config``    ``show``            :func:`affirmatrix.config.load`
+``config``    ``locate``          :meth:`~affirmatrix.case.AffirmationStore.open_local_layer`
 ``graph``     ``check``           :func:`affirmatrix.graph.build`
 ``graph``     ``status``          :func:`~affirmatrix.drift.derive`
 ``node``      ``show``            :func:`~affirmatrix.drift.compare_node`, then the
@@ -55,83 +57,82 @@ Noun          Verb                Library call
 ``proof``     ``verify``          :func:`affirmatrix.proof.verify`
 ============  ==================  =============================================================
 
-A verb that needs the current stream (every one but :cmd:`case init`) resolves
-it in one order. Only :cmd:`graph status`, :cmd:`proof check` and
-:cmd:`proof generate` read run bundles into it (see "Test evidence" below).
+Every verb but :cmd:`case init`, :cmd:`case check`, :cmd:`case refresh`,
+:cmd:`proof show` and :cmd:`proof verify` needs the configuration of the case
+and refuses a case without one (:need:`SEG-SREQ-400`). A verb that needs the
+current stream (every one but :cmd:`case init` and the ``config`` verbs)
+resolves it in one order. Only :cmd:`graph status`, :cmd:`proof check` and
+:cmd:`proof generate` read verification runs into it (see "Test evidence"
+below).
 
-``--current <path>`` names a would-be store explicitly and wins. Otherwise the
-producer is composed from the configuration: the requirements reader when
-``producer.requirements`` is set, then the content extractor when
-``producer.implementations`` or ``producer.specifications`` is set, then the
-outcome extractor over the bundles named with ``--bundle``, chained in that
-order into one stream (:func:`affirmatrix.sources.composed.from_config`). Only
-when the configuration names no reader does ``producer.root`` (the would-be
-store) apply. Absent all of them, or when a configured input cannot be read, the
-command exits 2: it was asked to judge something with no second stream to
-compare against.
+``--current <path>`` names a store of stand-in records and wins. It serves the
+tests of the tool and the tutorials. Otherwise the locators of the configuration
+decide: one requirements reader for the locator of ``requirements``, one content
+extractor for those of ``implementations`` and ``test-specifications``, and the
+outcome extractor over the runs, chained in that order into one stream
+(:func:`affirmatrix.sources.composed.from_config`). A configuration without a
+locator names no source, so the command exits 2: it was asked to judge
+something with no second stream to compare against.
 
 Each reader anchors its records to one repository, by name and by
-repository-relative path. That is the repository its own block names with
-``repository``, or else the one ``producer.repository`` names
-(:need:`SEG-SREQ-286`). The configuration file's paths are all taken from the
-file's directory, so the composition re-derives the requirements source
-directory, or each file of the source map, relative to the reader's repository.
-A source path that does not lie under the repository, a reader with no
-repository, a repository that is not in ``repositories``, an unreadable export
-and a source file that cannot be read are each a request it could not judge
-(exit 2). The message names the reader by the name of its block:
-``requirements``, ``specifications`` or ``implementations`` (:need:`SEG-SREQ-292`).
-A content extractor that cannot supply some nodes is the same request, and its
-message names every such node, so one run shows every repair to make.
-The configuration names no run bundle. A ``producer`` block that holds the key
-``outcomes`` is refused when the file is read (exit 2). The operator names the
-bundles with ``--bundle`` when a command runs, so a new run is a new option
-value and needs no change to the file.
+repository-relative path. That is the repository that the documentation build
+names with ``built-from`` (:need:`SEG-SREQ-420`). A source path that does not lie
+under the repository, an unreadable export and a source file that cannot be read
+are each a request it could not judge (exit 2). An input that the command needs
+and that has no location is the same. The message names the input, and says
+where to give the location (:need:`SEG-SREQ-418`). A content extractor that
+cannot supply some nodes is the same request, and its message names every such
+node, so one run shows every repair to make.
 
-A run bundle often lies outside the source checkout, for example in a build
-directory. It needs no repository name and no entry in ``repositories``:
+The option ``--input NAME=PATH`` gives a location for one command. A new test run
+is a new location for the input that the configuration already declares, so it
+needs no change to a file that is committed:
 
 .. code-block:: console
 
-   $ affirmatrix graph status --bundle /path/to/build/bundles/run-2026-09-29 --revision <revision>
+   $ affirmatrix graph status --input checks=/path/to/build/bundles/run-2026-09-29
 
-The bundle needs ``producer.specifications`` in the configuration, because a
-result cannot map to a test specification without the test-case export. The
-revision of each outcome is the revision the bundle records for the checkout
-that the top-level key ``implementation`` names (for ``implementation: source``,
-the file ``source.sha`` in the bundle). The key ``implementations`` is optional.
-Without it, no Witnesses edge is supplied.
+A verification run needs a locator of ``test-specifications``, because a result
+cannot map to a test specification without the test-case export. The revision of
+each outcome is the revision that the run records for the repository that
+``tested`` names (for ``tested: source``, the file ``source.sha`` in the bundle).
+A locator of ``implementations`` is optional. Without it, no Witnesses edge is
+supplied.
 
 Test evidence
 -------------
 
 Test evidence is not stored in the case. A verb that judges evidence builds it
-from the run bundles that the operator names, every time it runs
+from the runs that the configuration declares, every time it runs
 (:need:`SEG-SREQ-229`, :need:`SEG-SREQ-230`):
 
-* :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` take the
-  option ``--bundle PATH``, which may be given more than once. A relative path is
-  taken from the working directory, while every path in the configuration file is
-  taken from the file's directory. With no ``--bundle``, the stream holds no test
-  evidence. Each named bundle is read and its digest is computed, whatever
-  revision it records. The same directory named twice, also through a link, is
-  read once (:need:`SEG-SREQ-232`). A bundle that is refused (a path that is not
-  a directory, a dirty implementation checkout, no name, no run artifact, no
+* :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` read the runs
+  that the locators of ``test-outcomes`` name. Each run is read and its digest is
+  computed, whatever revision it records. Two runs at the same location, also
+  through a link, are read once (:need:`SEG-SREQ-232`). A run that is refused (a
+  path that is not a directory, a dirty checkout, no name, no run artifact, no
   revision) ends the verb with exit status 2 and no verdict
   (:need:`SEG-SREQ-231`).
-* ``--bundle`` together with ``--current`` is refused with exit status 2: a given
-  stream holds its own evidence (:need:`SEG-SREQ-233`). ``--bundle`` with no
-  test-case export in the configuration, or with a store at ``producer.root``,
-  is refused with exit status 2 (:need:`SEG-SREQ-235`).
+* A run without a location is left out by :cmd:`graph status`. The report names
+  it in a line of its own, and in the JSON form under ``runsWithoutLocation``
+  (:need:`SEG-SREQ-422`). :cmd:`proof check` and :cmd:`proof generate` refuse
+  with exit status 2, because the results that are missing could be the failed
+  ones (:need:`SEG-SREQ-419`).
+* A run given with ``--input`` together with ``--current`` is refused with exit
+  status 2: a given stream holds its own evidence (:need:`SEG-SREQ-233`). A run
+  with no locator of ``test-specifications`` in the configuration is refused with
+  exit status 2 (:need:`SEG-SREQ-235`).
+* All runs name one tested repository. The proof gate judges at one revision, so
+  runs of several repositories are refused (:need:`SEG-SREQ-421`).
 * :cmd:`case sync`, :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`,
-  :cmd:`edge show` and :cmd:`edge affirm` take no ``--bundle``. The option is an
-  argument error for them, with exit status 2, and they read no bundle.
+  :cmd:`edge show` and :cmd:`edge affirm` read no run.
 
 The proof verbs always need the implementation revision (:need:`SEG-SREQ-112`).
 :cmd:`graph status` needs it only where the current stream holds a test outcome,
 and without one it needs neither a revision nor a clean tree. Given as
 ``--revision`` it is used as it is. Otherwise it is discovered from the
-implementation repository, which must be clean, an untracked file included. If
+repository that the declared runs tested, which must be clean, an untracked file
+included. If
 no revision can be obtained, including when git cannot read the configured
 repository, the verb exits with status 2 (:need:`SEG-SREQ-208`).
 
@@ -168,14 +169,13 @@ sync names as removed (:need:`SEG-SREQ-398`):
 .. code-block:: text
 
    removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
-   synced case-copy with affirmatrix.yaml
+   synced case-copy with case-copy/affirmatrix.yaml
      items: 0 new, 0 changed, 0 removed (228 in the case)
      links: 0 new, 1 removed, 0 with a new state (278 in the case)
      265 links need an affirmation. To list them:
        affirmatrix --case ./case-copy edge show --needs-affirmation --current ./store-copy
 
-The first line names the configuration file as ``--config`` gave it, or
-``affirmatrix.yaml``. If there is no such file, it says ``with the defaults``
+The first line names the configuration files that the command read
 (:need:`SEG-SREQ-399`). ``items`` are node records and ``links`` are edge
 records (:need:`SEG-SREQ-395`, :need:`SEG-SREQ-396`). A node is changed when a
 content hash differs; an anchor or an extraction revision alone does not change
@@ -185,7 +185,7 @@ The sync counts from the records that it read before the write and the records
 that it writes, so it does not read the case again. Which edge needs an
 affirmation is the rule of :func:`~affirmatrix.affirmation.affirmable`, which
 :cmd:`edge show --needs-affirmation` also uses. The printed command repeats
-``--config``, ``--case`` and ``--current`` as given (:need:`SEG-SREQ-397`). The
+``--case``, ``--current`` and ``--input`` as given (:need:`SEG-SREQ-397`). The
 code is in ``cli/_sync_summary.py``. A refused sync prints no summary.
 
 :cmd:`case sync` and vanished records
@@ -236,7 +236,8 @@ Showing a node
 :cmd:`node show ID` compares the node record that the case holds with the node
 record that the current stream supplies (:need:`SEG-SREQ-313`). The identifier
 is the case-local identifier, verbatim. The verb takes ``--current``,
-``--json`` and ``-v``. It takes no ``--bundle`` (:need:`SEG-SREQ-230`).
+``--input``, ``--json`` and ``-v``. It reads no verification run
+(:need:`SEG-SREQ-230`).
 
 The case's record is the node as it stood at the last :cmd:`case sync`. It is
 not the node as it stood at an affirmation. A match after a new sync therefore
@@ -252,8 +253,8 @@ with a message that names the cause:
 
 1. The case holds exactly one node with the identifier
    (:need:`SEG-SREQ-322`).
-2. A current stream is available: given, configured, or at its configured
-   location (:need:`SEG-SREQ-202`, :need:`SEG-SREQ-142`).
+2. A current stream is available: given or configured
+   (:need:`SEG-SREQ-142`).
 3. The current stream can be read in full (:need:`SEG-SREQ-323`). An error
    that a reader raises while it supplies its records counts as unreadable.
 4. The current stream holds the identifier at most once
@@ -556,7 +557,7 @@ two packages is refused with exit status 2, and the refusal lists both
 missing, is not JSON or fails its schema, is refused the same way
 (:need:`SEG-SREQ-254`).
 
-A package named by path needs no case and no configuration file
+A package named by path needs no case and no configuration
 (:need:`SEG-SREQ-270`). The package is read with the schemas that the tool
 carries. A configuration file that exists but cannot be read still gives exit
 status 2, also for a path.
@@ -571,9 +572,10 @@ the keys ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
 a package give one report.
 
 :cmd:`proof verify` runs the checks of the proof verifier
-(:doc:`proof-verifier`) and prints each one with its status. ``--bundle PATH``
-(repeatable) gives the verifier the run bundles that the invocation names, and
-no others (:need:`SEG-SREQ-257`). ``--affirmations`` gives it the case of the
+(:doc:`proof-verifier`) and prints each one with its status. ``--input NAME=PATH``
+(repeatable) gives the verifier the runs that the invocation names, and no
+others. A run of the local file is not used, because the person who verifies decides
+which evidence counts (:need:`SEG-SREQ-257`). ``--affirmations`` gives it the case of the
 invocation (:need:`SEG-SREQ-258`). There is no ``--revision``: the verifier
 judges at the revision the package records, and the command asks for no
 revision (:need:`SEG-SREQ-262`). Its JSON report has ``snapshotId`` and a list
@@ -730,9 +732,9 @@ endpoints. For an edge across two repositories, abbreviated digits must identify
 a commit in each.
 
 A given revision is never recorded as an extraction revision (see below). The
-anchors of the would-be store carry a literal filesystem path as their
-"repository", which never resolves through the configured map. So every
-affirmation over that store needs a full commit hash.
+anchors of the would-be store carry the repository name ``content``, which the
+configuration does not declare. So every affirmation over that store needs a full
+commit hash.
 
 The proof gate takes ``--revision`` as given. It does no look-up.
 
@@ -787,47 +789,29 @@ is a claim about the repository as a whole, not about any one endpoint.
 Configuration
 ----------------
 
-:mod:`affirmatrix.config` reads a YAML file with ``yaml.safe_load``,
-``./affirmatrix.yaml`` by default, every parameter defaulted when the file
-is absent or empty:
+:mod:`affirmatrix.config` reads the two layers from the folder of the case with
+``yaml.safe_load``: ``affirmatrix.yaml``, which the case records, and
+``affirmatrix.local.yaml``, which it does not
+(:doc:`../decisions/0019-two-layers-of-configuration`). The page
+:doc:`../../reference/configuration` has every key. The loader opens no input. It
+checks what the files say about each other: that each locator names a declared
+input of the right kind, that each build and each run names a declared
+repository, and that each location belongs to a declared input. Whether a
+location exists shows when a reader opens it.
 
-.. code-block:: yaml
+A content anchor names a repository by the name of its input. A name that is not
+declared, or that has no location, resolves to *no repository*
+(:need:`SEG-SREQ-121`). The would-be store's own anchors carry the name
+``content``, which no configuration of the tutorials declares. So ``--revision`` is
+needed wherever a revision is resolved over that store (:cmd:`edge affirm`'s two
+endpoints, the proof gate's revision).
 
-   case: ./case
-   producer:
-     root: ./tests/fixtures/would_be_store
-   repositories:
-     implementation: /path/to/impl/repo
-     requirements: /path/to/reqs/repo
-   implementation: implementation
-   roles: [SoftwareEngineer, TestEngineer]
-
-====================================  ===============================================================
-Key                                   Carries
-====================================  ===============================================================
-``case``                              the case root (default ``./case``)
-``producer.root``                     the current stream's producer (default: none configured)
-``producer.repository`` and the       the readers' inputs; when any reader is set it supplies
-reader blocks                         the current stream and ``producer.root`` is ignored
-``repositories.<name>``               a repository name an anchor may carry, mapped to its path
-``implementation``                    which configured repository is the implementation one, and
-                                      the checkout of a named run bundle whose revision and dirty flag
-                                      decide
-``roles``                             a list, the accepted affirmation roles
-====================================  ===============================================================
-
-A name absent from ``repositories`` — including every name the would-be
-store's own anchors carry, since those are literal paths, never configured
-names — resolves to *no repository*, the fallback that makes ``--revision``
-a requirement rather than a special case anywhere a revision is resolved
-(:cmd:`edge affirm`'s two endpoints, the proof gate's implementation revision).
-``--case`` given on the command line overrides the file's own ``case``; no
-value this loader carries ever reaches a content hash, a node hash, an edge
-hash, or a design root. A file whose top level is not a mapping, or whose
-keys carry the wrong shape (a ``repositories`` entry that is not a string,
-say), or that holds a key the loader does not know, at the top of the file, in
-``producer`` or in a reader block (:need:`SEG-SREQ-376`), is a refusal the loader raises and the command line renders as exit 2,
-a request it could not judge — never a guess at what was meant.
+No value that the loader carries reaches a content hash, a node hash, an edge
+hash, or a design root. The namespace is in the identifiers and in no hash. A
+file whose top level is not a mapping, a key with the wrong shape, or a key that
+the loader does not know (:need:`SEG-SREQ-376`) is a refusal that the loader
+raises and the command line renders as exit 2, a request it could not judge,
+never a guess at what was meant.
 
 See also
 -----------
