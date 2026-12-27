@@ -4,8 +4,8 @@ Case
 The verbs that act on a case.
 
 A case written before ADR-0013 can hold test outcome nodes and evidence edges.
-The first case sync after the change removes them. The case needs no other
-migration step, and its verdicts do not depend on them.
+The first :cmd:`case sync` after the change removes them. The case needs no
+other migration step, and its verdicts do not depend on them.
 
 .. sreq:: A case is brought into being, inspected, synced, refreshed, trimmed, rechained and upgraded
    :id: SEG-SREQ-069
@@ -20,7 +20,7 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-070
    :refines: SEG-SREQ-069
 
-   The command-line interface shall have case init create a case's
+   The command-line interface shall have :cmd:`case init` create a case's
    layout, schema set and project layer, succeeding without altering any
    of them when the case root it is given already carries them.
 
@@ -28,7 +28,7 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-412
    :refines: SEG-SREQ-070, SEG-UN-010
 
-   When case init creates a project layer, the command-line interface
+   When :cmd:`case init` creates a project layer, the command-line interface
    shall write the namespace that the operator gives into it or, if none
    is given, refuse and exit with status 2, a request it could not
    judge.
@@ -37,14 +37,14 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-497
    :refines: SEG-SREQ-070, SEG-SREQ-495
 
-   When case init creates a project layer, the command-line interface shall
-   write the schema version that the configuration loader reads into it.
+   When :cmd:`case init` creates a project layer, the command-line interface
+   shall write the schema version that the configuration loader reads into it.
 
 .. sreq:: case init never changes the namespace of a case
    :id: SEG-SREQ-414
    :refines: SEG-SREQ-070, SEG-UN-010
 
-   If case init is given a namespace other than the one that the project
+   If :cmd:`case init` is given a namespace other than the one that the project
    layer states, then the command-line interface shall change nothing
    and exit with status 2, a request it could not judge.
 
@@ -52,15 +52,15 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-415
    :refines: SEG-SREQ-070, SEG-UN-088
 
-   The command-line interface shall have case init and config locate
-   make git ignore the local layer in the repository of the case, and
-   keep every other rule of the ignore file.
+   The command-line interface shall have :cmd:`case init` and
+   :cmd:`config locate` make git ignore the local layer in the repository of the
+   case, and keep every other rule of the ignore file.
 
 .. sreq:: case check reports a case's five judgements
    :id: SEG-SREQ-071
    :refines: SEG-SREQ-069, SEG-UN-008
 
-   The command-line interface shall have case check report the case's
+   The command-line interface shall have :cmd:`case check` report the case's
    layout, its schema set — naming any schema missing rather than
    supplying one — its record counts, the files of its configuration, and
    whether its configured inputs are readable.
@@ -69,15 +69,15 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-466
    :refines: SEG-SREQ-071, SEG-SREQ-460, SEG-UN-008
 
-   The command-line interface shall have case check report the last act of
-   the chain or, if the acts cannot be read as one chain, the reason, and
+   The command-line interface shall have :cmd:`case check` report the last act
+   of the chain or, if the acts cannot be read as one chain, the reason, and
    exit in this case with status 1, its negative verdict.
 
 .. sreq:: case sync writes the derived stream
    :id: SEG-SREQ-072
    :refines: SEG-SREQ-069, SEG-UN-005
 
-   The command-line interface shall write, in response to case sync, the
+   The command-line interface shall write, in response to :cmd:`case sync`, the
    derived stream the suspect detector produces from both record sources,
    never the current stream a producer supplies unmodified.
 
@@ -85,7 +85,7 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-136
    :refines: SEG-SREQ-072, SEG-UN-006
 
-   If case sync cannot build the current stream it is given, or cannot
+   If :cmd:`case sync` cannot build the current stream it is given, or cannot
    build a graph from it, then the command-line interface shall write
    nothing to the case and exit with status 2, a request it could not
    judge.
@@ -94,9 +94,10 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-074
    :refines: SEG-SREQ-072, SEG-UN-007
 
-   When case sync has written the derived stream, the command-line interface
-   shall remove from the case every recorded strong edge that is absent from
-   the current stream, naming each and stating whether it had been affirmed.
+   When :cmd:`case sync` has written the derived stream, the command-line
+   interface shall remove from the case every recorded strong edge that is
+   absent from the current stream, naming each and stating whether it had been
+   affirmed.
 
 .. sreq:: case sync writes all or nothing
    :id: SEG-SREQ-212
@@ -104,23 +105,24 @@ migration step, and its verdicts do not depend on them.
 
    If a record of the derived stream does not validate against the case's schema
    copy, then the command-line interface shall write nothing to the case in
-   response to case sync and exit with status 2, a request it could not judge.
+   response to :cmd:`case sync` and exit with status 2, a request it could not
+   judge.
 
 .. sreq:: case sync clears the test evidence a case holds
    :id: SEG-SREQ-228
    :refines: SEG-SREQ-072
 
-   When case sync has written the derived stream, the command-line interface
-   shall remove from the case every test outcome node and every edge of kind
-   Confirms, Witnesses or Excuses that the case holds, naming each.
+   When :cmd:`case sync` has written the derived stream, the command-line
+   interface shall remove from the case every test outcome node and every edge
+   of kind Confirms, Witnesses or Excuses that the case holds, naming each.
 
 .. sreq:: case sync removes the nodes that have vanished
    :id: SEG-SREQ-382
    :refines: SEG-SREQ-072
 
-   When case sync has written the derived stream, the command-line interface
-   shall remove from the case every recorded node that is absent from the
-   current stream, other than a test outcome node or a waiver node, naming
+   When :cmd:`case sync` has written the derived stream, the command-line
+   interface shall remove from the case every recorded node that is absent from
+   the current stream, other than a test outcome node or a waiver node, naming
    each.
 
 .. sreq:: case sync leaves every review event unchanged
@@ -128,25 +130,25 @@ migration step, and its verdicts do not depend on them.
    :refines: SEG-SREQ-072
 
    The command-line interface shall leave every review event of the case
-   unchanged in response to case sync.
+   unchanged in response to :cmd:`case sync`.
 
 .. sreq:: case sync states what it did to the nodes
    :id: SEG-SREQ-395
    :refines: SEG-SREQ-072, SEG-UN-005
 
-   When case sync has written the derived stream, the command-line interface
-   shall state how many nodes the sync added to the case, how many nodes it
-   wrote with a changed content hash, how many nodes it removed, and how many
-   nodes the case holds.
+   When :cmd:`case sync` has written the derived stream, the command-line
+   interface shall state how many nodes the sync added to the case, how many
+   nodes it wrote with a changed content hash, how many nodes it removed, and
+   how many nodes the case holds.
 
 .. sreq:: case sync states what it did to the edges
    :id: SEG-SREQ-396
    :refines: SEG-SREQ-072, SEG-UN-005
 
-   When case sync has written the derived stream, the command-line interface
-   shall state how many edges the sync added to the case, how many edges it
-   removed, how many edges it wrote with a changed state, and how many edges
-   the case holds.
+   When :cmd:`case sync` has written the derived stream, the command-line
+   interface shall state how many edges the sync added to the case, how many
+   edges it removed, how many edges it wrote with a changed state, and how many
+   edges the case holds.
 
 An edge is affirmable when :need:`SEG-SREQ-027` and :need:`SEG-SREQ-056` let
 an affirmation be accepted for it.
@@ -155,23 +157,23 @@ an affirmation be accepted for it.
    :id: SEG-SREQ-397
    :refines: SEG-SREQ-072, SEG-UN-098
 
-   When case sync has written the derived stream, the command-line interface
-   shall state how many affirmable edges the case holds and, if there is at
-   least one, the command that lists them, with the options that select the
-   same case and the same inputs.
+   When :cmd:`case sync` has written the derived stream, the command-line
+   interface shall state how many affirmable edges the case holds and, if there
+   is at least one, the command that lists them, with the options that select
+   the same case and the same inputs.
 
 .. sreq:: case sync prints its counts after the removals
    :id: SEG-SREQ-398
    :refines: SEG-SREQ-395, SEG-SREQ-396, SEG-SREQ-397
 
-   The command-line interface shall print the counts of case sync after every
-   record that it names as removed.
+   The command-line interface shall print the counts of :cmd:`case sync` after
+   every record that it names as removed.
 
 .. sreq:: case sync names the configuration it used
    :id: SEG-SREQ-399
    :refines: SEG-SREQ-072, SEG-UN-005
 
-   When case sync has written the derived stream, the command-line
+   When :cmd:`case sync` has written the derived stream, the command-line
    interface shall name the project layer it used and, where it exists,
    the local layer.
 
@@ -179,7 +181,7 @@ an affirmation be accepted for it.
    :id: SEG-SREQ-075
    :refines: SEG-SREQ-069, SEG-UN-032
 
-   The command-line interface shall remove, in response to case remove,
+   The command-line interface shall remove, in response to :cmd:`case remove`,
    only the edge records its selector names.
 
 .. sreq:: The schema copy is refreshed on request
@@ -195,7 +197,7 @@ an affirmation be accepted for it.
    :refines: SEG-SREQ-069, SEG-UN-006, SEG-UN-010
 
    If the configured inputs cannot be read, then the command-line interface shall
-   have case check report the reason the library gave, in the
+   have :cmd:`case check` report the reason the library gave, in the
    human-readable and in the machine-readable rendering.
 
 Several people affirm at the same time
@@ -218,7 +220,7 @@ holds this commit.
    :id: SEG-SREQ-463
    :refines: SEG-SREQ-069, SEG-SREQ-457, SEG-UN-099
 
-   The command-line interface shall have case rechain put the unpublished
+   The command-line interface shall have :cmd:`case rechain` put the unpublished
    acts of the case behind all other acts, in the order that they had, and
    change nothing in an act but the name of the act before it.
 
@@ -228,13 +230,13 @@ holds this commit.
 
    If the acts of the case are not one chain without a change of a published
    act, then the command-line interface shall change nothing in response to
-   case rechain and exit with status 2, a request it could not judge.
+   :cmd:`case rechain` and exit with status 2, a request it could not judge.
 
 .. sreq:: case rechain names each act that got a new name
    :id: SEG-SREQ-468
    :refines: SEG-SREQ-463
 
-   When case rechain has changed the acts of a case, the command-line
+   When :cmd:`case rechain` has changed the acts of a case, the command-line
    interface shall state the old and the new name of each changed act or, if
    it changed none, that there was nothing to change.
 
@@ -283,13 +285,14 @@ history* is a file that ``git fast-import`` turns into a new branch. The person 
    :refines: SEG-SREQ-485
 
    If the case has the present format, then the command-line interface shall
-   have case upgrade state that there is nothing to upgrade, and write no file.
+   have :cmd:`case upgrade` state that there is nothing to upgrade, and write no
+   file.
 
 .. sreq:: case upgrade counts what it kept
    :id: SEG-SREQ-493
    :refines: SEG-SREQ-485, SEG-UN-101
 
-   When case upgrade has written the upgraded history, the command-line
+   When :cmd:`case upgrade` has written the upgraded history, the command-line
    interface shall state the number of its commits, acts and affirmations, the
    number of affirmations of each author, and the commands that make the
    branch.
@@ -299,4 +302,4 @@ history* is a file that ``git fast-import`` turns into a new branch. The person 
    :refines: SEG-SREQ-485
 
    The command-line interface shall change neither a file nor the repository
-   of the case in response to case upgrade.
+   of the case in response to :cmd:`case upgrade`.

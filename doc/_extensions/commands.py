@@ -1,33 +1,24 @@
-"""Shows the commands of affirmatrix in the text of a page as code.
+"""The role ``:cmd:`` for a command of affirmatrix, as in ``:cmd:`edge show```.
 
-The requirements name a command in plain words: "the command-line interface shall
-have edge show render ...". Inline markup there would change the text, and the text
-is what a hash covers. So the markup is added when a page is written: this extension
-puts each command into a ``literal`` node, after sphinx-needs has read the needs and
-rendered them. The source and ``needs.json`` stay as they are.
+The requirements and the test descriptions name commands inside a sentence. The role
+shows in the source where a command begins and ends, and it puts the command on the page
+as code.
 
-The commands come from the command line itself (:func:`command_names`). So a new
-command needs no change here, and a name that is no command is never marked.
+The role knows the commands from the command line itself (:func:`command_names`). A name
+that is no command gives a warning, so a typing error or a renamed command does not stay
+in a text. The title of a need is plain text for sphinx-needs, so a command there has no
+role.
 """
 
 from __future__ import annotations
 
 import argparse
-import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Sequence
+from functools import cache
+from typing import Any
 
 from docutils import nodes
-
-#: Text in these nodes stays as it is: it is code or a link already, or it is a
-#: heading, whose text also stands in the navigation.
-_SKIP = (
-    nodes.literal,
-    nodes.literal_block,
-    nodes.reference,
-    nodes.title,
-    nodes.raw,
-    nodes.comment,
-)
+from docutils.parsers.rst.states import Inliner
 
 #: The class of a command, so that a style can tell it from other code.
 CLASS = "affirmatrix-command"
@@ -40,63 +31,42 @@ def _choices(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentPars
     return {}
 
 
-def command_names(parser: argparse.ArgumentParser) -> list[str]:
+def command_names(parser: argparse.ArgumentParser) -> frozenset[str]:
     """Every command of ``parser`` as it is typed: ``edge show``."""
-    return sorted(
+    return frozenset(
         f"{noun} {verb}"
         for noun, noun_parser in _choices(parser).items()
         for verb in _choices(noun_parser)
     )
 
 
-def pattern(names: Iterable[str]) -> re.Pattern[str]:
-    """Matches each of ``names`` as whole words, also over a line break."""
-    longest_first = sorted(names, key=len, reverse=True)
-    words = "|".join(r"\s+".join(map(re.escape, name.split())) for name in longest_first)
-    return re.compile(rf"(?<![\w-])(?:{words})(?![\w-])")
-
-
-def split(text: str, commands: re.Pattern[str]) -> Iterator[nodes.Node]:
-    """``text`` as nodes: the plain parts, and one ``literal`` for each command."""
-    end = 0
-    for match in commands.finditer(text):
-        if match.start() > end:
-            yield nodes.Text(text[end : match.start()])
-        name = " ".join(match.group().split())
-        yield nodes.literal(name, name, classes=[CLASS])
-        end = match.end()
-    if end < len(text):
-        yield nodes.Text(text[end:])
-
-
-def _skipped(node: nodes.Node) -> bool:
-    parent = node.parent
-    while parent is not None:
-        if isinstance(parent, _SKIP):
-            return True
-        parent = parent.parent
-    return False
-
-
-def mark(doctree: nodes.Node, commands: re.Pattern[str]) -> None:
-    """Put each command in the text of ``doctree`` into a ``literal`` node."""
-    for text in list(doctree.findall(nodes.Text)):
-        if commands.search(text) and not _skipped(text):
-            text.parent.replace(text, list(split(str(text), commands)))
-
-
-def _on_resolved(app, doctree, docname) -> None:
-    mark(doctree, app.affirmatrix_commands)
-
-
-def _on_inited(app) -> None:
+@cache
+def known_commands() -> frozenset[str]:
+    """The commands of the affirmatrix that is installed."""
     from affirmatrix.cli import build_parser
 
-    app.affirmatrix_commands = pattern(command_names(build_parser()))
+    return command_names(build_parser())
+
+
+def command_role(
+    name: str,
+    rawtext: str,
+    text: str,
+    lineno: int,
+    inliner: Inliner,
+    options: dict[str, Any] | None = None,
+    content: Sequence[str] = (),
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
+    """One command as code, and a warning when affirmatrix has no such command."""
+    command = " ".join(text.split())
+    messages = []
+    if command not in known_commands():
+        messages.append(
+            inliner.reporter.warning(f"affirmatrix has no command {command!r}", line=lineno)
+        )
+    return [nodes.literal(rawtext, command, classes=[CLASS])], messages
 
 
 def setup(app):
-    app.connect("builder-inited", _on_inited)
-    # sphinx-needs renders the needs at the default priority 500.
-    app.connect("doctree-resolved", _on_resolved, priority=700)
-    return {"version": "1.0", "parallel_read_safe": True, "parallel_write_safe": True}
+    app.add_role("cmd", command_role)
+    return {"version": "2.0", "parallel_read_safe": True, "parallel_write_safe": True}

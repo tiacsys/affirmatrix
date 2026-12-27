@@ -36,11 +36,11 @@ def test_node_show_exits_with_status_0_while_every_hash_matches(
     """node show exits with status 0 while every named hash of the node matches.
 
     The case holds a requirement, a test specification and an implementation,
-    synced from one repository. Nothing has changed. For each node, node show
-    exits with status 0, and every hash is matching in the text and in the JSON.
-    A file that no node anchors is then added to the repository and not
-    committed. The repository differs from its commit, and node show still exits
-    with status 0 for each node.
+    synced from one repository. Nothing has changed. For each node,
+    :cmd:`node show` exits with status 0, and every hash is matching in the text
+    and in the JSON. A file that no node anchors is then added to the repository
+    and not committed. The repository differs from its commit, and
+    :cmd:`node show` still exits with status 0 for each node.
 
     :verifies: SEG-SREQ-320
     :test-id: SEG-TS-242
@@ -67,9 +67,9 @@ def test_node_show_exits_with_status_0_for_a_matching_hash_on_a_dirty_checkout(
     A file of a requirement changes in the working tree and is not committed.
     Then the case is synced, so the case holds the hash of the changed content.
     The case holds no extraction revision for the node, because the path is
-    dirty. node show for that requirement exits with status 0. Its hash is
-    matching. The worktree line names the path that differs, and the JSON dirty
-    paths are that one path.
+    dirty. :cmd:`node show` for that requirement exits with status 0. Its hash
+    is matching. The worktree line names the path that differs, and the JSON
+    dirty paths are that one path.
 
     :verifies: SEG-SREQ-320
     :test-id: SEG-TS-243
@@ -93,10 +93,10 @@ def test_node_show_exits_with_status_1_while_a_hash_differs(
 ) -> None:
     """node show exits with status 1 while a named hash of the node differs.
 
-    The case holds a test specification with the hashes specHash and implHash.
-    A control run exits with status 0. Then the file of implHash changes in the
-    working tree. The file of specHash does not change. node show exits with
-    status 1, in the text and in the JSON, although specHash still matches.
+    The case holds a test specification with the hashes specHash and implHash. A
+    control run exits with status 0. Then the file of implHash changes in the
+    working tree. The file of specHash does not change. :cmd:`node show` exits
+    with status 1, in the text and in the JSON, although specHash still matches.
 
     :verifies: SEG-SREQ-321
     :test-id: SEG-TS-244
@@ -120,9 +120,10 @@ def test_node_show_exits_with_status_1_while_a_hash_is_on_one_side_only(
     The case holds two test specification records, each with the hashes specHash
     and implHash. A control run, over a current stream that supplies the same two
     records, exits with status 0 for each. Then the current record of the first
-    node loses implHash. node show for it exits with status 1, and implHash is
-    recorded only. Then the current record of the second node gains the hash
-    apiHash. node show for it exits with status 1, and apiHash is current only.
+    node loses implHash. :cmd:`node show` for it exits with status 1, and
+    implHash is recorded only. Then the current record of the second node gains
+    the hash apiHash. :cmd:`node show` for it exits with status 1, and apiHash is
+    current only.
 
     :verifies: SEG-SREQ-321
     :test-id: SEG-TS-245
@@ -154,9 +155,10 @@ def test_node_show_exits_with_status_1_while_the_current_stream_holds_no_such_no
     """node show exits with status 1 while the current stream holds no node with the identifier.
 
     The case holds three requirements. A control run for REQ-C exits with status
-    0. Then REQ-C is removed from the current store. node show for REQ-C exits
-    with status 1, and not with status 2. Its hash is recorded only. The other
-    requirements are not affected: node show for REQ-B still exits with status 0.
+    0. Then REQ-C is removed from the current store. :cmd:`node show` for REQ-C
+    exits with status 1, and not with status 2. Its hash is recorded only. The
+    other requirements are not affected: :cmd:`node show` for REQ-B still exits
+    with status 0.
 
     :verifies: SEG-SREQ-321
     :test-id: SEG-TS-246
@@ -179,10 +181,10 @@ def test_node_show_exits_with_status_2_for_an_identifier_the_case_does_not_hold(
 
     The case holds three requirements. A control run for REQ-B exits with status
     0. The current store gains a fourth requirement, REQ-NEW, that the case does
-    not hold. node show for REQ-NEW exits with status 2, although the current
-    stream holds it. node show for UNKNOWN-9, which no side holds, also exits
-    with status 2. In the text and in the JSON, the message names the identifier,
-    and the report has no hash.
+    not hold. :cmd:`node show` for REQ-NEW exits with status 2, although the
+    current stream holds it. :cmd:`node show` for UNKNOWN-9, which no side holds,
+    also exits with status 2. In the text and in the JSON, the message names the
+    identifier, and the report has no hash.
 
     :verifies: SEG-SREQ-322
     :test-id: SEG-TS-247
@@ -206,10 +208,10 @@ def test_node_show_exits_with_status_2_when_it_cannot_read_the_current_stream(
     """node show exits with status 2 when it cannot read the current stream it is given.
 
     The case holds three requirements. A control run for REQ-B exits with status
-    0. Then node show is given, as the current stream, a directory that does not
-    exist. It exits with status 2. It is then given a copy of the store whose
-    manifest of requirements is not valid. It exits with status 2. In both cases
-    the text and the JSON give a message and no hash.
+    0. Then :cmd:`node show` is given, as the current stream, a directory that
+    does not exist. It exits with status 2. It is then given a copy of the store
+    whose manifest of requirements is not valid. It exits with status 2. In both
+    cases the text and the JSON give a message and no hash.
 
     :verifies: SEG-SREQ-323
     :test-id: SEG-TS-248
@@ -234,10 +236,10 @@ def test_node_show_reads_no_verification_run(
 ) -> None:
     """node show reads no verification run.
 
-    The case holds three requirements. Its configuration declares a run, and
-    the local layer locates the run at a directory that does not exist. node
-    show reports a node whose hashes match and exits with status 0. It changes
-    no file of the case.
+    The case holds three requirements. Its configuration declares a run, and the
+    local layer locates the run at a directory that does not exist.
+    :cmd:`node show` reports a node whose hashes match and exits with status 0.
+    It changes no file of the case.
 
     :verifies: SEG-SREQ-230
     :test-id: SEG-TS-249
@@ -266,9 +268,9 @@ def test_node_show_without_a_current_stream_or_a_producer_cannot_be_judged(
     """node show exits with status 2 when no current stream is given and no producer is configured.
 
     The case holds three requirements, and the configuration names no producer.
-    A control run that is given a current stream exits with status 0. node show
-    for REQ-B, given no current stream, exits with status 2 and gives a message.
-    It changes no file of the case.
+    A control run that is given a current stream exits with status 0.
+    :cmd:`node show` for REQ-B, given no current stream, exits with status 2 and
+    gives a message. It changes no file of the case.
 
     :verifies: SEG-SREQ-142
     :test-id: SEG-TS-250

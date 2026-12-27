@@ -60,10 +60,10 @@ def _states(made: base.Fixture, capsys) -> dict[str, str]:
 def test_a_withdrawal_is_one_act_and_changes_no_other_file(fixture, capsys) -> None:
     """edge withdraw adds one act that names the link, its affirmed hash, the role and the reason.
 
-    Both links of a case are affirmed. Edge withdraw for the link of REQ-B exits with status
-    0, and names the link and the file of the act. The case has one more act and no other
-    change. The act names the act before it, the role, the reason, the link and the hash
-    that the first act affirmed. The link is pending, and the link of REQ-C is active.
+    Both links of a case are affirmed. :cmd:`edge withdraw` for the link of REQ-B exits with
+    status 0, and names the link and the file of the act. The case has one more act and no
+    other change. The act names the act before it, the role, the reason, the link and the
+    hash that the first act affirmed. The link is pending, and the link of REQ-C is active.
 
     :verifies: SEG-SREQ-476
     :verifies: SEG-SREQ-477
@@ -151,8 +151,9 @@ def test_the_store_refuses_a_withdrawal_that_takes_nothing_back(fixture) -> None
 def test_a_withdrawal_without_a_reason_is_refused(reason: str, fixture, capsys) -> None:
     """edge withdraw refuses a reason that says nothing.
 
-    Edge withdraw for an affirmed link gets an empty reason, or one of white space. It exits
-    with status 2, and the output asks for a reason. Every file of the case is as before.
+    :cmd:`edge withdraw` for an affirmed link gets an empty reason, or one of white space.
+    It exits with status 2, and the output asks for a reason. Every file of the case is as
+    before.
 
     :verifies: SEG-SREQ-480
     :test-id: SEG-TS-624
@@ -169,10 +170,11 @@ def test_a_withdrawal_without_a_reason_is_refused(reason: str, fixture, capsys) 
 def test_links_without_an_affirmation_are_listed(fixture, capsys) -> None:
     """edge withdraw lists the selected links that have no affirmation.
 
-    The link of REQ-B is withdrawn. Edge withdraw for all links of the kind then withdraws
-    the link of REQ-C, lists the link of REQ-B as not withdrawn, and exits with status 0. A
-    third run finds no affirmed link. It lists both, exits with status 1 and changes no
-    file. A selection without a match, and one without a selector, exit with status 2.
+    The link of REQ-B is withdrawn. :cmd:`edge withdraw` for all links of the kind then
+    withdraws the link of REQ-C, lists the link of REQ-B as not withdrawn, and exits with
+    status 0. A third run finds no affirmed link. It lists both, exits with status 1 and
+    changes no file. A selection without a match, and one without a selector, exit with
+    status 2.
 
     :verifies: SEG-SREQ-481
     :test-id: SEG-TS-625
@@ -198,10 +200,10 @@ def test_links_without_an_affirmation_are_listed(fixture, capsys) -> None:
 def test_edge_show_reports_the_affirmation_and_its_withdrawal(fixture, capsys) -> None:
     """edge show names who affirmed a link, and who withdrew it, when and why.
 
-    Alice has affirmed a link. Bob withdraws it and commits. Edge show gives Alice as the
-    author of the affirmation. Its withdrawal has the act, the role, the reason, and Bob as
-    the author with his date. The text form holds the reason and both names. The other link
-    has no withdrawal. After a new affirmation, the first link has none either.
+    Alice has affirmed a link. Bob withdraws it and commits. :cmd:`edge show` gives Alice
+    as the author of the affirmation. Its withdrawal has the act, the role, the reason, and
+    Bob as the author with his date. The text form holds the reason and both names. The
+    other link has no withdrawal. After a new affirmation, the first link has none either.
 
     :verifies: SEG-SREQ-482
     :test-id: SEG-TS-626
@@ -231,9 +233,9 @@ def test_edge_show_reports_the_affirmation_and_its_withdrawal(fixture, capsys) -
 def test_a_withdrawal_reads_no_source(fixture, capsys) -> None:
     """edge withdraw works for a link that the sources and the case no longer hold.
 
-    REQ-B leaves the sources, and case sync removes its link from the case. Then the folder
-    of the sources is moved away. Edge withdraw for the link exits with status 0. The
-    folder comes back with REQ-B, and the link is pending.
+    REQ-B leaves the sources, and :cmd:`case sync` removes its link from the case. Then the
+    folder of the sources is moved away. :cmd:`edge withdraw` for the link exits with
+    status 0. The folder comes back with REQ-B, and the link is pending.
 
     :verifies: SEG-SREQ-483
     :test-id: SEG-TS-627
@@ -264,8 +266,8 @@ def test_proof_verify_reports_a_withdrawn_affirmation(tmp_path: Path, capsys) ->
     """The affirmations check fails when an affirmation was withdrawn after the proof.
 
     A package is made from a case with every link affirmed. The affirmation of one design
-    edge is then withdrawn. Proof verify over the case exits with status 1. The check
-    affirmations is failed, and its detail names the edge and the withdrawal.
+    edge is then withdrawn. :cmd:`proof verify` over the case exits with status 1. The
+    check affirmations is failed, and its detail names the edge and the withdrawal.
 
     :verifies: SEG-SREQ-484
     :test-id: SEG-TS-628

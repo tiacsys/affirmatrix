@@ -44,9 +44,10 @@ def test_node_show_gives_valid_utf8_content_as_text_in_json(
     """node show gives content that is valid UTF-8 as text in the JSON report.
 
     The file of a requirement holds text with characters outside ASCII, and the
-    case is synced. node show exits with status 0. The JSON content of the hash
-    is the text of the file. The entry does not name the base64 encoding. The
-    SHA-256 of the bytes that the content stands for is the current digest.
+    case is synced. :cmd:`node show` exits with status 0. The JSON content of
+    the hash is the text of the file. The entry does not name the base64
+    encoding. The SHA-256 of the bytes that the content stands for is the
+    current digest.
 
     :verifies: SEG-SREQ-328
     :test-id: SEG-TS-255
@@ -67,9 +68,9 @@ def test_node_show_gives_other_content_as_base64_in_json(
     """node show gives content that is not valid UTF-8 as base64, with the encoding named.
 
     The file of a requirement holds bytes that are not valid UTF-8, and the case
-    is synced. node show exits with status 0. The JSON entry names the base64
-    encoding. Decoding the JSON content from base64 gives exactly the bytes of the
-    file. The SHA-256 of those bytes is the current digest.
+    is synced. :cmd:`node show` exits with status 0. The JSON entry names the
+    base64 encoding. Decoding the JSON content from base64 gives exactly the bytes
+    of the file. The SHA-256 of those bytes is the current digest.
 
     :verifies: SEG-SREQ-328
     :test-id: SEG-TS-256
@@ -93,9 +94,9 @@ def test_node_show_exits_with_status_2_for_an_identifier_the_current_stream_hold
 
     The case holds a requirement record. A control run, over a current stream that
     holds the record once, exits with status 0. Then the current stream holds two
-    records with that identifier and different content. node show exits with status
-    2. In the text and in the JSON, the message names the identifier, and the
-    report has no hash. No file of the case changes.
+    records with that identifier and different content. :cmd:`node show` exits with
+    status 2. In the text and in the JSON, the message names the identifier, and
+    the report has no hash. No file of the case changes.
 
     :verifies: SEG-SREQ-329
     :test-id: SEG-TS-257
@@ -152,13 +153,13 @@ def test_node_show_reports_a_repository_that_cannot_be_read_with_the_reason(
 ) -> None:
     """node show reports a repository that cannot be read, with the reason, and keeps the status.
 
-    The case is synced. With the repository readable, node show exits with status
-    0 for a matching hash, and with status 1 after the file of the requirement
-    changes. Then the configuration maps the repository name to a directory that
-    is not a git repository. For the same two comparisons, node show exits with the
-    same two statuses. The checkout line says that the
-    repository cannot be read, and gives a reason after it. The JSON checkout has
-    no revision, and has a reason that is text and not empty. Git does not look
+    The case is synced. With the repository readable, :cmd:`node show` exits with
+    status 0 for a matching hash, and with status 1 after the file of the
+    requirement changes. Then the configuration maps the repository name to a
+    directory that is not a git repository. For the same two comparisons,
+    :cmd:`node show` exits with the same two statuses. The checkout line says that
+    the repository cannot be read, and gives a reason after it. The JSON checkout
+    has no revision, and has a reason that is text and not empty. Git does not look
     for a repository above the test's directory, so a checkout that holds the
     temporary directory cannot make the plain directory readable.
 

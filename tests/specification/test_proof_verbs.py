@@ -35,11 +35,11 @@ from .proof_verify_support import (
 def test_proof_check_and_proof_generate_are_verbs_of_their_own(tmp_path: Path, capsys) -> None:
     """The operator asks the gate about a scope and generates the package, each as its own verb.
 
-    Over the frozen evidence and a case with every strong edge affirmed, proof
-    check reports the gate's coverage report as machine-readable output and
-    exits with status 0, and writes nothing. Proof generate, as a separate
-    verb, writes the four documents of a package under the case and exits with
-    status 0.
+    Over the frozen evidence and a case with every strong edge affirmed,
+    :cmd:`proof check` reports the gate's coverage report as machine-readable
+    output and exits with status 0, and writes nothing. :cmd:`proof generate`,
+    as a separate verb, writes the four documents of a package under the case
+    and exits with status 0.
 
     :verifies: SEG-SREQ-089
     :test-id: SEG-TS-149
@@ -72,9 +72,9 @@ def test_proof_check_and_proof_generate_are_verbs_of_their_own(tmp_path: Path, c
 def test_proof_show_and_proof_verify_are_verbs_of_their_own(tmp_path: Path, capsys) -> None:
     """The operator shows and verifies an evidence package, each as its own verb.
 
-    For a generated package, proof show exits with status 0 and its
+    For a generated package, :cmd:`proof show` exits with status 0 and its
     machine-readable report holds a list of requirements and no list of
-    checks. Proof verify, as a separate verb, exits with status 0 and its
+    checks. :cmd:`proof verify`, as a separate verb, exits with status 0 and its
     machine-readable report holds a list of checks and no list of
     requirements.
 

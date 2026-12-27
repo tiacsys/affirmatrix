@@ -32,8 +32,8 @@ def test_edge_show_reports_the_author_and_the_author_date_as_the_identity(
     """edge show reports the author of the recording commit, with the author date, as the identity.
 
     A case is a git repository. One commit adds the act of an edge. Its author is
-    Bob, with one date. Its committer is Alice, with a later date, as after a
-    rebase. edge show exits with status 0, in text and in JSON. The JSON author holds
+    Bob, with one date. Its committer is Alice, with a later date, as after a rebase.
+    :cmd:`edge show` exits with status 0, in text and in JSON. The JSON author holds
     the name and the e-mail address of Bob, and a date that is the author date as one
     instant. The text line "recorded in the case history as" holds the same name, the
     same e-mail address and the same instant. That line does not hold the e-mail
@@ -64,11 +64,12 @@ def test_edge_show_reports_the_identifier_and_the_subject_of_the_recording_commi
     """edge show reports the identifier and the subject line of the recording commit.
 
     A case is a git repository. One commit adds the review event of an edge. Its
-    message has a subject line, an empty line and a body of two lines. edge show
-    exits with status 0. The JSON commit is the identifier that git gives for the
-    commit, and the JSON subject is the subject line alone. The text gives the
-    first seven characters of the identifier at least. It gives the subject line
-    in the same line as the identifier. It does not give the body.
+    message has a subject line, an empty line and a body of two lines.
+    :cmd:`edge show` exits with status 0. The JSON commit is the identifier that
+    git gives for the commit, and the JSON subject is the subject line alone. The
+    text gives the first seven characters of the identifier at least. It gives
+    the subject line in the same line as the identifier. It does not give the
+    body.
 
     :verifies: SEG-SREQ-299
     :test-id: SEG-TS-261
@@ -93,11 +94,11 @@ def test_edge_show_reports_every_affirmed_edge_of_a_selection_with_no_option(
     """edge show reports who made the last affirmation of each affirmed edge in a selection.
 
     Two edges are affirmed. Alice adds the event of the first edge in one commit.
-    Bob adds the event of the second edge in a later commit. edge show runs with a
-    selector of the edge kind and with no other option. It exits with status 0.
-    Both edges are in the report. In text and in JSON, each edge names the commit
-    that added its own event, and the committer of that commit, with the commit
-    date. Neither edge names the commit or the committer of the other.
+    Bob adds the event of the second edge in a later commit. :cmd:`edge show` runs
+    with a selector of the edge kind and with no other option. It exits with
+    status 0. Both edges are in the report. In text and in JSON, each edge names
+    the commit that added its own event, and the committer of that commit, with
+    the commit date. Neither edge names the commit or the committer of the other.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-262
@@ -133,11 +134,12 @@ def test_edge_show_reports_who_put_the_act_into_the_chain(
     """edge show reports the committer when the committer or the date is not the one of the author.
 
     One commit adds the act of an edge. Its committer is Alice, with one date. Its
-    author is Bob, or Alice too, with an earlier date. edge show exits with status 0.
-    The JSON author is the author with the author date, and the JSON committer is
-    Alice with the commit date. The text has one line that starts with "put into the
-    chain by:". That line holds the name, the e-mail address and the commit date of
-    Alice. The line "recorded in the case history as" holds the author.
+    author is Bob, or Alice too, with an earlier date. :cmd:`edge show` exits with
+    status 0. The JSON author is the author with the author date, and the JSON
+    committer is Alice with the commit date. The text has one line that starts with
+    "put into the chain by:". That line holds the name, the e-mail address and the
+    commit date of Alice. The line "recorded in the case history as" holds the
+    author.
 
     :verifies: SEG-SREQ-471
     :test-id: SEG-TS-606
@@ -163,8 +165,8 @@ def test_edge_show_reports_one_person_once(
     """edge show reports no separate committer when the author made the commit.
 
     One commit adds the act of an edge. The author and the committer are the same
-    person, with the same date. edge show exits with status 0. The JSON author and
-    the JSON committer are that person. The text has no line that starts with "put
+    person, with the same date. :cmd:`edge show` exits with status 0. The JSON author
+    and the JSON committer are that person. The text has no line that starts with "put
     into the chain by:". The line "recorded in the case history as" holds that person.
 
     :verifies: SEG-SREQ-471
@@ -189,10 +191,10 @@ def test_edge_show_reports_each_signed_off_by_line_as_written_in_order(
 
     The message of the commit ends with two Signed-off-by lines. The first names
     Zed, and the second names Amy, so the order is not the order of the alphabet.
-    edge show exits with status 0. The JSON list has two entries. They are the
-    two values as written, with or without the word Signed-off-by, in the order of
-    the message. The text has the two values in the same order, in lines that
-    start with "signed-off-by:".
+    :cmd:`edge show` exits with status 0. The JSON list has two entries. They are
+    the two values as written, with or without the word Signed-off-by, in the
+    order of the message. The text has the two values in the same order, in lines
+    that start with "signed-off-by:".
 
     :verifies: SEG-SREQ-296
     :test-id: SEG-TS-265
@@ -226,8 +228,8 @@ def test_edge_show_reports_no_signed_off_by_line_when_the_message_has_none(
     """edge show reports no Signed-off-by line when the message of the recording commit has none.
 
     The message of the commit has a subject line and a body, and no Signed-off-by
-    line. edge show exits with status 0. The JSON list of sign-offs is empty. The
-    text has no line that starts with "signed-off-by:".
+    line. :cmd:`edge show` exits with status 0. The JSON list of sign-offs is
+    empty. The text has no line that starts with "signed-off-by:".
 
     :verifies: SEG-SREQ-296
     :test-id: SEG-TS-266
@@ -250,8 +252,8 @@ def test_edge_show_reports_the_author_as_recorded_and_applies_no_mailmap(
 
     The case holds a .mailmap file, in the commit that adds the event. The file
     maps the e-mail address of Alice to another name and another address. The
-    author of the commit is Alice. edge show exits with status 0. The JSON
-    author has the name and the e-mail address that the commit records. The
+    author of the commit is Alice. :cmd:`edge show` exits with status 0. The
+    JSON author has the name and the e-mail address that the commit records. The
     mapped name and the mapped address are not in the text or in the JSON.
 
     :verifies: SEG-SREQ-470

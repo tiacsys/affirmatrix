@@ -249,7 +249,7 @@ def test_a_path_that_is_not_a_directory_is_refused(tmp_path: Path, capsys) -> No
 
     The clean bundle is accepted. A path that does not exist, a path that is a
     plain file, and an empty directory each make the extractor refuse the run.
-    Graph status exits with status 2 when it names the plain file.
+    :cmd:`graph status` exits with status 2 when it names the plain file.
 
     :verifies: SEG-SREQ-224
     :test-id: SEG-TS-117

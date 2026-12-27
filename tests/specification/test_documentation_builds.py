@@ -60,9 +60,9 @@ def test_a_build_that_does_not_name_its_commit_is_refused(
     """A documentation build that does not say from which commit it is, is refused.
 
     The build of the example loses its commit file, or its file about uncommitted
-    changes, or its commit file holds the name of a branch. Case sync and graph status
-    exit with status 2. The output names the build and the file. The case does not
-    change.
+    changes, or its commit file holds the name of a branch. :cmd:`case sync` and
+    :cmd:`graph status` exit with status 2. The output names the build and the file.
+    The case does not change.
 
     :verifies: SEG-SREQ-425
     :test-id: SEG-TS-573
@@ -84,11 +84,12 @@ def test_a_build_that_does_not_name_its_commit_is_refused(
 def test_a_build_that_is_not_current_is_refused(heater: Path, capsys) -> None:
     """A build from an earlier commit is refused by every verb that reads it.
 
-    The project gets its second commit, and the build is from the first one. Case sync,
-    graph status, edge show, edge affirm, proof check and proof generate exit with
-    status 2. Each output names the build and both commits, and the case does not
-    change. Only the proof verbs do not name the option that accepts the build.
-    Case check reports that the inputs are not readable, with both commits.
+    The project gets its second commit, and the build is from the first one.
+    :cmd:`case sync`, :cmd:`graph status`, :cmd:`edge show`, :cmd:`edge affirm`,
+    :cmd:`proof check` and :cmd:`proof generate` exit with status 2. Each output names
+    the build and both commits, and the case does not change. Only the proof verbs do
+    not name the option that accepts the build. :cmd:`case check` reports that the
+    inputs are not readable, with both commits.
 
     :verifies: SEG-SREQ-426
     :test-id: SEG-TS-574
@@ -118,9 +119,9 @@ def test_a_build_that_is_not_current_is_refused(heater: Path, capsys) -> None:
 def test_a_build_that_cannot_be_compared_is_refused(heater: Path, capsys) -> None:
     """A build is refused when git cannot read the repository that it was built from.
 
-    The repository of the project loses its git data. Case sync exits with status 2,
-    also when the operator accepts the build. The output names the build and the
-    repository.
+    The repository of the project loses its git data. :cmd:`case sync` exits with
+    status 2, also when the operator accepts the build. The output names the build
+    and the repository.
 
     :verifies: SEG-SREQ-427
     :test-id: SEG-TS-575
@@ -137,9 +138,10 @@ def test_the_sources_of_an_accepted_build_are_read_at_its_commit(heater: Path, c
     """With an accepted build, the source files are read as the commit of the build holds them.
 
     The project moves to its third commit, which changes the code, and the build is
-    from the first one. Case sync with the build accepted exits with status 0 and
-    leaves the hashes of the code as they were after the first sync. Node show gives
-    the code with the limit 90, although the file in the working tree says 85.
+    from the first one. :cmd:`case sync` with the build accepted exits with status 0
+    and leaves the hashes of the code as they were after the first sync.
+    :cmd:`node show` gives the code with the limit 90, although the file in the
+    working tree says 85.
 
     :verifies: SEG-SREQ-428
     :test-id: SEG-TS-576
@@ -162,10 +164,10 @@ def test_the_sources_of_an_accepted_build_are_read_at_its_commit(heater: Path, c
 def test_a_record_gets_the_commit_of_an_accepted_build(heater: Path, capsys) -> None:
     """Records and affirmations made from an accepted build name the commit of that build.
 
-    The project moves to its second commit, and then to its third one with the
-    build of the second. The operator accepts it. Case sync records the second commit
-    for the requirement that changed. Edge affirm, without a revision, records the
-    second commit for both ends, although the code has changed since.
+    The project moves to its second commit, and then to its third one with the build
+    of the second. The operator accepts it. :cmd:`case sync` records the second
+    commit for the requirement that changed. :cmd:`edge affirm`, without a revision,
+    records the second commit for both ends, although the code has changed since.
 
     :verifies: SEG-SREQ-429
     :test-id: SEG-TS-577
@@ -189,10 +191,10 @@ def test_a_record_gets_the_commit_of_an_accepted_build(heater: Path, capsys) -> 
 def test_builds_from_two_commits_of_one_repository_are_refused(heater: Path, capsys) -> None:
     """Two builds from different commits of one repository are refused, also when accepted.
 
-    The configuration reads the requirements from a second build of the same
-    repository. The first build is current and the second one is from the commit before.
-    Case sync exits with status 2, without and with the second build accepted. The
-    output with the build accepted names both builds and both commits.
+    The configuration reads the requirements from a second build of the same repository.
+    The first build is current and the second one is from the commit before.
+    :cmd:`case sync` exits with status 2, without and with the second build accepted.
+    The output with the build accepted names both builds and both commits.
 
     :verifies: SEG-SREQ-430
     :test-id: SEG-TS-578
@@ -223,12 +225,12 @@ def test_a_build_from_two_repositories_names_both_commits(heater: Path, capsys) 
     """A build from two repositories is compared with both, and each record gets its own.
 
     The code of the example stands in a second repository, and the build names a commit
-    of each one. Case sync exits with status 0. Node show gives the commit of the
-    documentation for a requirement, and the commit of the code for an implementation.
-    Then the second repository gets a new commit. Case sync exits with status 2 and
-    names this repository and both of its commits. With the build accepted, it exits
-    with status 0. Without the commit of the second repository, the build is refused,
-    also when it is accepted.
+    of each one. :cmd:`case sync` exits with status 0. :cmd:`node show` gives the
+    commit of the documentation for a requirement, and the commit of the code for an
+    implementation. Then the second repository gets a new commit. :cmd:`case sync`
+    exits with status 2 and names this repository and both of its commits. With the
+    build accepted, it exits with status 0. Without the commit of the second
+    repository, the build is refused, also when it is accepted.
 
     :verifies: SEG-SREQ-420
     :verifies: SEG-SREQ-425
@@ -277,9 +279,9 @@ def test_only_a_build_that_is_read_can_be_accepted(heater: Path, capsys, name: s
     """An accepted name that is no documentation build of the configuration is refused.
 
     The operator accepts, in turn, a name that is not declared, the repository and the
-    verification run. Case sync exits with status 2, and the output holds the name.
-    The build of the example is current, and accepting it changes nothing: case sync
-    exits with status 0.
+    verification run. :cmd:`case sync` exits with status 2, and the output holds the
+    name. The build of the example is current, and accepting it changes nothing:
+    :cmd:`case sync` exits with status 0.
 
     :verifies: SEG-SREQ-431
     :test-id: SEG-TS-579
@@ -311,10 +313,11 @@ def test_a_proof_accepts_no_build_that_is_not_current(heater: Path, capsys) -> N
 def test_a_build_with_uncommitted_changes_marks_the_case(heater: Path, capsys) -> None:
     """A sync from a build with uncommitted changes warns and marks the case until a clean one.
 
-    The build of the example says that one file had an uncommitted change. Case sync
-    exits with status 0, warns with the name of the build, and the case holds a mark
-    with this name. Then the build says that nothing was changed. Case sync gives no
-    warning, and the case is, file by file, as it was before the first of these syncs.
+    The build of the example says that one file had an uncommitted change.
+    :cmd:`case sync` exits with status 0, warns with the name of the build, and the
+    case holds a mark with this name. Then the build says that nothing was changed.
+    :cmd:`case sync` gives no warning, and the case is, file by file, as it was before
+    the first of these syncs.
 
     :verifies: SEG-SREQ-432
     :verifies: SEG-SREQ-433
@@ -338,11 +341,12 @@ def test_a_build_with_uncommitted_changes_marks_the_case(heater: Path, capsys) -
 def test_a_proof_needs_a_build_without_uncommitted_changes(heater: Path, capsys) -> None:
     """The proof verbs refuse a build with uncommitted changes, and a case with the mark.
 
-    Every link of the example is affirmed, and proof check over one need exits with
-    status 0. With a build that had uncommitted changes, proof check and proof
-    generate exit with status 2 and name the build. After a sync from that build, the
-    clean build comes back. Both verbs still exit with status 2, because the case holds
-    the mark. A sync from the clean build makes proof generate exit with status 0.
+    Every link of the example is affirmed, and :cmd:`proof check` over one need exits
+    with status 0. With a build that had uncommitted changes, :cmd:`proof check` and
+    :cmd:`proof generate` exit with status 2 and name the build. After a sync from that
+    build, the clean build comes back. Both verbs still exit with status 2, because the
+    case holds the mark. A sync from the clean build makes :cmd:`proof generate` exit
+    with status 0.
 
     :verifies: SEG-SREQ-434
     :test-id: SEG-TS-582
@@ -373,9 +377,10 @@ def test_an_affirmation_needs_a_revision_behind_a_build_with_uncommitted_changes
 ) -> None:
     """Edge affirm finds no revision behind a build that had uncommitted changes.
 
-    The build of the example says that one file had an uncommitted change. Edge affirm
-    without a revision exits with status 2, names the build and changes no file of
-    the case. With a full commit hash given, it exits with status 0.
+    The build of the example says that one file had an uncommitted change.
+    :cmd:`edge affirm` without a revision exits with status 2, names the build and
+    changes no file of the case. With a full commit hash given, it exits with status
+    0.
 
     :verifies: SEG-SREQ-435
     :test-id: SEG-TS-583
@@ -411,11 +416,12 @@ def test_a_package_names_its_documentation_build_and_the_verifier_checks_it(
 ) -> None:
     """A package records the digest of its build, proof show reports it, proof verify checks it.
 
-    A package is made over one need of the example. Proof show reports one digest for the
-    documentation builds. It is the digest of the folder of the build. Proof verify makes
-    the check of the builds only when a build is given. With the build of the package, the
-    check is passed and the exit status is 0. With the build of the next state, the check
-    is failed, its detail names the folder, and the exit status is 1.
+    A package is made over one need of the example. :cmd:`proof show` reports one digest
+    for the documentation builds. It is the digest of the folder of the build.
+    :cmd:`proof verify` makes the check of the builds only when a build is given. With the
+    build of the package, the check is passed and the exit status is 0. With the build of
+    the next state, the check is failed, its detail names the folder, and the exit status
+    is 1.
 
     :verifies: SEG-SREQ-437
     :verifies: SEG-SREQ-438

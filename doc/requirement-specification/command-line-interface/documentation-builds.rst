@@ -81,9 +81,9 @@ invocation. No rule here asks which files changed between the two commits.
    :id: SEG-SREQ-436
    :refines: SEG-SREQ-426, SEG-SYS-005
 
-   The command-line interface shall refuse the acceptance of a
-   documentation build in proof check and proof generate, as an argument
-   error with exit status 2.
+   The command-line interface shall refuse the acceptance of a documentation
+   build in :cmd:`proof check` and :cmd:`proof generate`, as an argument error
+   with exit status 2.
 
 Uncommitted changes
 -------------------
@@ -96,7 +96,7 @@ case.
    :id: SEG-SREQ-432
    :refines: SEG-SREQ-072, SEG-UN-017
 
-   When case sync has written records from a documentation build with
+   When :cmd:`case sync` has written records from a documentation build with
    uncommitted changes, the command-line interface shall warn, naming the
    build, and have the case hold the mark with the name of the build.
 
@@ -104,7 +104,7 @@ case.
    :id: SEG-SREQ-433
    :refines: SEG-SREQ-432
 
-   When case sync has written the derived stream and no documentation
+   When :cmd:`case sync` has written the derived stream and no documentation
    build that it read had uncommitted changes, the command-line interface
    shall remove the mark from the case.
 
@@ -112,16 +112,16 @@ case.
    :id: SEG-SREQ-434
    :refines: SEG-SREQ-432, SEG-SYS-005, SEG-UN-024
 
-   If the case holds the mark, or a documentation build that the verb
-   needs has uncommitted changes, then the command-line interface shall
-   have proof check and proof generate exit with status 2, a request it
+   If the case holds the mark, or a documentation build that the verb needs has
+   uncommitted changes, then the command-line interface shall have
+   :cmd:`proof check` and :cmd:`proof generate` exit with status 2, a request it
    could not judge, naming the build.
 
 .. sreq:: No revision is discovered behind a build with uncommitted changes
    :id: SEG-SREQ-435
    :refines: SEG-SREQ-107, SEG-UN-068
 
-   If a documentation build that edge affirm needs has uncommitted
+   If a documentation build that :cmd:`edge affirm` needs has uncommitted
    changes and no revision is given, then the command-line interface
    shall write nothing and exit with status 2, a request it could not
    judge, naming the build.

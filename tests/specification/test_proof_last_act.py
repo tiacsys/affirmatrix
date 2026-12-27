@@ -45,9 +45,9 @@ def test_a_package_names_the_last_act_beside_the_design_root(tmp_path: Path, cap
     """The manifest names the last act, and the design root does not depend on it.
 
     A package is made from a case with three acts. Its evidence manifest names the third
-    act, and proof show reports it. One more act affirms a changed set of links, and the
-    case is committed. A second package over the same scope and revision names the new act.
-    The design roots of both packages are equal.
+    act, and :cmd:`proof show` reports it. One more act affirms a changed set of links, and
+    the case is committed. A second package over the same scope and revision names the new
+    act. The design roots of both packages are equal.
 
     :verifies: SEG-SREQ-472
     :verifies: SEG-SREQ-475
@@ -85,9 +85,10 @@ def test_the_proof_verbs_refuse_an_act_that_no_commit_holds(
     """Proof check and proof generate refuse a case with an act that is not committed.
 
     Every link of a case is affirmed. The case is no repository, or it is a repository
-    without a commit, or its last commit does not hold the last act. Proof check and proof
-    generate exit with status 2. For a repository, the output names the file of the act.
-    No package is written. After a commit, proof check exits with status 0.
+    without a commit, or its last commit does not hold the last act. :cmd:`proof check`
+    and :cmd:`proof generate` exit with status 2. For a repository, the output names the
+    file of the act. No package is written. After a commit, :cmd:`proof check` exits with
+    status 0.
 
     :verifies: SEG-SREQ-473
     :test-id: SEG-TS-619
@@ -121,11 +122,11 @@ def test_the_proof_verbs_refuse_an_act_that_no_commit_holds(
 def test_proof_verify_looks_for_the_last_act_in_the_chain(tmp_path: Path, capsys) -> None:
     """The affirmations check fails when the chain of the case does not hold the named act.
 
-    A package names the last act of its case. Proof verify over the case gives the check
-    affirmations as passed, also after a later act. Over a copy of the case in which the
-    reason of the first act was changed and all acts were chained again, it gives the check
-    as failed and names the act. A copy of the package without the name of an act passes
-    over the changed case too.
+    A package names the last act of its case. :cmd:`proof verify` over the case gives the
+    check affirmations as passed, also after a later act. Over a copy of the case in which
+    the reason of the first act was changed and all acts were chained again, it gives the
+    check as failed and names the act. A copy of the package without the name of an act
+    passes over the changed case too.
 
     :verifies: SEG-SREQ-474
     :test-id: SEG-TS-620

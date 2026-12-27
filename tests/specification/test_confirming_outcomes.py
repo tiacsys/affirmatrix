@@ -197,12 +197,12 @@ def test_without_an_implementation_export_every_outcome_is_discarded_and_reporte
 
     The producer reads the frozen evidence fixture and one run bundle, and its
     block names no implementation export, so no outcome has a Witnesses edge.
-    Running proof check for the golden scope with the strong edges affirmed
-    reports the 24 outcomes of the scope as discarded. Each of them has one
-    finding of the condition for a discarded outcome, with severity information
-    and the outcome as its subject. A leaf of the scope, SD-REQ-001, is a
-    coverage gap and so is not satisfied. The same check over a producer that
-    reads the export, in the next test, discards none.
+    Running :cmd:`proof check` for the golden scope with the strong edges
+    affirmed reports the 24 outcomes of the scope as discarded. Each of them has
+    one finding of the condition for a discarded outcome, with severity
+    information and the outcome as its subject. A leaf of the scope, SD-REQ-001,
+    is a coverage gap and so is not satisfied. The same check over a producer
+    that reads the export, in the next test, discards none.
 
     :verifies: SEG-SREQ-355
     :verifies: SEG-SREQ-356
@@ -223,9 +223,9 @@ def test_with_an_implementation_export_no_outcome_is_discarded(tmp_path: Path, c
 
     The producer reads the frozen evidence fixture, one run bundle and the
     implementation export, so each outcome has a Witnesses edge to the
-    implementations of what its test verifies. Running proof check for the
-    golden scope with the strong edges affirmed lists no discarded outcome and
-    holds no finding of the condition for a discarded outcome.
+    implementations of what its test verifies. Running :cmd:`proof check` for
+    the golden scope with the strong edges affirmed lists no discarded outcome
+    and holds no finding of the condition for a discarded outcome.
 
     :verifies: SEG-SREQ-355
     :verifies: SEG-SREQ-356

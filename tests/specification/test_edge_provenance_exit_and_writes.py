@@ -37,8 +37,8 @@ def test_the_history_never_changes_the_exit_status_of_edge_show(
     control. The others have a commit that holds the event, a commit with a bad
     signature, an event that no commit holds, a case copied with no history, a case
     inside another repository, a repository that cannot be read, and a shallow
-    history. In every case, edge show gives the same exit status as in the control,
-    in text and in JSON. The status of the control is 0.
+    history. In every case, :cmd:`edge show` gives the same exit status as in the
+    control, in text and in JSON. The status of the control is 0.
 
     :verifies: SEG-SREQ-303
     :test-id: SEG-TS-283
@@ -75,11 +75,11 @@ def test_edge_show_changes_nothing_in_a_case_repository(
 
     A case is a git repository with one committed event. The recorded modification
     time of every file of the case is changed, so the index of the repository is out
-    of date. A plain git status writes a new index in such a repository. edge show
-    runs, in text and in JSON, and exits with status 0. Every file under the .git
-    directory of the case is the same after the command. The same holds for every
-    file of the working tree. The last step is a control: a plain git status in the
-    same repository changes a file under .git.
+    of date. A plain git status writes a new index in such a repository.
+    :cmd:`edge show` runs, in text and in JSON, and exits with status 0. Every file
+    under the .git directory of the case is the same after the command. The same
+    holds for every file of the working tree. The last step is a control: a plain
+    git status in the same repository changes a file under .git.
 
     :verifies: SEG-SREQ-116
     :test-id: SEG-TS-284
@@ -104,11 +104,11 @@ def test_edge_show_changes_nothing_in_a_case_that_is_a_worktree(
     A case is a worktree of another repository, on a branch of its own, with one
     committed event. The recorded modification time of every file of the case is
     changed, so its index is out of date. The index of a worktree is under the .git
-    directory of the first repository. edge show runs, in text and in JSON, and exits
-    with status 0. Every file under the .git directory of the first repository is the
-    same after the command. The same holds for every file of the worktree. The last
-    step is a control: a plain git status in the worktree changes a file under that
-    .git directory.
+    directory of the first repository. :cmd:`edge show` runs, in text and in JSON,
+    and exits with status 0. Every file under the .git directory of the first
+    repository is the same after the command. The same holds for every file of the
+    worktree. The last step is a control: a plain git status in the worktree changes
+    a file under that .git directory.
 
     :verifies: SEG-SREQ-116
     :test-id: SEG-TS-285

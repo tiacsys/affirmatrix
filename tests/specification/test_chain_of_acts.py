@@ -102,10 +102,11 @@ def test_a_rebase_puts_a_parallel_affirmation_behind_the_published_one(two: Two,
     """After a rebase with case rechain, the acts of two people are one chain.
 
     Alice and Bob start from the same case. Each affirms another link and commits, and
-    Alice publishes. Bob rebases his commit, and git runs case rechain after it. Git
-    reports no conflict. The act of Alice is unchanged, and the act of Bob names it. The
-    act of Bob differs from the one before the rebase only in that name. edge show gives
-    Bob as the author with the date of his affirmation. Bob can publish.
+    Alice publishes. Bob rebases his commit, and git runs :cmd:`case rechain` after it.
+    Git reports no conflict. The act of Alice is unchanged, and the act of Bob names it.
+    The act of Bob differs from the one before the rebase only in that name.
+    :cmd:`edge show` gives Bob as the author with the date of his affirmation. Bob can
+    publish.
 
     :verifies: SEG-SREQ-463
     :verifies: SEG-SREQ-470
@@ -142,8 +143,8 @@ def test_a_withdrawal_does_not_touch_a_newer_affirmation_of_another_person(
 
     Alice affirms a link and publishes, and Bob takes her commit. The text of the source
     changes, and Alice affirms the link again and publishes. Bob, who has not seen it,
-    withdraws the first affirmation, and rebases with case rechain. The chain ends with the
-    withdrawal, which holds the hash of the first affirmation. The link is active.
+    withdraws the first affirmation, and rebases with :cmd:`case rechain`. The chain ends
+    with the withdrawal, which holds the hash of the first affirmation. The link is active.
 
     :verifies: SEG-SREQ-477
     :verifies: SEG-SREQ-463
@@ -184,8 +185,8 @@ def test_a_rebase_keeps_the_order_of_several_own_acts(two: Two) -> None:
     """A rebase with case rechain keeps the order of the acts of one person.
 
     Bob affirms his link, and then the link of REQ-B too, in two commits. Alice has
-    published an act in between. After the rebase with case rechain, the chain holds the
-    act of Alice, then the first act of Bob, then the second one.
+    published an act in between. After the rebase with :cmd:`case rechain`, the chain
+    holds the act of Alice, then the first act of Bob, then the second one.
 
     :verifies: SEG-SREQ-463
     :test-id: SEG-TS-610
@@ -205,9 +206,9 @@ def test_case_rechain_changes_an_act_that_no_commit_holds(two: Two, capsys) -> N
     """case rechain puts an act that is not committed behind the acts of the last commit.
 
     Bob affirms a link and does not commit. He then takes the published commit of Alice
-    into his copy. Case rechain exits with status 0 and names the old and the new name of
-    his act. The chain then holds the act of Alice and the act of Bob. A second run
-    changes nothing and says so.
+    into his copy. :cmd:`case rechain` exits with status 0 and names the old and the new
+    name of his act. The chain then holds the act of Alice and the act of Bob. A second
+    run changes nothing and says so.
 
     :verifies: SEG-SREQ-463
     :verifies: SEG-SREQ-468
@@ -256,8 +257,8 @@ def test_case_rechain_refuses_to_change_a_published_act(
 
     A case holds a fork. In one variant a merge commit joined the two branches, so the
     last commit added neither act. In the other variant the last commit is on a branch of
-    the shared repository. Case rechain exits with status 2, and the output names the
-    rebase that a person can type. Every file of the case is as before.
+    the shared repository. :cmd:`case rechain` exits with status 2, and the output names
+    the rebase that a person can type. Every file of the case is as before.
 
     :verifies: SEG-SREQ-467
     :test-id: SEG-TS-612
@@ -275,9 +276,10 @@ def test_case_rechain_refuses_to_change_a_published_act(
 def test_a_case_with_a_fork_is_refused_with_the_command_that_helps(two: Two, capsys) -> None:
     """A command that reads a case with a fork refuses, and names both acts and the way out.
 
-    Two acts of a case name no act before them. edge show, edge affirm and case sync
-    each exit with status 2. The output names both acts and case rechain. Case check exits
-    with status 1, reports no last act, and gives the same reason.
+    Two acts of a case name no act before them. :cmd:`edge show`, :cmd:`edge affirm` and
+    :cmd:`case sync` each exit with status 2. The output names both acts and
+    :cmd:`case rechain`. :cmd:`case check` exits with status 1, reports no last act, and
+    gives the same reason.
 
     :verifies: SEG-SREQ-460
     :verifies: SEG-SREQ-466
@@ -307,10 +309,11 @@ def test_a_case_with_a_fork_is_refused_with_the_command_that_helps(two: Two, cap
 def test_edge_affirm_writes_one_act_that_sha256sum_can_check(two: Two, capsys) -> None:
     """One run of edge affirm adds one file, named by its hash, that names the act before it.
 
-    Edge affirm runs for the link of REQ-B, and then for the links of REQ-B and REQ-C.
-    Each run adds one file below acts. Its name is the SHA-256 of its bytes, and the
-    output names it. The first act names no act before it, and the second one names the
-    first. No file that was there has changed. Case check reports the second act as last.
+    :cmd:`edge affirm` runs for the link of REQ-B, and then for the links of REQ-B and
+    REQ-C. Each run adds one file below acts. Its name is the SHA-256 of its bytes, and
+    the output names it. The first act names no act before it, and the second one names
+    the first. No file that was there has changed. :cmd:`case check` reports the second
+    act as last.
 
     :verifies: SEG-SREQ-456
     :verifies: SEG-SREQ-457
@@ -355,9 +358,9 @@ def test_a_damaged_chain_is_refused(damage: str, two: Two, capsys) -> None:
     """A case whose first act was changed or removed is refused.
 
     A case holds two acts. In one variant the reason in the file of the first act is
-    changed. In the other variant the file of the first act is removed. edge show exits
-    with status 2, and the output names the first act. Case check exits with status 1 and
-    names it too.
+    changed. In the other variant the file of the first act is removed. :cmd:`edge show`
+    exits with status 2, and the output names the first act. :cmd:`case check` exits with
+    status 1 and names it too.
 
     :verifies: SEG-SREQ-458
     :verifies: SEG-SREQ-459
@@ -387,9 +390,10 @@ def test_the_last_act_of_a_link_decides_its_state(two: Two, capsys) -> None:
     """A link has the state that the hash of its last act gives.
 
     A link is affirmed. The text of its target changes, and the link is affirmed again.
-    Graph status gives the link as active. The text then goes back to the first one, which
-    the first act affirmed. Graph status gives the link as directly outdated, because only
-    the last act counts. The link of REQ-C, which no act affirms, is pending.
+    :cmd:`graph status` gives the link as active. The text then goes back to the first
+    one, which the first act affirmed. :cmd:`graph status` gives the link as directly
+    outdated, because only the last act counts. The link of REQ-C, which no act affirms,
+    is pending.
 
     :verifies: SEG-SREQ-461
     :test-id: SEG-TS-616

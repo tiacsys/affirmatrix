@@ -45,9 +45,9 @@ def test_an_abbreviated_hash_is_recorded_as_the_full_hash(
 
     The repository of both endpoints has two commits. The first 7, 12 or 39
     digits of the hash of the older commit are given as the revision. Running
-    edge affirm for the edge from REQ-B to REQ-A exits with status 0. The review
-    event holds the full hash of the older commit for both endpoints, not the
-    digits given and not the hash of the newer commit.
+    :cmd:`edge affirm` for the edge from REQ-B to REQ-A exits with status 0. The
+    review event holds the full hash of the older commit for both endpoints, not
+    the digits given and not the hash of the newer commit.
 
     :verifies: SEG-SREQ-377
     :test-id: SEG-TS-444
@@ -71,9 +71,9 @@ def test_an_abbreviated_hash_means_a_commit_and_nothing_else(
     An abbreviated hash identifies exactly one commit. In one variant, a blob of
     the repository has a hash that starts with the same digits. In the other, a
     branch has the digits as its name and points to another commit. Running
-    edge affirm for the edge from REQ-B to REQ-A with the abbreviated hash exits
-    with status 0. The review event holds the full hash of the commit whose hash
-    starts with the digits, for both endpoints.
+    :cmd:`edge affirm` for the edge from REQ-B to REQ-A with the abbreviated
+    hash exits with status 0. The review event holds the full hash of the commit
+    whose hash starts with the digits, for both endpoints.
 
     :verifies: SEG-SREQ-377
     :test-id: SEG-TS-445
@@ -139,10 +139,10 @@ def test_a_revision_that_identifies_no_single_commit_is_refused(
     have; the abbreviated hash of a blob; ``HEAD``; the name of a branch; the
     name of a branch that looks like an abbreviated hash; an abbreviated hash
     and a full hash in uppercase letters; the first three digits of a commit
-    hash; and a full hash with one more digit.
-    Running edge affirm for the edge from REQ-B to REQ-A exits with status 2. A
-    line of the output holds the value and a reason that speaks of a commit. The
-    output holds no traceback.
+    hash; and a full hash with one more digit. Running :cmd:`edge affirm` for
+    the edge from REQ-B to REQ-A exits with status 2. A line of the output holds
+    the value and a reason that speaks of a commit. The output holds no
+    traceback.
 
     :verifies: SEG-SREQ-379
     :test-id: SEG-TS-446
@@ -163,7 +163,7 @@ def test_an_unknown_and_an_ambiguous_hash_have_different_reasons(
     """The refusal tells a hash of no commit from a hash of more than one commit.
 
     One abbreviated hash is the start of no commit of the repository. Another is
-    the start of two commits. Running edge affirm with each of them, for one edge
+    the start of two commits. Running :cmd:`edge affirm` with each of them, for one edge
     each, exits with status 2. With the given value cut out, the lines that name the value differ
     between the two runs, so a user knows whether to correct the digits or to
     give more of them.
@@ -190,10 +190,11 @@ def test_an_abbreviated_hash_with_no_repository_is_refused(
     """An abbreviated hash is refused when no repository stands behind the anchor.
 
     The configuration maps no repository for the anchors of the endpoints. The
-    abbreviated hash of a commit is given. Running edge affirm for the edge from
-    REQ-B to REQ-A exits with status 2. A line of the output holds the value and
-    a reason that speaks of a repository. With the full hash of the same commit,
-    the command exits with status 0 and the review event holds that hash.
+    abbreviated hash of a commit is given. Running :cmd:`edge affirm` for the
+    edge from REQ-B to REQ-A exits with status 2. A line of the output holds the
+    value and a reason that speaks of a repository. With the full hash of the
+    same commit, the command exits with status 0 and the review event holds that
+    hash.
 
     :verifies: SEG-SREQ-379
     :test-id: SEG-TS-448
@@ -219,10 +220,10 @@ def test_an_abbreviated_hash_must_identify_a_commit_for_each_endpoint(
 ) -> None:
     """An abbreviated hash that only one of two repositories knows is refused.
 
-    An implementation is in one repository and the requirement that it
-    implements is in another. The abbreviated hash given is the start of a commit
-    of the repository of the implementation, or of the requirement, and of no
-    commit of the other. Running edge affirm for the edge exits with status 2. A
+    An implementation is in one repository and the requirement that it implements
+    is in another. The abbreviated hash given is the start of a commit of the
+    repository of the implementation, or of the requirement, and of no commit of
+    the other. Running :cmd:`edge affirm` for the edge exits with status 2. A
     line of the output holds the value and a reason that speaks of a commit. The
     case holds no review event.
 
@@ -257,10 +258,10 @@ def test_an_abbreviated_hash_needs_a_repository_that_can_be_read(
     cannot be read. It is made so in five ways, and each is a variant: its
     objects are removed, a stand-in git fails every call, the configuration maps
     it to a directory that holds no repository, the configuration maps it to a
-    path that does not exist, and no git is on the path. Running edge affirm for
-    the edge from REQ-B to REQ-A exits with status 2. A line of the output names
-    the repository as the configuration names it, and gives a reason. The output
-    holds no traceback.
+    path that does not exist, and no git is on the path. Running
+    :cmd:`edge affirm` for the edge from REQ-B to REQ-A exits with status 2. A
+    line of the output names the repository as the configuration names it, and
+    gives a reason. The output holds no traceback.
 
     :verifies: SEG-SREQ-363
     :test-id: SEG-TS-450
@@ -291,8 +292,9 @@ def test_a_full_hash_that_the_repository_does_not_hold_is_recorded_as_given(
 
     The repository of both endpoints can be read. The value given has 40 or 64
     lowercase hexadecimal characters, and it is the hash of no commit of the
-    repository. Running edge affirm for the edge from REQ-B to REQ-A exits with
-    status 0. The review event holds the value as given for both endpoints.
+    repository. Running :cmd:`edge affirm` for the edge from REQ-B to REQ-A
+    exits with status 0. The review event holds the value as given for both
+    endpoints.
 
     :verifies: SEG-SREQ-109
     :test-id: SEG-TS-451

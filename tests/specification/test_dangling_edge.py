@@ -150,7 +150,7 @@ def test_graph_status_lists_a_dangling_strong_edge_as_broken_and_exits_1(
 
     The current stream is a store with a Verifies edge and an Implements edge
     between present nodes, and a second Implements edge from an implementation
-    the store does not hold. Nothing is affirmed. Graph status lists the
+    the store does not hold. Nothing is affirmed. :cmd:`graph status` lists the
     second Implements edge as broken, lists the other two edges as pending, and
     exits with status 1. The same store without the second Implements edge
     exits with status 0 and lists two pending edges.
@@ -180,8 +180,9 @@ def test_graph_status_lists_an_affirmed_edge_whose_endpoint_left_as_broken(
     """An affirmed strong edge whose endpoint leaves the stream is a broken row and gives exit 1.
 
     One Verifies edge is affirmed over a store. The store is then changed so
-    that it no longer holds the requirement the edge ends at. Graph status
-    lists the Verifies edge as broken and exits with status 1.
+    that it no longer holds the requirement the edge ends at.
+    :cmd:`graph status` lists the Verifies edge as broken and exits with status
+    1.
 
     :verifies: SEG-SREQ-083
     :test-id: SEG-TS-108
@@ -220,10 +221,10 @@ def test_graph_status_counts_a_dangling_confirms_edge_and_exits_1(tmp_path: Path
 
     The current stream is a store with one outcome recorded at the revision of
     the implementation repository, its Confirms and Witnesses edges, and a
-    second Confirms edge to a specification the store does not hold. Graph
-    status runs with that revision. It exits with status 1. Its evidence
-    section counts one outcome at the current revision, no outcome at another
-    revision and one dangling edge.
+    second Confirms edge to a specification the store does not hold.
+    :cmd:`graph status` runs with that revision. It exits with status 1. Its
+    evidence section counts one outcome at the current revision, no outcome at
+    another revision and one dangling edge.
 
     :verifies: SEG-SREQ-083
     :test-id: SEG-TS-109
@@ -244,7 +245,7 @@ def test_graph_status_lists_pending_strong_edges_as_pending_and_exits_0(
     The current stream is a store with an outcome and its evidence edges, one
     Verifies edge and one Implements edge, all endpoints present, nothing
     affirmed, and a clean implementation repository that the configuration
-    names. Graph status lists both strong edges as pending and exits with
+    names. :cmd:`graph status` lists both strong edges as pending and exits with
     status 0.
 
     :verifies: SEG-SREQ-082
@@ -296,10 +297,11 @@ def test_case_sync_keeps_a_dangling_edge_which_is_pending_when_the_node_returns(
     """Case sync stores a dangling edge. It is broken, and pending once the node returns.
 
     The current stream is a store whose Implements edge starts at an
-    implementation the store does not hold. Case sync exits with status 0 and
-    the case holds that edge. Graph status gives it as broken. The store then
-    gains that implementation. The next case sync exits with status 0, the case
-    holds the same edge, and graph status gives it as pending.
+    implementation the store does not hold. :cmd:`case sync` exits with status 0
+    and the case holds that edge. :cmd:`graph status` gives it as broken. The
+    store then gains that implementation. The next :cmd:`case sync` exits with
+    status 0, the case holds the same edge, and :cmd:`graph status` gives it as
+    pending.
 
     :verifies: SEG-SREQ-072
     :test-id: SEG-TS-112

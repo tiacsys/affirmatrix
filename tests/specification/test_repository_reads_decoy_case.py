@@ -41,11 +41,11 @@ def test_edge_show_names_the_recording_commit_of_the_case_whatever_the_environme
     A case is a git repository. One commit by Alice adds the review event of an
     edge. A second repository holds a copy of the files of the case, in a commit by
     Dan. One variable of the environment names it: GIT_DIR, GIT_WORK_TREE,
-    GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. edge show exits with status 0. In text
-    and in JSON, the provenance of the edge is found, and it names the commit by
-    Alice and her identity. It does not name the commit by Dan, or his e-mail
-    address. A control, without the variable, gives the same. Git, called with the
-    variable, answers differently, so the decoy works.
+    GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. :cmd:`edge show` exits with status 0.
+    In text and in JSON, the provenance of the edge is found, and it names the
+    commit by Alice and her identity. It does not name the commit by Dan, or his
+    e-mail address. A control, without the variable, gives the same. Git, called
+    with the variable, answers differently, so the decoy works.
 
     :verifies: SEG-SREQ-332
     :test-id: SEG-TS-297
@@ -75,11 +75,12 @@ def test_edge_show_does_not_take_an_enclosing_repository_for_the_case(
     """edge show reports a case inside another repository as not available, whatever GIT_DIR names.
 
     A case lies inside another repository, which holds it in a commit of its own.
-    edge show for an edge of that case exits with status 0. It reports the history
-    as not available: the JSON status is unavailable, and no commit, committer or
-    author is named. The same holds when GIT_DIR names the git directory of the
-    enclosing repository. Git, called with that variable, takes the case for the
-    top level of that repository, so the variable changes the answer of git.
+    :cmd:`edge show` for an edge of that case exits with status 0. It reports the
+    history as not available: the JSON status is unavailable, and no commit,
+    committer or author is named. The same holds when GIT_DIR names the git
+    directory of the enclosing repository. Git, called with that variable, takes
+    the case for the top level of that repository, so the variable changes the
+    answer of git.
 
     :verifies: SEG-SREQ-301
     :test-id: SEG-TS-298

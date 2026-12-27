@@ -60,7 +60,7 @@ def test_a_vanished_affirmed_edge_turns_the_verdict(tmp_path: Path, capsys, othe
 
     One Refines edge is affirmed and then leaves the current stream. In one
     case every other strong edge is affirmed and active. In the other case no
-    other edge was affirmed, so every other edge is pending. Graph status
+    other edge was affirmed, so every other edge is pending. :cmd:`graph status`
     lists the vanished edge without a state and exits with status 1.
 
     :verifies: SEG-SREQ-138
@@ -83,10 +83,11 @@ def test_a_vanished_edge_that_was_never_affirmed_does_not_turn_the_verdict(
 ) -> None:
     """A vanished edge that was never affirmed gives exit status 0.
 
-    A Refines edge is never affirmed. In one case both its ends are present.
-    In the other case it ends at a requirement that the stream does not hold.
-    The edge then leaves the current stream. Every other edge is pending. Graph
-    status lists the vanished edge without a state and exits with status 0.
+    A Refines edge is never affirmed. In one case both its ends are present. In
+    the other case it ends at a requirement that the stream does not hold. The
+    edge then leaves the current stream. Every other edge is pending.
+    :cmd:`graph status` lists the vanished edge without a state and exits with
+    status 0.
 
     :verifies: SEG-SREQ-380
     :test-id: SEG-TS-458
@@ -106,8 +107,8 @@ def test_one_affirmed_vanished_edge_among_others_turns_the_verdict(tmp_path: Pat
     """An affirmed and a never-affirmed vanished edge together give exit status 1.
 
     Two Refines edges leave the current stream. One was affirmed and one was
-    never affirmed. Graph status lists both without a state and exits with
-    status 1.
+    never affirmed. :cmd:`graph status` lists both without a state and exits
+    with status 1.
 
     :verifies: SEG-SREQ-138
     :test-id: SEG-TS-459
@@ -178,9 +179,9 @@ def test_graph_status_is_positive_again_after_case_sync(tmp_path: Path, capsys) 
     """After case sync, graph status on the same stream exits with status 0.
 
     Every strong edge is affirmed. One Refines edge leaves the current stream,
-    and graph status exits with status 1. Case sync runs on that stream. Graph
-    status on the same stream then lists no vanished edge and exits with
-    status 0.
+    and :cmd:`graph status` exits with status 1. :cmd:`case sync` runs on that
+    stream. :cmd:`graph status` on the same stream then lists no vanished edge
+    and exits with status 0.
 
     :verifies: SEG-SREQ-074
     :test-id: SEG-TS-462

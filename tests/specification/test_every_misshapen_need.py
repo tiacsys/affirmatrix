@@ -240,10 +240,11 @@ def test_case_sync_reports_every_misshapen_need_and_writes_nothing(
     """Case sync prints one refusal that names every misshapen need and writes nothing.
 
     The implementation export of the configured producer holds three misshapen
-    needs and two good ones. Case sync over an initialized case exits with status
-    2. Its output names each of the three bad needs with a line of its own, and
-    names no good need. The files of the case are the same after the command as
-    before it. With the export mended, the same command exits with status 0.
+    needs and two good ones. :cmd:`case sync` over an initialized case exits with
+    status 2. Its output names each of the three bad needs with a line of its
+    own, and names no good need. The files of the case are the same after the
+    command as before it. With the export mended, the same command exits with
+    status 0.
 
     :verifies: SEG-SREQ-351
     :test-id: SEG-TS-398

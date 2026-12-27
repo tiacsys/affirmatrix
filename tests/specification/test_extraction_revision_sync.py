@@ -40,9 +40,9 @@ def test_a_node_the_case_does_not_hold_gets_the_discovered_revision(
     """case sync records the discovered revision for a node the case does not hold.
 
     A case is empty. A repository is configured and holds the committed content
-    of three requirements. Running case sync exits with status 0. Each node
-    record in the case carries the revision of the repository, as git gives it,
-    for that repository.
+    of three requirements. Running :cmd:`case sync` exits with status 0. Each
+    node record in the case carries the revision of the repository, as git gives
+    it, for that repository.
 
     :verifies: SEG-SREQ-306
     :test-id: SEG-TS-199
@@ -61,11 +61,11 @@ def test_a_changed_hash_replaces_the_held_revision_with_the_discovered_one(
 ) -> None:
     """case sync replaces a held revision with the discovered one when the hash changes.
 
-    A first case sync records the revision of the repository. Then the content of
-    one requirement changes and the change is committed, so the repository is at
-    a new revision. Running case sync again changes the content hash of that
-    node record. It also changes the revision of the node record to the new
-    revision of the repository.
+    A first :cmd:`case sync` records the revision of the repository. Then the
+    content of one requirement changes and the change is committed, so the
+    repository is at a new revision. Running :cmd:`case sync` again changes the
+    content hash of that node record. It also changes the revision of the node
+    record to the new revision of the repository.
 
     :verifies: SEG-SREQ-306
     :test-id: SEG-TS-200
@@ -88,9 +88,9 @@ def test_an_unchanged_hash_with_no_revision_held_gets_the_discovered_revision(
     """case sync adds the discovered revision to a node record that holds none.
 
     The case holds three node records written with no extraction revision. The
-    content has not changed, so running case sync writes the same content hashes.
-    Each node record then carries the revision of the repository, as git gives
-    it, for that repository.
+    content has not changed, so running :cmd:`case sync` writes the same content
+    hashes. Each node record then carries the revision of the repository, as git
+    gives it, for that repository.
 
     :verifies: SEG-SREQ-307
     :test-id: SEG-TS-201
@@ -112,11 +112,11 @@ def test_an_unchanged_hash_keeps_the_held_revision_after_the_repository_moves_on
 ) -> None:
     """case sync keeps a held revision while the content hashes are unchanged.
 
-    A first case sync records the revision of the repository. Then a commit
-    changes a file that no node anchors, so the repository is at a new revision
-    and the content hashes are the same. Running case sync again keeps, in each
-    node record, the first revision. It does not record the current revision of
-    the repository, which is not the first one.
+    A first :cmd:`case sync` records the revision of the repository. Then a
+    commit changes a file that no node anchors, so the repository is at a new
+    revision and the content hashes are the same. Running :cmd:`case sync` again
+    keeps, in each node record, the first revision. It does not record the
+    current revision of the repository, which is not the first one.
 
     :verifies: SEG-SREQ-308
     :test-id: SEG-TS-202
@@ -137,10 +137,10 @@ def test_an_unchanged_hash_keeps_the_held_revision_when_the_repository_is_not_co
 ) -> None:
     """case sync keeps a held revision when no repository is configured any more.
 
-    A first case sync records the revision of the repository. Then the
+    A first :cmd:`case sync` records the revision of the repository. Then the
     configuration names no repository for the anchors, and the content is
-    unchanged. Running case sync again exits with status 0. Each node record
-    keeps the revision it held.
+    unchanged. Running :cmd:`case sync` again exits with status 0. Each node
+    record keeps the revision it held.
 
     :verifies: SEG-SREQ-308
     :test-id: SEG-TS-203
@@ -160,11 +160,11 @@ def test_a_changed_hash_over_an_uncommitted_change_drops_the_held_revision(
 ) -> None:
     """case sync drops a held revision when the changed content is not committed.
 
-    A first case sync records the revision of the repository. Then the content of
-    one requirement changes in the working tree and is not committed. Running case
-    sync again exits with status 0. It writes the new content hash for that node
-    record. The node record carries no revision for the repository. The first
-    revision is not kept.
+    A first :cmd:`case sync` records the revision of the repository. Then the
+    content of one requirement changes in the working tree and is not committed.
+    Running :cmd:`case sync` again exits with status 0. It writes the new content
+    hash for that node record. The node record carries no revision for the
+    repository. The first revision is not kept.
 
     :verifies: SEG-SREQ-309
     :test-id: SEG-TS-204
@@ -185,11 +185,11 @@ def test_a_changed_hash_for_a_repository_that_is_not_configured_drops_the_held_r
 ) -> None:
     """case sync drops a held revision when the repository is not configured.
 
-    A first case sync records the revision of the repository. Then the content of
-    one requirement changes and is committed, and the configuration names no
-    repository for the anchors. Running case sync again exits with status 0, and
-    does not refuse. It writes the new content hash for that node record. The node
-    record carries no revision for the repository.
+    A first :cmd:`case sync` records the revision of the repository. Then the
+    content of one requirement changes and is committed, and the configuration
+    names no repository for the anchors. Running :cmd:`case sync` again exits with
+    status 0, and does not refuse. It writes the new content hash for that node
+    record. The node record carries no revision for the repository.
 
     :verifies: SEG-SREQ-309
     :test-id: SEG-TS-205
@@ -212,11 +212,12 @@ def test_a_changed_hash_for_a_directory_that_is_not_a_repository_drops_the_held_
 ) -> None:
     """case sync drops a held revision when the configured directory is not a repository.
 
-    A first case sync records the revision of the repository. Then the content of
-    one requirement changes and is committed. The configuration now maps the
-    repository name to a directory that is not a git repository. Running case sync
-    again exits with status 0, and does not refuse. It writes the new content hash
-    for that node record. The node record carries no revision for the repository.
+    A first :cmd:`case sync` records the revision of the repository. Then the
+    content of one requirement changes and is committed. The configuration now
+    maps the repository name to a directory that is not a git repository. Running
+    :cmd:`case sync` again exits with status 0, and does not refuse. It writes the
+    new content hash for that node record. The node record carries no revision for
+    the repository.
 
     :verifies: SEG-SREQ-309
     :test-id: SEG-TS-219
@@ -245,8 +246,8 @@ def test_a_path_the_repository_does_not_hold_gives_no_revision(
     is not committed. The requirement reader anchors each requirement at a source
     file that the first repository does not hold at its revision. The
     implementation reader anchors at files that the second repository holds.
-    Running case sync exits with status 0. Each requirement record carries no
-    revision. Each implementation record carries the revision of the second
+    Running :cmd:`case sync` exits with status 0. Each requirement record carries
+    no revision. Each implementation record carries the revision of the second
     repository.
 
     :verifies: SEG-SREQ-309
@@ -268,12 +269,12 @@ def test_the_report_names_the_repository_and_the_count_of_records_without_a_revi
 ) -> None:
     """case sync reports each repository and the number of records written without a revision.
 
-    A first case sync, with every anchored file committed, prints no line that
-    names the repository. Then the content of two of the three requirements
-    changes in the working tree and is not committed. Running case sync again
-    exits with status 0. Its output has a line that names the repository and
-    gives the number 2, which is the number of node records written without a
-    revision for it.
+    A first :cmd:`case sync`, with every anchored file committed, prints no line
+    that names the repository. Then the content of two of the three requirements
+    changes in the working tree and is not committed. Running :cmd:`case sync`
+    again exits with status 0. Its output has a line that names the repository
+    and gives the number 2, which is the number of node records written without
+    a revision for it.
 
     :verifies: SEG-SREQ-310
     :test-id: SEG-TS-207
@@ -296,9 +297,10 @@ def test_the_report_counts_the_records_without_a_revision_for_each_repository(
 
     Two repositories are configured. The requirement reader anchors its three
     records at paths that the first repository does not hold. The implementation
-    reader anchors at paths that the second repository holds. Running case sync
-    exits with status 0. Its output has a line that names the first repository
-    and gives the number 3. No line names the second repository.
+    reader anchors at paths that the second repository holds. Running
+    :cmd:`case sync` exits with status 0. Its output has a line that names the
+    first repository and gives the number 3. No line names the second
+    repository.
 
     :verifies: SEG-SREQ-310
     :test-id: SEG-TS-208
@@ -318,10 +320,10 @@ def test_each_node_gets_the_revision_of_the_repository_its_anchors_name(
     Two repositories are configured, committed and unchanged. The two have
     different revisions. The requirement reader anchors at source files in the
     first repository. The implementation reader anchors at files in the second
-    repository. Running case sync exits with status 0. Each requirement record
-    carries the revision of the first repository for that repository only. Each
-    implementation record carries the revision of the second repository for
-    that repository only.
+    repository. Running :cmd:`case sync` exits with status 0. Each requirement
+    record carries the revision of the first repository for that repository
+    only. Each implementation record carries the revision of the second
+    repository for that repository only.
 
     :verifies: SEG-SREQ-306
     :test-id: SEG-TS-209
@@ -347,9 +349,9 @@ def test_a_node_whose_anchors_name_two_repositories_gets_a_revision_for_each(
     Two repositories are configured and committed. One implementation anchors its
     api hash in the first repository and its body hash in the second. Another
     implementation anchors the same way, but the file it names in the second
-    repository has a change that is not committed. Running case sync exits with
-    status 0. The first node record carries the revision of each repository. The
-    second node record carries the revision of the first repository only.
+    repository has a change that is not committed. Running :cmd:`case sync` exits
+    with status 0. The first node record carries the revision of each repository.
+    The second node record carries the revision of the first repository only.
 
     :verifies: SEG-SREQ-306
     :test-id: SEG-TS-210
@@ -400,12 +402,13 @@ def test_a_held_revision_for_a_repository_the_anchors_no_longer_name_is_not_kept
 ) -> None:
     """case sync keeps no held revision for a repository that the anchors no longer name.
 
-    Two repositories are configured and committed. A first case sync records, in
-    each requirement record, the revision of the first repository. Then the
-    configuration moves the requirement reader to a new repository name that maps
-    to the same directory. The paths and the content hashes are the same. Running
-    case sync again exits with status 0. Each requirement record carries the
-    revision for the new name only. It carries none for the old name.
+    Two repositories are configured and committed. A first :cmd:`case sync`
+    records, in each requirement record, the revision of the first repository.
+    Then the configuration moves the requirement reader to a new repository name
+    that maps to the same directory. The paths and the content hashes are the
+    same. Running :cmd:`case sync` again exits with status 0. Each requirement
+    record carries the revision for the new name only. It carries none for the
+    old name.
 
     :verifies: SEG-SREQ-308
     :test-id: SEG-TS-222
@@ -432,10 +435,10 @@ def test_a_schema_copy_without_the_field_refuses_the_sync_until_it_is_refreshed(
     """case sync writes nothing when the schema copy of the case predates the field.
 
     The schema copy of a case has the extraction revision property removed from
-    every node schema. Running case sync, which records revisions, exits with
-    status 2 and changes no file of the case. After case refresh, the same case
-    sync exits with status 0 and records the revision of the repository in each
-    node record.
+    every node schema. Running :cmd:`case sync`, which records revisions, exits
+    with status 2 and changes no file of the case. After :cmd:`case refresh`,
+    the same :cmd:`case sync` exits with status 0 and records the revision of
+    the repository in each node record.
 
     :verifies: SEG-SREQ-212
     :test-id: SEG-TS-215

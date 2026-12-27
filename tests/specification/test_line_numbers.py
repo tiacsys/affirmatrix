@@ -144,8 +144,8 @@ def test_lines_that_are_no_range_are_refused(heater: Path, capsys, first: Any, l
 
     A person changes the lines of one hash in the case: to zero, a negative number, a
     text, a fraction, a truth value, a last line alone, or a last line before the first.
-    Graph check then exits with status 2, and the output names the hash. The case as
-    affirmatrix wrote it can be read.
+    :cmd:`graph check` then exits with status 2, and the output names the hash. The case
+    as affirmatrix wrote it can be read.
 
     :verifies: SEG-SREQ-450
     :test-id: SEG-TS-597
@@ -215,8 +215,8 @@ def test_a_function_that_moves_in_its_file_keeps_its_record(heater: Path, capsys
     """A function that only moves inside its file needs no change in the case.
 
     Every link from the code is affirmed. Then two new lines at the top of the file move
-    both functions down, and a new documentation build gives the new lines. After case
-    sync, the links from the code are still active, and the records of the
+    both functions down, and a new documentation build gives the new lines. After
+    :cmd:`case sync`, the links from the code are still active, and the records of the
     implementations are the same as before. So their lines still give the hash at the
     revision beside them.
 
@@ -241,9 +241,9 @@ def test_a_function_that_moves_in_its_file_keeps_its_record(heater: Path, capsys
 def test_a_function_in_another_file_gets_a_new_revision(heater: Path, capsys) -> None:
     """When a file gets a new name, the record names the new file and a revision that holds it.
 
-    The source file is renamed and its content stays. After case sync, the hash of the body
-    is the same, and the record names the new file and the new commit. The lines at
-    that commit give the hash.
+    The source file is renamed and its content stays. After :cmd:`case sync`, the hash of
+    the body is the same, and the record names the new file and the new commit. The lines
+    at that commit give the hash.
 
     :verifies: SEG-SREQ-306
     :test-id: SEG-TS-600
@@ -270,9 +270,9 @@ def test_a_record_without_lines_gets_them_at_the_next_sync(heater: Path, capsys)
 
     The lines are taken out of each record of the case, as an older affirmatrix wrote it.
     The functions have moved since. While the source file has a change that is not
-    committed, case sync leaves the record as it is. After that change is taken back, case
-    sync writes the current lines and the current commit. The lines give the hash
-    at that commit.
+    committed, :cmd:`case sync` leaves the record as it is. After that change is taken
+    back, :cmd:`case sync` writes the current lines and the current commit. The lines give
+    the hash at that commit.
 
     :verifies: SEG-SREQ-455
     :test-id: SEG-TS-601
@@ -307,7 +307,7 @@ def test_node_show_reports_the_recorded_lines(heater: Path, capsys) -> None:
     For a function, the text names the source file with the first and the last line of the
     body, and the JSON form holds the same values. For a requirement, the text names the
     line where it starts, and the last line in the JSON form is null. After the
-    functions have moved, node show still gives the recorded lines.
+    functions have moved, :cmd:`node show` still gives the recorded lines.
 
     :verifies: SEG-SREQ-454
     :test-id: SEG-TS-602

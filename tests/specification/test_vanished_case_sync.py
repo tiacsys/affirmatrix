@@ -73,7 +73,7 @@ def test_case_sync_removes_the_vanished_strong_edges_and_names_them(tmp_path: Pa
 
     Eight edges of the kinds Refines, Verifies and Implements leave the current
     stream. Four were affirmed. Four were never affirmed, and one of them
-    ends at a node that is not there. Case sync exits with
+    ends at a node that is not there. :cmd:`case sync` exits with
     status 0. The case then holds none of the eight edges. The report names
     each by its two ends and its kind, and says whether it had been affirmed.
     The three edges that are still in the stream keep their record and their
@@ -107,7 +107,7 @@ def test_case_sync_removes_the_vanished_nodes_and_names_them(tmp_path: Path, cap
 
     The case holds one more node of the kinds Requirement, Implementation and
     TestSpecification than the current stream, and no edge touches these three
-    nodes. Case sync exits with status 0. The case then holds none of the
+    nodes. :cmd:`case sync` exits with status 0. The case then holds none of the
     three, and the report names each. Every other node record is as before.
     Test outcome nodes and waiver nodes have their own rules.
 
@@ -139,9 +139,9 @@ def test_case_sync_removes_a_node_that_a_current_edge_still_names(tmp_path: Path
     """A vanished node is removed also when an edge of the current stream still ends at it.
 
     A Refines edge is affirmed. The requirement it ends at leaves the current
-    stream, and the edge stays in the stream. Case sync exits with status 0.
-    The case no longer holds the requirement. It still holds the edge and
-    its affirmation, and graph status gives the edge as broken.
+    stream, and the edge stays in the stream. :cmd:`case sync` exits with status
+    0. The case no longer holds the requirement. It still holds the edge and its
+    affirmation, and :cmd:`graph status` gives the edge as broken.
 
     :verifies: SEG-SREQ-382
     :test-id: SEG-TS-465
@@ -165,9 +165,9 @@ def test_case_sync_removes_a_node_that_a_current_edge_still_names(tmp_path: Path
 def test_case_sync_keeps_a_waiver_node(tmp_path: Path, capsys) -> None:
     """Case sync keeps a waiver node that the current stream does not hold.
 
-    The case holds a waiver node. The current stream holds no waiver. Case
-    sync exits with status 0, the case still holds the waiver node as before,
-    and the report does not name it.
+    The case holds a waiver node. The current stream holds no waiver.
+    :cmd:`case sync` exits with status 0, the case still holds the waiver node
+    as before, and the report does not name it.
 
     :verifies: SEG-SREQ-382
     :test-id: SEG-TS-466
@@ -198,9 +198,9 @@ def test_case_sync_keeps_a_waiver_node(tmp_path: Path, capsys) -> None:
 def test_case_sync_leaves_every_review_event_unchanged(tmp_path: Path, capsys) -> None:
     """Every act is byte for byte the same after a sync over vanished records.
 
-    Affirmed edges and a requirement leave the current stream. Case sync exits
-    with status 0. Every act of the case is byte for byte as before.
-    The acts still hold the events of the edges that left the stream.
+    Affirmed edges and a requirement leave the current stream. :cmd:`case sync`
+    exits with status 0. Every act of the case is byte for byte as before. The
+    acts still hold the events of the edges that left the stream.
 
     :verifies: SEG-SREQ-383
     :test-id: SEG-TS-467
@@ -218,9 +218,9 @@ def test_case_sync_leaves_every_review_event_unchanged(tmp_path: Path, capsys) -
 def test_a_sync_over_an_unbuildable_stream_removes_nothing(tmp_path: Path, capsys) -> None:
     """A case sync that cannot build the current stream removes no vanished record.
 
-    Edges and a requirement leave the current stream, and the stream also gets
-    a node of a kind that is not declared. Case sync exits with status 2. Every
-    file of the case is byte for byte as before.
+    Edges and a requirement leave the current stream, and the stream also gets a
+    node of a kind that is not declared. :cmd:`case sync` exits with status 2.
+    Every file of the case is byte for byte as before.
 
     :verifies: SEG-SREQ-136
     :test-id: SEG-TS-468
@@ -243,8 +243,8 @@ def test_a_sync_the_case_schema_refuses_removes_nothing(tmp_path: Path, capsys) 
     Edges and a requirement leave the current stream, and the stream gets one
     new Refines edge that ends at SREQ-K. The case's copy of the Refines schema
     does not allow an edge that ends there, and every record the case stores is
-    still valid. Case sync exits with status 2. Every file of the case is byte
-    for byte as before.
+    still valid. :cmd:`case sync` exits with status 2. Every file of the case is
+    byte for byte as before.
 
     :verifies: SEG-SREQ-212
     :test-id: SEG-TS-469
@@ -272,11 +272,11 @@ def test_a_removed_edge_that_returns_is_compared_with_its_last_act(
 ) -> None:
     """An edge that case sync removed has its last affirmation again when it returns.
 
-    A Refines edge is affirmed. It leaves the current stream and case sync
-    runs. The edge then returns to the stream. In one variant the text of the
-    requirement changed in between. Graph status gives the edge as active when
-    nothing changed, and as directly outdated after the change, both before and
-    after the next case sync.
+    A Refines edge is affirmed. It leaves the current stream and
+    :cmd:`case sync` runs. The edge then returns to the stream. In one variant
+    the text of the requirement changed in between. :cmd:`graph status` gives
+    the edge as active when nothing changed, and as directly outdated after the
+    change, both before and after the next :cmd:`case sync`.
 
     :verifies: SEG-SREQ-469
     :test-id: SEG-TS-604
@@ -303,8 +303,8 @@ def test_a_removed_edge_that_returns_is_compared_with_its_last_act(
 def test_a_second_sync_has_no_vanished_record_left(tmp_path: Path, capsys) -> None:
     """A second case sync over the same stream removes and names nothing more.
 
-    Edges and a requirement leave the current stream and case sync runs. A
-    second sync over the same stream exits with status 0. Every file of the
+    Edges and a requirement leave the current stream and :cmd:`case sync` runs.
+    A second sync over the same stream exits with status 0. Every file of the
     case is byte for byte as after the first sync, and the report names none of
     the vanished edges and not the vanished requirement.
 

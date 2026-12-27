@@ -96,12 +96,12 @@ def test_edge_show_reports_before_content_it_cannot_read_as_not_available(
     """edge show reports before-content it cannot read as not available.
 
     The edge from REQ-B to REQ-A is affirmed. Then the content repository cannot
-    be read, in each of the five ways of the variants. Running edge show with the
-    verbose rendering exits with status 0 and writes no traceback. For each
-    endpoint, one line has the word before-content, the name of the endpoint, the
-    words not available, the name of the repository as the configuration names
-    it, and a reason. For the path that does not exist, the reason says that it
-    does not exist.
+    be read, in each of the five ways of the variants. Running :cmd:`edge show`
+    with the verbose rendering exits with status 0 and writes no traceback. For
+    each endpoint, one line has the word before-content, the name of the
+    endpoint, the words not available, the name of the repository as the
+    configuration names it, and a reason. For the path that does not exist, the
+    reason says that it does not exist.
 
     :verifies: SEG-SREQ-365
     :test-id: SEG-TS-350
@@ -127,16 +127,15 @@ def test_edge_show_still_shows_the_content_of_the_endpoint_that_it_can_read(
 ) -> None:
     """edge show shows the content of the readable endpoint, and says the other is not available.
 
-    An implementation is in one repository and the requirement that it
-    implements is in another. The edge between them is affirmed. Then the
-    repository of the requirement cannot be read, or the repository of the
-    implementation cannot be. It is made unreadable by the removal of its
-    objects, or by a stand-in git that fails every call that runs in it. Running
-    edge show with the verbose rendering exits with status 0. The endpoint in the
-    readable repository shows the line differences of its file since the
-    affirmation, and both endpoints have changed since then. The
-    other endpoint has a line that says that its before-content is not available
-    and names its repository.
+    An implementation is in one repository and the requirement that it implements
+    is in another. The edge between them is affirmed. Then the repository of the
+    requirement cannot be read, or the repository of the implementation cannot
+    be. It is made unreadable by the removal of its objects, or by a stand-in git
+    that fails every call that runs in it. Running :cmd:`edge show` with the
+    verbose rendering exits with status 0. The endpoint in the readable
+    repository shows the line differences of its file since the affirmation, and
+    both endpoints have changed since then. The other endpoint has a line that
+    says that its before-content is not available and names its repository.
 
     :verifies: SEG-SREQ-365
     :test-id: SEG-TS-351
@@ -165,11 +164,12 @@ def test_an_unreadable_before_content_does_not_change_the_exit_of_edge_show(
     """edge show gives the same exit status whether or not it can read the before-content.
 
     The edge from REQ-B to REQ-A is affirmed. Then the content of REQ-A changes
-    in the working tree, so the edge is suspect. A first run of edge show with
-    the verbose rendering reads the repository, and gives a status. Then the
-    content repository cannot be read, in each of the five ways of the variants.
-    Running edge show again with the verbose rendering gives the same status as
-    the first run. So does running it with a subtree selection for REQ-A.
+    in the working tree, so the edge is suspect. A first run of :cmd:`edge show`
+    with the verbose rendering reads the repository, and gives a status. Then
+    the content repository cannot be read, in each of the five ways of the
+    variants. Running :cmd:`edge show` again with the verbose rendering gives
+    the same status as the first run. So does running it with a subtree
+    selection for REQ-A.
 
     :verifies: SEG-SREQ-366
     :test-id: SEG-TS-352
@@ -204,13 +204,13 @@ def test_the_machine_readable_report_gives_a_null_content_and_an_error_for_an_un
     """The report of edge show has null files and an error for an unreadable end.
 
     The edge from REQ-B to REQ-A is affirmed. Then the content repository cannot
-    be read, in each of the five ways of the variants. Running edge show with
-    the verbose rendering and the machine-readable report exits with status 0.
-    For each endpoint, the entry of the before-content keeps the revision that the
-    affirmation recorded, has ``files`` null, and has an error key. The error is a
-    text that holds the name of the repository as the configuration names it and a
-    reason. For the path that does not exist, the reason says that it does not
-    exist.
+    be read, in each of the five ways of the variants. Running :cmd:`edge show`
+    with the verbose rendering and the machine-readable report exits with status
+    0. For each endpoint, the entry of the before-content keeps the revision that
+    the affirmation recorded, has ``files`` null, and has an error key. The error
+    is a text that holds the name of the repository as the configuration names it
+    and a reason. For the path that does not exist, the reason says that it does
+    not exist.
 
     :verifies: SEG-SREQ-365
     :test-id: SEG-TS-353
@@ -243,7 +243,7 @@ def test_the_machine_readable_report_keeps_the_content_of_the_readable_end_and_h
     An implementation is in one repository and the requirement that it
     implements is in another, and the edge between them is affirmed. Then one
     of the two repositories cannot be read, in the two ways of the variants.
-    Running edge show with the verbose rendering and the machine-readable
+    Running :cmd:`edge show` with the verbose rendering and the machine-readable
     report exits with status 0. Both endpoints have changed since the
     affirmation. The entry of the readable end holds its revision and the line
     differences of its file, and it has no error, or an error that is null. The
@@ -282,12 +282,12 @@ def test_the_text_line_for_an_unreadable_end_has_the_form_of_the_page(
     """The text of edge show prints one line of a fixed form for an endpoint it cannot read.
 
     The edge from REQ-B to REQ-A is affirmed. Then the content repository cannot
-    be read, in each of the five ways of the variants. Running edge show with the
-    verbose rendering exits with status 0. For each endpoint, one line reads
-    before-content, an at sign, the endpoint, the word revision with the
-    revision of the affirmation in parentheses, a colon, the words not
-    available, a colon, the repository, a colon and the reason. The repository
-    is named as the configuration names it. The reason is not empty.
+    be read, in each of the five ways of the variants. Running :cmd:`edge show`
+    with the verbose rendering exits with status 0. For each endpoint, one line
+    reads before-content, an at sign, the endpoint, the word revision with the
+    revision of the affirmation in parentheses, a colon, the words not available,
+    a colon, the repository, a colon and the reason. The repository is named as
+    the configuration names it. The reason is not empty.
 
     :verifies: SEG-SREQ-365
     :test-id: SEG-TS-355
@@ -316,12 +316,12 @@ def test_edge_show_without_the_verbose_rendering_reads_no_before_content(
 ) -> None:
     """Without the verbose rendering, edge show reads no before-content.
 
-    The edge from REQ-B to REQ-A is affirmed, and a stand-in git logs each
-    call. Running edge show without the verbose rendering exits with status 0,
+    The edge from REQ-B to REQ-A is affirmed, and a stand-in git logs each call.
+    Running :cmd:`edge show` without the verbose rendering exits with status 0,
     and the log holds no call of the subcommand show. The status and the text
     are kept. Then the content repository cannot be read, in each of the five
-    ways of the variants. Running edge show without the verbose rendering again
-    gives the same status and the same text, and no traceback.
+    ways of the variants. Running :cmd:`edge show` without the verbose rendering
+    again gives the same status and the same text, and no traceback.
 
     :verifies: SEG-SREQ-085
     :test-id: SEG-TS-356

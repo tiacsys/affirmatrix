@@ -100,7 +100,8 @@ def test_a_case_without_a_project_layer_is_refused(tmp_path: Path) -> None:
     """A case without a project layer is refused, with the command that creates one.
 
     The case root is a directory with a local layer and no project layer. The
-    loader refuses it. The message names the case root and the command case init.
+    loader refuses it. The message names the case root and the command
+    :cmd:`case init`.
 
     :verifies: SEG-SREQ-400
     :test-id: SEG-TS-552
@@ -504,11 +505,11 @@ def test_case_init_needs_a_namespace_only_for_a_new_case(
 ) -> None:
     """Case init writes the given namespace into a new case and refuses to guess one.
 
-    In an empty directory, case init without a namespace exits with status 2 and
-    creates nothing. With a namespace it creates the case, and the project layer
-    states that namespace. After that, case init without a namespace, and with the
-    same one, exits with status 0 and changes no file. With another namespace it
-    exits with status 2 and changes no file.
+    In an empty directory, :cmd:`case init` without a namespace exits with status
+    2 and creates nothing. With a namespace it creates the case, and the project
+    layer states that namespace. After that, :cmd:`case init` without a namespace,
+    and with the same one, exits with status 0 and changes no file. With another
+    namespace it exits with status 2 and changes no file.
 
     :verifies: SEG-SREQ-412
     :verifies: SEG-SREQ-414
@@ -557,10 +558,10 @@ def test_git_ignores_the_local_layer_of_a_case(
     """Git ignores the local layer after case init, and other ignore rules stay.
 
     The case directory is a git repository, once without an ignore file and once with
-    an ignore file of two rules, the last one with no line end. After case init, git
-    reports the local layer as ignored and the project layer as not ignored. The two
-    rules are still in the file, and git still applies them. Config locate, after the
-    ignore file is deleted, brings the rule back.
+    an ignore file of two rules, the last one with no line end. After
+    :cmd:`case init`, git reports the local layer as ignored and the project layer as
+    not ignored. The two rules are still in the file, and git still applies them.
+    :cmd:`config locate`, after the ignore file is deleted, brings the rule back.
 
     :verifies: SEG-SREQ-415
     :test-id: SEG-TS-565
@@ -588,11 +589,11 @@ def test_git_ignores_the_local_layer_of_a_case(
 def test_config_locate_adds_the_missing_entries_and_keeps_the_rest(heater: Path, capsys) -> None:
     """Config locate writes one open entry for each input that the local layer lacks.
 
-    With no local layer, config locate writes a file with the three declared inputs,
-    each one open, and names the three. Then the operator replaces the file by a
-    comment and the location of one input. Config locate adds the other two, names
-    these two only, and the lines of the operator are still the first lines of the
-    file. A third call changes nothing.
+    With no local layer, :cmd:`config locate` writes a file with the three declared
+    inputs, each one open, and names the three. Then the operator replaces the file
+    by a comment and the location of one input. :cmd:`config locate` adds the other
+    two, names these two only, and the lines of the operator are still the first
+    lines of the file. A third call changes nothing.
 
     :verifies: SEG-SREQ-416
     :verifies: SEG-SREQ-417
@@ -625,10 +626,11 @@ def test_the_input_option_locates_an_input_for_one_invocation(heater: Path, caps
     """The option --input gives a location for one invocation and refuses a bad entry.
 
     The local layer locates the documentation build at a directory that does not
-    exist, so graph status exits with status 2. With the true location given by name,
-    graph status exits with status 0, and the local layer does not change. An entry
-    without a path, one without a name, one without an equals sign and a name given
-    twice each end with status 2, and the output names the option or the entry.
+    exist, so :cmd:`graph status` exits with status 2. With the true location given
+    by name, :cmd:`graph status` exits with status 0, and the local layer does not
+    change. An entry without a path, one without a name, one without an equals sign
+    and a name given twice each end with status 2, and the output names the option or
+    the entry.
 
     :verifies: SEG-SREQ-413
     :test-id: SEG-TS-567
@@ -651,10 +653,10 @@ def test_the_input_option_locates_an_input_for_one_invocation(heater: Path, caps
 def test_an_input_that_is_needed_and_has_no_location_is_named(heater: Path, capsys) -> None:
     """A verb that needs an input without a location exits with status 2 and says what to do.
 
-    The local layer leaves the documentation build open. Case sync, graph status and
-    edge show exit with status 2. Each output names the input, the local layer and
-    the option --input. Graph check over the case alone needs no input and exits
-    with status 0.
+    The local layer leaves the documentation build open. :cmd:`case sync`,
+    :cmd:`graph status` and :cmd:`edge show` exit with status 2. Each output names
+    the input, the local layer and the option --input. :cmd:`graph check` over the
+    case alone needs no input and exits with status 0.
 
     :verifies: SEG-SREQ-418
     :test-id: SEG-TS-568
@@ -672,10 +674,10 @@ def test_an_input_that_is_needed_and_has_no_location_is_named(heater: Path, caps
 def test_a_run_without_a_location_is_named_and_stops_a_proof(heater: Path, capsys) -> None:
     """Graph status names a run that has no location, and the proof verbs refuse.
 
-    The example leaves the location of its run open. Graph status exits with status 0
-    and names the run, in the text and in the JSON form. Proof check and proof
-    generate exit with status 2 and name the run, and no proof exists after that.
-    With the location given, graph status names no run.
+    The example leaves the location of its run open. :cmd:`graph status` exits with
+    status 0 and names the run, in the text and in the JSON form. :cmd:`proof check`
+    and :cmd:`proof generate` exit with status 2 and name the run, and no proof
+    exists after that. With the location given, :cmd:`graph status` names no run.
 
     :verifies: SEG-SREQ-419
     :verifies: SEG-SREQ-422
@@ -735,8 +737,8 @@ def test_runs_of_two_repositories_are_refused(heater: Path, capsys) -> None:
     """Runs that tested two repositories are refused, and both repositories are named.
 
     The project layer declares a second repository and a run that tested it, next to
-    the run of the example. Both runs have a location. Graph status and proof check
-    exit with status 2. Each output names both repositories.
+    the run of the example. Both runs have a location. :cmd:`graph status` and
+    :cmd:`proof check` exit with status 2. Each output names both repositories.
 
     :verifies: SEG-SREQ-421
     :test-id: SEG-TS-571
@@ -759,10 +761,11 @@ def test_runs_of_two_repositories_are_refused(heater: Path, capsys) -> None:
 def test_config_show_reports_the_configuration(heater: Path, capsys) -> None:
     """Config show reports the namespace, the roles, the inputs and the use of each input.
 
-    The JSON form of config show over the example holds the namespace and the three
-    roles. It has each declared input with its kind, the repository behind it, and its
-    location, which is null for the run. It gives the input of each kind of record. The
-    text form holds the namespace, the name of each input and the words no location.
+    The JSON form of :cmd:`config show` over the example holds the namespace and the
+    three roles. It has each declared input with its kind, the repository behind it,
+    and its location, which is null for the run. It gives the input of each kind of
+    record. The text form holds the namespace, the name of each input and the words no
+    location.
 
     :verifies: SEG-SREQ-423
     :test-id: SEG-TS-572

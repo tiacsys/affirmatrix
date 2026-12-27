@@ -43,7 +43,7 @@ def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) 
             "sphinx_needs",
             "sphinx_rtd_dark_mode",  # RTD theme + light/dark switcher (firmhold)
             "need_cards",  # colors of the need cards, and the preview of a link
-            "commands",  # commands in the text shown as code
+            "commands",  # the role :cmd: for a command of affirmatrix
         ],
         exclude_patterns=["_build"],
         # -- sphinx-needs: shared typed-needs configuration -------------------

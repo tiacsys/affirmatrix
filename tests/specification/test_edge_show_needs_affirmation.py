@@ -120,9 +120,9 @@ def test_the_option_narrows_what_the_selector_selects(
 ) -> None:
     """--needs-affirmation narrows the edges that the selector selects.
 
-    The case holds edges in every state. Edge show runs with the option and
-    with a selector of --below, --from, --to or --kind. The JSON report and the
-    text hold the edges that the selector selects and that need an
+    The case holds edges in every state. :cmd:`edge show` runs with the option
+    and with a selector of --below, --from, --to or --kind. The JSON report and
+    the text hold the edges that the selector selects and that need an
     affirmation, and no other edge.
 
     :verifies: SEG-SREQ-388
@@ -208,8 +208,9 @@ def test_the_text_says_that_no_edge_needs_an_affirmation(
     """A selection with edges of which none is affirmable says so and exits with status 0.
 
     The selector selects at least one edge and only edges that are active,
-    transitively suspect, broken or evidence. Edge show with the option says
-    that no edge needs an affirmation, lists no edge and exits with status 0.
+    transitively suspect, broken or evidence. :cmd:`edge show` with the option
+    says that no edge needs an affirmation, lists no edge and exits with status
+    0.
 
     :verifies: SEG-SREQ-389
     :test-id: SEG-TS-495
@@ -247,8 +248,8 @@ def test_a_selector_that_matches_no_edge_still_cannot_be_judged(
 ) -> None:
     """A selector that matches no edge exits with status 2 also with the option.
 
-    The selector names a source that no edge has. Edge show with the option
-    says that the selector matched no edge and exits with status 2.
+    The selector names a source that no edge has. :cmd:`edge show` with the
+    option says that the selector matched no edge and exits with status 2.
 
     :verifies: SEG-SREQ-103
     :test-id: SEG-TS-497
@@ -302,10 +303,10 @@ def test_the_selection_that_a_group_states_shows_its_edges(
 ) -> None:
     """The selection that a group states selects exactly the edges of that group.
 
-    Edge show runs with the option, without a selector, with --below, with
-    --from, or with --kind and --to. For each group, edge show runs again with the option and
-    the selection that the group states. That run holds exactly the edges of
-    the group. The stated selection keeps the given fields and adds the source.
+    :cmd:`edge show` runs with the option, without a selector, with --below, with --from, or
+    with --kind and --to. For each group, :cmd:`edge show` runs again with the option and the
+    selection that the group states. That run holds exactly the edges of the group. The
+    stated selection keeps the given fields and adds the source.
 
     :verifies: SEG-SREQ-390
     :test-id: SEG-TS-499

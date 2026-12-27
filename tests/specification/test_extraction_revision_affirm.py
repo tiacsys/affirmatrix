@@ -29,10 +29,10 @@ def test_edge_affirm_records_the_discovered_revision_in_both_endpoint_records(
     """edge affirm records the discovered revision in the node record of each endpoint.
 
     A case is empty. A repository is configured and holds the committed content
-    of both endpoints. Running edge affirm exits with status 0. The case then
-    holds the node records of the two endpoints and no other. Each of the two
-    records carries the revision of the repository, as git gives it, for that
-    repository.
+    of both endpoints. Running :cmd:`edge affirm` exits with status 0. The case
+    then holds the node records of the two endpoints and no other. Each of the
+    two records carries the revision of the repository, as git gives it, for
+    that repository.
 
     :verifies: SEG-SREQ-306
     :test-id: SEG-TS-211
@@ -53,11 +53,12 @@ def test_edge_affirm_keeps_the_held_revision_of_an_unchanged_endpoint(
 ) -> None:
     """edge affirm keeps a held revision while the content hashes are unchanged.
 
-    A case sync records the revision of the repository. Then a commit changes a
-    file that no node anchors, so the repository is at a new revision and the
-    content hashes are the same. Running edge affirm exits with status 0. The
-    node record of each endpoint keeps the first revision. It does not carry the
-    current revision of the repository, which is not the first one.
+    A :cmd:`case sync` records the revision of the repository. Then a commit
+    changes a file that no node anchors, so the repository is at a new revision
+    and the content hashes are the same. Running :cmd:`edge affirm` exits with
+    status 0. The node record of each endpoint keeps the first revision. It does
+    not carry the current revision of the repository, which is not the first
+    one.
 
     :verifies: SEG-SREQ-308
     :test-id: SEG-TS-212
@@ -78,12 +79,12 @@ def test_edge_affirm_drops_the_held_revision_of_an_endpoint_changed_and_not_comm
 ) -> None:
     """edge affirm drops a held revision when the changed content is not committed.
 
-    A case sync records the revision of the repository. Then the content of one
-    endpoint changes in the working tree and is not committed. A revision is
-    given on the command line, so that edge affirm does not refuse. Running edge
-    affirm exits with status 0. The node record of the changed endpoint holds the
-    new content hash and carries no revision for the repository. The given
-    revision is in no node record.
+    A :cmd:`case sync` records the revision of the repository. Then the content
+    of one endpoint changes in the working tree and is not committed. A revision
+    is given on the command line, so that :cmd:`edge affirm` does not refuse.
+    Running :cmd:`edge affirm` exits with status 0. The node record of the
+    changed endpoint holds the new content hash and carries no revision for the
+    repository. The given revision is in no node record.
 
     :verifies: SEG-SREQ-309
     :test-id: SEG-TS-213
@@ -108,10 +109,11 @@ def test_a_revision_given_on_the_command_line_is_never_an_extraction_revision(
 
     A revision that is not the revision of the repository is given on the command
     line. In a first case, the repository is configured and committed. Running
-    edge affirm exits with status 0. The node records of the endpoints carry the
-    revision of the repository, not the given one. In a second case, the
-    configuration names no repository for the anchors. Running edge affirm exits
-    with status 0, and the node records carry no revision at all.
+    :cmd:`edge affirm` exits with status 0. The node records of the endpoints
+    carry the revision of the repository, not the given one. In a second case,
+    the configuration names no repository for the anchors. Running
+    :cmd:`edge affirm` exits with status 0, and the node records carry no
+    revision at all.
 
     :verifies: SEG-SREQ-327
     :test-id: SEG-TS-214
@@ -137,9 +139,10 @@ def test_edge_affirm_reports_the_repository_and_the_count_of_records_without_a_r
     """edge affirm reports each repository and the number of records written without a revision.
 
     The content of both endpoints changes in the working tree and is not
-    committed. A revision is given on the command line, so that edge affirm does
-    not refuse. A case is empty. Running edge affirm exits with status 0. Its
-    output has a line that names the repository and gives the number 2.
+    committed. A revision is given on the command line, so that
+    :cmd:`edge affirm` does not refuse. A case is empty. Running
+    :cmd:`edge affirm` exits with status 0. Its output has a line that names the
+    repository and gives the number 2.
 
     :verifies: SEG-SREQ-310
     :test-id: SEG-TS-218

@@ -195,28 +195,28 @@ working directory.
    :id: SEG-SREQ-112
    :refines: SEG-SREQ-105, SEG-UN-067
 
-   The command-line interface shall obtain the revision of the
-   repository that the verification runs tested for proof check, proof
-   generate and, where the current stream holds a test outcome, graph
-   status as given when given, and otherwise by discovery, refused when
-   the repository's content differs from its committed content, an
-   untracked file included, naming the differing paths.
+   The command-line interface shall obtain the revision of the repository that
+   the verification runs tested for :cmd:`proof check`, :cmd:`proof generate`
+   and, where the current stream holds a test outcome, :cmd:`graph status` as
+   given when given, and otherwise by discovery, refused when the repository's
+   content differs from its committed content, an untracked file included,
+   naming the differing paths.
 
-For edge affirm, a full commit hash given with ``--revision`` is neither
-discovered nor checked against a repository. So an unreadable content
-repository does not stop edge affirm when a full hash is given. An abbreviated
-hash is resolved in the repository, so that repository must be readable. The
-rules for extraction revisions apply to the node records it writes.
+For :cmd:`edge affirm`, a full commit hash given with ``--revision`` is neither
+discovered nor checked against a repository. So an unreadable content repository
+does not stop :cmd:`edge affirm` when a full hash is given. An abbreviated hash
+is resolved in the repository, so that repository must be readable. The rules
+for extraction revisions apply to the node records it writes.
 
 .. sreq:: The tested repository that cannot be read is named
    :id: SEG-SREQ-367
    :refines: SEG-SREQ-208, SEG-UN-010
 
-   If proof check, proof generate or, where the current stream holds a
-   test outcome, graph status needs the implementation revision and the
-   tested repository cannot be read, then the command-line interface
-   shall report that it cannot be read, naming the repository and giving
-   the reason.
+   If :cmd:`proof check`, :cmd:`proof generate` or, where the current stream
+   holds a test outcome, :cmd:`graph status` needs the implementation revision
+   and the tested repository cannot be read, then the command-line interface
+   shall report that it cannot be read, naming the repository and giving the
+   reason.
 
 .. sreq:: Runs of more than one repository cannot be judged together
    :id: SEG-SREQ-421
@@ -240,9 +240,9 @@ rules for extraction revisions apply to the node records it writes.
    :refines: SEG-SREQ-105
 
    If the command-line interface can obtain no implementation revision for
-   proof check, proof generate or, where the current stream holds a test
-   outcome, graph status, then it shall exit with status 2, a request it
-   could not judge.
+   :cmd:`proof check`, :cmd:`proof generate` or, where the current stream holds
+   a test outcome, :cmd:`graph status`, then it shall exit with status 2, a
+   request it could not judge.
 
 .. sreq:: A requirement from two exports is refused
    :id: SEG-SREQ-443
@@ -266,34 +266,35 @@ rules for extraction revisions apply to the node records it writes.
    :id: SEG-SREQ-229
    :refines: SEG-SYS-013, SEG-UN-082
 
-   Where the configuration has locators of test outcomes and no current
-   stream is given, the command-line interface shall include the test
-   evidence of exactly those verification runs that have a location in
-   the current stream of graph status, proof check and proof generate.
+   Where the configuration has locators of test outcomes and no current stream
+   is given, the command-line interface shall include the test evidence of
+   exactly those verification runs that have a location in the current stream of
+   :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate`.
 
 .. sreq:: A proof leaves out no declared run
    :id: SEG-SREQ-419
    :refines: SEG-SREQ-229, SEG-UN-082, SEG-UN-010
 
-   If a verification run that a locator of test outcomes names has no
-   location and no current stream is given, then the command-line
-   interface shall have proof check and proof generate exit with status
-   2, a request it could not judge, naming the run.
+   If a verification run that a locator of test outcomes names has no location
+   and no current stream is given, then the command-line interface shall have
+   :cmd:`proof check` and :cmd:`proof generate` exit with status 2, a request it
+   could not judge, naming the run.
 
 .. sreq:: graph status names each run that it leaves out
    :id: SEG-SREQ-422
    :refines: SEG-SREQ-229, SEG-UN-082, SEG-UN-089
 
    If a verification run that a locator of test outcomes names has no
-   location, then the command-line interface shall have graph status
+   location, then the command-line interface shall have :cmd:`graph status`
    name that run and state that its results are left out.
 
 .. sreq:: The other verbs read no verification run
    :id: SEG-SREQ-230
    :refines: SEG-SYS-013, SEG-UN-082
 
-   The command-line interface shall read no verification run in case
-   sync, case check, graph check, node show, edge show and edge affirm.
+   The command-line interface shall read no verification run in
+   :cmd:`case sync`, :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`,
+   :cmd:`edge show` and :cmd:`edge affirm`.
 
 .. sreq:: A bundle located twice is read once
    :id: SEG-SREQ-232
@@ -306,19 +307,19 @@ rules for extraction revisions apply to the node records it writes.
    :id: SEG-SREQ-233
    :refines: SEG-SYS-013, SEG-UN-082
 
-   If an invocation of graph status, proof check or proof generate gives
-   the location of a verification run and gives a current stream, then
-   the command-line interface shall exit with status 2, a request it
-   could not judge.
+   If an invocation of :cmd:`graph status`, :cmd:`proof check` or
+   :cmd:`proof generate` gives the location of a verification run and gives a
+   current stream, then the command-line interface shall exit with status 2, a
+   request it could not judge.
 
 .. sreq:: Runs need a test-case export
    :id: SEG-SREQ-235
    :refines: SEG-SYS-013
 
-   If graph status, proof check or proof generate is to read a
-   verification run and the configuration has no locator of test
-   specifications, then the command-line interface shall exit with
-   status 2, a request it could not judge.
+   If :cmd:`graph status`, :cmd:`proof check` or :cmd:`proof generate` is to
+   read a verification run and the configuration has no locator of test
+   specifications, then the command-line interface shall exit with status 2, a
+   request it could not judge.
 
 Extraction revisions
 --------------------

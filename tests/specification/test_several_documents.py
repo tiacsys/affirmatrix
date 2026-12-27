@@ -90,7 +90,7 @@ def test_a_need_of_another_document_supplies_no_requirement(heater: Path, capsys
     The export of the requirements also holds the two needs, marked as external and
     without a document, as sphinx-needs writes them. Alone, it gives a case with the
     three requirements and without the needs. Together with the export of the needs, it
-    gives all five, each one time, and case sync exits with status 0 both times.
+    gives all five, each one time, and :cmd:`case sync` exits with status 0 both times.
 
     :verifies: SEG-SREQ-441
     :test-id: SEG-TS-585
@@ -115,8 +115,8 @@ def test_a_need_of_another_document_supplies_no_requirement(heater: Path, capsys
 def test_an_implementation_of_another_document_supplies_no_record(heater: Path, capsys) -> None:
     """An external need in an export of implementations is passed over.
 
-    The export marks one of the two implementations as external. Graph check counts
-    one implementation, and only the links from that one.
+    The export marks one of the two implementations as external. :cmd:`graph check`
+    counts one implementation, and only the links from that one.
 
     :verifies: SEG-SREQ-442
     :test-id: SEG-TS-586
@@ -134,10 +134,10 @@ def test_a_requirement_from_two_exports_is_refused(heater: Path, capsys) -> None
     """A requirement that two exports supply is refused, with its name and both exports.
 
     The export of the requirements also holds copies of the two needs, which are not
-    marked as external. Case sync exits with status 2. The output names both needs and
-    both exports, and no requirement that stands in one export only. No file of the
-    case changes. When the entry of the requirements leaves out the type of the
-    copies, case sync exits with status 0.
+    marked as external. :cmd:`case sync` exits with status 2. The output names both
+    needs and both exports, and no requirement that stands in one export only. No file
+    of the case changes. When the entry of the requirements leaves out the type of the
+    copies, :cmd:`case sync` exits with status 0.
 
     :verifies: SEG-SREQ-443
     :test-id: SEG-TS-587
@@ -184,8 +184,8 @@ def test_two_documents_can_come_from_two_repositories(heater: Path, capsys) -> N
     """Documents from two repositories go into one case, each with its own revision.
 
     The needs stand in a second repository, with a documentation build of their own.
-    Case sync exits with status 0. Node show gives, for a need and for a requirement,
-    the current commit of the repository that each one comes from.
+    :cmd:`case sync` exits with status 0. :cmd:`node show` gives, for a need and for
+    a requirement, the current commit of the repository that each one comes from.
 
     :verifies: SEG-SREQ-444
     :verifies: SEG-SREQ-429
