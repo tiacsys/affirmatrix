@@ -31,7 +31,7 @@ from affirmatrix.cli import (
     _selector,
 )
 from affirmatrix.config import Config
-from affirmatrix.records import EdgeReference, LinkState, ReviewEvent
+from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, ReviewEvent, Withdrawal
 from affirmatrix.sources import SourceError
 
 _RE_AFFIRMATION_TAGS = {
@@ -81,6 +81,13 @@ def add_affirm_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def add_withdraw_arguments(parser: argparse.ArgumentParser) -> None:
+    """Register ``edge withdraw``'s own arguments."""
+    _selector.add_selector_arguments(parser)
+    parser.add_argument("--role", required=True, help="the capacity the withdrawal is made in")
+    parser.add_argument("--reason", required=True, help="why the affirmation does not hold")
+
+
 def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
     """Render the per-hash comparison and, when asked, what changed in each end.
 
@@ -91,6 +98,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-388
     :implements: SEG-SREQ-389
     :implements: SEG-SREQ-392
+    :implements: SEG-SREQ-482
 
     With ``--needs-affirmation`` the selection is narrowed to its affirmable
     edges before anything is read about them.
@@ -116,14 +124,17 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
             print("no link needs an affirmation")
             return _outcome.exit_for(_outcome.POSITIVE)
     latest = store.latest_review_events()
-    references = (EdgeReference(edge.kind, edge.from_id, edge.to_id) for edge in matched)
-    acts = {latest[reference][0] for reference in references if reference in latest}
+    withdrawn = store.withdrawn_edges()
+    references = [EdgeReference(edge.kind, edge.from_id, edge.to_id) for edge in matched]
+    acts = {found[one][0] for found in (latest, withdrawn) for one in references if one in found}
     paths = {act: store.act_path(act) for act in acts}
     history = _provenance.CaseHistory(store.root, paths.values())
     changes = _changes.ContentChanges(config)
     contents = _content.CurrentContent(built, current.stream)
     rows = [
-        _shown(built, edge, history, paths, latest, changes, contents, verbose=args.verbose)
+        _shown(
+            built, edge, history, paths, latest, withdrawn, changes, contents, verbose=args.verbose
+        )
         for edge in matched
     ]
     if args.json:
@@ -265,6 +276,65 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     return _outcome.exit_for(_outcome.POSITIVE if composed else _outcome.NEGATIVE)
 
 
+def handle_withdraw(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
+    """Take back the affirmation of every selected edge that has one.
+
+    :implements: SEG-SREQ-479
+    :implements: SEG-SREQ-480
+    :implements: SEG-SREQ-481
+    :implements: SEG-SREQ-483
+
+    The verb reads the case and no source: an affirmation can be wrong when its edge has
+    left the sources, and also when today's build cannot be read. The selection is over
+    the edges that the case holds and the affirmed edges that it lost.
+    """
+    selector = _selector.selector_from_args(args)
+
+    def refuse(reason: str) -> int:
+        _outcome.render_refusal(reason, as_json=args.json)
+        return _outcome.exit_for(_outcome.INDETERMINATE)
+
+    if selector.is_empty():
+        return refuse("edge withdraw requires an explicit selector")
+    if not args.reason.strip():
+        return refuse("a withdrawal needs a reason: say why the affirmation does not hold")
+    try:
+        _judgement.check_role(args.role, config)
+        built = graph.build(store)
+    except (_judgement.JudgementError, graph.GraphError) as error:
+        return refuse(str(error))
+    affirmed = {_edge_reference(edge): edge for edge in store.affirmed_edges()}
+    known = {_edge_reference(edge): edge for edge in store.edges()} | affirmed
+    matched = _selector.select(known.values(), selector, built)
+    if not matched:
+        return refuse("the selector matched no edge")
+    withdrawals = [
+        Withdrawal(
+            from_id=edge.from_id,
+            to_id=edge.to_id,
+            kind=edge.kind,
+            role=args.role,
+            reason=args.reason,
+            edge_hash=edge.edge_hash,
+        )
+        for edge in matched
+        if edge.edge_hash is not None
+    ]
+    others = [_label(edge) for edge in matched if edge.edge_hash is None]
+    act = store.withdraw(withdrawals) if withdrawals else None
+    for one in withdrawals:
+        print(f"withdrawn: {_label(one)}")
+    if act is not None:
+        print(f"act: {store.act_path(act)}")
+    for label in others:
+        print(f"not withdrawn: {label} (it has no affirmation to take back)")
+    return _outcome.exit_for(_outcome.POSITIVE if withdrawals else _outcome.NEGATIVE)
+
+
+def _edge_reference(edge: EdgeRecord) -> EdgeReference:
+    return EdgeReference(kind=edge.kind, from_id=edge.from_id, to_id=edge.to_id)
+
+
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
     """The built graph and the current stream, or ``(None, None, exit_status)`` on refusal."""
     try:
@@ -299,6 +369,7 @@ def _shown(
     history: _provenance.CaseHistory,
     act_paths: Mapping[str, PurePosixPath],
     latest_events: Mapping[EdgeReference, tuple[str, ReviewEvent]],
+    withdrawn: Mapping[EdgeReference, tuple[str, Withdrawal]],
     changes: _changes.ContentChanges,
     contents: _content.CurrentContent,
     *,
@@ -319,7 +390,15 @@ def _shown(
     if act is not None:
         row["act"] = act
         row[_provenance.KEY] = history.provenance(act_paths[act])
-    # A pending edge can have an old event: it left the sources and came back.
+    if reference in withdrawn:
+        taken_back, withdrawal = withdrawn[reference]
+        row["withdrawal"] = {
+            "act": taken_back,
+            "role": withdrawal.role,
+            "reason": withdrawal.reason,
+            _provenance.KEY: history.provenance(act_paths[taken_back]),
+        }
+    # A pending edge can have an old event, which a later act has taken back.
     if verbose and (latest is None or edge.state is LinkState.PENDING):
         row[_content.KEY] = {
             "from": contents.entry(edge.from_id),
@@ -400,6 +479,10 @@ def _print_shown(rows: list[dict[str, object]], shown: set[Hashable]) -> None:
         if _provenance.KEY in row:
             for line in _provenance.text_lines(row[_provenance.KEY]):
                 print(line)
+        if withdrawal := row.get("withdrawal"):
+            print(f"  withdrawn, as {withdrawal['role']}: {withdrawal['reason']}")
+            for line in _provenance.text_lines(withdrawal[_provenance.KEY]):
+                print(f"  {line}")
         for item in row.get("comparison", []) or []:
             recorded = item["recorded"] if item["recorded"] is not None else "—"
             current = item["current"] if item["current"] is not None else "—"
@@ -412,4 +495,11 @@ def _print_shown(rows: list[dict[str, object]], shown: set[Hashable]) -> None:
                 print(line)
 
 
-__all__ = ["add_affirm_arguments", "add_show_arguments", "handle_affirm", "handle_show"]
+__all__ = [
+    "add_affirm_arguments",
+    "add_show_arguments",
+    "add_withdraw_arguments",
+    "handle_affirm",
+    "handle_show",
+    "handle_withdraw",
+]

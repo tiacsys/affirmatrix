@@ -136,6 +136,52 @@ def test_a_rebase_puts_a_parallel_affirmation_behind_the_published_one(two: Two,
     support.git(two.bob.case, "push", "-q")
 
 
+def test_a_withdrawal_does_not_touch_a_newer_affirmation_of_another_person(
+    two: Two, capsys
+) -> None:
+    """A withdrawal of an old affirmation leaves a newer one that was made at the same time.
+
+    Alice affirms a link and publishes, and Bob takes her commit. The text of the source
+    changes, and Alice affirms the link again and publishes. Bob, who has not seen it,
+    withdraws the first affirmation, and rebases with :cmd:`case rechain`. The chain
+    ends with the withdrawal, which holds the hash of the first affirmation. The link is
+    active.
+
+    :verifies: SEG-SREQ-477
+    :verifies: SEG-SREQ-463
+    :test-id: SEG-TS-629
+    """
+    support.affirm(two.alice)
+    support.commit(two.alice.case, "affirm REQ-B", committer=ALICE, committed=moment(1))
+    support.git(two.alice.case, "push", "-q")
+    support.git(two.bob.case, "pull", "-q", "--ff-only")
+    two.alice.rewrite(support.FROM, "a second statement of REQ-B\n")
+    base.commit_all(two.alice.repository, "change REQ-B")
+    support.affirm(two.alice)
+    support.commit(two.alice.case, "affirm REQ-B again", committer=ALICE, committed=moment(2))
+    support.git(two.alice.case, "push", "-q")
+    link = ("--kind", support.KIND, "--from", support.FROM, "--to", support.TO)
+    status, out = run(
+        capsys,
+        *("edge", "withdraw", "--case", str(two.bob.case), *link),
+        *("--role", "Reviewer", "--reason", "It was wrong."),
+    )
+    assert status == 0, out
+    support.commit(two.bob.case, "withdraw REQ-B", committer=BOB, committed=moment(3))
+    support.git(two.bob.case, "fetch", "-q")
+    environment = {"GIT_COMMITTER_NAME": BOB.name, "GIT_COMMITTER_EMAIL": BOB.email}
+
+    support.git(two.bob.case, "rebase", "@{upstream}", "--exec", RECHAIN, env=environment)
+
+    (_, first), (_, _), (_, last) = affirmed_edges.acts(two.bob.case)
+    (affirmed,), (withdrawn,) = first["seg:affirmations"], last["seg:withdrawals"]
+    assert withdrawn["seg:edgeHash"] == affirmed["seg:edgeHash"]
+    where = support.where(two.bob).arguments()
+    _, out = run(capsys, "graph", "status", "--json", *where)
+    states = {row["from"]: row["state"] for row in json.loads(out)["edges"]}
+    assert states[support.FROM] == "active"
+
+
 def test_a_rebase_keeps_the_order_of_several_own_acts(two: Two) -> None:
     """A rebase with case rechain keeps the order of the acts of one person.
 

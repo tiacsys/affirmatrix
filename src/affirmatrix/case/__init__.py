@@ -97,7 +97,14 @@ from affirmatrix.case._errors import RECHAIN, AffirmationStoreError, ForkedChain
 from affirmatrix.case._uncommitted import BuildReference
 from affirmatrix.config import LOCAL_FILE, PROJECT_FILE
 from affirmatrix.identity import BASE, Identifiers
-from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, NodeRecord, ReviewEvent
+from affirmatrix.records import (
+    EdgeRecord,
+    EdgeReference,
+    LinkState,
+    NodeRecord,
+    ReviewEvent,
+    Withdrawal,
+)
 
 _PACKAGE_DATA = resources.files(__package__)
 
@@ -246,6 +253,39 @@ class AffirmationStore:
             latest[_reference(event)] = (act, event)
         return MappingProxyType(latest)
 
+    def standing_review_events(self) -> Iterator[ReviewEvent]:
+        """The review events that no later act has taken back, in the order of the chain.
+
+        :implements: SEG-SREQ-477
+
+        A withdrawal takes back every earlier affirmation of its edge against the same
+        hash. An affirmation of other content stands, and so does a later one.
+        """
+        taken: set[tuple[EdgeReference, bytes]] = set()
+        standing: list[ReviewEvent] = []
+        for _, one in reversed(list(self._judgements_by_act(self._readable()))):
+            if isinstance(one, Withdrawal):
+                taken.add((_reference(one), one.edge_hash))
+            elif (_reference(one), one.edge_hash) not in taken:
+                standing.append(one)
+        yield from reversed(standing)
+
+    def withdrawn_edges(self) -> Mapping[EdgeReference, tuple[str, Withdrawal]]:
+        """For each edge whose last affirmation is taken back: the act that did, and the withdrawal.
+
+        An edge that was affirmed again after the withdrawal has no entry.
+        """
+        affirmed: dict[EdgeReference, bytes] = {}
+        withdrawn: dict[EdgeReference, tuple[str, Withdrawal]] = {}
+        for act, one in self._judgements_by_act(self._readable()):
+            reference = _reference(one)
+            if isinstance(one, ReviewEvent):
+                affirmed[reference] = one.edge_hash
+                withdrawn.pop(reference, None)
+            elif affirmed.get(reference) == one.edge_hash:
+                withdrawn.setdefault(reference, (act, one))
+        return MappingProxyType(withdrawn)
+
     def affirmed_edges(self) -> tuple[EdgeRecord, ...]:
         """Every edge that an act affirms, with its last hash, also one that the case lost.
 
@@ -384,15 +424,35 @@ class AffirmationStore:
 
     def _events_by_act(self, schemas: _validation.SchemaSet) -> Iterator[tuple[str, ReviewEvent]]:
         """Each review event with the hash of its act, in the order of the chain."""
+        for digest, one in self._judgements_by_act(schemas):
+            if isinstance(one, ReviewEvent):
+                yield digest, one
+
+    def _judgements_by_act(
+        self, schemas: _validation.SchemaSet
+    ) -> Iterator[tuple[str, ReviewEvent | Withdrawal]]:
+        """Each review event and each withdrawal, with the hash of its act, in that order."""
         acts = _acts.load(self.root, schemas)
         for digest in _acts.chain(acts):
             path = _layout.act_document(self.root, digest)
             for event in _documents.act_events(acts[digest], path, self.names):
                 yield digest, event
+            for withdrawal in _documents.act_withdrawals(acts[digest], path, self.names):
+                yield digest, withdrawal
 
     def _affirmed(self, schemas: _validation.SchemaSet) -> dict[EdgeReference, bytes]:
-        """The hash that each edge was last affirmed against."""
-        return {_reference(event): event.edge_hash for _, event in self._events_by_act(schemas)}
+        """The hash that each edge was last affirmed against, unless it was taken back.
+
+        :implements: SEG-SREQ-477
+        """
+        affirmed: dict[EdgeReference, bytes] = {}
+        for _, one in self._judgements_by_act(schemas):
+            reference = _reference(one)
+            if isinstance(one, ReviewEvent):
+                affirmed[reference] = one.edge_hash
+            elif affirmed.get(reference) == one.edge_hash:
+                del affirmed[reference]
+        return affirmed
 
     def write_nodes(self, records: Iterable[NodeRecord]) -> None:
         """Persist node records, one document rewritten per kind touched.
@@ -450,7 +510,11 @@ class AffirmationStore:
                         f"edge {_edge_label(_reference(edge))} has an affirmed hash that is not "
                         "the one of its last act"
                     )
-        act = self._act(schemas, events) if events else None
+        act = (
+            self._act(schemas, _documents.act_document(events, self._last_act(schemas), self.names))
+            if events
+            else None
+        )
         payloads = self._payloads(
             [*self._node_rewrites(node_batch), *self._edge_rewrites(edge_batch)]
         )
@@ -460,12 +524,38 @@ class AffirmationStore:
             _atomic.replace_file(document, payload)
         return None if act is None else act[0]
 
-    def _act(
-        self, schemas: _validation.SchemaSet, events: tuple[ReviewEvent, ...]
-    ) -> tuple[str, bytes]:
-        """The act of these events behind the last one of the case, validated: hash and bytes."""
+    def withdraw(self, withdrawals: Iterable[Withdrawal]) -> str:
+        """Add one act that takes affirmations back, behind the last one. Returns its hash.
+
+        :implements: SEG-SREQ-476
+        :implements: SEG-SREQ-478
+
+        No other document changes. The affirmations stay in their acts. A withdrawal is
+        refused when its hash is not the one that the edge is affirmed against, because
+        it would take nothing back.
+        """
+        withdrawals = tuple(withdrawals)
+        schemas = self._prepared()
+        affirmed = self._affirmed(schemas)
+        for one in withdrawals:
+            if affirmed.get(_reference(one)) != one.edge_hash:
+                raise AffirmationStoreError(
+                    f"edge {_edge_label(_reference(one))} is not affirmed against the hash that "
+                    "the withdrawal names"
+                )
+        last = self._last_act(schemas)
+        digest, payload = self._act(
+            schemas, _documents.withdrawal_document(withdrawals, last, self.names)
+        )
+        _atomic.replace_file(_layout.act_document(self.root, digest), payload)
+        return digest
+
+    def _last_act(self, schemas: _validation.SchemaSet) -> str | None:
         line = _acts.chain(_acts.load(self.root, schemas))
-        document = _documents.act_document(events, line[-1] if line else None, self.names)
+        return line[-1] if line else None
+
+    def _act(self, schemas: _validation.SchemaSet, document: _documents.Entry) -> tuple[str, bytes]:
+        """An act, validated: its hash and its bytes."""
         _validation.validate_entry(schemas, document, _layout.ACT_SCHEMA, "the act")
         return _acts.serialized(document)
 
@@ -810,7 +900,7 @@ def _seed(target: Path, source: Traversable) -> None:
         _atomic.replace_file(target, source.read_bytes())
 
 
-def _reference(record: EdgeRecord | ReviewEvent) -> EdgeReference:
+def _reference(record: EdgeRecord | ReviewEvent | Withdrawal) -> EdgeReference:
     """The edge that a record is about."""
     return EdgeReference(kind=record.kind, from_id=record.from_id, to_id=record.to_id)
 

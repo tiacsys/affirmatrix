@@ -136,6 +136,10 @@
     "seg:affirmations": {
       "@id": "seg:affirmations",
       "@container": "@list"
+    },
+    "seg:withdrawals": {
+      "@id": "seg:withdrawals",
+      "@container": "@list"
     }
   }
 }

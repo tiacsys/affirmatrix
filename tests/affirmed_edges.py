@@ -45,7 +45,7 @@ def acts(case_root: Path) -> list[tuple[str, dict[str, Any]]]:
 
 def affirmations(case_root: Path) -> list[dict[str, Any]]:
     """Every affirmation of every act, in the order of the chain."""
-    return [one for _, act in acts(case_root) for one in act["seg:affirmations"]]
+    return [one for _, act in acts(case_root) for one in act.get("seg:affirmations", ())]
 
 
 def change_affirmations(

@@ -339,6 +339,7 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
 
     :implements: SEG-SREQ-241
     :implements: SEG-SREQ-474
+    :implements: SEG-SREQ-484
 
     When the package names the last act of the case, the chain of the case has to hold
     this act. Later acts do not matter. The chain itself is checked by the store.
@@ -347,8 +348,8 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
     the content hashes the event holds, equals the node hash the package
     records for that end. The edge needs one such event. An older event for the
     same edge, made against other content, does not count against it. The check
-    asks whether these hashes were ever affirmed, and the store has no event
-    that revokes an affirmation, so one binding event is enough.
+    asks whether these hashes were affirmed and whether that still stands, so one
+    binding event that no later act has taken back is enough.
     """
     if case is None:
         return Check(
@@ -376,6 +377,9 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
             for identifier, anchors in ends
         )
 
+    standing: dict[tuple[str, str, str], list[records.ReviewEvent]] = {}
+    for event in case.standing_review_events():
+        standing.setdefault((event.kind, event.from_id, event.to_id), []).append(event)
     edges = stored.design["designEdges"]
     unbound = []
     for edge in edges:
@@ -385,6 +389,11 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
             unbound.append(f"{label}: the case holds no review event")
         elif not any(binds(event, edge) for event in held):
             unbound.append(f"{label}: no review event binds the node hashes the package records")
+        elif not any(
+            binds(event, edge)
+            for event in standing.get((edge["kind"], edge["from"], edge["to"]), [])
+        ):
+            unbound.append(f"{label}: the affirmation was withdrawn")
     problems = []
     if unbound:
         problems.append(

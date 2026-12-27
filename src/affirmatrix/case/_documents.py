@@ -35,6 +35,7 @@ from affirmatrix.records import (
     NodeRecord,
     ReviewEvent,
     TestResult,
+    Withdrawal,
     digest_from_hex,
     hex_digest,
 )
@@ -56,6 +57,7 @@ _NODE_FIXED_FIELDS = frozenset(
 _SOURCE_SUFFIX = "Source"
 #: The member of an act that names the act before it.
 PREVIOUS_ACT = "seg:previousAct"
+_WITHDRAWALS = "seg:withdrawals"
 _SOURCE_MEMBERS = ("seg:sourceRepo", "seg:sourcePath", "seg:sourceLocator")
 _FIRST_LINE, _LAST_LINE = "seg:sourceFirstLine", "seg:sourceLastLine"
 
@@ -318,6 +320,66 @@ def act_document(events: Sequence[ReviewEvent], previous: str | None, names: Ide
     return document
 
 
+def withdrawal_document(
+    withdrawals: Sequence[Withdrawal], previous: str | None, names: Identifiers
+) -> Entry:
+    """One act that takes affirmations back, as a JSON-LD document.
+
+    :implements: SEG-SREQ-476
+
+    It has the form of :func:`act_document`, with the edges and the hashes that they were
+    affirmed against in the place of the affirmations.
+    """
+    statements = {(one.role, one.reason) for one in withdrawals}
+    if len(statements) != 1:
+        raise AffirmationStoreError("an act has one role and one reason for all its withdrawals")
+    ((role, reason),) = statements
+    document: Entry = {
+        "type": "seg:Act",
+        "seg:affirmingRole": role,
+        "seg:reason": reason,
+        _WITHDRAWALS: [
+            {
+                "seg:from": names.node(one.from_id),
+                "seg:to": names.node(one.to_id),
+                "seg:relation": f"seg:{one.kind}",
+                "seg:edgeHash": hex_digest(one.edge_hash),
+            }
+            for one in withdrawals
+        ],
+    }
+    if previous is not None:
+        document[PREVIOUS_ACT] = previous
+    return document
+
+
+def act_withdrawals(document: Entry, path: Path, names: Identifiers) -> tuple[Withdrawal, ...]:
+    """The withdrawals of one act, in the order the act holds them."""
+    entries: Any = document.get(_WITHDRAWALS, ())
+    return tuple(
+        _withdrawal({_ID: f"withdrawal {position}", **entry}, document, path, names)
+        for position, entry in enumerate(entries, 1)
+    )
+
+
+def _withdrawal(entry: Entry, act: Entry, document: Path, names: Identifiers) -> Withdrawal:
+    for name in ("seg:from", "seg:to"):
+        _refuse_foreign({_ID: entry[name]}, document, names)
+    label = f"{document} holds {entry[_ID]}, whose"
+    return _reconstructed(
+        lambda: Withdrawal(
+            from_id=_read_endpoint(entry, "seg:from", document, names),
+            to_id=_read_endpoint(entry, "seg:to", document, names),
+            kind=str(entry["seg:relation"]).removeprefix(_PREFIX),
+            role=str(act["seg:affirmingRole"]),
+            reason=str(act["seg:reason"]),
+            edge_hash=_read_digest(entry, "seg:edgeHash", label),
+        ),
+        entry,
+        document,
+    )
+
+
 def act_events(document: Entry, path: Path, names: Identifiers) -> tuple[ReviewEvent, ...]:
     """The affirmations of one act back as review events, in the order the act holds them.
 
@@ -326,7 +388,7 @@ def act_events(document: Entry, path: Path, names: Identifiers) -> tuple[ReviewE
     The document has passed its schema. The relation is read back by the prefix-only
     mapping of ADR-0007: one rule, no translation table.
     """
-    entries: Any = document["seg:affirmations"]
+    entries: Any = document.get("seg:affirmations", ())
     return tuple(
         _review_event(
             {_ID: f"affirmation {position}", **entry},

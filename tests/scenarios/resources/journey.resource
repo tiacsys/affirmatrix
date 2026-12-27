@@ -191,7 +191,7 @@ Reviews in the case
     ${last}=    Set Variable    ${None}
     WHILE    $last in $acts    limit=1000
         ${act}=    Set Variable    ${acts}[${last}]
-        ${reviews}=    Evaluate    $reviews + [{**act, **one} for act in [$act] for one in act['seg:affirmations']]
+        ${reviews}=    Evaluate    $reviews + [{**act, **one} for act in [$act] for one in act.get('seg:affirmations', [])]
         ${last}=    Set Variable    ${act}[act]
     END
     RETURN    ${reviews}
