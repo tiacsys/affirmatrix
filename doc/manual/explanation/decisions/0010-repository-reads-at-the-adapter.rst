@@ -4,7 +4,7 @@
 Status
 ------
 
-Accepted, 2026-09-16. Extended by ADR-0015, ADR-0017 and ADR-0018. Reads one clause of ADR-0008 — "the tool never runs
+Accepted, 2026-09-16. Extended by ADR-0015, ADR-0017, ADR-0018 and ADR-0019. Reads one clause of ADR-0008 — "the tool never runs
 git" — as binding the library and the affirmation store; the write policy of
 ADR-0008 and both stages of ADR-0009 stand unchanged. The review after
 iteration 0 (2026-09-29) confirmed the narrow reading: this record clarifies
@@ -120,3 +120,11 @@ Consequences
   at, so that a node record resolves to bytes without a review event
   beside it, is left to the requirement work that follows; this record
   does not decide it.
+
+Amendment, 2026-12-27: a source file at the commit of a documentation build
+----------------------------------------------------------------------------
+
+ADR-0019 admits a seventh read. When a person accepts a documentation build from
+another commit, the adapter reads the source files at the commit of that build. The
+line numbers of the build then fit the files, and the case records that commit for
+both. The adapter passes the content to the library as a value.

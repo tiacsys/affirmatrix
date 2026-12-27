@@ -6,7 +6,8 @@ Status
 
 Accepted, 2026-10-02. Extends ADR-0010 by one read. Applies the identity rule
 of ADR-0009. ADR-0008, ADR-0009 and ADR-0010 each carry a status line that
-points here.
+points here. Amended 2026-12-27: the author of the commit is the person who
+affirmed, see the last section.
 
 Context
 -------
@@ -99,3 +100,20 @@ Open questions
 2. Require signed store commits. ADR-0009 open question 3.
 3. Show every affirmation of an edge, not only the last.
 4. An entry that was removed and added again, a merge commit, and a mailmap.
+
+Amendment, 2026-12-27: the author affirmed, the committer placed the act
+-------------------------------------------------------------------------
+
+ADR-0009 now keeps each act in a file of its own and names the author of the commit as
+the person who affirmed. This changes three points above.
+
+- **Which commit.** The recording commit is the commit that added the file of the act.
+- **Which identity.** The author and the author date answer who affirmed, and when.
+  The committer and the commit date answer who put the act into the chain, and when.
+  The report shows both, and it still shows every Signed-off-by line as written.
+- **A rewrite of the history.** A rebase before publication is now a normal step. It
+  changes the commit identifier, the committer and the commit date. It keeps the
+  author and the author date.
+
+What the report claims does not change. Author and committer are text that a person
+set, so the report still says "recorded in the case history as".

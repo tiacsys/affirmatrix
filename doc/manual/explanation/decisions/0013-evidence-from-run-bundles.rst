@@ -67,6 +67,16 @@ command is invoked, and their identity is fixed by the proof.
   An index of bundles kept beside the bundles themselves can later replace
   naming each one on the command line.
 
+Amended 2026-12-27 by ADR-0019: the configuration declares a test run again.
+
+- A run is an input of the kind ``verification-run``. It has a name, and it names the
+  repository that was ``tested``. This replaces the key ``implementation``.
+- The configuration still holds no path and no digest of a run, for the reason above.
+  The local layer or the option ``--input NAME=PATH`` gives the path. This option
+  replaces ``--bundle``.
+- A proof also records the digest of each documentation build it used, by the same
+  rule as for a run.
+
 Context
 -------
 

@@ -9,6 +9,7 @@ open or stated only for the repository's own tests -- an Implementation's and a
 TestSpecification's when a need export supplies the node -- are settled in the
 Amendment section below. Nothing else in the record changes: the other
 identities, the local type tokens, the IRI rule and the uniqueness rule stand.
+Amended 2026-12-27: each project states its own base, see the last section.
 
 Context
 -------
@@ -122,3 +123,18 @@ Neither identity is recomputed from the source; both are taken from the export.
 Both enter the ``edgeTuple`` of ADR-0005 as recorded. The
 record of an Implementation located in Python by ``ast`` is not touched by this
 amendment.
+
+Amendment, 2026-12-27: each project states its own namespace
+------------------------------------------------------------
+
+The base of the identifiers was a constant of this tool, so the records of every
+project carried the address of affirmatrix. The key ``namespace`` of the
+configuration now gives the base, and it is required (ADR-0019).
+
+- The identifiers of nodes, links and affirmations start with the namespace of the
+  project. The schemas and the ``seg:`` vocabulary keep the address of this tool.
+- The rejection of a configurable base in the context above was about a base that
+  enters a hash. This one does not. A change of the namespace writes the records
+  again; no hash changes, and no link needs a new affirmation.
+- Two cases with different namespaces have different identifiers. Their link hashes
+  can still be equal, as the consequences above say.

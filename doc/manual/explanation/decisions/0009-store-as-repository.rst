@@ -4,7 +4,7 @@
 Status
 ------
 
-Accepted, 2026-08-06 (proposed 2026-07-25); "Help by an agent" added 2026-12-26. Read by the command-line adapter, as ADR-0015 says. Stage 1 is in force and describes
+Accepted, 2026-08-06 (proposed 2026-07-25); "Help by an agent" added 2026-12-26; amended 2026-12-27: acts form a chain, and the author of a commit is the person who affirmed, see the last section. Read by the command-line adapter, as ADR-0015 says. Stage 1 is in force and describes
 what is already true today; stage 2 is not yet scheduled, and the ADR-0008
 clauses it would supersede stand unchanged until it is.
 
@@ -274,3 +274,39 @@ Open questions
    explanation of where it went. What the repository says about its own case,
    and whether the branch is published as a matter of course, needs deciding
    before the dogfood case is meant to be anyone else's evidence.
+
+Amendment, 2026-12-27: acts form a chain, and the author affirmed
+------------------------------------------------------------------
+
+Two people who review at the same time change the same files: the one file with all
+review events, and the shared files of links, which hold the affirmed hash and the
+state of each link. This amendment removes that conflict.
+
+**One file for each act.** One run of a command that affirms or withdraws is one act.
+Its file holds everything the act states: the links, the affirmed hash of each link,
+the hashes and the source revisions of both ends, the role and the reason. The file
+of a link no longer holds the affirmed hash. The state of a link is calculated when a
+command needs it, and it is not stored.
+
+**The acts form a chain.** Each act names the act before it. The identifier of an act
+is calculated from its content, and the name of the act before it is part of this
+content. A changed or removed act is then visible in every later act.
+
+**The chain has no forks.** After a parallel review, two acts name the same act before
+them. The second person rebases their own unpublished commits, and affirmatrix chains
+the acts in these commits again. They get new identifiers. An act that is on the
+shared branch is never rewritten, because later acts and proofs can name it.
+
+**The author affirmed, the committer placed the act.** The author of the commit is the
+person who affirmed, and the author date says when. The committer is the person who
+put the act into the chain, and the commit date says when. A rebase changes the
+committer and keeps the author. This replaces the sentences above that name the
+committer as the identity of the person who affirmed.
+
+- The check against the authorised committer list needs both: the author must have had
+  the right to affirm, and the committer the right to write to the chain.
+- A rebase removes the signature of a commit. People rebase only their own acts, so
+  the person who signs again is the person who affirmed.
+- An act that joins two forks was considered and rejected. It keeps the identifiers,
+  but the number of forks grows with the number of people, and every reader of the
+  chain has to resolve them.

@@ -11,7 +11,8 @@ documentation comment* is rewritten and no worked digest changes. Amended 2026-1
 search for the documentation comment also steps over blank lines, plain
 comments and every conditional line, as Doxygen attaches a comment to the next
 member. The rule for an Implementation does not change. No digest of a node
-that the earlier rule accepted changes. Binds, for
+that the earlier rule accepted changes. Amended 2026-12-27: records name the lines of
+each span, see the last section. Binds, for
 C source, the principle of :need:`SEG-SREQ-001`: the
 parser only locates a span, and the hash is over the verbatim bytes of the
 source file. :need:`SEG-SREQ-163` to :need:`SEG-SREQ-170` state *what* each hash covers; this
@@ -329,3 +330,20 @@ Consequences
   verbatim byte span as the hash input. The two bindings are now visibly
   siblings of one principle, and both live under the one content extractor
   module of ADR-0004.
+
+Amendment, 2026-12-27: records name the lines of each span
+-----------------------------------------------------------
+
+A locator names a symbol. To check a hash, a reader then needs Doxygen to find the
+lines. A record now also names the lines, so that git and ``sha256sum`` are enough.
+
+- The record of a node gives the first and the last line of each span that a hash
+  covers. An act of affirmation copies them for both ends of a link, beside the source
+  revision.
+- A requirement gets its first line only. Its hash covers the export and not the lines
+  of the source file, so its lines cannot be hashed again.
+- **Line numbers are never part of a hash.** A function that moves in its file keeps
+  its hash, and its links need no new affirmation. The locator stays the name of the
+  symbol.
+- Affirmations from before this amendment get no line numbers. The person who affirmed
+  did not see them, and they cannot be calculated without the old documentation build.
