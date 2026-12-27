@@ -51,7 +51,7 @@ repositories. All names stand in one list, so a name has one meaning.
 names one or more inputs, and the place inside them. ``locators`` and ``inputs``
 replace ``producer`` and ``repositories``.
 
-.. code-block:: text
+.. code-block:: yaml
 
    namespace: https://example.org/water-heater/
    roles: [requirements engineer, software maintainer, test engineer]
@@ -75,7 +75,8 @@ relative path starts at the folder of this file. The option ``--input NAME=PATH`
 does the same for one command and wins over the file. It replaces ``--bundle``. A
 command writes the file with one open entry for each declared input.
 
-.. code-block:: text
+.. code-block:: yaml
+   :caption: case/affirmatrix.local.yaml
 
    water-heater: ../water-heater
    docs: ../build/docs

@@ -12,10 +12,12 @@ one commit — its 139 requirements as the specification exported them, its
 79 definitions carrying an ``:implements:`` field, and the ten-function
 verification suite. It holds no test results: test evidence does not come
 from the store. It comes from run bundles, which the verbs that judge evidence
-read at the moment they judge (see :doc:`seal-and-prove`). The store is read
-through the same seam a real content extractor will use once it exists, so
-nothing about this page changes when it lands — only where the records come
-from.
+read at the moment they judge (see :doc:`seal-and-prove`).
+
+The option ``--current`` names the store. It is a help for these tutorials and
+for the tests of the tool. The case of a real project names a documentation
+build in its configuration, and the commands need no option (see
+:doc:`../reference/configuration`).
 
 Sync the records
 ----------------
@@ -25,25 +27,25 @@ stream straight into the case (:need:`SEG-SREQ-072`):
 
 .. code-block:: console
 
-   $ affirmatrix case sync
-   no extraction revision: tests/fixtures/would_be_store/content: 228 node records
-   synced case with affirmatrix.yaml
+   $ affirmatrix case sync --current tests/fixtures/would_be_store
+   no extraction revision: content: 228 node records
+   synced case with case/affirmatrix.yaml
      items: 228 new, 0 changed, 0 removed (228 in the case)
      links: 279 new, 0 removed, 0 with a new state (279 in the case)
      279 links need an affirmation. To list them:
-       affirmatrix edge show --needs-affirmation
+       affirmatrix edge show --needs-affirmation --current tests/fixtures/would_be_store
    $ echo $?
    0
 
 The first line counts the node records that got no extraction revision: the
 revision of the repository their content was read from. The would-be store
 names its own ``content/`` directory as the repository of every node. The
-configuration maps no such repository, so the tool cannot discover a revision.
+configuration declares no such input, so the tool cannot find a revision.
 
 The other lines say what the sync did:
 
-- ``synced`` names the case and the configuration file. If there is no
-  configuration file, it says ``with the defaults`` (:need:`SEG-SREQ-399`).
+- ``synced`` names the case and its configuration files
+  (:need:`SEG-SREQ-399`).
 - ``items`` counts the node records: the new ones, those with a changed content
   hash, those removed, and those that the case now holds
   (:need:`SEG-SREQ-395`).

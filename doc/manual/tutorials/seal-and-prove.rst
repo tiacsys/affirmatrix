@@ -41,8 +41,8 @@ reachable from it through strong edges comes with it
 
 .. code-block:: console
 
-   $ affirmatrix proof check --scope SEG-SYS-009
-   no implementation repository is configured; a revision must be given explicitly (--revision)
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-009
+   no verification run names a tested repository; a revision must be given explicitly (--revision)
    $ echo $?
    2
 
@@ -56,7 +56,7 @@ same reason, and the next section says why it matters more here.
 
 .. code-block:: console
 
-   $ affirmatrix proof check --scope SEG-SYS-009 --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-009 --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    blocked: False
    $ echo $?
    0
@@ -69,7 +69,7 @@ false:
 
 .. code-block:: console
 
-   $ affirmatrix proof check --scope SEG-SYS-009 --revision 678f72f5371cd69416adb9199ff0af54b706acdb --json
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-009 --revision 678f72f5371cd69416adb9199ff0af54b706acdb --json
    {
      "blocked": false,
      "coverageGaps": [],
@@ -97,12 +97,12 @@ you met on the first page. Its subtree was never affirmed:
 
 .. code-block:: console
 
-   $ affirmatrix proof check --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | head -4
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | head -4
    blocked: True
      warning: strong edge not active (affirmatrix.commitment.design_root -> SEG-SREQ-003 (Implements))
      warning: strong edge not active (affirmatrix.commitment.edge_hash -> SEG-SREQ-002 (Implements))
      warning: strong edge not active (affirmatrix.commitment.node_hash -> SEG-SREQ-005 (Implements))
-   $ affirmatrix proof check --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb > /dev/null; echo $?
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb > /dev/null; echo $?
    1
 
 The report is longer than four lines, and this page will not print it
@@ -110,11 +110,11 @@ all. It counts:
 
 .. code-block:: console
 
-   $ affirmatrix proof check --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | grep -c 'strong edge not active'
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | grep -c 'strong edge not active'
    19
-   $ affirmatrix proof check --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | grep -c 'own coverage is incomplete'
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | grep -c 'own coverage is incomplete'
    7
-   $ affirmatrix proof check --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | grep 'own coverage is incomplete' | head -2
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | grep 'own coverage is incomplete' | head -2
      warning: the requirement's own coverage is incomplete (SEG-SREQ-001)
      warning: the requirement's own coverage is incomplete (SEG-SREQ-002)
 
@@ -141,7 +141,7 @@ ready a moment ago:
 
 .. code-block:: console
 
-   $ affirmatrix proof check --scope SEG-SYS-009 --revision 0123456789abcdef0123456789abcdef01234567
+   $ affirmatrix proof check --current tests/fixtures/would_be_store --scope SEG-SYS-009 --revision 0123456789abcdef0123456789abcdef01234567
    blocked: True
      warning: the requirement's own coverage is incomplete (SEG-SREQ-029)
      warning: the requirement's own coverage is incomplete (SEG-SREQ-030)
@@ -172,7 +172,7 @@ revision, and it writes under the case by default
 
 .. code-block:: console
 
-   $ affirmatrix proof generate --scope SEG-SYS-009 --revision 678f72f5371cd69416adb9199ff0af54b706acdb
+   $ affirmatrix proof generate --current tests/fixtures/would_be_store --scope SEG-SYS-009 --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    snapshot: 20260929T094143Z-0fbcfe027e43
    wrote coverage_report: …/case/proofs/20260929T094143Z-0fbcfe027e43/coverage_report.jsonld
    wrote design_consistency_proof: …/case/proofs/20260929T094143Z-0fbcfe027e43/design_consistency_proof.jsonld
@@ -283,11 +283,11 @@ Ask ``proof generate`` for the scope that cannot be sealed:
 
 .. code-block:: console
 
-   $ affirmatrix proof generate --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | head -3
+   $ affirmatrix proof generate --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb | head -3
    refused: scope ['SEG-SYS-001'] (snapshot '20260929T094143Z-f0a195538008') is blocked: 26 blocking finding(s)
      warning: strong edge not active (affirmatrix.commitment.design_root -> SEG-SREQ-003 (Implements))
      warning: strong edge not active (affirmatrix.commitment.edge_hash -> SEG-SREQ-002 (Implements))
-   $ affirmatrix proof generate --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb > /dev/null; echo $?
+   $ affirmatrix proof generate --current tests/fixtures/would_be_store --scope SEG-SYS-001 --revision 678f72f5371cd69416adb9199ff0af54b706acdb > /dev/null; echo $?
    1
 
 The refusal is the gate's report, the same twenty-six findings, attached

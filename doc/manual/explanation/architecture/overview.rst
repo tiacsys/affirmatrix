@@ -17,8 +17,7 @@ both endpoints. A human affirms an edge, once, by recording a judgement that
 the two ends belong together; from then on the tool recomputes hashes and says
 whether the content the judgement was made over still holds. Test evidence is
 not kept in the graph's store: a verdict builds it, at that time, from run
-bundles that the command line names, with ``--bundle``, and that a digest
-identifies.
+bundles that the configuration declares, and that a digest identifies.
 
 Three workflows sit on that mechanism:
 
@@ -82,13 +81,13 @@ Four things stand around the tool.
   node record. The adapter never writes to a repository. It runs every git
   call with optional locks off, so a read does not refresh the index either.
 - **The record producers.** Whatever turns sources into node and edge
-  records. This repository's own case is still built from the would-be store,
-  a hand-transcribed fixture under ``tests/fixtures/``. The requirements reader,
+  records. The tutorials use the would-be store, a hand-transcribed fixture
+  under ``tests/fixtures/``. The requirements reader,
   the content extractor and the outcome extractor are composed by the command
-  line from the configured ``producer`` block into one current stream, which is
+  line from the locators of the configuration into one current stream, which is
   how a project with a sphinx-needs export, Doxygen output and run bundles
   builds its case. The outcome extractor reads each run bundle that the
-  operator names with ``--bundle``, computes its digest, and it is built only for
+  configuration declares, computes its digest, and it is built only for
   the verbs that judge evidence. The case stores no outcome and no evidence edge.
 
 Outside the tool: any write to git, continuous integration, and storage of
@@ -351,10 +350,9 @@ three gates the design names, only the package gate exists; the commit gate's
 conditions are all extraction conditions and the release gate needs a sealed
 package and a release to check.
 
-**This repository's own case is read from the would-be store.** A case built
-from it reflects a transcription of this repository taken at one commit, not
-the repository as it stands. Its anchors name a path inside the fixture rather
-than a configured repository, and every affirmation or generation over it
+**The tutorials read the would-be store.** A case built from it reflects a transcription of this repository taken at one commit, not
+the repository as it stands. Its anchors name the
+fixture and no declared repository, and every affirmation or generation over it
 therefore takes an explicit revision.
 
 **Limits to read carefully.**
