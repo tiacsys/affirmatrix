@@ -1,0 +1,2504 @@
+blob
+mark :1
+data 2936
+{
+  "@context": {
+    "_comment": "The shared JSON-LD context for a case. Every instance document in the case references this file relatively, so the case describes itself offline and survives being moved.",
+    "@base": "https://affirmatrix.dev/case/",
+    "@vocab": "https://affirmatrix.dev/seg#",
+    "seg": "https://affirmatrix.dev/seg#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "id": {
+      "@id": "@id"
+    },
+    "type": {
+      "@id": "@type"
+    },
+    "seg:localId": {
+      "@id": "seg:localId"
+    },
+    "seg:from": {
+      "@id": "seg:from",
+      "@type": "@id"
+    },
+    "seg:to": {
+      "@id": "seg:to",
+      "@type": "@id"
+    },
+    "seg:linkState": {
+      "@id": "seg:linkState"
+    },
+    "seg:result": {
+      "@id": "seg:result"
+    },
+    "seg:edgeHash": {
+      "@id": "seg:edgeHash"
+    },
+    "seg:contentHash": {
+      "@id": "seg:contentHash"
+    },
+    "seg:apiHash": {
+      "@id": "seg:apiHash"
+    },
+    "seg:bodyHash": {
+      "@id": "seg:bodyHash"
+    },
+    "seg:specHash": {
+      "@id": "seg:specHash"
+    },
+    "seg:implHash": {
+      "@id": "seg:implHash"
+    },
+    "seg:contentHashSource": {
+      "@id": "seg:contentHashSource"
+    },
+    "seg:apiHashSource": {
+      "@id": "seg:apiHashSource"
+    },
+    "seg:bodyHashSource": {
+      "@id": "seg:bodyHashSource"
+    },
+    "seg:specHashSource": {
+      "@id": "seg:specHashSource"
+    },
+    "seg:implHashSource": {
+      "@id": "seg:implHashSource"
+    },
+    "seg:sourceRepo": {
+      "@id": "seg:sourceRepo"
+    },
+    "seg:sourcePath": {
+      "@id": "seg:sourcePath"
+    },
+    "seg:sourceLocator": {
+      "@id": "seg:sourceLocator"
+    },
+    "seg:relation": {
+      "@id": "seg:relation"
+    },
+    "seg:fromNodeHash": {
+      "@id": "seg:fromNodeHash"
+    },
+    "seg:toNodeHash": {
+      "@id": "seg:toNodeHash"
+    },
+    "seg:affirmedAt": {
+      "@id": "seg:affirmedAt"
+    },
+    "seg:fromRevision": {
+      "@id": "seg:fromRevision"
+    },
+    "seg:toRevision": {
+      "@id": "seg:toRevision"
+    },
+    "seg:affirmingRole": {
+      "@id": "seg:affirmingRole"
+    },
+    "seg:reason": {
+      "@id": "seg:reason"
+    },
+    "seg:Requirement": {
+      "@id": "seg:Requirement"
+    },
+    "seg:Implementation": {
+      "@id": "seg:Implementation"
+    },
+    "seg:TestSpecification": {
+      "@id": "seg:TestSpecification"
+    },
+    "seg:TestOutcome": {
+      "@id": "seg:TestOutcome"
+    },
+    "seg:Waiver": {
+      "@id": "seg:Waiver"
+    },
+    "seg:Refines": {
+      "@id": "seg:Refines"
+    },
+    "seg:Verifies": {
+      "@id": "seg:Verifies"
+    },
+    "seg:Implements": {
+      "@id": "seg:Implements"
+    },
+    "seg:Confirms": {
+      "@id": "seg:Confirms"
+    },
+    "seg:Witnesses": {
+      "@id": "seg:Witnesses"
+    },
+    "seg:Excuses": {
+      "@id": "seg:Excuses"
+    },
+    "seg:Calls": {
+      "@id": "seg:Calls"
+    },
+    "seg:ReviewEvent": {
+      "@id": "seg:ReviewEvent"
+    }
+  }
+}
+
+blob
+mark :2
+data 4567
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/coverage_report.schema.json",
+  "title": "A coverage report document",
+  "description": "One evidence package's coverage report (SEG-SREQ-035): the package gate's CoverageReport, serialized. Single-authored — the generator adds nothing beyond what the gate itself found: the eight typed findings, the diagnostics each one becomes, and whether the scope is blocked.",
+  "type": "object",
+  "required": [
+    "unreadyEdges",
+    "coverageGaps",
+    "staleOutcomes",
+    "discardedOutcomes",
+    "unwaivedOutcomes",
+    "excusedOutcomes",
+    "designSetEmpty",
+    "diagnostics",
+    "blocked"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "unreadyEdges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "directlyOutdated",
+              "transitivelySuspect",
+              "doublyOutdated",
+              "broken"
+            ],
+            "description": "Every non-active state (SEG-SREQ-043); active edges never appear on the worklist."
+          }
+        }
+      }
+    },
+    "coverageGaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Requirement identifiers whose own direct coverage fails (SEG-SREQ-044)."
+    },
+    "staleOutcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Outcome identifiers whose recorded revision differed from the package's current revision (SEG-SREQ-063, SEG-SREQ-067)."
+    },
+    "discardedOutcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Outcome identifiers discarded as incomplete evidence."
+    },
+    "unwaivedOutcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Failing outcome identifiers, that is failed or error, with no valid excusing waiver (SEG-SREQ-060)."
+    },
+    "excusedOutcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Failing outcome identifiers, that is failed or error, validly excused by a waiver (SEG-SREQ-061)."
+    },
+    "skippedOutcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Outcome identifiers whose result is skipped (SEG-SREQ-199). A skipped outcome is absence of evidence: it never blocks, and no waiver excuses it. The writer always emits this array. A package sealed before the field existed carries none, and a reader treats an absent array as not judged for skips, which differs from an empty array."
+    },
+    "designSetEmpty": {
+      "type": "boolean",
+      "description": "Whether the scope held no Requirement node at all (SEG-SREQ-045)."
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "condition",
+          "subject",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One member of the gate's closed condition vocabulary (SEG-SREQ-064)."
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string",
+            "description": "Occurrence-specific detail, kept apart from condition (SEG-SREQ-065); empty when a finding has none to give."
+          }
+        }
+      }
+    },
+    "blocked": {
+      "type": "boolean",
+      "description": "Whether any diagnostic here has a severity that blocks generating a package (SEG-SREQ-042)."
+    }
+  }
+}
+
+blob
+mark :3
+data 3587
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/design_consistency_proof.schema.json",
+  "title": "A design consistency proof document",
+  "description": "One evidence package's design consistency proof (SEG-SREQ-035). Self-contained: an auditor holding only this document can recompute the root from its own contents, without the graph that produced it (SEG-SYS-005) — sort the node manifest's hashes and the design edges' tuples, canonicalize snapshotId/scope/revision exactly as stated here, and fold them the way affirmatrix.commitment.design_root does. Evidence nodes and edges never appear: the design set is Requirements, TestSpecifications and Implementations, and the edges among them.",
+  "type": "object",
+  "required": [
+    "snapshotId",
+    "scope",
+    "revision",
+    "nodeManifest",
+    "designEdges",
+    "root"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "snapshotId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The scope's own minted identifier (SEG-SREQ-052), the one this package is sealed under."
+    },
+    "scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The requested requirement identifiers, sorted. Part of the canonical metadata the root is folded with."
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The current revision of the implementation repository this package was assembled against. Part of the canonical metadata the root is folded with."
+    },
+    "nodeManifest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "hash"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The case-local stable identifier the node hash was derived from. Opaque case IRIs never appear in this document; an auditor recomputes from local identifiers alone."
+          },
+          "kind": {
+            "enum": [
+              "Requirement",
+              "TestSpecification",
+              "Implementation"
+            ],
+            "description": "The design node kinds; TestOutcome and Waiver never appear here."
+          },
+          "hash": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      },
+      "description": "Every in-scope design node's own hash (SEG-SREQ-037) — what the root recomputes from, together with designEdges and the canonical metadata."
+    },
+    "designEdges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "Refines",
+              "Verifies",
+              "Implements"
+            ]
+          }
+        }
+      },
+      "description": "Every in-scope design edge, as the ⟨from, to, kind⟩ tuple the root folds."
+    },
+    "root": {
+      "$ref": "#/$defs/sha256"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters (ADR-0005)."
+    }
+  }
+}
+
+blob
+mark :4
+data 3675
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-base.schema.json",
+  "title": "Shared definitions for every edge record",
+  "description": "Referenced by the per-kind edge schemas and never used to validate a record directly. The per-kind schemas narrow the type and forbid anything they have not evaluated.",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "baseEdge": {
+      "type": "object",
+      "description": "The fields every edge record carries, whatever its kind.",
+      "required": [
+        "id",
+        "type",
+        "seg:from",
+        "seg:to",
+        "seg:linkState"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^seg:[A-Za-z]+$",
+          "description": "The edge kind, prefixed. Narrowed to a constant per kind."
+        },
+        "seg:from": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+        },
+        "seg:to": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+        },
+        "seg:linkState": {
+          "enum": [
+            "pending",
+            "active",
+            "directlyOutdated",
+            "transitivelySuspect",
+            "doublyOutdated",
+            "broken"
+          ],
+          "description": "The state the edge was last left in. Read from the record rather than recomputed: what was affirmed is a fact about the past, and comparing it against today is drift detection."
+        },
+        "seg:edgeHash": {
+          "$ref": "#/$defs/sha256",
+          "description": "The hash the edge was affirmed against, present exactly when there was an affirmation to record one."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "seg:linkState": {
+                "const": "pending"
+              }
+            },
+            "required": [
+              "seg:linkState"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "seg:edgeHash"
+              ]
+            },
+            "description": "A pending edge was never affirmed, so it has no hash it was affirmed against; a placeholder would be indistinguishable from a real hash that mismatches."
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "seg:linkState": {
+                "const": "active"
+              }
+            },
+            "required": [
+              "seg:linkState"
+            ]
+          },
+          "then": {
+            "required": [
+              "seg:edgeHash"
+            ],
+            "description": "An active edge claims both endpoints are unchanged since it was affirmed, which is only checkable against the hash it was affirmed with."
+          }
+        }
+      ]
+    }
+  }
+}
+
+blob
+mark :5
+data 491
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-calls.schema.json",
+  "title": "A Calls edge record",
+  "description": "A Calls edge: Implementation to Implementation. Declared by the taxonomy and reserved; no producer emits one yet.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Calls"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :6
+data 437
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-confirms.schema.json",
+  "title": "A Confirms edge record",
+  "description": "A Confirms edge: TestOutcome to TestSpecification.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Confirms"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :7
+data 423
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-excuses.schema.json",
+  "title": "A Excuses edge record",
+  "description": "An Excuses edge: Waiver to TestOutcome.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Excuses"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :8
+data 443
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-implements.schema.json",
+  "title": "A Implements edge record",
+  "description": "An Implements edge: Implementation to Requirement.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Implements"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :9
+data 440
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-refines.schema.json",
+  "title": "A Refines edge record",
+  "description": "A Refines edge: child Requirement to parent Requirement.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Refines"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :10
+data 437
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-verifies.schema.json",
+  "title": "A Verifies edge record",
+  "description": "A Verifies edge: TestSpecification to Requirement.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Verifies"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :11
+data 438
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/edge-witnesses.schema.json",
+  "title": "A Witnesses edge record",
+  "description": "A Witnesses edge: TestOutcome to Implementation.",
+  "allOf": [
+    {
+      "$ref": "edge-base.schema.json#/$defs/baseEdge"
+    }
+  ],
+  "properties": {
+    "type": {
+      "const": "seg:Witnesses"
+    }
+  },
+  "unevaluatedProperties": false
+}
+
+blob
+mark :12
+data 2889
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/evidence_manifest.schema.json",
+  "title": "An evidence manifest document",
+  "description": "One evidence package's top-level binder (SEG-SREQ-035): the scope it was generated for and whether that scope is total (SEG-SREQ-038, SEG-SREQ-039), the current revision it was assembled against, and relative references to the three sibling documents it anchors. Carries no repository SHAs beyond the one this single-repository layout has (ADR-0002/ADR-0004), where a multi-repository layout would anchor one per repository.",
+  "type": "object",
+  "required": [
+    "snapshotId",
+    "requestedScope",
+    "memberScope",
+    "total",
+    "revision",
+    "designConsistencyProof",
+    "executionCoverageRecord",
+    "coverageReport"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "snapshotId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The scope's own minted identifier (SEG-SREQ-052)."
+    },
+    "requestedScope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The requirement identifiers the scope was requested for, sorted."
+    },
+    "memberScope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Every identifier the scope's expansion collected, sorted — a superset of requestedScope."
+    },
+    "total": {
+      "type": "boolean",
+      "description": "Whether memberScope includes every top-level requirement in the graph the scope was collected from (SEG-SREQ-039)."
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The current revision of the implementation repository this package was assembled against — the one source revision a single-repository binding has."
+    },
+    "designConsistencyProof": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The design consistency proof document's file name, relative to this manifest's own directory."
+    },
+    "executionCoverageRecord": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The execution coverage record document's file name, relative to this manifest's own directory."
+    },
+    "coverageReport": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The coverage report document's file name, relative to this manifest's own directory."
+    },
+    "runBundles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "uniqueItems": true,
+      "description": "The digest of every run bundle that supplied a test outcome in the package's scope, sorted. Optional, so that a package written before run bundles were recorded still reads."
+    }
+  }
+}
+
+blob
+mark :13
+data 2839
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/execution_coverage_record.schema.json",
+  "title": "An execution coverage record document",
+  "description": "One evidence package's execution coverage record (SEG-SREQ-035): every fresh in-scope test outcome, the specification it confirms, and — for an excused failing outcome — a copy of the waiver's expiry, denormalised so a later check needs no graph walk. An outcome the gate reports stale is excluded (SEG-SREQ-040); a stale outcome's exclusion is told once, here by omission and in the coverage report by name, never both.",
+  "type": "object",
+  "required": [
+    "outcomes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "result",
+          "revision",
+          "confirms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The outcome's case-local stable identifier."
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "error",
+              "skipped"
+            ],
+            "description": "The recorded result of the execution (SEG-SREQ-055)."
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The revision this outcome ran against (SEG-SREQ-062) — matches the package's own revision, or the outcome would have been excluded as stale."
+          },
+          "confirms": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The case-local identifier of the test specification this outcome confirms."
+          },
+          "waiver": {
+            "type": "object",
+            "required": [
+              "id",
+              "expiry"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The excusing waiver's case-local identifier."
+              },
+              "expiry": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "A copy of the waiver's own expiry, denormalised here so a release check needs no graph walk. The waiver record remains the single source of truth."
+              }
+            },
+            "description": "Present only for a failing outcome the coverage report reports as validly excused; absent for a passed outcome, a skipped outcome and an unwaived failing one."
+          }
+        }
+      }
+    }
+  }
+}
+
+blob
+mark :14
+data 4662
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/implementation.schema.json",
+  "title": "A Implementation node record",
+  "description": "An Implementation node record. The two digests separate intent from execution: a changed apiHash asks whether the thing still satisfies its requirement, a changed bodyHash asks whether it needs running again. Each digest carries its own source location (SEG-SREQ-050) — per hash, not per node, because the two spans of one function differ by locator even where repository and path coincide.",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "seg:localId",
+    "seg:apiHash",
+    "seg:apiHashSource",
+    "seg:bodyHash",
+    "seg:bodyHashSource"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "type": {
+      "const": "seg:Implementation"
+    },
+    "seg:localId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The case-local stable identifier — the string that enters a hash preimage. The id above is its serialization, not a second identity."
+    },
+    "seg:apiHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:apiHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:apiHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^(symbol:[^#]+#api|file)$",
+          "description": "How the hashed span is found within the file. 'symbol:<path>#api' names the symbol whose api span the digest covers; the span boundary itself is the extractor's parser-independent rule, deliberately not recorded here, so unrelated edits above the symbol change nothing. 'file' says the digest covers the whole file."
+        }
+      }
+    },
+    "seg:bodyHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:bodyHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:bodyHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^(symbol:[^#]+#body|file)$",
+          "description": "How the hashed span is found within the file. 'symbol:<path>#body' names the symbol whose body span the digest covers; the span boundary itself is the extractor's parser-independent rule, deliberately not recorded here. 'file' says the digest covers the whole file."
+        }
+      }
+    },
+    "seg:extractedFrom": {
+      "type": "object",
+      "description": "The revision of each repository at which the content behind the digests was read (ADR-0016). Each key is a repository name that the content anchors name. Each value is a revision: 40 or 64 lowercase hexadecimal characters. A producer-recorded claim, never a hash preimage member. The field is optional, and a record that has no extraction revision carries no field.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "sourceRepo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The repository holding the content this digest covers."
+    },
+    "sourcePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The path within the repository to the file holding the content."
+    }
+  }
+}
+
+blob
+mark :15
+data 3387
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/requirement.schema.json",
+  "title": "A Requirement node record",
+  "description": "A Requirement node record. Carries an identity, a kind, the digest of the requirement statement — never the statement itself (SEG-SREQ-018) — and, beside the digest, the source location of what it covers (SEG-SREQ-050).",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "seg:localId",
+    "seg:contentHash",
+    "seg:contentHashSource"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "type": {
+      "const": "seg:Requirement"
+    },
+    "seg:localId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The case-local stable identifier — the string that enters a hash preimage. The id above is its serialization, not a second identity."
+    },
+    "seg:contentHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:contentHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:contentHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage, so moving content changes this field without unsettling any affirmation.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^(need:.+|file)$",
+          "description": "How the hashed span is found within the file. 'need:<id>' names the requirement directive the statement is extracted from — the extraction key, not offsets that drift with unrelated edits. 'file' says the digest covers the whole file."
+        }
+      }
+    },
+    "seg:extractedFrom": {
+      "type": "object",
+      "description": "The revision of each repository at which the content behind the digests was read (ADR-0016). Each key is a repository name that the content anchors name. Each value is a revision: 40 or 64 lowercase hexadecimal characters. A producer-recorded claim, never a hash preimage member. The field is optional, and a record that has no extraction revision carries no field.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "sourceRepo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The repository holding the content this digest covers."
+    },
+    "sourcePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The path within the repository to the file holding the content."
+    }
+  }
+}
+
+blob
+mark :16
+data 6153
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/review_event.schema.json",
+  "title": "A review event record",
+  "description": "One recorded human judgement about one edge. States what was affirmed; who affirmed it, when, and by what authority are supplied by the commit that introduces this record (ADR-0009).",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "seg:from",
+    "seg:to",
+    "seg:relation",
+    "seg:fromContentAnchors",
+    "seg:toContentAnchors",
+    "seg:affirmedAt",
+    "seg:affirmingRole",
+    "seg:reason"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "type": {
+      "const": "seg:ReviewEvent"
+    },
+    "seg:from": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "seg:to": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "seg:relation": {
+      "type": "string",
+      "pattern": "^seg:[A-Za-z]+$",
+      "description": "The kind of the edge that was affirmed."
+    },
+    "seg:fromNodeHash": {
+      "$ref": "#/$defs/sha256",
+      "description": "Optional. An event states each endpoint's hashes through its content anchors; an event recorded earlier also carries the composite node hash the edge hash folds. Absent or a valid digest, never anything else."
+    },
+    "seg:toNodeHash": {
+      "$ref": "#/$defs/sha256",
+      "description": "Optional. An event states each endpoint's hashes through its content anchors; an event recorded earlier also carries the composite node hash the edge hash folds. Absent or a valid digest, never anything else."
+    },
+    "seg:fromContentAnchors": {
+      "$ref": "#/$defs/contentAnchors",
+      "description": "Every named content hash the source endpoint carried at judgement, each paired with the anchor it was found at (SEG-SREQ-127) — the record an event binds, and the one a per-hash comparison reads."
+    },
+    "seg:toContentAnchors": {
+      "$ref": "#/$defs/contentAnchors",
+      "description": "Every named content hash the target endpoint carried at judgement, each paired with the anchor it was found at (SEG-SREQ-127) — the record an event binds, and the one a per-hash comparison reads."
+    },
+    "seg:affirmedAt": {
+      "type": "object",
+      "description": "The source revision of each endpoint at the moment of review. Its two keys are named apart from the endpoint fields above because a term is defined once for the whole context: reusing seg:from here would give a revision string the endpoint term's definition, and a processor would read it as an identifier.",
+      "required": [
+        "seg:fromRevision",
+        "seg:toRevision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:fromRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+          "description": "The source revision an endpoint stood at when the judgement was made. Nothing else correlates a source revision to the moment someone accepted it, so it is captured here or lost (SEG-SREQ-025)."
+        },
+        "seg:toRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+          "description": "The source revision an endpoint stood at when the judgement was made. Nothing else correlates a source revision to the moment someone accepted it, so it is captured here or lost (SEG-SREQ-025)."
+        }
+      }
+    },
+    "seg:affirmingRole": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The role in which the affirmation was made (SEG-SREQ-049). Required, and deliberately a free string with no enum: role validation is a process concern enforced by organisational policy, not by the schema. The CamelCase spellings (RequirementsEngineer, SoftwareEngineer, TestEngineer, FunctionalSafetyManager) are documented convention, not constraint. Empty alone is refused — an empty role would satisfy the field while recording nothing."
+    },
+    "seg:reason": {
+      "type": "string",
+      "description": "The justification exactly as supplied (SEG-SREQ-028). No minimum length: a thin justification is the operator's to give and a reader's to judge."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "contentAnchors": {
+      "type": "object",
+      "description": "Every named content hash one endpoint carried at judgement, keyed by hash name, each paired with the source location it was found at under the name's own 'Source' suffix — the same pairing rule a node record's own entry uses. Field names are open: which names an endpoint carries depends on its kind, so pairing is checked when a review event is read back, not by this schema.",
+      "minProperties": 2,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^seg:[A-Za-z]+Source$": {
+          "type": "object",
+          "required": ["seg:sourceRepo", "seg:sourcePath", "seg:sourceLocator"],
+          "additionalProperties": false,
+          "properties": {
+            "seg:sourceRepo": { "type": "string", "minLength": 1 },
+            "seg:sourcePath": { "type": "string", "minLength": 1 },
+            "seg:sourceLocator": { "type": "string", "minLength": 1 }
+          }
+        },
+        "^seg:(?!.*Source$)[A-Za-z]+$": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}
+
+blob
+mark :17
+data 4067
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/test_outcome.schema.json",
+  "title": "A TestOutcome node record",
+  "description": "A TestOutcome node record. The digest covers the recorded result of one execution of one specification, and carries the source location of that result (SEG-SREQ-050).",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "seg:localId",
+    "seg:contentHash",
+    "seg:contentHashSource",
+    "seg:result",
+    "seg:revision"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "type": {
+      "const": "seg:TestOutcome"
+    },
+    "seg:localId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The case-local stable identifier — the string that enters a hash preimage. The id above is its serialization, not a second identity."
+    },
+    "seg:contentHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:result": {
+      "enum": [
+        "passed",
+        "failed",
+        "error",
+        "skipped"
+      ],
+      "description": "The result of the test execution this outcome records (SEG-SREQ-055). A closed set. A recorded claim, like an edge's linkState: the content hash covers the artifact that is the authority on it, and the claim never enters a hash preimage."
+    },
+    "seg:revision": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The revision of the implementation repository this execution ran against (SEG-SREQ-062). A producer-recorded claim, like seg:result: never a hash preimage member. The spelling is deliberately open — unlike a sha256 digest or an enumerated vocabulary elsewhere in this schema, no pattern is pinned here."
+    },
+    "seg:contentHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:contentHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^(nodeid:.+|file)$",
+          "description": "How the hashed result is found within the run artifact. 'nodeid:<id>' is the result's key within the artifact — the identity the runner assigned it, not offsets. 'file' says the digest covers the whole artifact file."
+        }
+      }
+    },
+    "seg:extractedFrom": {
+      "type": "object",
+      "description": "The revision of each repository at which the content behind the digests was read (ADR-0016). Each key is a repository name that the content anchors name. Each value is a revision: 40 or 64 lowercase hexadecimal characters. A producer-recorded claim, never a hash preimage member. The field is optional, and a record that has no extraction revision carries no field.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "sourceRepo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The repository holding the content this digest covers."
+    },
+    "sourcePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The path within the repository to the file holding the content."
+    }
+  }
+}
+
+blob
+mark :18
+data 4583
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/test_specification.schema.json",
+  "title": "A TestSpecification node record",
+  "description": "A TestSpecification node record. specHash covers what the test is specified to do, implHash covers the code that realizes it; they move independently. Each digest carries its own source location (SEG-SREQ-050) — per hash, not per node, because the two spans of one test differ by locator even where repository and path coincide.",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "seg:localId",
+    "seg:specHash",
+    "seg:specHashSource",
+    "seg:implHash",
+    "seg:implHashSource"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "type": {
+      "const": "seg:TestSpecification"
+    },
+    "seg:localId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The case-local stable identifier — the string that enters a hash preimage. The id above is its serialization, not a second identity."
+    },
+    "seg:specHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:specHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:specHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^(symbol:[^#]+#spec|file)$",
+          "description": "How the hashed span is found within the file. 'symbol:<path>#spec' names the symbol whose specification span the digest covers; the span boundary itself is the extractor's parser-independent rule, deliberately not recorded here. 'file' says the digest covers the whole file."
+        }
+      }
+    },
+    "seg:implHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:implHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:implHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^(symbol:[^#]+#impl|file)$",
+          "description": "How the hashed span is found within the file. 'symbol:<path>#impl' names the symbol whose implementing span the digest covers; the span boundary itself is the extractor's parser-independent rule, deliberately not recorded here. 'file' says the digest covers the whole file."
+        }
+      }
+    },
+    "seg:extractedFrom": {
+      "type": "object",
+      "description": "The revision of each repository at which the content behind the digests was read (ADR-0016). Each key is a repository name that the content anchors name. Each value is a revision: 40 or 64 lowercase hexadecimal characters. A producer-recorded claim, never a hash preimage member. The field is optional, and a record that has no extraction revision carries no field.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "sourceRepo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The repository holding the content this digest covers."
+    },
+    "sourcePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The path within the repository to the file holding the content."
+    }
+  }
+}
+
+blob
+mark :19
+data 3762
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/waiver.schema.json",
+  "title": "A Waiver node record",
+  "description": "A Waiver node record. The digest covers the waiver document — its justification lives in that document, not here — and carries the document's source location (SEG-SREQ-050).",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "seg:localId",
+    "seg:contentHash",
+    "seg:contentHashSource",
+    "seg:expiry",
+    "seg:approver"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+    },
+    "type": {
+      "const": "seg:Waiver"
+    },
+    "seg:localId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The case-local stable identifier — the string that enters a hash preimage. The id above is its serialization, not a second identity."
+    },
+    "seg:contentHash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "seg:expiry": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "The date on which the waiver expires (SEG-SREQ-057), an ISO 8601 calendar date. A producer-recorded claim, like a test outcome's result: the content hash covers the waiver document that is the authority on it, and the claim never enters a hash preimage."
+    },
+    "seg:approver": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The name of the approver who granted the waiver (SEG-SREQ-058). A producer-recorded claim, never a hash preimage member."
+    },
+    "seg:contentHashSource": {
+      "type": "object",
+      "description": "Where the content behind seg:contentHash lives (SEG-SREQ-050). A reference for transient fetch, never integrity data: no part of a source location enters a hash preimage.",
+      "required": [
+        "seg:sourceRepo",
+        "seg:sourcePath",
+        "seg:sourceLocator"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:sourceRepo": {
+          "$ref": "#/$defs/sourceRepo"
+        },
+        "seg:sourcePath": {
+          "$ref": "#/$defs/sourcePath"
+        },
+        "seg:sourceLocator": {
+          "type": "string",
+          "pattern": "^file$",
+          "description": "A waiver is a document; the digest always covers the whole file at the path, so 'file' is the only span there is to name."
+        }
+      }
+    },
+    "seg:extractedFrom": {
+      "type": "object",
+      "description": "The revision of each repository at which the content behind the digests was read (ADR-0016). Each key is a repository name that the content anchors name. Each value is a revision: 40 or 64 lowercase hexadecimal characters. A producer-recorded claim, never a hash preimage member. The field is optional, and a record that has no extraction revision carries no field.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "sourceRepo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The repository holding the content this digest covers."
+    },
+    "sourcePath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The path within the repository to the file holding the content."
+    }
+  }
+}
+
+reset refs/heads/case
+commit refs/heads/case
+mark :20
+author Safety Manager <safety.manager@example.com> 1788246000 +0200
+committer Safety Manager <safety.manager@example.com> 1788246000 +0200
+data 15
+Start the case
+M 100644 :1 context.jsonld
+M 100644 :2 schema/coverage_report.schema.json
+M 100644 :3 schema/design_consistency_proof.schema.json
+M 100644 :4 schema/edge-base.schema.json
+M 100644 :5 schema/edge-calls.schema.json
+M 100644 :6 schema/edge-confirms.schema.json
+M 100644 :7 schema/edge-excuses.schema.json
+M 100644 :8 schema/edge-implements.schema.json
+M 100644 :9 schema/edge-refines.schema.json
+M 100644 :10 schema/edge-verifies.schema.json
+M 100644 :11 schema/edge-witnesses.schema.json
+M 100644 :12 schema/evidence_manifest.schema.json
+M 100644 :13 schema/execution_coverage_record.schema.json
+M 100644 :14 schema/implementation.schema.json
+M 100644 :15 schema/requirement.schema.json
+M 100644 :16 schema/review_event.schema.json
+M 100644 :17 schema/test_outcome.schema.json
+M 100644 :18 schema/test_specification.schema.json
+M 100644 :19 schema/waiver.schema.json
+
+blob
+mark :21
+data 972
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/edge/implements/IMPL-heater_is_on/WH-REQ-1",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "type": "seg:Implements"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/implements/IMPL-heater_is_on/WH-REQ-3",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "type": "seg:Implements"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/implements/IMPL-temperature_is_valid/WH-REQ-2",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-temperature_is_valid",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "type": "seg:Implements"
+    }
+  ]
+}
+
+blob
+mark :22
+data 890
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/edge/refines/WH-REQ-1/WH-NEED-1",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "type": "seg:Refines"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/refines/WH-REQ-2/WH-NEED-1",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "type": "seg:Refines"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/refines/WH-REQ-3/WH-NEED-2",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-2",
+      "type": "seg:Refines"
+    }
+  ]
+}
+
+blob
+mark :23
+data 960
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/edge/verifies/TC_OFF_ABOVE_LIMIT/WH-REQ-1",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_OFF_ABOVE_LIMIT",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "type": "seg:Verifies"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/verifies/TC_OFF_WITHOUT_TEMPERATURE/WH-REQ-2",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_OFF_WITHOUT_TEMPERATURE",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "type": "seg:Verifies"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/verifies/TC_ON_WHEN_COLD/WH-REQ-3",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_ON_WHEN_COLD",
+      "seg:linkState": "pending",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "type": "seg:Verifies"
+    }
+  ]
+}
+
+blob
+mark :24
+data 1690
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:apiHash": "87f37b5b604117e552ad3842c5df5a56a09582686b6551eae8928a29051af1eb",
+      "seg:apiHashSource": {
+        "seg:sourceLocator": "symbol:heater_is_on#api",
+        "seg:sourcePath": "include/heater.h",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:bodyHash": "fc705a3709784773ecc0e79e8ccf477a07dff052030f5a93ec8b4247dccdd2db",
+      "seg:bodyHashSource": {
+        "seg:sourceLocator": "symbol:heater_is_on#body",
+        "seg:sourcePath": "src/heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "IMPL-heater_is_on",
+      "type": "seg:Implementation"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/IMPL-temperature_is_valid",
+      "seg:apiHash": "9cc3f9e86fb92a3ab115d6c2a710bd55389033f8096668e1e4bfbcd94edb6d9b",
+      "seg:apiHashSource": {
+        "seg:sourceLocator": "symbol:temperature_is_valid#api",
+        "seg:sourcePath": "include/heater.h",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:bodyHash": "659cea2004300709f5c4dbbcbaca72dd2b279f578e100061dc96e169def59d0a",
+      "seg:bodyHashSource": {
+        "seg:sourceLocator": "symbol:temperature_is_valid#body",
+        "seg:sourcePath": "src/heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "IMPL-temperature_is_valid",
+      "type": "seg:Implementation"
+    }
+  ]
+}
+
+blob
+mark :25
+data 2627
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+      "seg:contentHashSource": {
+        "seg:sourceLocator": "need:WH-NEED-1",
+        "seg:sourcePath": "doc/requirements.rst",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "WH-NEED-1",
+      "type": "seg:Requirement"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/WH-NEED-2",
+      "seg:contentHash": "999a01005063506a0169064b53fe9c5e77546cc9c0d275f27b47d9f727a71d39",
+      "seg:contentHashSource": {
+        "seg:sourceLocator": "need:WH-NEED-2",
+        "seg:sourcePath": "doc/requirements.rst",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "WH-NEED-2",
+      "type": "seg:Requirement"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+      "seg:contentHashSource": {
+        "seg:sourceLocator": "need:WH-REQ-1",
+        "seg:sourcePath": "doc/requirements.rst",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "WH-REQ-1",
+      "type": "seg:Requirement"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+      "seg:contentHashSource": {
+        "seg:sourceLocator": "need:WH-REQ-2",
+        "seg:sourcePath": "doc/requirements.rst",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "WH-REQ-2",
+      "type": "seg:Requirement"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+      "seg:contentHashSource": {
+        "seg:sourceLocator": "need:WH-REQ-3",
+        "seg:sourcePath": "doc/requirements.rst",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:localId": "WH-REQ-3",
+      "type": "seg:Requirement"
+    }
+  ]
+}
+
+blob
+mark :26
+data 2581
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/node/TC_OFF_ABOVE_LIMIT",
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:implHash": "27d7eff660b40d3d08e26c4a623c841572137bfc655c55c66b09079c9ccbdd53",
+      "seg:implHashSource": {
+        "seg:sourceLocator": "symbol:test_off_above_limit#impl",
+        "seg:sourcePath": "tests/test_heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:localId": "TC_OFF_ABOVE_LIMIT",
+      "seg:specHash": "5bf692578e6cba26804c42ee94e0440d8f7ef42d1d06eec471e6f6762dfc599e",
+      "seg:specHashSource": {
+        "seg:sourceLocator": "symbol:test_off_above_limit#spec",
+        "seg:sourcePath": "tests/test_heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "type": "seg:TestSpecification"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/TC_OFF_WITHOUT_TEMPERATURE",
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:implHash": "f800f47df194c43a733af3d68240046a954b309d20328f865f00403d29a322d9",
+      "seg:implHashSource": {
+        "seg:sourceLocator": "symbol:test_off_without_temperature#impl",
+        "seg:sourcePath": "tests/test_heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:localId": "TC_OFF_WITHOUT_TEMPERATURE",
+      "seg:specHash": "c4831de48a66e6cf909b236466411662c7759c80b68a519bbd78866d2b767221",
+      "seg:specHashSource": {
+        "seg:sourceLocator": "symbol:test_off_without_temperature#spec",
+        "seg:sourcePath": "tests/test_heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "type": "seg:TestSpecification"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/node/TC_ON_WHEN_COLD",
+      "seg:extractedFrom": {
+        "water-heater": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:implHash": "cf4e8b03ffff9e031abf6791f7f8c6dbfe63eb0f9262bccf6b378a1c8063928b",
+      "seg:implHashSource": {
+        "seg:sourceLocator": "symbol:test_on_when_cold#impl",
+        "seg:sourcePath": "tests/test_heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "seg:localId": "TC_ON_WHEN_COLD",
+      "seg:specHash": "7880f578889745a1c9ba35ff33c8dd6f7cde3fdc4b908d394fed985a5f9f0bda",
+      "seg:specHashSource": {
+        "seg:sourceLocator": "symbol:test_on_when_cold#spec",
+        "seg:sourcePath": "tests/test_heater.c",
+        "seg:sourceRepo": "water-heater"
+      },
+      "type": "seg:TestSpecification"
+    }
+  ]
+}
+
+commit refs/heads/case
+mark :27
+author Safety Manager <safety.manager@example.com> 1788247800 +0200
+committer Safety Manager <safety.manager@example.com> 1788247800 +0200
+data 31
+Read the project into the case
+from :20
+M 100644 :21 edges/implements.jsonld
+M 100644 :22 edges/refines.jsonld
+M 100644 :23 edges/verifies.jsonld
+M 100644 :24 nodes/implementations.jsonld
+M 100644 :25 nodes/requirements.jsonld
+M 100644 :26 nodes/test_specifications.jsonld
+
+blob
+mark :28
+data 1157
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/edge/refines/WH-REQ-1/WH-NEED-1",
+      "seg:edgeHash": "315c3451e437d864e4f585e9b1b28dac2a36aca7610bc5aac5333ef975950e36",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "type": "seg:Refines"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/refines/WH-REQ-2/WH-NEED-1",
+      "seg:edgeHash": "c494093ac964c335ea074fee71e4c9d3e77f85a5fc279968363e83c5a6ecfb95",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "type": "seg:Refines"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/refines/WH-REQ-3/WH-NEED-2",
+      "seg:edgeHash": "bfe8517ac1b1a40fe197d238737957047951f5b1aee158d9d87ffce5ba17df9d",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-2",
+      "type": "seg:Refines"
+    }
+  ]
+}
+
+blob
+mark :29
+data 3611
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/event/000001",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000002",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000003",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-3",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed the comfort need too.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-2",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "999a01005063506a0169064b53fe9c5e77546cc9c0d275f27b47d9f727a71d39",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    }
+  ]
+}
+
+commit refs/heads/case
+mark :30
+author Requirements Engineer <requirements.engineer@example.com> 1788336000 +0200
+committer Requirements Engineer <requirements.engineer@example.com> 1788336000 +0200
+data 23
+Affirm the refinements
+from :27
+M 100644 :28 edges/refines.jsonld
+M 100644 :29 events/review_events.jsonld
+
+blob
+mark :31
+data 1239
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/edge/implements/IMPL-heater_is_on/WH-REQ-1",
+      "seg:edgeHash": "cad96e5fb233bfd69ba5a0da2fe3bd0ccb1d805aae55b60ebd34f723b1b4b28b",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "type": "seg:Implements"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/implements/IMPL-heater_is_on/WH-REQ-3",
+      "seg:edgeHash": "4ae853576687df7f193a818fd4788f03f541eaf755acf1e026b969ea40c89667",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "type": "seg:Implements"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/implements/IMPL-temperature_is_valid/WH-REQ-2",
+      "seg:edgeHash": "3a36cd8b12c4ce9a2b611783692f46e3fd5cf8b2919b4c86a0526e44f76eec1e",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-temperature_is_valid",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "type": "seg:Implements"
+    }
+  ]
+}
+
+blob
+mark :32
+data 8030
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/event/000001",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000002",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000003",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-3",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed the comfort need too.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-2",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "999a01005063506a0169064b53fe9c5e77546cc9c0d275f27b47d9f727a71d39",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000004",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "software maintainer",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:fromContentAnchors": {
+        "seg:apiHash": "87f37b5b604117e552ad3842c5df5a56a09582686b6551eae8928a29051af1eb",
+        "seg:apiHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#api",
+          "seg:sourcePath": "include/heater.h",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:bodyHash": "fc705a3709784773ecc0e79e8ccf477a07dff052030f5a93ec8b4247dccdd2db",
+        "seg:bodyHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#body",
+          "seg:sourcePath": "src/heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Implements",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000005",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "software maintainer",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:fromContentAnchors": {
+        "seg:apiHash": "87f37b5b604117e552ad3842c5df5a56a09582686b6551eae8928a29051af1eb",
+        "seg:apiHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#api",
+          "seg:sourcePath": "include/heater.h",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:bodyHash": "fc705a3709784773ecc0e79e8ccf477a07dff052030f5a93ec8b4247dccdd2db",
+        "seg:bodyHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#body",
+          "seg:sourcePath": "src/heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Implements",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-3",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000006",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "software maintainer",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-temperature_is_valid",
+      "seg:fromContentAnchors": {
+        "seg:apiHash": "9cc3f9e86fb92a3ab115d6c2a710bd55389033f8096668e1e4bfbcd94edb6d9b",
+        "seg:apiHashSource": {
+          "seg:sourceLocator": "symbol:temperature_is_valid#api",
+          "seg:sourcePath": "include/heater.h",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:bodyHash": "659cea2004300709f5c4dbbcbaca72dd2b279f578e100061dc96e169def59d0a",
+        "seg:bodyHashSource": {
+          "seg:sourceLocator": "symbol:temperature_is_valid#body",
+          "seg:sourcePath": "src/heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Implements",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    }
+  ]
+}
+
+commit refs/heads/case
+mark :33
+author Software Maintainer <software.maintainer@example.com> 1788426000 +0200
+committer Software Maintainer <software.maintainer@example.com> 1788426000 +0200
+data 16
+Affirm the code
+from :30
+M 100644 :31 edges/implements.jsonld
+M 100644 :32 events/review_events.jsonld
+
+blob
+mark :34
+data 1227
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/edge/verifies/TC_OFF_ABOVE_LIMIT/WH-REQ-1",
+      "seg:edgeHash": "05e937c6d0331c48d2f46d1ac56b187c552dc2297c4ec7fa6eb6caac0935849c",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_OFF_ABOVE_LIMIT",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "type": "seg:Verifies"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/verifies/TC_OFF_WITHOUT_TEMPERATURE/WH-REQ-2",
+      "seg:edgeHash": "59a1075c9a1ac7cce02f52e9fea023602b696f6420ddde21ab81b6d241b3a615",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_OFF_WITHOUT_TEMPERATURE",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "type": "seg:Verifies"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/edge/verifies/TC_ON_WHEN_COLD/WH-REQ-3",
+      "seg:edgeHash": "86ad1c12db06e07a4f6deb0048d20da592027c786db103752f33091568f5e04b",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_ON_WHEN_COLD",
+      "seg:linkState": "active",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "type": "seg:Verifies"
+    }
+  ]
+}
+
+blob
+mark :35
+data 12506
+{
+  "@context": "../context.jsonld",
+  "@graph": [
+    {
+      "id": "https://affirmatrix.dev/case/event/000001",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000002",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "3b135288e30fe76bb23e3b10ab66acbfd2f03023c53b41392aba431d407d5e16",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000003",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "requirements engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:fromContentAnchors": {
+        "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-3",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed the comfort need too.",
+      "seg:relation": "seg:Refines",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-NEED-2",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "999a01005063506a0169064b53fe9c5e77546cc9c0d275f27b47d9f727a71d39",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-NEED-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000004",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "software maintainer",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:fromContentAnchors": {
+        "seg:apiHash": "87f37b5b604117e552ad3842c5df5a56a09582686b6551eae8928a29051af1eb",
+        "seg:apiHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#api",
+          "seg:sourcePath": "include/heater.h",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:bodyHash": "fc705a3709784773ecc0e79e8ccf477a07dff052030f5a93ec8b4247dccdd2db",
+        "seg:bodyHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#body",
+          "seg:sourcePath": "src/heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Implements",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000005",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "software maintainer",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-heater_is_on",
+      "seg:fromContentAnchors": {
+        "seg:apiHash": "87f37b5b604117e552ad3842c5df5a56a09582686b6551eae8928a29051af1eb",
+        "seg:apiHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#api",
+          "seg:sourcePath": "include/heater.h",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:bodyHash": "fc705a3709784773ecc0e79e8ccf477a07dff052030f5a93ec8b4247dccdd2db",
+        "seg:bodyHashSource": {
+          "seg:sourceLocator": "symbol:heater_is_on#body",
+          "seg:sourcePath": "src/heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Implements",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-3",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000006",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "software maintainer",
+      "seg:from": "https://affirmatrix.dev/case/node/IMPL-temperature_is_valid",
+      "seg:fromContentAnchors": {
+        "seg:apiHash": "9cc3f9e86fb92a3ab115d6c2a710bd55389033f8096668e1e4bfbcd94edb6d9b",
+        "seg:apiHashSource": {
+          "seg:sourceLocator": "symbol:temperature_is_valid#api",
+          "seg:sourcePath": "include/heater.h",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:bodyHash": "659cea2004300709f5c4dbbcbaca72dd2b279f578e100061dc96e169def59d0a",
+        "seg:bodyHashSource": {
+          "seg:sourceLocator": "symbol:temperature_is_valid#body",
+          "seg:sourcePath": "src/heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Implements",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000007",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "test engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_OFF_ABOVE_LIMIT",
+      "seg:fromContentAnchors": {
+        "seg:implHash": "27d7eff660b40d3d08e26c4a623c841572137bfc655c55c66b09079c9ccbdd53",
+        "seg:implHashSource": {
+          "seg:sourceLocator": "symbol:test_off_above_limit#impl",
+          "seg:sourcePath": "tests/test_heater.c",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:specHash": "5bf692578e6cba26804c42ee94e0440d8f7ef42d1d06eec471e6f6762dfc599e",
+        "seg:specHashSource": {
+          "seg:sourceLocator": "symbol:test_off_above_limit#spec",
+          "seg:sourcePath": "tests/test_heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Verifies",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-1",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "a45826dc582a85729d79c7d4f03bc095d0ecd92a6059206770017c64f3df9550",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-1",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000008",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "test engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_OFF_WITHOUT_TEMPERATURE",
+      "seg:fromContentAnchors": {
+        "seg:implHash": "f800f47df194c43a733af3d68240046a954b309d20328f865f00403d29a322d9",
+        "seg:implHashSource": {
+          "seg:sourceLocator": "symbol:test_off_without_temperature#impl",
+          "seg:sourcePath": "tests/test_heater.c",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:specHash": "c4831de48a66e6cf909b236466411662c7759c80b68a519bbd78866d2b767221",
+        "seg:specHashSource": {
+          "seg:sourceLocator": "symbol:test_off_without_temperature#spec",
+          "seg:sourcePath": "tests/test_heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Verifies",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-2",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "7c4f387c7c6779deb9687d2a37947074c650e5f04fe372b4be08a2d6a03ca92a",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-2",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    },
+    {
+      "id": "https://affirmatrix.dev/case/event/000009",
+      "seg:affirmedAt": {
+        "seg:fromRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1",
+        "seg:toRevision": "89e0ba06506811a8ba94b27fc6980cf32cd2b5b1"
+      },
+      "seg:affirmingRole": "test engineer",
+      "seg:from": "https://affirmatrix.dev/case/node/TC_ON_WHEN_COLD",
+      "seg:fromContentAnchors": {
+        "seg:implHash": "cf4e8b03ffff9e031abf6791f7f8c6dbfe63eb0f9262bccf6b378a1c8063928b",
+        "seg:implHashSource": {
+          "seg:sourceLocator": "symbol:test_on_when_cold#impl",
+          "seg:sourcePath": "tests/test_heater.c",
+          "seg:sourceRepo": "water-heater"
+        },
+        "seg:specHash": "7880f578889745a1c9ba35ff33c8dd6f7cde3fdc4b908d394fed985a5f9f0bda",
+        "seg:specHashSource": {
+          "seg:sourceLocator": "symbol:test_on_when_cold#spec",
+          "seg:sourcePath": "tests/test_heater.c",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "seg:reason": "Reviewed.",
+      "seg:relation": "seg:Verifies",
+      "seg:to": "https://affirmatrix.dev/case/node/WH-REQ-3",
+      "seg:toContentAnchors": {
+        "seg:contentHash": "ebe99be58a4993db78c16c91a2480e7ba27ef667c73c92db6e5c7ffbe1efd148",
+        "seg:contentHashSource": {
+          "seg:sourceLocator": "need:WH-REQ-3",
+          "seg:sourcePath": "doc/requirements.rst",
+          "seg:sourceRepo": "water-heater"
+        }
+      },
+      "type": "seg:ReviewEvent"
+    }
+  ]
+}
+
+commit refs/heads/case
+mark :36
+author Test Engineer <test.engineer@example.com> 1788516000 +0200
+committer Test Engineer <test.engineer@example.com> 1788516000 +0200
+data 17
+Affirm the tests
+from :33
+M 100644 :34 edges/verifies.jsonld
+M 100644 :35 events/review_events.jsonld
+

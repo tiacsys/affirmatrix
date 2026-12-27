@@ -43,6 +43,9 @@ DOCUMENT_SUFFIX = ".jsonld"
 #: The one document that held every review event before each act had a file of its own.
 FORMER_EVENTS_DOCUMENT = ("events", f"review_events{DOCUMENT_SUFFIX}")
 
+#: The schema that only a case of the earlier format has.
+FORMER_EVENT_SCHEMA = "review_event.schema.json"
+
 #: An instance document references the shared context relatively, so a case
 #: describes itself with no network and survives being moved as a whole.
 COLLECTION_CONTEXT = f"../{CONTEXT_FILE}"
@@ -240,6 +243,7 @@ __all__ = [
     "EDGE_DOCUMENTS",
     "EDGE_SCHEMAS",
     "FORMER_EVENTS_DOCUMENT",
+    "FORMER_EVENT_SCHEMA",
     "NODE_DOCUMENTS",
     "NODE_SCHEMAS",
     "PROOF_CONTEXT",
