@@ -82,6 +82,13 @@ The verbs that ask the gate, generate a package, and show or verify one.
    each requirement in the scope, the specifications, outcomes and
    implementations the package records for it.
 
+.. sreq:: proof show reports the documentation builds
+   :id: SEG-SREQ-439
+   :refines: SEG-SREQ-247, SEG-UN-096
+
+   The command-line interface shall have proof show report the digests of
+   the documentation builds that an evidence package lists.
+
 .. sreq:: A legacy package says its digests are not recorded
    :id: SEG-SREQ-251
    :refines: SEG-SREQ-247
@@ -124,6 +131,14 @@ The verbs that ask the gate, generate a package, and show or verify one.
    Where an invocation of proof verify gives the locations of
    verification runs, the command-line interface shall give exactly
    those runs to the proof verifier.
+
+.. sreq:: Documentation builds are named at invocation for verification
+   :id: SEG-SREQ-440
+   :refines: SEG-SREQ-255, SEG-UN-092
+
+   Where an invocation of proof verify gives the locations of
+   documentation builds, the command-line interface shall give exactly
+   those builds to the proof verifier.
 
 .. sreq:: Affirmations are checked on request
    :id: SEG-SREQ-258

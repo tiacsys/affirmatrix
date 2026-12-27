@@ -88,6 +88,14 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
    verifier is given run bundles but none with that digest, then the proof
    verifier shall report that the evidence cannot be judged.
 
+.. sreq:: The documentation builds are the ones that the package lists
+   :id: SEG-SREQ-438
+   :refines: SEG-SREQ-236, SEG-UN-092
+
+   While it is given documentation builds, the proof verifier shall report
+   whether the digests of these builds are the digests of documentation
+   builds that the evidence package lists.
+
 .. sreq:: The configured design must be the package's design
    :id: SEG-SREQ-244
    :refines: SEG-SREQ-236, SEG-UN-092
