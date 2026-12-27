@@ -19,4 +19,5 @@ write stays a draft until the operator commits it.
    node
    edge
    proof
+   documentation-builds
    common

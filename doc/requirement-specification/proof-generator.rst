@@ -119,3 +119,10 @@ the refusal arrives with the gate's report attached.
 
    The proof generator shall record in every evidence package the digest of
    every run bundle that supplied a test outcome in the package's scope.
+
+.. sreq:: Packages record the documentation builds they were read from
+   :id: SEG-SREQ-437
+   :refines: SEG-SYS-005
+
+   The proof generator shall record in every evidence package the digest of
+   every documentation build that the current stream was read from.
