@@ -21,6 +21,7 @@ build holds both documents:
 
 .. code-block:: yaml
 
+   schema-version: 1
    namespace: https://example.org/water-heater/
    inputs:
      water-heater: { kind: repository }

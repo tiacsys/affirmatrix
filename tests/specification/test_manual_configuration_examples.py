@@ -91,6 +91,7 @@ def test_every_configuration_example_of_the_pages_loads(
     """
     assert isinstance(yaml.safe_load(text), dict), name
     project = {
+        "schema-version": 1,
         "namespace": "https://example.org/case/",
         "inputs": {key: {"kind": "repository"} for key in yaml.safe_load(text)},
     }

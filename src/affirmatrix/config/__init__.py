@@ -9,6 +9,7 @@ machine, and nothing else. The case ignores it.
 
 .. code-block:: yaml
 
+   schema-version: 1
    namespace: https://example.org/water-heater/
    roles: [requirements engineer, software maintainer, test engineer]
    inputs:
@@ -71,6 +72,10 @@ PROJECT_FILE = "affirmatrix.yaml"
 
 #: The local layer: its name in the case root.
 LOCAL_FILE = "affirmatrix.local.yaml"
+
+#: The version of the schema of both layers. A change that an older loader cannot read, or
+#: would read as something else, needs the next number.
+SCHEMA_VERSION = 1
 
 #: Where the case root defaults to when the caller names none.
 DEFAULT_CASE = Path("case")
@@ -303,7 +308,7 @@ REQUIREMENT, IMPLEMENTATION, TEST_SPECIFICATION = (
 _NEED_KINDS = (REQUIREMENT, IMPLEMENTATION, TEST_SPECIFICATION)
 _CODE_KINDS = (IMPLEMENTATION, TEST_SPECIFICATION)
 
-_TOP_KEYS = ("namespace", "roles", "inputs", "records")
+_TOP_KEYS = ("schema-version", "namespace", "roles", "inputs", "records")
 
 #: The built-in readers: the kind of input each one reads, and the keys of its entry.
 _SPHINX_NEEDS, _TWISTER = "sphinx-needs", "twister"
@@ -351,6 +356,8 @@ def load(case: Path = DEFAULT_CASE, *, given: Mapping[str, Path] | None = None) 
             "'affirmatrix case init --namespace IRI' creates one"
         )
     values = _read_file(project)
+    # First, because a file of another version can hold keys that this one does not know.
+    _check_schema_version(values, project)
     _refuse_unknown(values, "the top of the file", _TOP_KEYS)
     inputs = _inputs(values)
     local = case / LOCAL_FILE
@@ -378,6 +385,25 @@ def _read_file(path: Path) -> Mapping[str, object]:
     if not isinstance(loaded, Mapping):
         raise ConfigError(f"{path} does not describe a mapping at its top level")
     return loaded
+
+
+def _check_schema_version(values: Mapping[str, object], path: Path) -> None:
+    """Refuse a configuration that does not have the schema of this loader.
+
+    :implements: SEG-SREQ-495
+    :implements: SEG-SREQ-496
+    """
+    value = values.get("schema-version")
+    if value is None:
+        raise ConfigError(
+            f"'schema-version' is required in {path}: this affirmatrix reads "
+            f"'schema-version: {SCHEMA_VERSION}'"
+        )
+    if type(value) is not int or value != SCHEMA_VERSION:
+        raise ConfigError(
+            f"{path} has the schema version {value!r}, and this affirmatrix reads the "
+            f"schema version {SCHEMA_VERSION}"
+        )
 
 
 def _namespace(values: Mapping[str, object]) -> str:
@@ -864,6 +890,7 @@ __all__ = [
     "RequirementsLocator",
     "SpecificationInputs",
     "TEST_SPECIFICATION",
+    "SCHEMA_VERSION",
     "checked_namespace",
     "load",
 ]

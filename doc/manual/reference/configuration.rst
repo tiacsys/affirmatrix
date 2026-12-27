@@ -32,6 +32,7 @@ writes a run bundle.
 .. code-block:: yaml
    :caption: case/affirmatrix.yaml
 
+   schema-version: 1
    namespace: https://example.org/water-heater/
 
    roles:
@@ -83,6 +84,12 @@ not there.
    * - Key
      - Required
      - Meaning
+   * - ``schema-version``
+     - Yes
+     - The version of the schema that this file and ``affirmatrix.local.yaml`` have.
+       This release reads version 1, and refuses every other one
+       (:need:`SEG-SREQ-496`). It is not the version of your project, and not the
+       version of affirmatrix.
    * - ``namespace``
      - Yes
      - The address that every identifier in the case starts with
@@ -207,6 +214,7 @@ can describe the tests in another one:
 
 .. code-block:: yaml
 
+   schema-version: 1
    namespace: https://example.org/pump/
    inputs:
      pump-docs: { kind: repository }

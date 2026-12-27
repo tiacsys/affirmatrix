@@ -1,6 +1,9 @@
 # What the case of the water heater reads. This file is part of the case: a change
 # here is an act on the case, so commit it there.
 
+# The version of the schema of this file and of affirmatrix.local.yaml.
+schema-version: 1
+
 # Every identifier in the case starts with this address.
 namespace: https://example.org/water-heater/
 

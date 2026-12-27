@@ -1,5 +1,6 @@
 # The case of the water heater, with the needs and the requirements in two documents of
 # one documentation build.
+schema-version: 1
 namespace: https://example.org/water-heater/
 
 roles:

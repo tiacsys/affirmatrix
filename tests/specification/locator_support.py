@@ -62,6 +62,7 @@ def document(**blocks: list[Any]) -> dict[str, Any]:
             else:
                 records.append(case_configuration.entry(block, one))
     project = {
+        "schema-version": 1,
         "namespace": NAMESPACE,
         "inputs": {
             "code": {"kind": "repository"},

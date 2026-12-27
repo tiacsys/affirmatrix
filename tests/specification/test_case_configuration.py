@@ -41,6 +41,7 @@ _NEEDS = {
 def _project(**changes: Any) -> dict[str, Any]:
     """A complete project layer; a change of None takes a key out."""
     values = {
+        "schema-version": 1,
         "namespace": NAMESPACE,
         "inputs": {"code": {"kind": "repository"}, "docs": _BUILD, "run": _RUN},
         "records": [_NEEDS, {"input": "run", "reader": "twister"}],
@@ -65,6 +66,34 @@ def _refusal(root: Path, **given: Any) -> str:
 
 
 # --- the loader --------------------------------------------------------------
+
+
+def test_a_configuration_without_a_schema_version_is_refused(tmp_path: Path) -> None:
+    """The message names the missing key and the version to write.
+
+    :test-id: SEG-TS-643
+    :verifies: SEG-SREQ-495
+    """
+    message = _refusal(_write(tmp_path, _project(**{"schema-version": None})))
+
+    assert "'schema-version' is required" in message
+    assert "schema-version: 1" in message
+
+
+@pytest.mark.parametrize("version", [0, 2, "1", "two", 1.0, True, [1]])
+def test_another_schema_version_is_refused(tmp_path: Path, version: Any) -> None:
+    """The message names both versions, and not a key that only the other version has.
+
+    :test-id: SEG-TS-644
+    :verifies: SEG-SREQ-496
+    """
+    project = _project(**{"schema-version": version, "suppliers": ["a key of the future"]})
+
+    message = _refusal(_write(tmp_path, project))
+
+    assert f"has the schema version {version!r}" in message
+    assert "reads the schema version 1" in message
+    assert "suppliers" not in message
 
 
 def test_a_case_without_a_project_layer_is_refused(tmp_path: Path) -> None:
@@ -502,6 +531,23 @@ def test_case_init_needs_a_namespace_only_for_a_new_case(
     ):
         assert support.run(capsys, "case", "init", *arguments)[0] == expected, arguments
         assert support.files(tmp_path) == before
+
+
+def test_case_init_writes_the_schema_version(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The project layer of a new case states version 1, and the loader reads it.
+
+    :test-id: SEG-TS-645
+    :verifies: SEG-SREQ-497
+    """
+    monkeypatch.chdir(tmp_path)
+
+    assert support.run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
+
+    layer = yaml.safe_load((tmp_path / "case" / PROJECT).read_text(encoding="utf-8"))
+    assert layer == {"schema-version": 1, "namespace": NAMESPACE}
+    assert config.load(tmp_path / "case").namespace == NAMESPACE
 
 
 @pytest.mark.parametrize("held", [None, "*.swp\n/build/"], ids=["no-file", "other-rules"])

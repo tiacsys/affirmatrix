@@ -79,6 +79,9 @@ belong to the project and others to one machine:
    # What the case of the water heater reads. This file is part of the case: a change
    # here is an act on the case, so commit it there.
 
+   # The version of the schema of this file and of affirmatrix.local.yaml.
+   schema-version: 1
+
    # Every identifier in the case starts with this address.
    namespace: https://example.org/water-heater/
 
@@ -114,6 +117,7 @@ belong to the project and others to one machine:
 
 This file belongs to the project, and you commit it. The most important keys:
 
+- ``schema-version`` says which version of affirmatrix can read this file.
 - ``namespace`` is an address that belongs to the project. Every identifier in
   the case starts with it.
 - ``roles`` are the capacities in which a person can affirm.
@@ -140,7 +144,7 @@ Start the case
 
 The command added the schemas of the records, and a ``.gitignore`` file for the
 local configuration. In a project of your own there is no configuration yet. Then
-you give the namespace, and the command writes the first one, with nothing else in it:
+you give the namespace, and the command writes the first one, with only these two keys:
 
 .. code-block:: sh
 
@@ -148,6 +152,7 @@ you give the namespace, and the command writes the first one, with nothing else 
 
 .. code-block:: yaml
 
+   schema-version: 1
    namespace: https://example.org/my-project/
 
 You can run ``case init`` again at any time. It changes nothing that is there.

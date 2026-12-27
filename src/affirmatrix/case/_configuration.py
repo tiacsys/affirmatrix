@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 from affirmatrix.case._errors import AffirmationStoreError
-from affirmatrix.config import LOCAL_FILE
+from affirmatrix.config import LOCAL_FILE, SCHEMA_VERSION
 
 #: The file that tells git what the repository of the case ignores.
 IGNORE_FILE = ".gitignore"
@@ -25,6 +25,9 @@ IGNORED = f"# The locations of the inputs on this machine\n/{LOCAL_FILE}\n"
 _PROJECT = """\
 # What this case reads. Commit a change here like any other act on the case.
 # The reference of the configuration in the manual explains every key.
+
+# The version of the schema of this file and of affirmatrix.local.yaml.
+schema-version: {version}
 
 # The identifiers of this case start with this address.
 namespace: {namespace}
@@ -37,8 +40,12 @@ _LOCAL = """\
 
 
 def project_layer(namespace: str) -> bytes:
-    """The project layer of a new case: its namespace, and no input yet."""
-    return _PROJECT.format(namespace=_scalar(namespace)).encode("utf-8")
+    """The project layer of a new case: its schema version, its namespace, and no input yet.
+
+    :implements: SEG-SREQ-497
+    """
+    text = _PROJECT.format(version=SCHEMA_VERSION, namespace=_scalar(namespace))
+    return text.encode("utf-8")
 
 
 def names_in(text: str, path: Path) -> frozenset[str]:

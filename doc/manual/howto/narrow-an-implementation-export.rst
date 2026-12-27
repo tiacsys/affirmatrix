@@ -22,6 +22,7 @@ list of need identifiers to read. The example below also sets ``types`` and
 
 .. code-block:: yaml
 
+   schema-version: 1
    namespace: https://example.org/queue/
    inputs:
      library: { kind: repository }

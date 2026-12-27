@@ -56,6 +56,7 @@ written as in the case. ``records`` and ``inputs`` replace ``producer`` and
 
 .. code-block:: yaml
 
+   schema-version: 1
    namespace: https://example.org/water-heater/
    roles: [requirements engineer, software maintainer, test engineer]
    inputs:
@@ -97,6 +98,12 @@ command writes the file with one open entry for each declared input.
 
 **A missing location is an error only when a command needs that input.** A name that
 the project layer does not declare is always an error.
+
+**The project layer states the version of its schema.** The key ``schema-version`` is
+required, and it covers both layers. The number goes up when an older loader could not
+read a file any more, or would read it as something else. A loader reads its own version
+and refuses every other one. So a later release knows which schema it has to migrate
+from, and does not have to guess it from the keys.
 
 **The namespace is required.** The identifiers of nodes, links and affirmations in
 the case start with it. The schemas and the vocabulary keep the address of

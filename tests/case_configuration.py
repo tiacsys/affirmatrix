@@ -105,7 +105,7 @@ def write(
             locations[build] = base
         keys = _inside(keys, base, locations.get(source))
         records.append(entry(key, {"input": build, **keys}))
-    project: dict[str, Any] = {"namespace": namespace, "inputs": inputs}
+    project: dict[str, Any] = {"schema-version": 1, "namespace": namespace, "inputs": inputs}
     if records:
         project["records"] = records
     if roles is not None:

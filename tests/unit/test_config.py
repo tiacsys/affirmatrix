@@ -15,6 +15,7 @@ import pytest
 from affirmatrix import config
 
 PROJECT = """\
+schema-version: 1
 namespace: https://example.org/water-heater/
 roles: [requirements engineer, test engineer]
 inputs:
@@ -32,7 +33,8 @@ records:
     reader-options: { export: tests/needs.json, doxygen: xml/tests }
   - { input: checks, reader: twister }
 """
-NAMESPACE = "namespace: https://example.org/x\n"
+VERSION = "schema-version: 1\n"
+NAMESPACE = VERSION + "namespace: https://example.org/x\n"
 INPUTS = NAMESPACE + (
     "inputs:\n  code: {kind: repository}\n  docs: {kind: docs-build, built-from: [code]}\n"
 )
@@ -151,7 +153,7 @@ def test_the_repository_that_the_runs_tested_is_carried(tmp_path: Path) -> None:
 
 def test_a_missing_namespace_is_refused(tmp_path: Path) -> None:
     """SEG-SREQ-401."""
-    assert "'namespace' is required" in refusal(tmp_path, "")
+    assert "'namespace' is required" in refusal(tmp_path, VERSION)
 
 
 @pytest.mark.parametrize(
@@ -162,12 +164,12 @@ def test_a_namespace_that_no_identifier_can_start_with_is_refused(
     tmp_path: Path, value: str
 ) -> None:
     """SEG-SREQ-402."""
-    assert repr(value) in refusal(tmp_path, f"namespace: '{value}'\n")
+    assert repr(value) in refusal(tmp_path, f"{VERSION}namespace: '{value}'\n")
 
 
 def test_a_namespace_that_is_not_text_is_refused(tmp_path: Path) -> None:
     """SEG-SREQ-402."""
-    assert "namespace" in refusal(tmp_path, "namespace: [a]\n")
+    assert "namespace" in refusal(tmp_path, f"{VERSION}namespace: [a]\n")
 
 
 def test_no_role_vocabulary_is_carried_as_none(tmp_path: Path) -> None:
