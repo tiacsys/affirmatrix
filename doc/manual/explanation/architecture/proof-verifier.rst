@@ -79,7 +79,7 @@ The root
 that seals a package at generation. It takes the scope, the revision, the node
 hashes and the design edges from the design consistency proof and from nothing
 else. The generator and the verifier share this one function, so they cannot
-drift apart. The hand recipe of the tutorial gives the same value.
+drift apart.
 
 The other three documents are not sealed. A whole new set of consistent siblings
 passes the four package checks. The checks that need the case or the bundles are

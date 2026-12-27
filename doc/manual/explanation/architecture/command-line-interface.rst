@@ -69,7 +69,7 @@ one but ``case init`` and the ``config`` verbs) resolves it in one order. Only
 into it (see "Test evidence" below).
 
 ``--current <path>`` names a store of stand-in records and wins. It serves the
-tests of the tool and the tutorials. Otherwise the locators of the configuration
+tests of the tool. Otherwise the locators of the configuration
 decide: one requirements reader for each locator of requirements, one content
 extractor for those of implementations and test specifications, and the
 outcome extractor over the runs, chained in that order into one stream
@@ -878,10 +878,8 @@ location exists shows when a reader opens it.
 
 A content anchor names a repository by the name of its input. A name that is not
 declared, or that has no location, resolves to *no repository*
-(:need:`SEG-SREQ-121`). The would-be store's own anchors carry the name
-``content``, which no configuration of the tutorials declares. So ``--revision`` is
-needed wherever a revision is resolved over that store (``edge affirm``'s two
-endpoints, the proof gate's revision).
+(:need:`SEG-SREQ-121`). Then ``--revision`` is needed wherever a revision is
+resolved (``edge affirm``'s two endpoints, the proof gate's revision).
 
 No value that the loader carries reaches a content hash, a node hash, an edge
 hash, or a design root. The namespace is in the identifiers and in no hash. A

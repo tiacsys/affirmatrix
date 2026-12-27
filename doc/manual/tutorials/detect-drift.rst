@@ -3,441 +3,326 @@ Detecting drift
 
 .. admonition:: Prerequisites
 
-   - The affirmed, committed graph from :doc:`affirm-an-edge` — fourteen
-     edges active, the other 265 pending.
+   - The affirmed, committed case of :doc:`affirm-an-edge`: nine links, all active.
 
-An affirmation binds a judgement to content *as it stood*. The moment the
-content moves, the judgement is stale — and the point of this tool is that
-staleness is detected, not remembered. This tutorial moves some content
-and watches the graph notice. It does so on copies, for a reason the page
-gives before the first edit.
+An affirmation is true for the content that the person saw. When the content changes,
+somebody has to look again. This page changes the project twice, and shows how
+affirmatrix finds the links to review.
 
-Where the graph stands
-----------------------
+The limit goes down
+-------------------
 
-Start from the state your last act left. ``graph status`` derives every
-edge's state from the two streams it compares — what the case recorded,
-what the producer supplies now (:need:`SEG-SREQ-080`) — and lists all of
-them, one line per edge:
+A requirements engineer decides that 90 °C is too hot. The script brings the project
+into its second state. It makes the commit and the new documentation build:
 
 .. code-block:: console
 
-   $ affirmatrix graph status --current tests/fixtures/would_be_store | head -3
-   affirmatrix.affirmation.affirmable --[Implements]--> SEG-SREQ-027 (pending)
-   affirmatrix.affirmation.affirmable --[Implements]--> SEG-SREQ-056 (pending)
-   affirmatrix.affirmation.compose --[Implements]--> SEG-SREQ-024 (pending)
-   $ affirmatrix graph status --current tests/fixtures/would_be_store | grep -c '(active)'
-   14
-   $ affirmatrix graph status --current tests/fixtures/would_be_store | grep -c '(pending)'
-   265
-   $ affirmatrix graph status --current tests/fixtures/would_be_store > /dev/null; echo $?
-   0
+   $ python3 ../affirmatrix/examples/water-heater/workspace.py . 2-limit-lowered
+   . is in state 2-limit-lowered; the project is at c0dea208f9cde2382d92f8cdc66124a6ab3ba072
+   $ git -C water-heater show --format=%s HEAD
+   2-limit-lowered
 
-The line shape is the one ``edge show`` prints: source, the kind between
-``--[`` and ``]-->``, target, and the derived state in parentheses. That
-is 279 lines and a last line of evidence counts, and this page never prints
-them all; where it needs the interesting ones it filters, and says so. The graph you have affirmed is
-clean in the only sense that matters here: no edge line is anything but
-``active`` or ``pending``, and pending is not drift. An edge nobody has
-affirmed has nothing to have drifted from, so it does not fail the verdict
-(:need:`SEG-SREQ-082`). The exit code is the contract, and ``--json``
-renders the same report as ``{"edges": [...]}``, one object per edge with
-its ``from``, ``kind``, ``to`` and ``state``, for whatever reads it next.
+   diff --git a/doc/requirements.rst b/doc/requirements.rst
+   index 2a7f49e..ada28ad 100644
+   --- a/doc/requirements.rst
+   +++ b/doc/requirements.rst
+   @@ -15,7 +15,7 @@ Requirements
+       :id: WH-REQ-1
+       :refines: WH-NEED-1
 
-Move some content, on a copy
-----------------------------
+   -   While the water is hotter than 90 °C, the heater shall be off.
+   +   While the water is hotter than 85 °C, the heater shall be off.
 
-Why a copy? The graph reads its current content from the producer, and
-today that producer is the would-be store — a transcription of this
-repository taken at one commit and *not kept in step with the source tree*
-(its own ``README.md`` says so). Editing a function under ``src/`` now
-moves nothing the graph hashes, because the graph reads the store, not the
-tree. Until the extractors exist, drift is demonstrated by editing the
-store's content. And the committed store under ``tests/fixtures/`` is not
-yours to edit: other tests stand on it. So copy it, and name the copy with
-``--current``, the option that says which producer supplies the current
-stream:
+    .. requirement:: The heater is off without a valid temperature
+       :id: WH-REQ-2
+
+Only one number in one requirement changed. Ask what this touches:
 
 .. code-block:: console
 
-   $ cp -r tests/fixtures/would_be_store ./store-copy
-
-Edit the body of ``affirmatrix.taxonomy.propagates`` in the copy — reword
-the message of its error, behaviour untouched:
-
-.. code-block:: console
-
-   $ sed -i 's/is not a declared edge kind/is not an edge kind of this graph type/' store-copy/content/implementation/affirmatrix.taxonomy.propagates.body.txt
-   $ diff tests/fixtures/would_be_store/content/implementation/affirmatrix.taxonomy.propagates.body.txt store-copy/content/implementation/affirmatrix.taxonomy.propagates.body.txt
-   2c2
-   <         raise ValueError(f"{edge_kind!r} is not a declared edge kind")
-   ---
-   >         raise ValueError(f"{edge_kind!r} is not an edge kind of this graph type")
-
-One reworded string; the file's bytes are different, so its hash is.
-Ask the graph — and to keep the answer short, drop the two states that
-mean nothing has moved:
-
-.. code-block:: console
-
-   $ affirmatrix graph status --current ./store-copy | grep -v -e '(active)' -e '(pending)'
-   affirmatrix.taxonomy.propagates --[Implements]--> SEG-SREQ-030 (directlyOutdated)
-   SEG-SREQ-030 --[Refines]--> SEG-SYS-009 (transitivelySuspect)
-   $ affirmatrix graph status --current ./store-copy > /dev/null; echo $?
+   $ affirmatrix graph status
+   WH-REQ-1 --[Refines]--> WH-NEED-1 (doublyOutdated)
+   WH-REQ-2 --[Refines]--> WH-NEED-1 (active)
+   WH-REQ-3 --[Refines]--> WH-NEED-2 (active)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-1 (directlyOutdated)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-3 (active)
+   IMPL-temperature_is_valid --[Implements]--> WH-REQ-2 (active)
+   TC_OFF_ABOVE_LIMIT --[Verifies]--> WH-REQ-1 (directlyOutdated)
+   TC_OFF_WITHOUT_TEMPERATURE --[Verifies]--> WH-REQ-2 (active)
+   TC_ON_WHEN_COLD --[Verifies]--> WH-REQ-3 (active)
+   evidence: 0 at the current revision, 0 at another revision, 0 dangling
+   no location for the verification run test-run: its results are left out
+   $ echo $?
    1
-   $ affirmatrix graph status --current ./store-copy | grep -c '(active)'
-   12
 
-Two edges, out of fourteen once-active ones. The verdict is now negative:
-exit 1 whenever any edge is ``directlyOutdated``, ``transitivelySuspect``,
-``doublyOutdated`` or ``broken`` (:need:`SEG-SREQ-083`). An affirmed edge
-that the producer no longer supplies also gives exit 1 (see
-`Vanished edges`_). The other twelve
-are untouched and still active, and nothing was deleted or repaired.
-Suspicion is precise, not panicked.
+Six links did not move. The other three have an end in the changed requirement:
 
-Read the two states apart, because they make different claims:
+- ``directlyOutdated``: an end of the link has other content than the affirmed one.
+  Somebody has to look at it.
+- ``doublyOutdated``: the same, and a link below is not active either.
 
-- **directlyOutdated** — recomputing the endpoint hashes no longer
-  reproduces what the edge was affirmed against, and the edges it depends
-  on are all active (:need:`SEG-SREQ-011`). The judgement pointed at bytes
-  that are gone; someone must look again.
-- **transitivelySuspect** — this edge's own endpoints are untouched, but
-  it sits downstream of an edge that is not active, along a kind that
-  propagates suspicion (:need:`SEG-SREQ-012`). Nobody claimed this edge is
-  wrong; the graph refuses to let it stand as evidence while its
-  foundation is in question.
-
-``edge show`` says which is which, hash by hash. The directly outdated
-edge:
+Bring the change into the case and commit it. This affirms nothing:
 
 .. code-block:: console
 
-   $ affirmatrix edge show --current ./store-copy --kind Implements --from affirmatrix.taxonomy.propagates --to SEG-SREQ-030
-   affirmatrix.taxonomy.propagates --[Implements]--> SEG-SREQ-030 (directlyOutdated) [needs re-affirmation]
+   $ affirmatrix case sync
+   synced case with case/affirmatrix.yaml and case/affirmatrix.local.yaml
+     items: 0 new, 1 changed, 0 removed (10 in the case)
+     links: 0 new, 0 removed, 3 with a new state (9 in the case)
+     3 links need an affirmation. To list them:
+       affirmatrix edge show --needs-affirmation
+   $ git -C case add -A
+   $ git -C case commit -q -m "Read the lowered limit into the case"
+
+Review what changed
+-------------------
+
+.. code-block:: console
+
+   $ affirmatrix edge show --needs-affirmation -v
+   IMPL-heater_is_on: 1 link needs an affirmation (--from IMPL-heater_is_on)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-1 (directlyOutdated) [needs re-affirmation]
      recorded in the case history as: <your name> <your e-mail>, authored <date>
-       commit <id> "<your message>"
+       commit <commit> "Affirm the code"
        signature: none
-     from apiHash: f6bd…9ccc → f6bd…9ccc (matching)
-     from bodyHash: dab9…6301 → fc00…cd4c (differing)
-     to contentHash: 9068…2c04 → 9068…2c04 (matching)
+     from apiHash: 87f3…f1eb → 87f3…f1eb (matching)
+     from bodyHash: fc70…d2db → fc70…d2db (matching)
+     to contentHash: a458…9550 → 7672…8c0d (differing)
+     from: unchanged since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+     to: changed since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+       --- doc/requirements.rst (7da908e00bce)
+       +++ doc/requirements.rst (now)
+       @@ -15,7 +15,7 @@
+           :id: WH-REQ-1
+           :refines: WH-NEED-1
 
-Each named hash of each endpoint is compared with the digest the
-affirming review event recorded (:need:`SEG-SREQ-128`): the signature,
-``apiHash``, matches; the body, ``bodyHash``, differs; the requirement it
-implements has not moved. That is the edit you made, named. And the
-transitively suspect one:
+       -   While the water is hotter than 90 °C, the heater shall be off.
+       +   While the water is hotter than 85 °C, the heater shall be off.
 
-.. code-block:: console
+        .. requirement:: The heater is off without a valid temperature
+           :id: WH-REQ-2
 
-   $ affirmatrix edge show --current ./store-copy --kind Refines --from SEG-SREQ-030 --to SEG-SYS-009
-   SEG-SREQ-030 --[Refines]--> SEG-SYS-009 (transitivelySuspect)
+   WH-REQ-1: 1 link needs an affirmation (--from WH-REQ-1)
+   WH-REQ-1 --[Refines]--> WH-NEED-1 (doublyOutdated) [needs re-affirmation]
      recorded in the case history as: <your name> <your e-mail>, authored <date>
-       commit <id> "<your message>"
+       commit <commit> "Affirm the refinements"
        signature: none
-     from contentHash: 9068…2c04 → 9068…2c04 (matching)
-     to contentHash: 21c4…90a7 → 21c4…90a7 (matching)
+     from contentHash: a458…9550 → 7672…8c0d (differing)
+     to contentHash: 3b13…5e16 → 3b13…5e16 (matching)
+     from: changed since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+       same differences as above: doc/requirements.rst
+     to: unchanged since revision 7da908e00bce41dbce47e65995e864d57d9281b9
 
-Every hash matches, and the state is still suspect: the edge inherited
-it. ``-v`` prints the digests in full, on ``edge show`` and on
-``graph status`` alike. On ``edge show`` it also says for each end of an
-affirmed edge whether it changed since the affirmation.
+   TC_OFF_ABOVE_LIMIT: 1 link needs an affirmation (--from TC_OFF_ABOVE_LIMIT)
+   TC_OFF_ABOVE_LIMIT --[Verifies]--> WH-REQ-1 (directlyOutdated) [needs re-affirmation]
+     recorded in the case history as: <your name> <your e-mail>, authored <date>
+       commit <commit> "Affirm the tests"
+       signature: none
+     from implHash: 27d7…dd53 → 27d7…dd53 (matching)
+     from specHash: 5bf6…599e → 5bf6…599e (matching)
+     to contentHash: a458…9550 → 7672…8c0d (differing)
+     from: unchanged since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+     to: changed since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+       same differences as above: doc/requirements.rst
 
-Affirm the cause again
-----------------------
+For each end, affirmatrix says whether it changed since the affirmation, and shows the
+difference. It takes the old text from the history of the project. It shows the same
+difference only once.
 
-If the edit was benign — an error message's wording does not change what
-the function implements — the remedy is a fresh judgement over the new
-bytes. But an affirmation is a write into the case's lineage, and this
-demonstration must not bind scratch content into your case. So make the
-copy of the case too, and leave behind the link that ties the real case
-to its repository, so that nothing done in the copy can reach it:
+Start with the requirement and its need. A lower limit still keeps the water from
+boiling over, so the requirements engineer affirms the link again:
 
 .. code-block:: console
 
-   $ cp -r case ./case-copy
-   $ rm -f ./case-copy/.git
+   $ affirmatrix edge affirm --from WH-REQ-1 --role "requirements engineer" \
+       --reason "85 degrees also keeps the water from boiling over."
+   affirmed: WH-REQ-1 -> WH-NEED-1 (Refines)
+   act: acts/dfca708b145607f1bb8578a82ea54e0fca773b4200d838074f94e4efab0e2295.jsonld
+   $ git -C case add -A
+   $ git -C case commit -q -m "Affirm the lowered limit"
 
-Everything that writes from here on names both copies. Affirm the one
-edge that moved:
+Now the code. Its end of the link did not change, and that is the problem:
 
 .. code-block:: console
 
-   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --kind Implements --from affirmatrix.taxonomy.propagates --to SEG-SREQ-030 --role Maintainer --reason "Error message reworded; behaviour unchanged." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
-   affirmed: affirmatrix.taxonomy.propagates -> SEG-SREQ-030 (Implements)
-   act: acts/<hash>.jsonld
-   no extraction revision: store-copy/content: 2 node records
+   $ affirmatrix node show IMPL-heater_is_on
+   node IMPL-heater_is_on (Implementation)
+   hash apiHash: matching
+     recorded: 87f3…f1eb
+     current: 87f3…f1eb
+     extracted from: 7da908e00bce41dbce47e65995e864d57d9281b9
+     recorded in: water-heater, include/heater.h, lines 11 to 12
+     checkout: water-heater at c0dea208f9cde2382d92f8cdc66124a6ab3ba072
+     worktree: clean
+     content:
+       /** Whether the heater is on, for the measured and the set temperature. */
+       bool heater_is_on(int celsius, int set_celsius);
+   hash bodyHash: matching
+     recorded: fc70…d2db
+     current: fc70…d2db
+     extracted from: 7da908e00bce41dbce47e65995e864d57d9281b9
+     recorded in: water-heater, src/heater.c, lines 8 to 16
+     checkout: water-heater at c0dea208f9cde2382d92f8cdc66124a6ab3ba072
+     worktree: clean
+     content:
+       bool heater_is_on(int celsius, int set_celsius)
+       {
+           const int limit = 90;
+
+           if (!temperature_is_valid(celsius) || celsius > limit) {
+                   return false;
+           }
+           return celsius < set_celsius;
+       }
+
+The code still says 90. The software maintainer does **not** affirm this link. The code
+has to follow first.
+
+Look at the test too. It measures at 91 °C, and that is above both limits. So the test
+passes before and after the change. **No test run finds this mistake. Only the review of
+the link does.**
+
+The code follows
+----------------
+
+The software maintainer corrects the function, and the test engineer lets the test
+measure at 86 °C. This is the third state:
+
+.. code-block:: console
+
+   $ python3 ../affirmatrix/examples/water-heater/workspace.py . 3-code-follows
+   . is in state 3-code-follows; the project is at ef6c8f74b7f7288ba05506ecbef898474fbca8f8
+   $ affirmatrix case sync
+   synced case with case/affirmatrix.yaml and case/affirmatrix.local.yaml
+     items: 0 new, 2 changed, 0 removed (10 in the case)
+     links: 0 new, 0 removed, 2 with a new state (9 in the case)
+     3 links need an affirmation. To list them:
+       affirmatrix edge show --needs-affirmation
+   $ affirmatrix graph status
+   WH-REQ-1 --[Refines]--> WH-NEED-1 (transitivelySuspect)
+   WH-REQ-2 --[Refines]--> WH-NEED-1 (active)
+   WH-REQ-3 --[Refines]--> WH-NEED-2 (transitivelySuspect)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-1 (directlyOutdated)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-3 (directlyOutdated)
+   IMPL-temperature_is_valid --[Implements]--> WH-REQ-2 (active)
+   TC_OFF_ABOVE_LIMIT --[Verifies]--> WH-REQ-1 (directlyOutdated)
+   TC_OFF_WITHOUT_TEMPERATURE --[Verifies]--> WH-REQ-2 (active)
+   TC_ON_WHEN_COLD --[Verifies]--> WH-REQ-3 (active)
+   evidence: 0 at the current revision, 0 at another revision, 0 dangling
+   no location for the verification run test-run: its results are left out
+
+There is one link more to review than you might expect. The function also implements
+``WH-REQ-3``, "the heater warms cold water". The function changed, so somebody has to
+make sure that this is still true.
+
+Two links are ``transitivelySuspect``. Their own ends did not change, but they rest on
+the links that wait. You do not affirm them.
+
+Review the function. The difference and both requirements are in one report:
+
+.. code-block:: console
+
+   $ affirmatrix edge show --needs-affirmation --from IMPL-heater_is_on -v
+   IMPL-heater_is_on: 2 links need an affirmation (--from IMPL-heater_is_on)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-1 (directlyOutdated) [needs re-affirmation]
+     recorded in the case history as: <your name> <your e-mail>, authored <date>
+       commit <commit> "Affirm the code"
+       signature: none
+     from apiHash: 87f3…f1eb → 87f3…f1eb (matching)
+     from bodyHash: fc70…d2db → a071…a54b (differing)
+     to contentHash: a458…9550 → 7672…8c0d (differing)
+     from: changed since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+       --- src/heater.c (7da908e00bce)
+       +++ src/heater.c (now)
+       @@ -7,7 +7,7 @@
+
+        bool heater_is_on(int celsius, int set_celsius)
+        {
+       -   const int limit = 90;
+       +   const int limit = 85;
+
+           if (!temperature_is_valid(celsius) || celsius > limit) {
+                   return false;
+     to: changed since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+       --- doc/requirements.rst (7da908e00bce)
+       +++ doc/requirements.rst (now)
+       @@ -15,7 +15,7 @@
+           :id: WH-REQ-1
+           :refines: WH-NEED-1
+
+       -   While the water is hotter than 90 °C, the heater shall be off.
+       +   While the water is hotter than 85 °C, the heater shall be off.
+
+        .. requirement:: The heater is off without a valid temperature
+           :id: WH-REQ-2
+   IMPL-heater_is_on --[Implements]--> WH-REQ-3 (directlyOutdated) [needs re-affirmation]
+     recorded in the case history as: <your name> <your e-mail>, authored <date>
+       commit <commit> "Affirm the code"
+       signature: none
+     from apiHash: 87f3…f1eb → 87f3…f1eb (matching)
+     from bodyHash: fc70…d2db → a071…a54b (differing)
+     to contentHash: ebe9…d148 → ebe9…d148 (matching)
+     from: changed since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+       same differences as above: src/heater.c
+     to: unchanged since revision 7da908e00bce41dbce47e65995e864d57d9281b9
+
+Then affirm the code and the test, with one commit each:
+
+.. code-block:: console
+
+   $ git -C case add -A
+   $ git -C case commit -q -m "Read the changed code into the case"
+   $ affirmatrix edge affirm --from IMPL-heater_is_on --role "software maintainer" \
+       --reason "The function has the new limit, and still warms cold water."
+   affirmed: IMPL-heater_is_on -> WH-REQ-1 (Implements)
+   affirmed: IMPL-heater_is_on -> WH-REQ-3 (Implements)
+   act: acts/ea7e8cad85884e260f23490e3479039410a0ad6ad745ff514512ed596360ef9c.jsonld
+   $ git -C case add -A
+   $ git -C case commit -q -m "Affirm the changed code"
+   $ affirmatrix edge affirm --from TC_OFF_ABOVE_LIMIT --role "test engineer" \
+       --reason "86 degrees is just above the new limit."
+   affirmed: TC_OFF_ABOVE_LIMIT -> WH-REQ-1 (Verifies)
+   act: acts/fdd1998faa691d616725805be712ba3605dcb67ed7a385ff2d50e6d25b6601e2.jsonld
+   $ git -C case add -A
+   $ git -C case commit -q -m "Affirm the changed test"
+
+.. code-block:: console
+
+   $ affirmatrix graph status
+   WH-REQ-1 --[Refines]--> WH-NEED-1 (active)
+   WH-REQ-2 --[Refines]--> WH-NEED-1 (active)
+   WH-REQ-3 --[Refines]--> WH-NEED-2 (active)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-1 (active)
+   IMPL-heater_is_on --[Implements]--> WH-REQ-3 (active)
+   IMPL-temperature_is_valid --[Implements]--> WH-REQ-2 (active)
+   TC_OFF_ABOVE_LIMIT --[Verifies]--> WH-REQ-1 (active)
+   TC_OFF_WITHOUT_TEMPERATURE --[Verifies]--> WH-REQ-2 (active)
+   TC_ON_WHEN_COLD --[Verifies]--> WH-REQ-3 (active)
+   evidence: 0 at the current revision, 0 at another revision, 0 dangling
+   no location for the verification run test-run: its results are left out
    $ echo $?
    0
 
-The revision is required (:need:`SEG-SREQ-110`) because no repository
-stands behind the store's anchors, and the one given is the same
-``678f72f`` as on the previous page — a shortcut, and this page calls it
-one. Nothing stands behind a scratch copy, so the tool records exactly
-what it is given, neither discovering nor checking it
-(:need:`SEG-SREQ-109`): the revision on this review event is true only
-because you say it is. Over an anchor into a real repository the tool
-would discover the revision itself (:need:`SEG-SREQ-107`) and refuse to
-record it while the anchored content differs from what is committed
-there (:need:`SEG-SREQ-108`), which is the check a copied store can never
-have.
+All links are active again. The two suspect links are too, and nobody touched them.
+affirmatrix does not store this state. It calculates it at every call.
 
-Now ask again, over the same two copies:
+A link that goes away
+---------------------
 
-.. code-block:: console
+A link can also vanish, when somebody removes a function or the comment that names the
+requirement. ``graph status`` then says ``vanished from the current stream``, and
+whether the link was affirmed. If it was, the exit status is 1
+(:need:`SEG-SREQ-138`). The next ``case sync`` removes the record, and the act that
+affirmed it stays in the case.
 
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep -v -e '(active)' -e '(pending)'
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep -c '(active)'
-   14
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
-   0
-   $ affirmatrix edge show --case ./case-copy --current ./store-copy --kind Refines --from SEG-SREQ-030 --to SEG-SYS-009
-   SEG-SREQ-030 --[Refines]--> SEG-SYS-009 (active)
-     recorded in the case history: not available
-     from contentHash: 9068…2c04 → 9068…2c04 (matching)
-     to contentHash: 21c4…90a7 → 21c4…90a7 (matching)
+What affirmatrix does not see
+-----------------------------
 
-Fourteen active again, exit 0. You affirmed one edge, and the
-transitively suspect edge cleared without being touched. Derived
-suspicion is never stored, only computed on every run
-(:need:`SEG-SREQ-034`); once its cause holds again, there is nothing left
-to derive it from. You never affirm a transitively suspect edge; you cure
-the cause, never the symptom.
+affirmatrix compares the declaration and the body of a function that names a
+requirement. It does not see a change in a function that this one calls, or in a
+``#define`` outside of it. If all links are active, every recorded text is still the
+one that somebody affirmed. It does not mean that the behaviour is the same. The page
+:doc:`../explanation/architecture/guarantee-boundary` draws the line exactly.
 
-Outdated on both counts
------------------------
-
-The third suspect state needs an edge that is itself stale *and* sits on
-stale ground. Start over with fresh copies:
-
-.. code-block:: console
-
-   $ rm -rf store-copy case-copy
-   $ cp -r tests/fixtures/would_be_store ./store-copy
-   $ cp -r case ./case-copy
-   $ rm -f ./case-copy/.git
-
-Reword the statement of ``SEG-SREQ-029``, the requirement the node kinds
-and edge kinds are implemented against:
-
-.. code-block:: console
-
-   $ sed -i 's/exactly the node kinds/precisely the node kinds/' store-copy/content/requirement/SEG-SREQ-029.txt
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep -v -e '(active)' -e '(pending)'
-   affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated)
-   affirmatrix.taxonomy.edge_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated)
-   SEG-TS-001 --[Verifies]--> SEG-SREQ-029 (directlyOutdated)
-   SEG-SREQ-029 --[Refines]--> SEG-SYS-009 (doublyOutdated)
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
-   1
-
-Three edges point at the requirement that moved, and each is directly
-outdated. The fourth is the requirement's own edge upward: its own content
-moved, *and* the edges it depends on are no longer active, so it is
-outdated on both counts (:need:`SEG-SREQ-013`). The states share the
-listing and the line shape; the state in the parentheses is the only
-difference. You cure it from the bottom: affirm the three edges
-pointing at the requirement again, and the fourth loses its second count
-and reads ``directlyOutdated``; affirm it again too and the listing is
-clean.
-
-Review what needs an affirmation
---------------------------------
-
-In your own case, a ``case sync`` after a change of the sources can leave
-many links to review among hundreds that need nothing. This is the way
-through them. It works here on the same two copies, before any new
-affirmation.
-
-First, list the links that need an affirmation
-(:need:`SEG-SREQ-388`). The other options of the selection narrow the list
-as usual:
-
-.. code-block:: console
-
-   $ affirmatrix edge show --case ./case-copy --current ./store-copy --below SEG-SYS-009 --needs-affirmation
-   affirmatrix.taxonomy.edge_kinds: 1 link needs an affirmation (--below SEG-SYS-009 --from affirmatrix.taxonomy.edge_kinds)
-   affirmatrix.taxonomy.edge_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated) [needs re-affirmation]
-     recorded in the case history: not available
-     from apiHash: a9d3…c7ab → a9d3…c7ab (matching)
-     from bodyHash: ab0a…4058 → ab0a…4058 (matching)
-     to contentHash: 82f6…7b65 → a563…1e12 (differing)
-
-   affirmatrix.taxonomy.node_kinds: 1 link needs an affirmation (--below SEG-SYS-009 --from affirmatrix.taxonomy.node_kinds)
-   affirmatrix.taxonomy.node_kinds --[Implements]--> SEG-SREQ-029 (directlyOutdated) [needs re-affirmation]
-     recorded in the case history: not available
-     from apiHash: fd33…a6e7 → fd33…a6e7 (matching)
-     from bodyHash: edca…ab58 → edca…ab58 (matching)
-     to contentHash: 82f6…7b65 → a563…1e12 (differing)
-
-   SEG-SREQ-029: 1 link needs an affirmation (--below SEG-SYS-009 --from SEG-SREQ-029)
-   SEG-SREQ-029 --[Refines]--> SEG-SYS-009 (doublyOutdated) [needs re-affirmation]
-     recorded in the case history: not available
-     from contentHash: 82f6…7b65 → a563…1e12 (differing)
-     to contentHash: 21c4…90a7 → 21c4…90a7 (matching)
-
-   SEG-TS-001: 1 link needs an affirmation (--below SEG-SYS-009 --from SEG-TS-001)
-   SEG-TS-001 --[Verifies]--> SEG-SREQ-029 (directlyOutdated) [needs re-affirmation]
-     recorded in the case history: not available
-     from implHash: 7a1a…1c70 → 7a1a…1c70 (matching)
-     from specHash: aa47…f02f → aa47…f02f (matching)
-     to contentHash: 82f6…7b65 → a563…1e12 (differing)
-
-The links come in groups, one for each source (:need:`SEG-SREQ-390`).
-
-Second, look at what changed: run the same command with ``-v``. For a link
-that is not affirmed, such as a new one, it shows both texts
-(:need:`SEG-SREQ-392`). For an affirmed link, it shows the line differences of
-each changed end since the affirmation, and it shows the same differences of
-the same files only once. The differences need a configuration that maps the
-repository of the content. The would-be store has no repository, so here
-``-v`` only says that the differences are not available.
-
-Third, when you have reviewed a group, affirm it with the selection that
-its first line states:
-
-.. code-block:: console
-
-   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from affirmatrix.taxonomy.edge_kinds --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
-   affirmed: affirmatrix.taxonomy.edge_kinds -> SEG-SREQ-029 (Implements)
-   act: acts/<hash>.jsonld
-   no extraction revision: store-copy/content: 2 node records
-   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from affirmatrix.taxonomy.node_kinds --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
-   affirmed: affirmatrix.taxonomy.node_kinds -> SEG-SREQ-029 (Implements)
-   act: acts/<hash>.jsonld
-   no extraction revision: store-copy/content: 2 node records
-   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from SEG-TS-001 --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
-   affirmed: SEG-TS-001 -> SEG-SREQ-029 (Verifies)
-   act: acts/<hash>.jsonld
-   no extraction revision: store-copy/content: 2 node records
-   $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from SEG-SREQ-029 --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
-   affirmed: SEG-SREQ-029 -> SEG-SYS-009 (Refines)
-   act: acts/<hash>.jsonld
-   no extraction revision: store-copy/content: 2 node records
-   $ affirmatrix edge show --case ./case-copy --current ./store-copy --below SEG-SYS-009 --needs-affirmation
-   no link needs an affirmation
-
-Last, commit the affirmations in the repository of the case, because the
-commit records who affirmed and when. The copy has no repository. In your
-own case, the commands are:
-
-.. code-block:: shell
-
-   git -C case add -A
-   git -C case commit -m "Affirm the links of the changed statement"
-
-Vanished edges
---------------
-
-Content moving is one way a producer changes underneath a case. The other
-is the producer no longer supplying an edge the case recorded. Start over
-again, and delete from the copy of the store the pair
-``SEG-TS-003 → SEG-SREQ-032`` — the test that verifies the content-hash
-names — from its coverage manifest:
-
-.. code-block:: console
-
-   $ rm -rf store-copy case-copy
-   $ cp -r tests/fixtures/would_be_store ./store-copy
-   $ cp -r case ./case-copy
-   $ rm -f ./case-copy/.git
-   $ sed -i '/^    \["SEG-TS-003", "SEG-SREQ-032"\],$/d' store-copy/edges/coverage.toml
-
-A vanished edge is one that the case holds and the current stream no longer
-supplies. ``graph status`` lists it without a state, because the current
-stream holds nothing to derive a state from (:need:`SEG-SREQ-137`). The line
-also says whether the edge was affirmed (:need:`SEG-SREQ-381`):
-
-.. code-block:: console
-
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep '^SEG-TS-003 --'
-   SEG-TS-003 --[Verifies]--> SEG-SREQ-032  vanished from the current stream, was affirmed
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | wc -l
-   280
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | grep -c '(active)'
-   13
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
-   1
-   $ affirmatrix edge show --case ./case-copy --current ./store-copy --kind Verifies --from SEG-TS-003 --to SEG-SREQ-032
-   the selector matched no edge
-   $ echo $?
-   2
-
-The 280 lines are the 278 edges that the current stream supplies, the one
-that it does not, and the line of evidence counts. One active edge is
-missing. Someone affirmed that edge, so the verdict is negative
-(:need:`SEG-SREQ-138`). A vanished edge that was never affirmed does not
-change the verdict (:need:`SEG-SREQ-380`). ``edge show`` does not select a
-vanished edge, because it is not an edge of the current stream.
-
-If the removal is intended, run ``case sync``. It writes the derived stream
-into the case. Then it removes what has vanished and names each record that
-it removes (:need:`SEG-SREQ-074`, :need:`SEG-SREQ-382`):
-
-.. code-block:: console
-
-   $ affirmatrix case sync --case ./case-copy --current ./store-copy
-   no extraction revision: store-copy/content: 228 node records
-   removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
-   synced case-copy with case-copy/affirmatrix.yaml
-     items: 0 new, 0 changed, 0 removed (228 in the case)
-     links: 0 new, 1 removed, 0 with a new state (278 in the case)
-     265 links need an affirmation. To list them:
-       affirmatrix --case ./case-copy edge show --needs-affirmation --current ./store-copy
-   $ echo $?
-   0
-
-The counts come after the removals, and they agree with them
-(:need:`SEG-SREQ-398`). The command at the end repeats the ``--case`` and
-``--current`` that you gave, so it reads the same copies.
-
-Review the removal before you commit it. In your own case, ``git -C case
-diff`` shows what the sync changed. The copy has no repository, so compare it
-with the case that it came from. The file of the ``Verifies`` edges shows the
-record that is gone:
-
-.. code-block:: console
-
-   $ diff case/edges/verifies.jsonld case-copy/edges/verifies.jsonld
-   17,22d16
-   <       "id": "https://affirmatrix.dev/case/edge/verifies/SEG-TS-003/SEG-SREQ-032",
-   <       "seg:from": "https://affirmatrix.dev/case/node/SEG-TS-003",
-   <       "seg:to": "https://affirmatrix.dev/case/node/SEG-SREQ-032",
-   <       "type": "seg:Verifies"
-   <     },
-   <     {
-
-If the removal is not intended, do not commit it. Restore the case from its
-repository and correct the source.
-
-Now the case and the current stream agree again:
-
-.. code-block:: console
-
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy | wc -l
-   279
-   $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
-   0
-
-The act that affirmed the edge stays in the case, because ``case sync`` changes no act
-(:need:`SEG-SREQ-383`). If the edge comes back with the same content on both ends, it is
-active again. If an end has changed, the edge is ``directlyOutdated``, and someone must
-affirm it again (:need:`SEG-SREQ-469`).
-
-What status will not catch
---------------------------
-
-Drift detection recomputes hashes over the **content the producer
-supplies**, and today that is the would-be store: a change to the source
-tree that the store does not carry moves nothing that is hashed, and the
-graph stays green while the code has changed. The same holds one level
-further in, when the extractors exist: a change to an unmarked helper
-that a marked function calls moves nothing that is hashed, and the
-behaviour behind a marked surface has moved. A clean ``graph status``
-therefore means *every hashed span still holds the content it was
-affirmed against*, and exactly that. The boundary is stated in full in
-:doc:`../explanation/architecture/guarantee-boundary`; the test suite,
-ordinary engineering, covers the gap without closing it.
-
-Next: :doc:`seal-and-prove` — turning a green graph into something you
-can hand to someone who does not trust you.
+Next: :doc:`seal-and-prove` makes something that you can give to a person who does not
+trust you.

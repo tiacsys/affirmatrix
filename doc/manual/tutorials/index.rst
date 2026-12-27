@@ -3,15 +3,17 @@ Tutorials
 
 Learning-oriented, end to end. (Diátaxis: tutorials.)
 
-One running story — **affirmatrix proving itself**. You act as the
-maintainer of this repository and build its own safety evidence graph:
-sync the records, check the graph, affirm the edges, drift the content,
-watch the suspicion, seal a scope into a proof, and verify that proof from
-the other side of the table.
+One running story: the controller of a **water heater**. You start with an
+empty case and read the project into it. You review the links between needs,
+requirements, code and tests. Then somebody lowers the temperature limit, and
+you find out what that change touches. At the end you seal a proof that the
+water never boils over, and you check that proof as an outsider.
 
-The tutorials use stand-in records. For a small project with a sphinx-needs
-export, Doxygen output and test runs, see ``examples/water-heater/README.md``
-in the repository.
+The project is small: two needs, three requirements, two C functions and three
+tests. All its files are in the repository of affirmatrix, in
+``examples/water-heater``. You need git and Python, but no compiler and no
+Doxygen. Read the pages in this order, because each one goes on where the last
+one stopped.
 
 .. toctree::
    :maxdepth: 1

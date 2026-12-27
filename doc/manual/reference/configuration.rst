@@ -98,7 +98,7 @@ not there.
    * - ``records``
      - No
      - Which records come from which input. See `The records`_. Without an
-       entry, a command that reads records needs ``--current``.
+       entry, a command that reads records is refused.
 
 The inputs
 ~~~~~~~~~~

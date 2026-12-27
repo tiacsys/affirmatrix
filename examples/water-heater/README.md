@@ -2,7 +2,8 @@
 
 A small example project for affirmatrix: the controller of a water heater. It
 has two needs, three requirements, two C functions and three tests. You can go
-from an empty case to a proof in a few minutes.
+from an empty case to a proof in a few minutes. The tutorials of the manual
+(`doc/manual/tutorials/`) use this project, and explain each step.
 
 affirmatrix records which requirement, code and test belong together. These
 records are the *links*. A person *affirms* a link after a review. When one end
