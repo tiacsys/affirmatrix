@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import affirmed_edges
 from affirmatrix import commitment, config
 from affirmatrix.case import AffirmationStore
 
@@ -270,10 +271,7 @@ def case_copy(
     """A private copy of the case with its review events changed; a session that names the copy."""
     target = tmp_path / "cases" / label
     shutil.copytree(sealed.case, target)
-    events = target / "events" / "review_events.jsonld"
-    document = json.loads(events.read_text(encoding="utf-8"))
-    document["@graph"] = change(document["@graph"])
-    events.write_text(json.dumps(document, indent=2), encoding="utf-8")
+    affirmed_edges.change_affirmations(target, change)
     return Session(config=sealed.opened.config, case=target, bundles=sealed.opened.bundles)
 
 

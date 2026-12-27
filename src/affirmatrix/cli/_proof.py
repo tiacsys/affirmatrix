@@ -310,7 +310,9 @@ def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
         _outcome.render_refusal(str(error), as_json=args.json)
         return None, None, _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        derivation = drift.derive(recorded=store, current=current.stream)
+        derivation = drift.derive(
+            recorded=store, current=current.stream, earlier=store.affirmed_edges()
+        )
         built = graph.build(derivation)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)

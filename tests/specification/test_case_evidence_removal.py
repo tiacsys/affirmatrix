@@ -31,9 +31,10 @@ from urllib.parse import unquote
 
 import pytest
 
+import affirmed_edges
 import case_configuration
 
-from .evidence_support import LEGACY_CASE, run, snapshot
+from .evidence_support import LEGACY_CASE, legacy_case, run, snapshot
 from .vanished_support import lines_naming, says_affirmed
 
 EVIDENCE_DOCUMENTS = ("edges/confirms.jsonld", "edges/witnesses.jsonld")
@@ -58,18 +59,14 @@ def _legacy(tmp_path: Path) -> tuple[Path, Path]:
     drifted fails here and not somewhere below.
     """
     root, stream = tmp_path / "case", tmp_path / "stream"
-    shutil.copytree(LEGACY_CASE / "case", root)
+    legacy_case(root)
     case_configuration.write(root)
     shutil.copytree(LEGACY_CASE / "stream", stream)
     assert len(_entries(root, OUTCOME_DOCUMENT)) == 10
     assert len(_entries(root, "edges/confirms.jsonld")) == 10
     assert len(_entries(root, "edges/witnesses.jsonld")) == 12
-    assert {e["seg:linkState"] for d in EVIDENCE_DOCUMENTS for e in _entries(root, d)} == {
-        "pending"
-    }
-    states = [e["seg:linkState"] for d in STRONG_DOCUMENTS for e in _entries(root, d)]
-    assert sorted(states) == ["active"] * 6 + ["pending"] * 4
-    assert len(_entries(root, "events/review_events.jsonld")) == 6
+    assert sum(len(_entries(root, document)) for document in STRONG_DOCUMENTS) == 10
+    assert len(affirmed_edges.affirmations(root)) == 6
     assert len(list((root / "proofs").iterdir())) == 1
     (stream / "nodes" / "test_outcomes.toml").unlink()
     (stream / "edges" / "evidence.toml").unlink()
@@ -144,7 +141,7 @@ def test_case_sync_removes_the_stored_evidence_and_names_it(
     with status 0. Afterwards the case holds no test outcome node and no
     Confirms or Witnesses edge. The report names each of the 10 outcomes, and
     each of the 22 edges by its two ends and its kind. The documents of the
-    strong edges, the review events, the stored package and the other node
+    strong edges, the acts, the stored package and the other node
     documents are byte for byte as before. The six affirmed edges keep their
     hashes.
 
@@ -175,8 +172,7 @@ def test_case_sync_removes_the_stored_evidence_and_names_it(
     assert set(after) - set(before) == set()
     for name in set(after) - REMOVED:
         assert after[name] == before[name], name
-    hashed = [e for d in STRONG_DOCUMENTS for e in _entries(root, d) if "seg:edgeHash" in e]
-    assert len(hashed) == 6
+    assert len(affirmed_edges.affirmations(root)) == 6
 
 
 def test_a_second_sync_removes_nothing_and_changes_nothing(
@@ -196,7 +192,7 @@ def test_a_second_sync_removes_nothing_and_changes_nothing(
     outcomes = [_local(e["id"]) for e in _entries(root, OUTCOME_DOCUMENT)]
     assert _sync(capsys, tmp_path, root)[0] == 0
     after_first = snapshot(root)
-    assert after_first.keys() >= {"events/review_events.jsonld"}
+    assert any(name.startswith("acts/") for name in after_first)
     assert _entries(root, OUTCOME_DOCUMENT) == []
 
     status, out = _sync(capsys, tmp_path, root)
@@ -315,3 +311,39 @@ def test_a_stored_package_without_run_bundle_digests_still_reads(
     assert run(capsys, "case", "refresh", "--case", str(root))[0] == 0
 
     assert dict(store.read_package(package)) == first
+
+
+def test_a_case_of_the_earlier_format_is_refused_and_not_changed(
+    tmp_path: Path, capsys, at_tmp: Path
+) -> None:
+    """A case that an earlier version wrote is refused, and no file of it changes.
+
+    The legacy case holds one document of all its review events. Case sync, case
+    remove, edge show, edge affirm and graph check on the case itself each exit with
+    status 2, and the output names that document. Case check exits with status 1 and
+    names it too. Every file of the case is as before.
+
+    :verifies: SEG-SREQ-464
+    :verifies: SEG-SREQ-466
+    :test-id: SEG-TS-603
+    """
+    root = tmp_path / "case"
+    shutil.copytree(LEGACY_CASE / "case", root)
+    shutil.copytree(LEGACY_CASE / "stream", tmp_path / "stream")
+    case_configuration.write(root)
+    before = snapshot(root)
+    where = ["--case", str(root)]
+    current = [*where, "--current", "stream"]
+    edge = ["--kind", "Refines"]
+    for status, command in (
+        (2, ["case", "sync", *current]),
+        (2, ["case", "remove", *where, *edge]),
+        (2, ["edge", "show", *current, *edge]),
+        (2, ["edge", "affirm", *current, *edge, "--role", "r", "--reason", "x"]),
+        (2, ["graph", "check", *where]),
+        (1, ["case", "check", *current]),
+    ):
+        found, out = run(capsys, *command)
+        assert found == status, (command, out)
+        assert "review_events.jsonld" in out, command
+        assert snapshot(root) == before, command

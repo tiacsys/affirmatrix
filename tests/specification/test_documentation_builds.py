@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 import case_configuration
 
 from . import heater_support as support
@@ -180,7 +181,7 @@ def test_a_record_gets_the_commit_of_an_accepted_build(heater: Path, capsys) -> 
     status, text = support.run(capsys, "edge", "affirm", *link, *REVIEWER, *ACCEPT)
     assert status == 0, text
 
-    events = (heater / "case" / "events" / "review_events.jsonld").read_text(encoding="utf-8")
+    events = json.dumps(affirmed_edges.affirmations(heater / "case"))
     assert second in events
     assert third not in events
 

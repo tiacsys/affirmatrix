@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 
+import affirmed_edges
 import case_configuration
 
 from . import heater_support as support
@@ -122,7 +123,7 @@ def test_git_alone_gives_each_hash_of_the_source_code(heater: Path, capsys) -> N
                 checked += 1
     assert checked == 10
 
-    events = _entries(heater / "case" / "events" / "review_events.jsonld")
+    events = affirmed_edges.affirmations(heater / "case")
     assert len(events) == 3
     for event in events:
         places = list(_places(event["seg:fromContentAnchors"]))

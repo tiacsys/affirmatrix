@@ -120,7 +120,7 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        derivation = drift.derive(recorded=store, current=current)
+        derivation = drift.derive(recorded=store, current=current, earlier=store.affirmed_edges())
         built = graph.build(derivation)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)

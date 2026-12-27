@@ -14,7 +14,8 @@ and are reached only through the commitment layer.
 Two rules are enforced by ``tests/unit/test_import_layering.py``:
 
 * this is the only module in the engine that imports ``hashlib``;
-* only the commitment layer and the record sources depend on it.
+* only the commitment layer, the record types, the record sources and the affirmation
+  store depend on it. The store needs the bare hash alone, for the name of an act.
 
 SHA-256 is fixed, not injected: the algorithm is not a configuration point.
 Agility, if it is ever needed, arrives as a new domain-tag version through a

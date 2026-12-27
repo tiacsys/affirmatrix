@@ -107,17 +107,17 @@ class Identifiers:
         parts = "/".join(map(_segment, (kind.lower(), from_id, to_id)))
         return f"{self.namespace}/edge/{parts}"
 
-    def review_event(self, ordinal: int) -> str:
-        """The absolute IRI a review event is serialized under.
+    def act(self, digest: str) -> str:
+        """The IRI of an act of affirmation, minted from the hash of its file (ADR-0009)."""
+        return f"{self.namespace}/act/{_segment(digest)}"
 
-        A review event carries nothing that identifies it — the edge it concerns is
-        not enough, since the same edge may be affirmed again — so identity is the
-        position it was appended at. Zero-padded, so the events of a case sort in
-        the order they were recorded.
+    def review_event(self, act: str, position: int) -> str:
+        """The IRI of a review event: the act that holds it, and its position there from 1.
+
+        A review event carries nothing that identifies it: the same edge can be affirmed
+        more than once, also in two acts.
         """
-        if ordinal < 1:
-            raise ValueError(f"a review event's ordinal starts at 1, got {ordinal}")
-        return f"{self.namespace}/event/{ordinal:06d}"
+        return f"{self.act(act)}/{position}"
 
 
 __all__ = ["BASE", "Identifiers"]

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 from affirmatrix import case, commitment, identity, taxonomy
 from affirmatrix.cli import main
 from affirmatrix.records import ContentAnchor, EdgeRecord, LinkState, NodeRecord
@@ -25,7 +26,7 @@ def test_case_init_creates_layout_and_schemas(tmp_path: Path) -> None:
     status = main(["case", "init", "--case", str(root), *NAMESPACE])
     assert status == 0
     store = case.AffirmationStore(root=root)
-    assert store.layout() == frozenset({"nodes", "edges", "events", "proofs", "schema"})
+    assert store.layout() == frozenset({"nodes", "edges", "acts", "proofs", "schema"})
     assert store.missing_schemas() == frozenset()
 
 
@@ -64,10 +65,10 @@ def test_case_check_reports_an_unreadable_producer(tmp_path: Path, capsys) -> No
     assert status == 1
 
 
-def test_case_sync_writes_the_derived_stream_never_demoting(
+def test_case_sync_writes_the_derived_stream_and_keeps_the_affirmation(
     tmp_path: Path, would_be_store_copy: Path
 ) -> None:
-    """SEG-SREQ-072, SEG-SREQ-073."""
+    """SEG-SREQ-072, SEG-SREQ-461."""
     root = _case_root(tmp_path)
     store = case.AffirmationStore(root=root)
     store.initialize()
@@ -77,7 +78,8 @@ def test_case_sync_writes_the_derived_stream_never_demoting(
     hashes = {node.local_id: commitment.node_hash(node.kind, node.content_hashes) for node in nodes}
     one_edge = next(e for e in current.edges() if e.kind in taxonomy.propagating_edge_kinds())
     store.write_nodes(nodes)
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             EdgeRecord(
                 from_id=one_edge.from_id,
@@ -92,7 +94,7 @@ def test_case_sync_writes_the_derived_stream_never_demoting(
                     hashes[one_edge.to_id],
                 ),
             )
-        ]
+        ],
     )
 
     status = main(["case", "sync", "--case", str(root), "--current", str(would_be_store_copy)])

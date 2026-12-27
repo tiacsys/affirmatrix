@@ -6,7 +6,7 @@ and no logic buried in command handlers, so a later interface — a web API, a
 review UI, a terminal UI — is another thin adapter over the same core rather
 than a second implementation of the same rules.
 
-Fourteen commands over five nouns: ``case init|check|sync|refresh|remove``,
+Fifteen commands over five nouns: ``case init|check|sync|refresh|remove|rechain``,
 ``graph check|status``, ``node show``, ``edge show|affirm``,
 ``proof check|generate|show|verify``. Every
 verb's outcome is the library's alone to decide (SEG-SREQ-068); this package
@@ -159,6 +159,10 @@ def build_parser() -> argparse.ArgumentParser:
     remove_verb = case_verbs.add_parser("remove", parents=[globals_])
     _case.add_remove_arguments(remove_verb)
     remove_verb.set_defaults(handler=_case.handle_remove, json=False)
+
+    rechain_verb = case_verbs.add_parser("rechain", parents=[globals_])
+    _add_json(rechain_verb)
+    rechain_verb.set_defaults(handler=_case.handle_rechain)
 
     config_parser = nouns.add_parser("config", parents=[globals_])
     config_verbs = config_parser.add_subparsers(dest="verb")

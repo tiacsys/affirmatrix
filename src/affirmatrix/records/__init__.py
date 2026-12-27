@@ -361,10 +361,8 @@ class ReviewEvent:
     and non-empty on both sides, the same at-composition-or-not-at-all rule as
     the source revisions: an endpoint with no named content hash to carry is
     not one this judgement could bind. The composite node hash of an endpoint
-    is not part of the event — only the edge record folds it, into the hash the
-    edge was affirmed against; ``from_node_hash`` and ``to_node_hash`` are
-    present only on an event recorded before that, read back as ``None`` when
-    absent, and are checked as digests whenever they are given.
+    is not part of the event. ``edge_hash`` folds both of them: it is the hash that the
+    edge was affirmed against, and the event is the only place that holds it.
 
     The role is the capacity the judgement was made in (SEG-SREQ-049): who and
     when come from the commit that introduces the record, but in-what-role is
@@ -389,8 +387,7 @@ class ReviewEvent:
     reason: str
     from_content_anchors: Mapping[str, ContentAnchor] = field(kw_only=True)
     to_content_anchors: Mapping[str, ContentAnchor] = field(kw_only=True)
-    from_node_hash: bytes | None = field(default=None, kw_only=True)
-    to_node_hash: bytes | None = field(default=None, kw_only=True)
+    edge_hash: bytes = field(kw_only=True)
 
     def __post_init__(self) -> None:
         _require(self.from_id, "source identifier")
@@ -399,10 +396,7 @@ class ReviewEvent:
         _require(self.from_source_revision, "source revision for the source endpoint")
         _require(self.to_source_revision, "source revision for the target endpoint")
         _require(self.role, "role")
-        if self.from_node_hash is not None:
-            checked_digest(self.from_node_hash, f"{self.from_id} node hash")
-        if self.to_node_hash is not None:
-            checked_digest(self.to_node_hash, f"{self.to_id} node hash")
+        checked_digest(self.edge_hash, f"hash of the edge {self.from_id} -> {self.to_id}")
         for side, anchors in (
             ("source", self.from_content_anchors),
             ("target", self.to_content_anchors),
@@ -430,8 +424,7 @@ class ReviewEvent:
 class EdgeReference:
     """A name for one edge: its kind and its two endpoints, as separate values.
 
-    The currency of per-edge requests — a demotion request names the edges it
-    licenses with these (SEG-SREQ-051). A triple rather than an identifier,
+    What a request, an index or a refusal calls one edge. A triple rather than an identifier,
     because an identifier is an opaque key whose parts may contain the
     separator (ADR-0007); and a value type, so membership in a request is
     equality, not object identity.

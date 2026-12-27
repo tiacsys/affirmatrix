@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 from affirmatrix import affirmation, case, commitment, drift, records
 from affirmatrix.records import EdgeReference, LinkState
 
@@ -95,12 +96,11 @@ def outdated_pair() -> tuple[records.EdgeRecord, records.NodeRecord, records.Nod
 # --- what a composition carries ----------------------------------------------
 
 
-def test_the_event_carries_no_node_hashes() -> None:
-    """The event binds the endpoints through their named content hashes and
-    anchors (SEG-SREQ-127); only the edge record folds the node hashes."""
+def test_the_event_and_the_edge_carry_the_same_edge_hash() -> None:
+    """The act is the only persisted place of the hash; the edge record is what is derived."""
     edge, impl, sreq = outdated_pair()
     composed = affirmation.compose(edge, from_node=impl, to_node=sreq, **JUDGEMENT)
-    assert (composed.event.from_node_hash, composed.event.to_node_hash) == (None, None)
+    assert composed.event.edge_hash == composed.edge.edge_hash
 
 
 def test_the_event_carries_each_endpoints_named_content_hashes_verbatim() -> None:
@@ -346,11 +346,12 @@ def test_the_operators_path_re_activates_the_change_site_and_clears_above(
     sys_v1, sreq_v1, impl_v1 = requirement("SYS-1"), requirement("SREQ-1"), implementation("pkg.fn")
     store = case.AffirmationStore(root=tmp_path / "case")
     store.write_nodes([sys_v1, sreq_v1, impl_v1])
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             _affirmed("Refines", sreq_v1, sys_v1),
             _affirmed("Implements", impl_v1, sreq_v1),
-        ]
+        ],
     )
 
     impl_v2 = implementation("pkg.fn", "v2")
@@ -373,7 +374,7 @@ def test_the_operators_path_re_activates_the_change_site_and_clears_above(
     settled = drift.derive(recorded=store, current=current)
     assert _state_of(settled, "Implements", "pkg.fn", "SREQ-1") is LinkState.ACTIVE
     assert _state_of(settled, "Refines", "SREQ-1", "SYS-1") is LinkState.ACTIVE
-    assert list(store.review_events()) == [composed.event]
+    assert list(store.review_events())[-1] == composed.event
 
 
 class _Source:

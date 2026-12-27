@@ -26,7 +26,7 @@ SCHEMA_DIRECTORY = "schema"
 
 NODES_DIRECTORY = "nodes"
 EDGES_DIRECTORY = "edges"
-EVENTS_DIRECTORY = "events"
+ACTS_DIRECTORY = "acts"
 PROOFS_DIRECTORY = "proofs"
 
 #: Every directory a case has, whether or not anything has been written to it.
@@ -34,12 +34,14 @@ DIRECTORIES = (
     SCHEMA_DIRECTORY,
     NODES_DIRECTORY,
     EDGES_DIRECTORY,
-    EVENTS_DIRECTORY,
+    ACTS_DIRECTORY,
     PROOFS_DIRECTORY,
 )
 
 DOCUMENT_SUFFIX = ".jsonld"
-EVENTS_DOCUMENT = "review_events"
+
+#: The one document that held every review event before each act had a file of its own.
+FORMER_EVENTS_DOCUMENT = ("events", f"review_events{DOCUMENT_SUFFIX}")
 
 #: An instance document references the shared context relatively, so a case
 #: describes itself with no network and survives being moved as a whole.
@@ -86,7 +88,7 @@ EDGE_SCHEMAS: MappingProxyType[str, str] = MappingProxyType(
     {kind: f"edge-{stem}.schema.json" for kind, stem in EDGE_DOCUMENTS.items()}
 )
 
-EVENT_SCHEMA = "review_event.schema.json"
+ACT_SCHEMA = "act.schema.json"
 
 #: Proof document kind -> its schema. The evidence package's four document
 #: types, seeded into a fresh case exactly like the record schemas. A case
@@ -175,14 +177,14 @@ def edge_document(root: Path, kind: str) -> Path:
     return resolved_under(root, EDGES_DIRECTORY, f"{stem}{DOCUMENT_SUFFIX}")
 
 
-def events_document(root: Path) -> Path:
-    """The document that holds the case's review events."""
-    return resolved_under(root, EVENTS_DIRECTORY, f"{EVENTS_DOCUMENT}{DOCUMENT_SUFFIX}")
+def act_document(root: Path, digest: str) -> Path:
+    """The document of one act. Its name is the hash of its bytes (ADR-0009)."""
+    return resolved_under(root, ACTS_DIRECTORY, f"{digest}{DOCUMENT_SUFFIX}")
 
 
-def events_document_name() -> PurePosixPath:
-    """The name of the events document under a case root, spelled as a repository names it."""
-    return PurePosixPath(EVENTS_DIRECTORY, f"{EVENTS_DOCUMENT}{DOCUMENT_SUFFIX}")
+def act_document_name(digest: str) -> PurePosixPath:
+    """The name of an act under a case root, spelled as a repository names it."""
+    return PurePosixPath(ACTS_DIRECTORY, f"{digest}{DOCUMENT_SUFFIX}")
 
 
 def proof_document(root: Path, snapshot_id: str, document_name: str) -> Path:
@@ -228,13 +230,16 @@ def _declared(mapping: Mapping[str, str], kind: str, what: str) -> str:
 
 
 __all__ = [
+    "ACTS_DIRECTORY",
+    "ACT_SCHEMA",
+    "act_document",
+    "act_document_name",
     "COLLECTION_CONTEXT",
     "CONTEXT_FILE",
     "DIRECTORIES",
     "EDGE_DOCUMENTS",
     "EDGE_SCHEMAS",
-    "EVENTS_DOCUMENT",
-    "EVENT_SCHEMA",
+    "FORMER_EVENTS_DOCUMENT",
     "NODE_DOCUMENTS",
     "NODE_SCHEMAS",
     "PROOF_CONTEXT",
@@ -243,7 +248,6 @@ __all__ = [
     "context_file",
     "edge_document",
     "edge_schema",
-    "events_document",
     "node_document",
     "node_schema",
     "proof_document",

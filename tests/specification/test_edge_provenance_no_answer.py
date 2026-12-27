@@ -92,7 +92,7 @@ def test_edge_show_does_not_fall_back_to_an_earlier_affirmation_of_a_draft_edge(
     fixture.rewrite(support.TO, "a new statement of REQ-A\n")
     base.commit_all(fixture.repository, "change REQ-A")
     support.affirm(fixture)
-    assert len(support.event_ids(fixture.case)) == 2
+    assert len(support.act_files(fixture.case)) == 2
     shown = support.show(support.where(fixture), capsys)
     assert shown.status == 0
     assert shown.provenance()[support.KEY_STATUS] == support.NOT_COMMITTED

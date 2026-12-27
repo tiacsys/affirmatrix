@@ -285,4 +285,4 @@ def test_edge_affirm_still_refuses_a_dirty_repository_with_a_variable_set(
     status, text = support.affirm(fixture, capsys)
     assert status == 2, text
     assert changed in text
-    assert not (fixture.case / prov.EVENTS_FILE).exists() or not prov.event_ids(fixture.case)
+    assert not prov.act_files(fixture.case)

@@ -21,7 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date
 from importlib import resources
 from pathlib import Path
@@ -116,7 +116,7 @@ def review_event(
     to_id: str = "SEG-SYS-007",
     reason: str = "reviewed together",
     role: str = "RequirementsEngineer",
-    node_hashes: bool = False,
+    edge_hash: bytes | None = None,
 ) -> records.ReviewEvent:
     return records.ReviewEvent(
         from_id=from_id,
@@ -128,9 +128,32 @@ def review_event(
         reason=reason,
         from_content_anchors={"contentHash": anchor(f"{from_id} content")},
         to_content_anchors={"contentHash": anchor(f"{to_id} content")},
-        from_node_hash=digest(from_id) if node_hashes else None,
-        to_node_hash=digest(to_id) if node_hashes else None,
+        edge_hash=edge_hash or digest("affirmed"),
     )
+
+
+def affirmed_edge(from_id: str = "SEG-SREQ-018", label: str = "affirmed") -> records.EdgeRecord:
+    return refines(from_id, state=records.LinkState.ACTIVE, edge_hash=digest(label))
+
+
+def affirm(store: case.AffirmationStore, *edges: records.EdgeRecord) -> str:
+    """Write these edges and one act that affirms them, and return the name of the act."""
+    events = [review_event(edge.from_id, edge.to_id, edge_hash=edge.edge_hash) for edge in edges]
+    act = store.write_records((), edges, events=events)
+    assert act is not None
+    return act
+
+
+def acts_of(store: case.AffirmationStore) -> list[dict]:
+    """The documents of the acts, from the first to the last one of the chain."""
+    return [document_of(store, "acts", f"{act}.jsonld") for act in store.acts()]
+
+
+def the_event(store: case.AffirmationStore) -> dict:
+    """The one affirmation of the one act of the case."""
+    (act,) = acts_of(store)
+    (entry,) = act["seg:affirmations"]
+    return entry
 
 
 def document_of(store: case.AffirmationStore, *parts: str) -> dict:
@@ -172,7 +195,7 @@ def break_the_rename(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_fresh_write_root_gains_the_layout_it_needs(tmp_path: Path) -> None:
     store = make_case(tmp_path)
     store.initialize()
-    for name in ("nodes", "edges", "events", "proofs", "schema"):
+    for name in ("nodes", "edges", "acts", "proofs", "schema"):
         assert (store.root / name).is_dir(), name
 
 
@@ -318,7 +341,7 @@ def test_every_packaged_schema_forbids_properties_it_does_not_declare() -> None:
     the very text a digest beside it covers. Composed schemas need the
     unevaluated form, because a plain refusal cannot see through composition.
     """
-    used = [*_layout.NODE_SCHEMAS.values(), *_layout.EDGE_SCHEMAS.values(), _layout.EVENT_SCHEMA]
+    used = [*_layout.NODE_SCHEMAS.values(), *_layout.EDGE_SCHEMAS.values(), _layout.ACT_SCHEMA]
     for name in used:
         schema = packaged_schema(name)
         closed = schema.get("additionalProperties") is False
@@ -524,15 +547,17 @@ def test_a_pending_edge_carries_no_edge_hash(tmp_path: Path) -> None:
     store = make_case(tmp_path)
     store.write_edges([refines()])
     (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:linkState"] == "pending"
-    assert "seg:edgeHash" not in entry
+    assert set(entry) == {"id", "type", "seg:from", "seg:to"}
+    assert next(store.edges()).state is records.LinkState.PENDING
 
 
-def test_an_active_edge_carries_the_hash_it_was_affirmed_against(tmp_path: Path) -> None:
+def test_the_act_carries_the_hash_and_the_edge_document_does_not(tmp_path: Path) -> None:
     store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
+    affirm(store, affirmed_edge())
     (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:edgeHash"] == digest("affirmed").hex()
+    assert set(entry) == {"id", "type", "seg:from", "seg:to"}
+    assert the_event(store)["seg:edgeHash"] == digest("affirmed").hex()
+    assert list(store.edges()) == [affirmed_edge()]
 
 
 # ── Validation ──────────────────────────────────────────────────────────────
@@ -580,30 +605,6 @@ def test_an_edge_of_an_undeclared_kind_is_refused(tmp_path: Path) -> None:
     )
     with pytest.raises(case.AffirmationStoreError, match="Resembles"):
         store.write_edges([unknown])
-
-
-def test_an_active_edge_without_an_edge_hash_is_refused_by_the_schema(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The schema is the second guard, and it has to hold on its own.
-
-    The record type refuses this combination first, so the serializer is made
-    to produce it here. The point is that an auditor validating the document
-    with standard tooling and no knowledge of our types reaches the same
-    refusal we do.
-    """
-    original = _documents.edge_entry
-
-    def without_the_hash(record: records.EdgeRecord, names: identity.Identifiers) -> dict:
-        entry = original(record, names)
-        entry["seg:linkState"] = "active"
-        entry.pop("seg:edgeHash", None)
-        return entry
-
-    monkeypatch.setattr(_documents, "edge_entry", without_the_hash)
-    store = make_case(tmp_path)
-    with pytest.raises(case.AffirmationStoreError, match="edge-refines"):
-        store.write_edges([refines()])
 
 
 def test_a_record_carrying_a_field_outside_its_schema_is_refused(
@@ -867,17 +868,168 @@ def test_appending_a_review_event_preserves_the_events_already_recorded(
     store = make_case(tmp_path)
     store.append_review_events([review_event(reason="the first")])
     store.append_review_events([review_event(reason="the second")])
-    reasons = [entry["seg:reason"] for entry in entries_of(store, "events", "review_events.jsonld")]
+    reasons = [act["seg:reason"] for act in acts_of(store)]
     assert reasons == ["the first", "the second"]
 
 
-def test_each_appended_review_event_gets_the_next_identifier(tmp_path: Path) -> None:
-    """Events are only ever appended, so position is identity."""
+def test_each_act_names_the_act_before_it(tmp_path: Path) -> None:
     store = make_case(tmp_path)
-    store.append_review_events([review_event(), review_event()])
+    first = store.append_review_events([review_event(), review_event("SEG-SREQ-023")])
+    second = store.append_review_events([review_event()])
+    assert store.acts() == (first, second)
+    before, after = acts_of(store)
+    assert "seg:previousAct" not in before
+    assert after["seg:previousAct"] == first
+    assert [len(act["seg:affirmations"]) for act in (before, after)] == [2, 1]
+
+
+def test_an_act_is_named_by_the_hash_of_its_bytes(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    act = store.append_review_events([review_event()])
+    (path,) = (store.root / "acts").iterdir()
+    assert path.name == f"{act}.jsonld"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == act
+
+
+def test_a_write_without_events_makes_no_act(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    assert store.write_records([requirement()], [refines()]) is None
+    assert store.append_review_events([]) is None
+    assert store.acts() == ()
+
+
+def test_events_with_two_reasons_are_not_one_act(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    with pytest.raises(case.AffirmationStoreError, match="one role and one reason"):
+        store.append_review_events([review_event(), review_event(reason="another")])
+    assert store.acts() == ()
+
+
+def test_the_last_act_of_an_edge_gives_its_hash(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    affirm(store, affirmed_edge(label="first"))
+    affirm(store, affirmed_edge(label="second"))
+    assert [edge.edge_hash for edge in store.edges()] == [digest("second")]
+
+
+def test_an_affirmed_hash_that_no_act_holds_is_refused(tmp_path: Path) -> None:
+    """The edge document has no place for the hash, so the claim would be lost."""
+    store = make_case(tmp_path)
+    store.write_edges([refines()])
+    before = files_under(store.root)
+    with pytest.raises(case.AffirmationStoreError, match="SEG-SREQ-018"):
+        store.write_edges([affirmed_edge()])
+    affirm(store, affirmed_edge(label="first"))
+    with pytest.raises(case.AffirmationStoreError, match="not the one of its last act"):
+        store.write_edges([affirmed_edge(label="second")])
+    assert len(files_under(store.root)) == len(before) + 1
+
+
+def test_an_affirmed_edge_that_the_case_lost_keeps_its_act(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    affirm(store, affirmed_edge())
+    store.remove_edges("Refines", [("SEG-SREQ-018", "SEG-SYS-007")])
+    assert list(store.edges()) == []
+    assert store.affirmed_edges() == (affirmed_edge(),)
+    store.write_edges([refines()])
+    assert list(store.edges()) == [affirmed_edge()]
+
+
+def test_a_changed_act_is_refused(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    act = store.append_review_events([review_event()])
+    path = store.root / "acts" / f"{act}.jsonld"
+    path.write_text(path.read_text().replace("reviewed together", "not reviewed"))
+    with pytest.raises(case.AffirmationStoreError, match="was changed") as caught:
+        list(store.edges())
+    assert path.name in str(caught.value)
+
+
+def test_a_missing_act_is_refused(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    first = store.append_review_events([review_event()])
+    second = store.append_review_events([review_event()])
+    (store.root / "acts" / f"{first}.jsonld").unlink()
+    with pytest.raises(case.AffirmationStoreError, match="does not hold") as caught:
+        store.acts()
+    assert str(first) in str(caught.value)
+    assert str(second) in str(caught.value)
+
+
+def test_a_file_that_is_no_act_is_refused(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
     store.append_review_events([review_event()])
-    identifiers = [entry["id"] for entry in entries_of(store, "events", "review_events.jsonld")]
-    assert identifiers == [NAMES.review_event(ordinal) for ordinal in (1, 2, 3)]
+    (store.root / "acts" / "notes.jsonld").write_text("{}\n", encoding="utf-8")
+    with pytest.raises(case.AffirmationStoreError, match="is not an act"):
+        store.acts()
+
+
+def forked(tmp_path: Path) -> tuple[case.AffirmationStore, str, str, str]:
+    """A case with one common act, and two acts behind it that do not know each other."""
+    store = make_case(tmp_path)
+    common = store.append_review_events([review_event()])
+    theirs = store.append_review_events([review_event(reason="theirs")])
+    held = (store.root / "acts" / f"{theirs}.jsonld").read_bytes()
+    (store.root / "acts" / f"{theirs}.jsonld").unlink()
+    ours = store.append_review_events([review_event(reason="ours")])
+    (store.root / "acts" / f"{theirs}.jsonld").write_bytes(held)
+    assert common and theirs and ours
+    return store, common, theirs, ours
+
+
+def test_a_fork_is_refused_and_the_message_says_what_to_type(tmp_path: Path) -> None:
+    store, common, theirs, ours = forked(tmp_path)
+    for read in (store.acts, lambda: list(store.edges()), lambda: affirm(store, affirmed_edge())):
+        with pytest.raises(case.ForkedChainError) as caught:
+            read()
+        for part in (common, theirs, ours, "case rechain", "git rebase"):
+            assert part in str(caught.value)
+
+
+def test_rechaining_puts_the_own_acts_behind_the_others(tmp_path: Path) -> None:
+    store, common, theirs, ours = forked(tmp_path)
+    before = document_of(store, "acts", f"{ours}.jsonld")
+    (change,) = store.rechained({ours})
+    store.rechain([change])
+    assert store.acts() == (common, theirs, change.new)
+    assert change.old == ours
+    after = document_of(store, "acts", f"{change.new}.jsonld")
+    assert after == {**before, "seg:previousAct": theirs}
+    assert store.rechained({change.new}) == ()
+
+
+def test_rechaining_keeps_the_order_of_several_own_acts(tmp_path: Path) -> None:
+    store, common, theirs, ours = forked(tmp_path)
+    held = (store.root / "acts" / f"{theirs}.jsonld").read_bytes()
+    (store.root / "acts" / f"{theirs}.jsonld").unlink()
+    later = store.append_review_events([review_event(reason="ours again")])
+    assert later is not None
+    (store.root / "acts" / f"{theirs}.jsonld").write_bytes(held)
+    changes = store.rechained({later, ours})
+    assert [change.old for change in changes] == [ours, later]
+    store.rechain(changes)
+    assert store.acts() == (common, theirs, *(change.new for change in changes))
+    assert [act["seg:reason"] for act in acts_of(store)][2:] == ["ours", "ours again"]
+
+
+def test_a_fork_among_the_others_is_not_repaired(tmp_path: Path) -> None:
+    store, _, _, _ = forked(tmp_path)
+    with pytest.raises(case.ForkedChainError):
+        store.rechained(set())
+
+
+def test_a_case_of_the_earlier_format_is_refused(tmp_path: Path) -> None:
+    store = make_case(tmp_path)
+    store.initialize()
+    former = store.root / "events" / "review_events.jsonld"
+    former.parent.mkdir()
+    former.write_text('{"@context": "../context.jsonld", "@graph": []}\n', encoding="utf-8")
+    before = files_under(store.root)
+    for call in (lambda: list(store.edges()), lambda: store.write_edges([refines()])):
+        with pytest.raises(case.AffirmationStoreError, match="earlier version") as caught:
+            call()
+        assert str(former) in str(caught.value)
+    assert files_under(store.root) == before
 
 
 def test_an_affirmed_edge_keeps_its_state_when_another_edge_is_written(
@@ -885,31 +1037,26 @@ def test_an_affirmed_edge_keeps_its_state_when_another_edge_is_written(
 ) -> None:
     """The hazard this guards: a producer's stream is pending by construction."""
     store = make_case(tmp_path)
-    affirmed = refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))
-    store.write_edges([affirmed])
-    store.write_edges([refines(from_id="SEG-SREQ-023")])
-    states = {
-        entry["seg:from"]: entry["seg:linkState"]
-        for entry in entries_of(store, "edges", "refines.jsonld")
-    }
-    assert states[NAMES.node("SEG-SREQ-018")] == "active"
+    affirm(store, affirmed_edge())
+    store.write_edges([refines(), refines(from_id="SEG-SREQ-023")])
+    states = {edge.from_id: edge.state for edge in store.edges()}
+    assert states["SEG-SREQ-018"] is records.LinkState.ACTIVE
 
 
 def test_an_affirmed_edge_keeps_its_state_when_a_node_document_is_written(
     tmp_path: Path,
 ) -> None:
     store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
-    before = (store.root / "edges" / "refines.jsonld").read_bytes()
+    affirm(store, affirmed_edge())
     store.write_nodes([requirement()])
-    assert (store.root / "edges" / "refines.jsonld").read_bytes() == before
+    assert list(store.edges()) == [affirmed_edge()]
 
 
 def test_a_review_event_records_the_source_revision_of_each_endpoint(tmp_path: Path) -> None:
     """Nothing else correlates a revision to the moment somebody accepted it."""
     store = make_case(tmp_path)
     store.append_review_events([review_event()])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
+    entry = the_event(store)
     assert entry["seg:affirmedAt"] == {
         "seg:fromRevision": REVISION,
         "seg:toRevision": LATER_REVISION,
@@ -923,7 +1070,7 @@ def test_a_review_event_records_each_endpoints_named_content_hashes(tmp_path: Pa
     store = make_case(tmp_path)
     event = review_event()
     store.append_review_events([event])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
+    entry = the_event(store)
     assert entry["seg:fromContentAnchors"] == {
         "seg:contentHash": records.hex_digest(digest("SEG-SREQ-018 content")),
         "seg:contentHashSource": {
@@ -935,38 +1082,6 @@ def test_a_review_event_records_each_endpoints_named_content_hashes(tmp_path: Pa
     assert entry["seg:toContentAnchors"]["seg:contentHash"] == records.hex_digest(
         digest("SEG-SYS-007 content")
     )
-
-
-def test_a_review_event_without_node_hashes_is_persisted_without_the_keys(
-    tmp_path: Path,
-) -> None:
-    """SEG-SREQ-127: a new event binds through its named hashes; no composite is written."""
-    store = make_case(tmp_path)
-    store.append_review_events([review_event()])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
-    assert "seg:fromNodeHash" not in entry
-    assert "seg:toNodeHash" not in entry
-
-
-def test_a_review_event_given_node_hashes_still_persists_them(tmp_path: Path) -> None:
-    """Nothing a caller supplied is dropped silently."""
-    store = make_case(tmp_path)
-    store.append_review_events([review_event(node_hashes=True)])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
-    assert entry["seg:fromNodeHash"] == records.hex_digest(digest("SEG-SREQ-018"))
-    assert entry["seg:toNodeHash"] == records.hex_digest(digest("SEG-SYS-007"))
-
-
-def test_the_packaged_review_event_schema_no_longer_requires_the_node_hashes() -> None:
-    schema = packaged_schema("review_event.schema.json")
-    assert "seg:fromNodeHash" not in schema["required"]
-    assert "seg:toNodeHash" not in schema["required"]
-
-
-def test_the_packaged_review_event_schema_still_declares_the_node_hash_properties() -> None:
-    """Events recorded with the composite must keep validating."""
-    properties = packaged_schema("review_event.schema.json")["properties"]
-    assert {"seg:fromNodeHash", "seg:toNodeHash"} <= set(properties)
 
 
 def test_a_field_declared_to_hold_an_identifier_only_ever_holds_one(tmp_path: Path) -> None:
@@ -1010,171 +1125,43 @@ def test_a_review_event_with_an_empty_reason_is_persisted_as_given(tmp_path: Pat
     """A thin justification is the operator's to give and a reader's to judge."""
     store = make_case(tmp_path)
     store.append_review_events([review_event(reason="")])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
-    assert entry["seg:reason"] == ""
+    (act,) = acts_of(store)
+    assert act["seg:reason"] == ""
 
 
 def test_a_review_event_records_the_role_it_was_made_in(tmp_path: Path) -> None:
     """SEG-SREQ-049, as persistence sees it: the role travels with the judgement."""
     store = make_case(tmp_path)
     store.append_review_events([review_event(role="TestEngineer")])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
-    assert entry["seg:affirmingRole"] == "TestEngineer"
+    (act,) = acts_of(store)
+    assert act["seg:affirmingRole"] == "TestEngineer"
 
 
 def test_a_role_outside_the_documented_convention_is_still_writable(tmp_path: Path) -> None:
     """No enum, no closed vocabulary: role validation is a process concern."""
     store = make_case(tmp_path)
     store.append_review_events([review_event(role="acting deputy reviewer (annex F)")])
-    (entry,) = entries_of(store, "events", "review_events.jsonld")
-    assert entry["seg:affirmingRole"] == "acting deputy reviewer (annex F)"
+    (act,) = acts_of(store)
+    assert act["seg:affirmingRole"] == "acting deputy reviewer (annex F)"
 
 
 def test_an_event_without_a_role_is_refused_by_the_schema(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The schema guard has to hold on its own, for the auditor with only the case."""
-    original = _documents.event_entry
+    original = _documents.act_document
 
     def without_the_role(
-        event: records.ReviewEvent, ordinal: int, names: identity.Identifiers
+        events: Sequence[records.ReviewEvent], previous: str | None, names: identity.Identifiers
     ) -> dict:
-        entry = original(event, ordinal, names)
+        entry = original(events, previous, names)
         entry.pop("seg:affirmingRole", None)
         return entry
 
-    monkeypatch.setattr(_documents, "event_entry", without_the_role)
+    monkeypatch.setattr(_documents, "act_document", without_the_role)
     store = make_case(tmp_path)
     with pytest.raises(case.AffirmationStoreError, match="seg:affirmingRole"):
         store.append_review_events([review_event()])
-
-
-# ── Affirmed standing is never lost by omission (SEG-SREQ-051) ──────────────
-
-
-def demotion(
-    from_id: str = "SEG-SREQ-018", to_id: str = "SEG-SYS-007", kind: str = "Refines"
-) -> records.EdgeReference:
-    return records.EdgeReference(kind=kind, from_id=from_id, to_id=to_id)
-
-
-def test_replacing_an_affirmed_edge_with_an_unaffirmed_record_is_refused(
-    tmp_path: Path,
-) -> None:
-    """The record stream is never itself the request — a current stream, every
-    edge pending, must not be able to reset what the case says was affirmed."""
-    store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
-    with pytest.raises(case.DemotionNotRequestedError, match="SEG-SREQ-018"):
-        store.write_edges([refines()])
-
-
-def test_a_refused_demotion_writes_nothing(tmp_path: Path) -> None:
-    store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
-    before = (store.root / "edges" / "refines.jsonld").read_bytes()
-    with pytest.raises(case.DemotionNotRequestedError):
-        store.write_edges([refines()])
-    assert (store.root / "edges" / "refines.jsonld").read_bytes() == before
-
-
-def test_a_demotion_named_per_edge_is_allowed(tmp_path: Path) -> None:
-    store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
-    store.write_edges([refines()], demote={demotion()})
-    (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:linkState"] == "pending"
-    assert "seg:edgeHash" not in entry
-
-
-def test_only_the_named_edge_may_be_demoted(tmp_path: Path) -> None:
-    """Naming is per-edge, not per-write: one name does not license a batch."""
-    store = make_case(tmp_path)
-    store.write_edges(
-        [
-            refines(state=records.LinkState.ACTIVE, edge_hash=digest("first")),
-            refines(
-                from_id="SEG-SREQ-023",
-                state=records.LinkState.ACTIVE,
-                edge_hash=digest("second"),
-            ),
-        ]
-    )
-    before = (store.root / "edges" / "refines.jsonld").read_bytes()
-    with pytest.raises(case.DemotionNotRequestedError, match="SEG-SREQ-023"):
-        store.write_edges(
-            [refines(), refines(from_id="SEG-SREQ-023")],
-            demote={demotion()},
-        )
-    assert (store.root / "edges" / "refines.jsonld").read_bytes() == before
-
-
-def test_a_demotion_refusal_names_every_edge_it_refuses(tmp_path: Path) -> None:
-    """One refusal is one complete diagnosis, as removal and validation already do."""
-    store = make_case(tmp_path)
-    store.write_edges(
-        [
-            refines(state=records.LinkState.ACTIVE, edge_hash=digest("first")),
-            refines(
-                from_id="SEG-SREQ-023",
-                state=records.LinkState.ACTIVE,
-                edge_hash=digest("second"),
-            ),
-        ]
-    )
-    with pytest.raises(case.DemotionNotRequestedError) as caught:
-        store.write_edges([refines(), refines(from_id="SEG-SREQ-023")])
-    message = str(caught.value)
-    assert "SEG-SREQ-018" in message
-    assert "SEG-SREQ-023" in message
-
-
-def test_a_demotion_request_that_demotes_nothing_is_refused(tmp_path: Path) -> None:
-    """An unused name is a request that did nothing, silently — refused on the
-    same grounds removal refuses a record the case never held."""
-    store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
-    with pytest.raises(case.DemotionNotRequestedError, match="does not demote"):
-        store.write_edges(
-            [refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))],
-            demote={demotion()},
-        )
-
-
-def test_replacing_an_affirmed_hash_with_a_different_hash_is_not_a_demotion(
-    tmp_path: Path,
-) -> None:
-    """SEG-SREQ-051 guards the loss of affirmed standing, not its movement."""
-    store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("first"))])
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("second"))])
-    (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:edgeHash"] == digest("second").hex()
-
-
-def test_a_state_change_that_keeps_the_hash_is_not_a_demotion(tmp_path: Path) -> None:
-    """Drift detection marks an edge outdated while keeping what it was affirmed
-    against; the guard must not stand in the detector's way."""
-    store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
-    store.write_edges(
-        [refines(state=records.LinkState.DIRECTLY_OUTDATED, edge_hash=digest("affirmed"))]
-    )
-    (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:linkState"] == "directlyOutdated"
-
-
-def test_a_first_write_of_a_pending_edge_needs_no_demotion(tmp_path: Path) -> None:
-    """No incumbent, no affirmed standing to lose."""
-    store = make_case(tmp_path)
-    store.write_edges([refines()])
-    (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:linkState"] == "pending"
-
-
-def test_the_demotion_error_is_an_affirmation_store_error(tmp_path: Path) -> None:
-    """Callers that catch the store's one refusal type keep catching it."""
-    assert issubclass(case.DemotionNotRequestedError, case.AffirmationStoreError)
 
 
 # ── The proofs path ─────────────────────────────────────────────────────────
@@ -1434,12 +1421,6 @@ def test_write_records_appends_the_review_events_of_the_same_write(tmp_path: Pat
     assert len(list(store.nodes())) == len(list(store.edges())) == 1
 
 
-def test_write_records_without_review_events_creates_no_events_document(tmp_path: Path) -> None:
-    store = make_case(tmp_path)
-    store.write_records([requirement()], [refines()])
-    assert not (store.root / store.review_events_path()).exists()
-
-
 def test_write_records_writes_nothing_when_a_document_cannot_be_read(tmp_path: Path) -> None:
     """SEG-SREQ-378: every new content is complete before the first document is replaced."""
     store = make_case(tmp_path)
@@ -1466,4 +1447,4 @@ def test_write_records_replaces_the_review_events_first(
 
     monkeypatch.setattr(_atomic, "replace_file", recording)
     store.write_records([requirement()], [refines()], events=[review_event()])
-    assert replaced == ["events", "nodes", "edges"]
+    assert replaced == ["acts", "nodes", "edges"]

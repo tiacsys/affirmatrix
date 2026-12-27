@@ -87,11 +87,15 @@ an affirmed link from the function that switches the heater
 the assessor takes the lines that the record names from git, without affirmatrix
     [Documentation]    The assessor reads the affirmation from the last commit of the case. It
     ...    names a revision, a file, and the first and the last line of the function.
-    ${events}=    Git    ${CASE}    assessor    show    HEAD:events/review_events.jsonld
+    ${names}=    Git    ${CASE}    assessor    ls-tree    -r    --name-only    HEAD    acts
+    @{reviews}=    Create List
+    FOR    ${name}    IN    @{names.split()}
+        ${act}=    Git    ${CASE}    assessor    show    HEAD:${name}
+        ${reviews}=    Evaluate    [*$reviews, *json.loads($act)['seg:affirmations']]    modules=json
+    END
     ${function}    ${kind}    ${requirement}=    Split String    ${LINK_FROM_CODE}
     ${record}=    Evaluate
-    ...    [e for e in json.loads($events)['@graph'] if e['seg:from'].endswith('/' + $function) and e['seg:to'].endswith('/' + $requirement)]
-    ...    modules=json
+    ...    [e for e in $reviews if e['seg:from'].endswith('/' + $function) and e['seg:to'].endswith('/' + $requirement)]
     Length Should Be    ${record}    1
     ${anchors}=    Set Variable    ${record}[0][seg:fromContentAnchors]
     ${place}=    Set Variable    ${anchors}[seg:bodyHashSource]

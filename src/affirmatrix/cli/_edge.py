@@ -16,6 +16,7 @@ import argparse
 import dataclasses
 import shlex
 from collections.abc import Hashable, Mapping
+from pathlib import PurePosixPath
 
 from affirmatrix import affirmation, drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
@@ -116,15 +117,13 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
             return _outcome.exit_for(_outcome.POSITIVE)
     latest = store.latest_review_events()
     references = (EdgeReference(edge.kind, edge.from_id, edge.to_id) for edge in matched)
-    history = _provenance.CaseHistory(
-        store.root,
-        store.review_events_path(),
-        [latest[reference][0] for reference in references if reference in latest],
-    )
+    acts = {latest[reference][0] for reference in references if reference in latest}
+    paths = {act: store.act_path(act) for act in acts}
+    history = _provenance.CaseHistory(store.root, paths.values())
     changes = _changes.ContentChanges(config)
     contents = _content.CurrentContent(built, current.stream)
     rows = [
-        _shown(built, edge, history, latest, changes, contents, verbose=args.verbose)
+        _shown(built, edge, history, paths, latest, changes, contents, verbose=args.verbose)
         for edge in matched
     ]
     if args.json:
@@ -145,6 +144,7 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     :implements: SEG-SREQ-103
     :implements: SEG-SREQ-104
     :implements: SEG-SREQ-364
+    :implements: SEG-SREQ-465
 
     Two kinds of "cannot" are kept apart. The role is one input for the
     whole invocation, checked once before any edge is even looked at; a
@@ -166,7 +166,7 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     A documentation build that was made with uncommitted changes gives no revision
     either, so without ``--revision`` it refuses the request (SEG-SREQ-435).
 
-    Node records, edge records and review events go to the store in one write.
+    Node records, edge records and the act go to the store in one write.
     So a record that the store refuses keeps all of them out.
     """
     selector = _selector.selector_from_args(args)
@@ -231,6 +231,7 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
             continue
         composed.append(affirmed)
 
+    act: str | None = None
     missing: Mapping[str, int] = {}
     if composed:
         endpoint_nodes = {}
@@ -240,13 +241,14 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
         held = {node.local_id: node for node in store.nodes()}
         stamped = _extraction.stamp(endpoint_nodes.values(), held, config)
         missing = stamped.missing
-        store.write_records(
+        act = store.write_records(
             stamped.nodes,
             [one.edge for one in composed],
             events=[one.event for one in composed],
         )
 
     report = {
+        "act": act,
         "affirmed": [_label(one.edge) for one in composed],
         "notAffirmed": not_affirmed,
     }
@@ -255,6 +257,8 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     else:
         for one in composed:
             print(f"affirmed: {_label(one.edge)}")
+        if act is not None:
+            print(f"act: {store.act_path(act)}")
         _extraction.report(missing)
         for entry in not_affirmed:
             print(f"not affirmed: {entry['edge']} ({entry['reason']})")
@@ -269,7 +273,9 @@ def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
         _outcome.render_refusal(str(error), as_json=args.json)
         return None, None, _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        derivation = drift.derive(recorded=store, current=current.stream)
+        derivation = drift.derive(
+            recorded=store, current=current.stream, earlier=store.affirmed_edges()
+        )
         built = graph.build(derivation)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
@@ -291,6 +297,7 @@ def _shown(
     built,
     edge,
     history: _provenance.CaseHistory,
+    act_paths: Mapping[str, PurePosixPath],
     latest_events: Mapping[EdgeReference, tuple[str, ReviewEvent]],
     changes: _changes.ContentChanges,
     contents: _content.CurrentContent,
@@ -308,9 +315,10 @@ def _shown(
         if tag:
             row["tag"] = tag
     reference = EdgeReference(kind=edge.kind, from_id=edge.from_id, to_id=edge.to_id)
-    event_identifier, latest = latest_events.get(reference, (None, None))
-    if event_identifier is not None:
-        row[_provenance.KEY] = history.provenance(event_identifier)
+    act, latest = latest_events.get(reference, (None, None))
+    if act is not None:
+        row["act"] = act
+        row[_provenance.KEY] = history.provenance(act_paths[act])
     # A pending edge can have an old event: it left the sources and came back.
     if verbose and (latest is None or edge.state is LinkState.PENDING):
         row[_content.KEY] = {

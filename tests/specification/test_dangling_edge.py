@@ -290,16 +290,16 @@ def test_the_gate_names_a_broken_strong_edge_as_broken() -> None:
     assert report.blocked
 
 
-def test_case_sync_writes_a_dangling_edge_as_broken_and_writes_pending_when_the_node_returns(
+def test_case_sync_keeps_a_dangling_edge_which_is_pending_when_the_node_returns(
     tmp_path: Path, capsys
 ) -> None:
-    """Case sync stores a dangling edge as broken, and as pending once the node returns.
+    """Case sync stores a dangling edge. It is broken, and pending once the node returns.
 
     The current stream is a store whose Implements edge starts at an
     implementation the store does not hold. Case sync exits with status 0 and
-    the stored edge document holds that edge in the state broken, with no
-    hash. The store then gains that implementation. The next case sync exits
-    with status 0 and the stored edge is pending, with no hash.
+    the case holds that edge. Graph status gives it as broken. The store then
+    gains that implementation. The next case sync exits with status 0, the case
+    holds the same edge, and graph status gives it as pending.
 
     :verifies: SEG-SREQ-072
     :test-id: SEG-TS-112
@@ -312,14 +312,19 @@ def test_case_sync_writes_a_dangling_edge_as_broken_and_writes_pending_when_the_
         (entry,) = [e for e in entries if e["seg:from"].endswith("/pkg.gone")]
         return entry
 
+    def state() -> str:
+        _, out = run(capsys, "graph", "status", "--json", *world.args())
+        (row,) = [row for row in json.loads(out)["edges"] if row["from"] == "pkg.gone"]
+        return row["state"]
+
     assert run(capsys, "case", "sync", *world.args())[0] == 0
-    assert stored()["seg:linkState"] == "broken"
-    assert "seg:edgeHash" not in stored()
+    before = stored()
+    assert state() == "broken"
 
     nodes = world.store / "nodes" / "implementations.toml"
     with nodes.open("a", encoding="utf-8") as handle:
         handle.write('"pkg.gone" = { apiHash = "api.txt", bodyHash = "body.txt" }\n')
 
     assert run(capsys, "case", "sync", *world.args())[0] == 0
-    assert stored()["seg:linkState"] == "pending"
-    assert "seg:edgeHash" not in stored()
+    assert stored() == before
+    assert state() == "pending"

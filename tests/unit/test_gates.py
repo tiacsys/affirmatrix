@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 from affirmatrix import (
     affirmation,
     case,
@@ -989,7 +990,7 @@ def test_operators_path_from_bootstrap_blocked_to_ready(tmp_path: Path) -> None:
 
     store = case.AffirmationStore(root=tmp_path / "case")
     store.write_nodes([n for n in nodes if n is not run])
-    store.write_edges(strong_edges)
+    affirmed_edges.write_edges(store, strong_edges)
 
     current = Source(nodes, all_edges)
     node_by_id = {node.local_id: node for node in nodes}
@@ -1049,7 +1050,7 @@ def test_operators_path_from_unwaived_failure_to_excused_via_waiver(tmp_path: Pa
 
     store = case.AffirmationStore(root=tmp_path / "case")
     store.write_nodes([n for n in nodes if n is not run])
-    store.write_edges(strong_edges)
+    affirmed_edges.write_edges(store, strong_edges)
 
     current = Source(nodes, all_edges)
     blocked = graph.build(drift.derive(recorded=store, current=current))

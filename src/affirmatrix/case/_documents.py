@@ -20,10 +20,11 @@ how a case describes itself; the schemas describe the entries inside.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date
 from operator import itemgetter
 from pathlib import Path
+from typing import Any
 
 from affirmatrix.case._errors import AffirmationStoreError
 from affirmatrix.identity import Identifiers
@@ -53,6 +54,8 @@ _NODE_FIXED_FIELDS = frozenset(
     {_ID, "type", "seg:localId", _RESULT, _EXPIRY, _APPROVER, _REVISION, _EXTRACTED_FROM}
 )
 _SOURCE_SUFFIX = "Source"
+#: The member of an act that names the act before it.
+PREVIOUS_ACT = "seg:previousAct"
 _SOURCE_MEMBERS = ("seg:sourceRepo", "seg:sourcePath", "seg:sourceLocator")
 _FIRST_LINE, _LAST_LINE = "seg:sourceFirstLine", "seg:sourceLastLine"
 
@@ -213,16 +216,16 @@ def edge_entry(record: EdgeRecord, names: Identifiers) -> Entry:
     out of the entry's identifier. An identifier is an opaque key (ADR-0007),
     and a reader that split one would be relying on a separator that either
     part may itself contain.
+
+    The entry says that the edge exists, and no more. Its state is calculated when a
+    command needs it. The hash it was affirmed against is in the act (ADR-0009).
     """
     entry: Entry = {
         _ID: names.edge(record.kind, record.from_id, record.to_id),
         "type": f"seg:{record.kind}",
         "seg:from": names.node(record.from_id),
         "seg:to": names.node(record.to_id),
-        "seg:linkState": record.state.value,
     }
-    if record.edge_hash is not None:
-        entry["seg:edgeHash"] = hex_digest(record.edge_hash)
     return entry
 
 
@@ -237,18 +240,11 @@ def edge_record(entry: Entry, kind: str, document: Path, names: Identifiers) -> 
     verified by re-minting the edge's identifier from the recovered parts: a
     parse this module cannot reproduce is a parse it refuses to trust.
 
-    The record type re-establishes its own invariants on construction, so an
-    entry hand-edited into a pending edge that carries a hash, or an active one
-    that lacks it, fails here even before the schema is consulted.
+    The record is a pending one. The store adds what the acts say about the edge.
     """
     _refuse_foreign(entry, document, names)
     from_id = _read_endpoint(entry, "seg:from", document, names)
     to_id = _read_endpoint(entry, "seg:to", document, names)
-    edge_hash = (
-        _read_digest(entry, "seg:edgeHash", f"{document} holds {entry[_ID]}, whose")
-        if "seg:edgeHash" in entry
-        else None
-    )
     minted = names.edge(kind, from_id, to_id)
     if entry[_ID] != minted:
         raise AffirmationStoreError(
@@ -260,23 +256,23 @@ def edge_record(entry: Entry, kind: str, document: Path, names: Identifiers) -> 
             from_id=from_id,
             to_id=to_id,
             kind=kind,
-            state=LinkState(str(entry["seg:linkState"])),
-            edge_hash=edge_hash,
+            state=LinkState.PENDING,
         ),
         entry,
         document,
     )
 
 
-def event_entry(event: ReviewEvent, ordinal: int, names: Identifiers) -> Entry:
-    """One review event as a JSON-LD entry, at the position it was appended to.
+def act_document(events: Sequence[ReviewEvent], previous: str | None, names: Identifiers) -> Entry:
+    """One act of affirmation as a JSON-LD document.
 
     :implements: SEG-SREQ-018
+    :implements: SEG-SREQ-456
+    :implements: SEG-SREQ-457
 
-    A review event carries nothing that identifies it — the same edge may be
-    affirmed more than once — so its identity is where it sits in the case's
-    sequence of events. That is available because events are only ever
-    appended.
+    The act holds its role and its reason one time, for all its affirmations. ``previous``
+    is the hash of the act before it, and the first act of a case has none. The document
+    does not hold its own hash, which is its file name.
 
     The revisions inside ``seg:affirmedAt`` are named apart from the endpoint
     fields rather than repeating ``seg:from`` and ``seg:to`` inside a nested
@@ -288,71 +284,82 @@ def event_entry(event: ReviewEvent, ordinal: int, names: Identifiers) -> Entry:
     Each endpoint's named content hashes travel under their own nested
     object, ``seg:fromContentAnchors``/``seg:toContentAnchors``
     (SEG-SREQ-127), paired the same ``Source``-suffix way a node's own
-    entry pairs them — nested rather than flattened into the event's
+    entry pairs them — nested rather than flattened into the affirmation's
     own fields, because the two endpoints' hash-name sets would
     otherwise share one flat namespace and a name common to both kinds
     could not tell them apart.
     """
-    entry = {
-        _ID: names.review_event(ordinal),
-        "type": "seg:ReviewEvent",
-        "seg:from": names.node(event.from_id),
-        "seg:to": names.node(event.to_id),
-        "seg:relation": f"seg:{event.kind}",
-        "seg:fromContentAnchors": _anchor_fields(event.from_content_anchors),
-        "seg:toContentAnchors": _anchor_fields(event.to_content_anchors),
-        "seg:affirmedAt": {
-            "seg:fromRevision": event.from_source_revision,
-            "seg:toRevision": event.to_source_revision,
-        },
-        "seg:affirmingRole": event.role,
-        "seg:reason": event.reason,
+    statements = {(event.role, event.reason) for event in events}
+    if len(statements) != 1:
+        raise AffirmationStoreError("an act has one role and one reason for all its affirmations")
+    ((role, reason),) = statements
+    document: Entry = {
+        "type": "seg:Act",
+        "seg:affirmingRole": role,
+        "seg:reason": reason,
+        "seg:affirmations": [
+            {
+                "seg:from": names.node(event.from_id),
+                "seg:to": names.node(event.to_id),
+                "seg:relation": f"seg:{event.kind}",
+                "seg:edgeHash": hex_digest(event.edge_hash),
+                "seg:fromContentAnchors": _anchor_fields(event.from_content_anchors),
+                "seg:toContentAnchors": _anchor_fields(event.to_content_anchors),
+                "seg:affirmedAt": {
+                    "seg:fromRevision": event.from_source_revision,
+                    "seg:toRevision": event.to_source_revision,
+                },
+            }
+            for event in events
+        ],
     }
-    if event.from_node_hash is not None:
-        entry["seg:fromNodeHash"] = hex_digest(event.from_node_hash)
-    if event.to_node_hash is not None:
-        entry["seg:toNodeHash"] = hex_digest(event.to_node_hash)
-    return entry
+    if previous is not None:
+        document[PREVIOUS_ACT] = previous
+    return document
 
 
-def review_event_record(entry: Entry, document: Path, names: Identifiers) -> ReviewEvent:
-    """One persisted entry back as the review event it serializes.
+def act_events(document: Entry, path: Path, names: Identifiers) -> tuple[ReviewEvent, ...]:
+    """The affirmations of one act back as review events, in the order the act holds them.
 
     :implements: SEG-SREQ-020
 
-    The event's position is not read back into the record: identity-by-position
-    is the events document's rule, and the record type deliberately has no
-    field for it. The edge kind is recovered from ``seg:relation`` by the
-    prefix-only mapping of ADR-0007 — one rule, no translation table.
+    The document has passed its schema. The relation is read back by the prefix-only
+    mapping of ADR-0007: one rule, no translation table.
     """
-    relation = str(entry["seg:relation"])
-    if not relation.startswith(_PREFIX):
-        raise AffirmationStoreError(
-            f"{document} holds {entry[_ID]}, whose relation {relation!r} is not in the "
-            "case's vocabulary"
+    entries: Any = document["seg:affirmations"]
+    return tuple(
+        _review_event(
+            {_ID: f"affirmation {position}", **entry},
+            role=str(document["seg:affirmingRole"]),
+            reason=str(document["seg:reason"]),
+            document=path,
+            names=names,
         )
-    revisions = entry["seg:affirmedAt"]
-    if not isinstance(revisions, Mapping):
-        raise AffirmationStoreError(
-            f"{document} holds {entry[_ID]}, whose seg:affirmedAt is not the pair of "
-            "revisions the judgement was made at"
-        )
+        for position, entry in enumerate(entries, 1)
+    )
+
+
+def _review_event(
+    entry: Entry, *, role: str, reason: str, document: Path, names: Identifiers
+) -> ReviewEvent:
+    for field in ("seg:from", "seg:to"):
+        _refuse_foreign({_ID: entry[field]}, document, names)
+    revisions: Any = entry["seg:affirmedAt"]
     label = f"{document} holds {entry[_ID]}, whose"
     return _reconstructed(
         lambda: ReviewEvent(
             from_id=_read_endpoint(entry, "seg:from", document, names),
             to_id=_read_endpoint(entry, "seg:to", document, names),
-            kind=relation.removeprefix(_PREFIX),
-            from_node_hash=_read_optional_digest(entry, "seg:fromNodeHash", label),
-            to_node_hash=_read_optional_digest(entry, "seg:toNodeHash", label),
+            kind=str(entry["seg:relation"]).removeprefix(_PREFIX),
+            edge_hash=_read_digest(entry, "seg:edgeHash", label),
             from_source_revision=str(revisions["seg:fromRevision"]),
             to_source_revision=str(revisions["seg:toRevision"]),
             from_content_anchors=_read_content_anchor_object(
                 entry, "seg:fromContentAnchors", document
             ),
             to_content_anchors=_read_content_anchor_object(entry, "seg:toContentAnchors", document),
-            role=str(entry["seg:affirmingRole"]),
-            reason=str(entry["seg:reason"]),
+            role=role,
+            reason=reason,
         ),
         entry,
         document,
@@ -419,14 +426,6 @@ def _read_digest(container: Mapping[str, object], field: str, label: str) -> byt
         return digest_from_hex(str(container[field]))
     except ValueError as error:
         raise AffirmationStoreError(f"{label} {field} cannot be read back: {error}") from error
-
-
-def _read_optional_digest(container: Mapping[str, object], field: str, label: str) -> bytes | None:
-    """One digest field back as raw bytes, or ``None`` when the entry has none.
-
-    Absent is a legitimate shape; present and malformed is still refused.
-    """
-    return _read_digest(container, field, label) if field in container else None
 
 
 def _read_named_anchors(
@@ -592,16 +591,17 @@ def collection(entries: Iterable[Entry], context_reference: str) -> bytes:
 
 
 __all__ = [
+    "PREVIOUS_ACT",
     "Entry",
+    "act_document",
+    "act_events",
     "collection",
     "edge_entry",
     "edge_record",
-    "event_entry",
     "merged",
     "node_entry",
     "node_record",
     "read_document",
     "read_entries",
-    "review_event_record",
     "serialized",
 ]

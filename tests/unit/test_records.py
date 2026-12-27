@@ -370,14 +370,13 @@ def test_edge_states_cover_the_specified_vocabulary() -> None:
 # ── Review events ───────────────────────────────────────────────────────────
 
 
-def test_a_review_event_given_node_hashes_carries_them() -> None:
+def test_a_review_event_carries_the_hash_of_its_edge() -> None:
     """SEG-SREQ-024 and SEG-SREQ-025 together: what was affirmed, and against what."""
     event = records.ReviewEvent(
         from_id="SEG-SREQ-001",
         to_id="SEG-SYS-001",
         kind="Refines",
-        from_node_hash=D1,
-        to_node_hash=D2,
+        edge_hash=D1,
         from_source_revision="a" * 40,
         to_source_revision="b" * 40,
         role="RequirementsEngineer",
@@ -385,31 +384,13 @@ def test_a_review_event_given_node_hashes_carries_them() -> None:
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
     )
-    assert event.from_node_hash == D1
-    assert event.to_node_hash == D2
+    assert event.edge_hash == D1
     assert event.from_source_revision == "a" * 40
     assert event.to_source_revision == "b" * 40
 
 
-def test_a_review_event_needs_no_node_hashes() -> None:
-    """SEG-SREQ-127: the named content hashes and their anchors are the binding."""
-    event = records.ReviewEvent(
-        "a",
-        "b",
-        "Refines",
-        "a" * 40,
-        "b" * 40,
-        role="TestEngineer",
-        reason="x",
-        from_content_anchors=content_anchors(),
-        to_content_anchors=content_anchors(D2),
-    )
-    assert (event.from_node_hash, event.to_node_hash) == (None, None)
-
-
-def test_a_review_event_refuses_a_node_hash_that_is_not_a_digest() -> None:
-    """Optional means absent or valid: a hash that is given is still checked."""
-    with pytest.raises(ValueError, match="node hash"):
+def test_a_review_event_refuses_an_edge_hash_that_is_not_a_digest() -> None:
+    with pytest.raises(ValueError, match="hash of the edge"):
         records.ReviewEvent(
             "a",
             "b",
@@ -420,7 +401,7 @@ def test_a_review_event_refuses_a_node_hash_that_is_not_a_digest() -> None:
             reason="x",
             from_content_anchors=content_anchors(),
             to_content_anchors=content_anchors(D2),
-            from_node_hash=b"short",
+            edge_hash=b"short",
         )
 
 
@@ -436,6 +417,7 @@ def test_a_review_event_carries_the_role_it_was_made_in() -> None:
         reason="x",
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
+        edge_hash=D1,
     )
     assert event.role == "TestEngineer"
 
@@ -453,6 +435,7 @@ def test_a_review_event_requires_a_non_empty_role() -> None:
             reason="x",
             from_content_anchors=content_anchors(),
             to_content_anchors=content_anchors(D2),
+            edge_hash=D1,
         )
 
 
@@ -468,6 +451,7 @@ def test_a_role_is_a_free_string_not_a_closed_vocabulary() -> None:
         reason="",
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
+        edge_hash=D1,
     )
     assert event.role == "acting deputy reviewer (annex F)"
 
@@ -485,6 +469,7 @@ def test_a_review_event_preserves_the_reason_verbatim() -> None:
         reason=reason,
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
+        edge_hash=D1,
     )
     assert event.reason == reason
 
@@ -502,6 +487,7 @@ def test_a_review_event_requires_both_source_anchors() -> None:
             reason="x",
             from_content_anchors=content_anchors(),
             to_content_anchors=content_anchors(D2),
+            edge_hash=D1,
         )
     with pytest.raises(ValueError, match="source revision"):
         records.ReviewEvent(
@@ -514,6 +500,7 @@ def test_a_review_event_requires_both_source_anchors() -> None:
             reason="x",
             from_content_anchors=content_anchors(),
             to_content_anchors=content_anchors(D2),
+            edge_hash=D1,
         )
 
 
@@ -528,6 +515,7 @@ def test_a_review_event_is_immutable() -> None:
         "why",
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
+        edge_hash=D1,
     )
     with pytest.raises(dataclasses.FrozenInstanceError):
         event.reason = "different"  # type: ignore[misc]
@@ -545,6 +533,7 @@ def test_a_review_event_accepts_an_empty_reason_but_not_a_missing_one() -> None:
         reason="",
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
+        edge_hash=D1,
     )
     assert event.reason == ""
 
@@ -562,6 +551,7 @@ def test_a_review_event_requires_at_least_one_named_content_hash_per_endpoint() 
             reason="x",
             from_content_anchors={},
             to_content_anchors=content_anchors(D2),
+            edge_hash=D1,
         )
     with pytest.raises(ValueError, match="target endpoint"):
         records.ReviewEvent(
@@ -574,6 +564,7 @@ def test_a_review_event_requires_at_least_one_named_content_hash_per_endpoint() 
             reason="x",
             from_content_anchors=content_anchors(),
             to_content_anchors={},
+            edge_hash=D1,
         )
 
 
@@ -589,6 +580,7 @@ def test_a_review_events_content_anchors_are_immutable_and_equal_by_value() -> N
         reason="x",
         from_content_anchors=content_anchors(),
         to_content_anchors=content_anchors(D2),
+        edge_hash=D1,
     )
     assert event.from_content_anchors == content_anchors()
     with pytest.raises(TypeError):
@@ -637,14 +629,13 @@ def test_no_record_type_offers_a_field_for_content() -> None:
             "from_id",
             "to_id",
             "kind",
-            "from_node_hash",
-            "to_node_hash",
+            # The hash the edge was affirmed against. Only the act holds it (ADR-0009).
+            "edge_hash",
             "from_source_revision",
             "to_source_revision",
             "role",
             "reason",
-            # SEG-SREQ-127 added these: the finer, per-hash record beside the
-            # composite node hashes above, each hash already paired with its
+            # SEG-SREQ-127 added these: the per-hash record, each hash already paired with its
             # anchor — never a hash preimage member itself.
             "from_content_anchors",
             "to_content_anchors",

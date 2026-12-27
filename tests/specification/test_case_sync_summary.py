@@ -23,13 +23,14 @@ import pytest
 
 import case_configuration
 from affirmatrix.case import AffirmationStore
+from affirmatrix.cli import main
 from affirmatrix.records import ContentAnchor, NodeRecord
 
 from . import edge_diff_support as diff
 from . import needs_affirmation_support as needs
 from . import sync_summary_support as support
 from . import vanished_support as stored
-from .evidence_support import LEGACY_CASE
+from .evidence_support import LEGACY_CASE, legacy_case
 from .sync_summary_support import EDGES, IMPLEMENTS, NODES, REFINES, VERIFIES, Items, Links
 
 CALLS = ("Calls", "pkg.fn", "pkg.other")
@@ -219,7 +220,7 @@ def test_the_removed_counts_include_the_stored_evidence(
     """
     monkeypatch.chdir(tmp_path)
     root, stream = tmp_path / "case", tmp_path / "stream"
-    shutil.copytree(LEGACY_CASE / "case", root)
+    legacy_case(root)
     case_configuration.write(root)
     shutil.copytree(LEGACY_CASE / "stream", stream)
     (stream / "nodes" / "test_outcomes.toml").unlink()
@@ -370,24 +371,32 @@ def test_a_kept_vanished_edge_is_held_and_not_removed(tmp_path: Path, capsys, mo
     assert len(stored.stored_edges(world)) == 4
 
 
+def _states(capsys, world: diff.World) -> dict[stored.Edge, str]:
+    where = ["--case", str(world.case), "--current", str(world.root)]
+    capsys.readouterr()
+    main(["graph", "status", "--json", *where])
+    rows = json.loads(capsys.readouterr().out)["edges"]
+    return {(row["kind"], row["from"], row["to"]): row["state"] for row in rows}
+
+
 @pytest.mark.parametrize("what", ["outdated", "broken"])
-def test_an_edge_whose_stored_state_differs_counts_as_a_new_state(
+def test_an_edge_whose_state_the_sync_changes_counts_as_a_new_state(
     tmp_path: Path, capsys, monkeypatch, what: str
 ) -> None:
-    """The number of edges with a new state is the number whose stored state differs.
+    """The number of edges with a new state is the number whose state the sync changes.
 
     The case is synced, and the edges of the requirement and the implementation
     are affirmed. In one case the text of the top requirement changes. In the
     other case the top requirement leaves the stream and its edge stays. Case
-    sync states as many edges with a new state as the case holds with another
-    state than before, and 0 new and 0 removed edges.
+    sync states as many edges with a new state as graph status gives with another
+    state than before the change, and 0 new and 0 removed edges.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-542
     """
     world = _synced(capsys, tmp_path, monkeypatch)
     support.affirm(world, capsys, REFINES, IMPLEMENTS)
-    before = {edge: row["seg:linkState"] for edge, row in stored.stored_edges(world).items()}
+    before = _states(capsys, world)
     if what == "outdated":
         world.change(support.file_of("SYS-1", "contentHash"))
     else:
@@ -396,7 +405,7 @@ def test_an_edge_whose_stored_state_differs_counts_as_a_new_state(
 
     out = support.sync(world, capsys)
 
-    after = {edge: row["seg:linkState"] for edge, row in stored.stored_edges(world).items()}
+    after = _states(capsys, world)
     differing = [edge for edge in before if before[edge] != after[edge]]
     assert REFINES in differing
     assert support.links(out) == Links(new=0, removed=0, new_state=len(differing), held=3)

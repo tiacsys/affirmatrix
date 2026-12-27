@@ -132,9 +132,9 @@ def compose(
     anything :func:`affirmable` refuses is refused whole. ``from_node`` and
     ``to_node`` are the edge's *current* endpoint records — what the reviewer
     judged today — and the event binds their hashes, not the ones the edge
-    was last affirmed against, which would re-sign the past. Only the edge
-    record folds the two composite node hashes, into the hash it is affirmed
-    against; the event carries each endpoint's own ``content_anchors``
+    was last affirmed against, which would re-sign the past. The event holds the
+    hash that the edge is affirmed against, which folds the two composite node
+    hashes. The event carries each endpoint's own ``content_anchors``
     unchanged — every named content hash the endpoint carries, each already
     paired with the anchor it was found at — so the
     finer, per-hash record a later comparison reads is exactly what the two
@@ -171,6 +171,9 @@ def compose(
         )
     from_node_hash = commitment.node_hash(from_node.kind, from_node.content_hashes)
     to_node_hash = commitment.node_hash(to_node.kind, to_node.content_hashes)
+    edge_hash = commitment.edge_hash(
+        edge.from_id, edge.to_id, edge.kind, from_node_hash, to_node_hash
+    )
     return Affirmation(
         event=ReviewEvent(
             from_id=edge.from_id,
@@ -182,14 +185,13 @@ def compose(
             to_content_anchors=to_node.content_anchors,
             role=role,
             reason=reason,
+            edge_hash=edge_hash,
         ),
         edge=EdgeRecord(
             from_id=edge.from_id,
             to_id=edge.to_id,
             kind=edge.kind,
             state=LinkState.ACTIVE,
-            edge_hash=commitment.edge_hash(
-                edge.from_id, edge.to_id, edge.kind, from_node_hash, to_node_hash
-            ),
+            edge_hash=edge_hash,
         ),
     )

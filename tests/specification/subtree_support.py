@@ -210,7 +210,7 @@ def affirmed_edges(world: World) -> set[Edge]:
     store = case.AffirmationStore(root=world.case)
     return {
         (reference.kind, reference.from_id, reference.to_id)
-        for reference in store.latest_review_event_identifiers()
+        for reference in store.latest_review_events()
     }
 
 

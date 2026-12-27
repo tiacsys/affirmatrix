@@ -16,9 +16,7 @@ came from disk or from a producer. Its write face is exclusive.
 
 Write policy (ADR-0008): writes land in place in the working ``case/`` by
 default, each record appearing only once it is complete (SEG-SREQ-022), never
-removing a record unless removal was requested (SEG-SREQ-023), never letting a
-write strip an edge record of the hash it was affirmed against unless demotion
-of that edge was requested (SEG-SREQ-051), and never outside the write root it
+removing a record unless removal was requested (SEG-SREQ-023), and never outside the write root it
 was given (SEG-SREQ-021). An output directory can relocate that root. The tool
 performs no version-control operations of its own — the review surface is the
 working tree, and a maintainer records it.
@@ -43,9 +41,9 @@ commits as a store act.
 **The read face, as built.** The same class presents the case back as a record
 source: ``nodes()`` and ``edges()`` satisfy the protocol structurally and
 supply the *recorded* stream, and ``review_events()`` — outside the protocol —
-returns the recorded judgements in the order they were appended, and
+returns the recorded judgements in the order of the chain of acts, and
 ``latest_review_events()`` gives, for each edge, its last event with the
-identifier the events document holds for it, as written. Every call
+act that holds it. Every call
 re-reads the case, validates each entry against the case's own schemas, and
 reconstructs records carrying case-local identifiers again — the minting of
 ADR-0007 undone at the one boundary that performed it. Reading writes nothing.
@@ -77,8 +75,8 @@ document faces).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass, replace
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
@@ -86,6 +84,7 @@ from types import MappingProxyType
 
 from affirmatrix import taxonomy
 from affirmatrix.case import (
+    _acts,
     _atomic,
     _configuration,
     _documents,
@@ -93,11 +92,12 @@ from affirmatrix.case import (
     _uncommitted,
     _validation,
 )
-from affirmatrix.case._errors import AffirmationStoreError, DemotionNotRequestedError
+from affirmatrix.case._acts import Rechained
+from affirmatrix.case._errors import RECHAIN, AffirmationStoreError, ForkedChainError
 from affirmatrix.case._uncommitted import BuildReference
 from affirmatrix.config import LOCAL_FILE, PROJECT_FILE
 from affirmatrix.identity import BASE, Identifiers
-from affirmatrix.records import EdgeRecord, EdgeReference, NodeRecord, ReviewEvent
+from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, NodeRecord, ReviewEvent
 
 _PACKAGE_DATA = resources.files(__package__)
 
@@ -117,8 +117,8 @@ class AffirmationStore:
     self-describing files are missing, and only then looks at records.
 
     The read face is a record source, supplying the *recorded* stream
-    (``records.SourceRole.RECORDED``): edge records re-enter carrying the state
-    and hash they were last left with, and every identifier is case-local
+    (``records.SourceRole.RECORDED``): edge records re-enter carrying the
+    hash of their last affirmation, which an act holds, and every identifier is case-local
     again. Reading is the one direction that refuses a missing case instead of
     creating it — an absent root read as empty would tell drift detection that
     nothing was ever affirmed, and a mistyped path deserves a message about a
@@ -195,35 +195,35 @@ class AffirmationStore:
         return self._node_records(self._readable())
 
     def edges(self) -> Iterator[EdgeRecord]:
-        """The edge records the case holds, each with its stored state and hash.
+        """The edge records the case holds, each with the hash of its last affirmation.
 
         :implements: SEG-SREQ-020
+        :implements: SEG-SREQ-461
 
         This is the recorded stream drift detection compares against a current
         one: what an edge was last affirmed with is a fact about the past, read
-        from the record and never recomputed.
+        from the last act that affirms it and never recomputed. An edge that no act
+        affirms is pending.
         """
         return self._edge_records(self._readable())
 
     def review_events(self) -> Iterator[ReviewEvent]:
-        """The recorded judgements, in the order they were appended.
+        """The recorded judgements, in the order of the chain of acts.
 
         :implements: SEG-SREQ-020
 
         Deliberately outside the record-source protocol, which carries nodes
-        and edges only. Position is identity for a review event, so order is
-        the one thing this stream must preserve — and the one thing a consumer
-        needing the next ordinal has to count; the record type carries no
-        ordinal field, because that would be a second spelling of position.
+        and edges only. The last event for an edge counts, so order is the one
+        thing this stream must preserve.
         """
         return self._review_event_records(self._readable())
 
     def latest_review_event(self, edge: EdgeReference) -> ReviewEvent | None:
-        """The most recently appended review event naming this edge, if any.
+        """The last review event in the chain that names this edge, if any.
 
         A read-face query over :meth:`review_events`, not a new stream: which
         event is "the affirming one" for an edge is a question about this
-        store's own append order, so it is answered here rather than by a
+        store's own order, so it is answered here rather than by a
         caller re-deriving it. ``None`` when the edge has never been
         affirmed — the same absence :meth:`edges` reports as a pending edge
         carrying no stored hash.
@@ -235,38 +235,72 @@ class AffirmationStore:
         return latest
 
     def latest_review_events(self) -> Mapping[EdgeReference, tuple[str, ReviewEvent]]:
-        """The last review event of every edge that has one, with its identifier.
+        """The last review event of every edge that has one, with the hash of its act.
 
-        Each identifier is the one the events document holds for the event, as
-        written. It is never minted again from the position of the event. A
-        search of the history of the case needs the text that the document
-        holds. The last event of an edge is the one that
-        :meth:`latest_review_event` chooses, by the order of appending. An edge
-        that was never affirmed has no entry. One read of the document serves
-        every edge.
+        The last event of an edge is the one that :meth:`latest_review_event`
+        chooses, by the order of the chain. An edge that was never affirmed has no
+        entry. One read of the acts serves every edge.
         """
         latest: dict[EdgeReference, tuple[str, ReviewEvent]] = {}
-        for identifier, event in self._identified_review_events(self._readable()):
-            reference = EdgeReference(kind=event.kind, from_id=event.from_id, to_id=event.to_id)
-            latest[reference] = (identifier, event)
+        for act, event in self._events_by_act(self._readable()):
+            latest[_reference(event)] = (act, event)
         return MappingProxyType(latest)
 
-    def latest_review_event_identifiers(self) -> Mapping[EdgeReference, str]:
-        """The identifier of the last review event of every edge that has one.
+    def affirmed_edges(self) -> tuple[EdgeRecord, ...]:
+        """Every edge that an act affirms, with its last hash, also one that the case lost.
 
-        The identifiers of :meth:`latest_review_events`, without the events.
+        :implements: SEG-SREQ-469
+
+        An edge record can go and come back. Its acts stay, so a producer that
+        brings the edge back finds what it was affirmed against.
         """
-        return MappingProxyType(
-            {edge: identifier for edge, (identifier, _) in self.latest_review_events().items()}
+        return tuple(
+            EdgeRecord(
+                from_id=reference.from_id,
+                to_id=reference.to_id,
+                kind=reference.kind,
+                state=LinkState.ACTIVE,
+                edge_hash=edge_hash,
+            )
+            for reference, edge_hash in self._affirmed(self._readable()).items()
         )
 
-    def review_events_path(self) -> PurePosixPath:
-        """The path of the events document under the case root, as a repository names it.
+    def acts(self) -> tuple[str, ...]:
+        """The hashes of the acts of the case, from the first to the last one.
 
-        Report-only: it reads nothing. A reader that searches the history of
-        the case for a review event needs this name and does not assemble it.
+        :implements: SEG-SREQ-459
         """
-        return _layout.events_document_name()
+        return _acts.chain(_acts.load(self.root, self._readable()))
+
+    def act_path(self, digest: str) -> PurePosixPath:
+        """The path of an act under the case root, as a repository names it.
+
+        Report-only: it reads nothing. A reader of the history of the case needs
+        this name and does not assemble it.
+        """
+        return _layout.act_document_name(digest)
+
+    def unordered_acts(self) -> frozenset[str]:
+        """The hashes of the acts of the case, also when they are not one chain."""
+        return frozenset(_acts.load(self.root, self._readable()))
+
+    def rechained(self, own: Collection[str]) -> tuple[Rechained, ...]:
+        """What :meth:`rechain` has to change to put the acts of ``own`` behind all others."""
+        return _acts.rechained(_acts.load(self.root, self._readable()), own)
+
+    def rechain(self, changes: Iterable[Rechained]) -> None:
+        """Replace acts by the same acts behind another one.
+
+        :implements: SEG-SREQ-463
+
+        The new files are written before the old ones go. A crash in between
+        leaves more acts than before, and never fewer.
+        """
+        changes = tuple(changes)
+        for change in changes:
+            _atomic.replace_file(_layout.act_document(self.root, change.new), change.payload)
+        for change in changes:
+            _layout.act_document(self.root, change.old).unlink()
 
     def snapshot_ids(self) -> tuple[str, ...]:
         """The identifier of every evidence package the case holds, in name order.
@@ -297,14 +331,14 @@ class AffirmationStore:
     def missing_schemas(self) -> frozenset[str]:
         """Every schema this case's own ``schema/`` directory is missing.
 
-        Named against the full declared set — every node, edge, review-event
+        Named against the full declared set — every node, edge, act
         and proof-document schema the package itself carries — never seeded
         by asking; seeding is a write face's job, this one only looks.
         """
         declared = (
             frozenset(_layout.NODE_SCHEMAS.values())
             | frozenset(_layout.EDGE_SCHEMAS.values())
-            | {_layout.EVENT_SCHEMA}
+            | {_layout.ACT_SCHEMA}
             | frozenset(_layout.PROOF_DOCUMENT_SCHEMAS.values())
         )
         directory = _layout.schema_directory(self.root)
@@ -328,6 +362,7 @@ class AffirmationStore:
                 yield _documents.node_record(entry, kind, document, self.names)
 
     def _edge_records(self, schemas: _validation.SchemaSet) -> Iterator[EdgeRecord]:
+        affirmed = self._affirmed(schemas)
         for kind in sorted(_layout.EDGE_DOCUMENTS):
             document = _layout.edge_document(self.root, kind)
             for entry in _documents.read_entries(document):
@@ -337,53 +372,42 @@ class AffirmationStore:
                     _layout.edge_schema(kind),
                     f"{document} holds {entry['id']}, which",
                 )
-                yield _documents.edge_record(entry, kind, document, self.names)
+                edge = _documents.edge_record(entry, kind, document, self.names)
+                edge_hash = affirmed.get(_reference(edge))
+                if edge_hash is not None:
+                    edge = replace(edge, state=LinkState.ACTIVE, edge_hash=edge_hash)
+                yield edge
 
     def _review_event_records(self, schemas: _validation.SchemaSet) -> Iterator[ReviewEvent]:
-        for _, event in self._identified_review_events(schemas):
+        for _, event in self._events_by_act(schemas):
             yield event
 
-    def _identified_review_events(
-        self, schemas: _validation.SchemaSet
-    ) -> Iterator[tuple[str, ReviewEvent]]:
-        """Each review event with the identifier its entry holds, in the order appended."""
-        document = _layout.events_document(self.root)
-        for entry in _documents.read_entries(document):
-            _validation.validate_entry(
-                schemas, entry, _layout.EVENT_SCHEMA, f"{document} holds {entry['id']}, which"
-            )
-            yield str(entry["id"]), _documents.review_event_record(entry, document, self.names)
+    def _events_by_act(self, schemas: _validation.SchemaSet) -> Iterator[tuple[str, ReviewEvent]]:
+        """Each review event with the hash of its act, in the order of the chain."""
+        acts = _acts.load(self.root, schemas)
+        for digest in _acts.chain(acts):
+            path = _layout.act_document(self.root, digest)
+            for event in _documents.act_events(acts[digest], path, self.names):
+                yield digest, event
+
+    def _affirmed(self, schemas: _validation.SchemaSet) -> dict[EdgeReference, bytes]:
+        """The hash that each edge was last affirmed against."""
+        return {_reference(event): event.edge_hash for _, event in self._events_by_act(schemas)}
 
     def write_nodes(self, records: Iterable[NodeRecord]) -> None:
         """Persist node records, one document rewritten per kind touched.
 
         :implements: SEG-SREQ-227
         """
-        schemas = self._prepared()
-        self._rewrite(self._node_rewrites(self._node_batch(schemas, records)))
+        self.write_records(records, ())
 
-    def write_edges(
-        self, records: Iterable[EdgeRecord], *, demote: Iterable[EdgeReference] = ()
-    ) -> None:
+    def write_edges(self, records: Iterable[EdgeRecord]) -> None:
         """Persist edge records, one document rewritten per kind touched.
 
-        :implements: SEG-SREQ-051
         :implements: SEG-SREQ-227
-
-        A record that would replace an incumbent carrying the hash it was
-        affirmed against with one carrying none is a demotion, and a demotion
-        happens only when ``demote`` names that edge. The stream itself is
-        never the request — a current stream, every edge pending, must not be
-        able to reset what the case says was affirmed — and naming is per
-        edge, never a flag over the write. A name that licenses nothing is
-        refused too: a request that silently did nothing would be
-        indistinguishable from one that worked. Either disagreement refuses
-        the whole batch before a byte lands, as validation already does.
+        :implements: SEG-SREQ-462
         """
-        schemas = self._prepared()
-        batch = self._edge_batch(schemas, records)
-        self._check_demotions(batch, frozenset(demote))
-        self._rewrite(self._edge_rewrites(batch))
+        self.write_records((), records)
 
     def write_records(
         self,
@@ -391,37 +415,59 @@ class AffirmationStore:
         edges: Iterable[EdgeRecord],
         *,
         events: Iterable[ReviewEvent] = (),
-        demote: Iterable[EdgeReference] = (),
-    ) -> None:
-        """Persist node records, edge records and review events together, or persist nothing.
+    ) -> str | None:
+        """Persist node records, edge records and one act together, or persist nothing.
 
         :implements: SEG-SREQ-227
         :implements: SEG-SREQ-378
+        :implements: SEG-SREQ-456
+        :implements: SEG-SREQ-457
+        :implements: SEG-SREQ-462
 
-        Every batch is validated, and the demotions are checked, before the
-        first document is replaced. A refusal anywhere therefore leaves every
-        document as it was. Separate calls of :meth:`write_nodes`,
-        :meth:`write_edges` and :meth:`append_review_events` cannot promise
-        that, because the first records are already written when a later call
-        is refused.
+        Every batch is validated before the first document is replaced. A refusal
+        anywhere therefore leaves every document as it was. Separate calls of
+        :meth:`write_nodes` and :meth:`write_edges` cannot promise that, because
+        the first records are already written when a later call is refused.
 
-        The review events are appended, as :meth:`append_review_events` does
-        it, and their document is replaced first. A write that a crash
-        interrupts can leave a review event without its edge record. It never
-        leaves an affirmed edge without its review event.
+        The events are one act. It is written first, so a write that a crash
+        interrupts can leave an act without its edge record. An edge record holds
+        neither its state nor its hash. A record that claims a hash which no act
+        holds is refused, because the claim would be lost without a word.
+
+        Returns the hash of the act, or ``None`` when there are no events.
         """
         schemas = self._prepared()
         node_batch = self._node_batch(schemas, nodes)
+        edges = tuple(edges)
         edge_batch = self._edge_batch(schemas, edges)
-        self._check_demotions(edge_batch, frozenset(demote))
-        event_batch = self._event_batch(schemas, events)
-        self._rewrite(
-            [
-                *self._event_rewrites(event_batch),
-                *self._node_rewrites(node_batch),
-                *self._edge_rewrites(edge_batch),
-            ]
+        events = tuple(events)
+        if any(edge.edge_hash is not None for edge in edges):
+            affirmed = self._affirmed(schemas)
+            affirmed.update((_reference(event), event.edge_hash) for event in events)
+            for edge in edges:
+                if edge.edge_hash not in (None, affirmed.get(_reference(edge))):
+                    raise AffirmationStoreError(
+                        f"edge {_edge_label(_reference(edge))} has an affirmed hash that is not "
+                        "the one of its last act"
+                    )
+        act = self._act(schemas, events) if events else None
+        payloads = self._payloads(
+            [*self._node_rewrites(node_batch), *self._edge_rewrites(edge_batch)]
         )
+        if act is not None:
+            _atomic.replace_file(_layout.act_document(self.root, act[0]), act[1])
+        for document, payload in payloads:
+            _atomic.replace_file(document, payload)
+        return None if act is None else act[0]
+
+    def _act(
+        self, schemas: _validation.SchemaSet, events: tuple[ReviewEvent, ...]
+    ) -> tuple[str, bytes]:
+        """The act of these events behind the last one of the case, validated: hash and bytes."""
+        line = _acts.chain(_acts.load(self.root, schemas))
+        document = _documents.act_document(events, line[-1] if line else None, self.names)
+        _validation.validate_entry(schemas, document, _layout.ACT_SCHEMA, "the act")
+        return _acts.serialized(document)
 
     def _node_batch(
         self, schemas: _validation.SchemaSet, records: Iterable[NodeRecord]
@@ -443,9 +489,9 @@ class AffirmationStore:
 
     def _edge_batch(
         self, schemas: _validation.SchemaSet, records: Iterable[EdgeRecord]
-    ) -> dict[str, list[tuple[EdgeRecord, _documents.Entry]]]:
+    ) -> dict[str, list[_documents.Entry]]:
         """The entries to write, by edge kind, each validated; an evidence edge is refused."""
-        batch: dict[str, list[tuple[EdgeRecord, _documents.Entry]]] = {}
+        batch: dict[str, list[_documents.Entry]] = {}
         for record in records:
             if record.kind in taxonomy.evidence_edge_kinds():
                 raise AffirmationStoreError(
@@ -460,94 +506,25 @@ class AffirmationStore:
                 _layout.edge_schema(record.kind),
                 f"edge {record.from_id!r} -> {record.to_id!r}",
             )
-            batch.setdefault(record.kind, []).append((record, entry))
-        return batch
-
-    def _event_batch(
-        self, schemas: _validation.SchemaSet, events: Iterable[ReviewEvent]
-    ) -> list[_documents.Entry]:
-        """The entries to append, each numbered after the recorded ones and validated."""
-        document = _layout.events_document(self.root)
-        existing = _documents.read_entries(document)
-        recorded = {entry["id"] for entry in existing}
-        batch: list[_documents.Entry] = []
-        for ordinal, event in enumerate(events, start=len(existing) + 1):
-            entry = _documents.event_entry(event, ordinal, self.names)
-            if entry["id"] in recorded:
-                raise AffirmationStoreError(
-                    f"{document} already holds an event at position {ordinal}; its events are "
-                    "not numbered as they were appended and appending would overwrite one"
-                )
-            _validation.validate_entry(
-                schemas, entry, _layout.EVENT_SCHEMA, f"review event {entry['id']}"
-            )
-            batch.append(entry)
+            batch.setdefault(record.kind, []).append(entry)
         return batch
 
     def _node_rewrites(self, batch: Mapping[str, list[_documents.Entry]]) -> list[_Rewrite]:
         return [(_layout.node_document(self.root, kind), batch[kind]) for kind in batch]
 
-    def _edge_rewrites(
-        self, batch: Mapping[str, list[tuple[EdgeRecord, _documents.Entry]]]
-    ) -> list[_Rewrite]:
-        return [
-            (_layout.edge_document(self.root, kind), [entry for _, entry in pairs])
-            for kind, pairs in batch.items()
-        ]
+    def _edge_rewrites(self, batch: Mapping[str, list[_documents.Entry]]) -> list[_Rewrite]:
+        return [(_layout.edge_document(self.root, kind), batch[kind]) for kind in batch]
 
-    def _event_rewrites(self, batch: list[_documents.Entry]) -> list[_Rewrite]:
-        return [(_layout.events_document(self.root), batch)] if batch else []
-
-    def _check_demotions(
-        self,
-        batch: Mapping[str, list[tuple[EdgeRecord, _documents.Entry]]],
-        requested: frozenset[EdgeReference],
-    ) -> None:
-        """Refuse a write whose demotions and demotion request disagree.
-
-        Both directions are collected across the whole batch before either
-        raises, so one refusal is one complete diagnosis — the shape removal
-        and validation refusals already have.
-        """
-        demoted: set[EdgeReference] = set()
-        unrequested: list[str] = []
-        for kind, pairs in batch.items():
-            document = _layout.edge_document(self.root, kind)
-            incumbents = {entry["id"]: entry for entry in _documents.read_entries(document)}
-            for record, entry in pairs:
-                incumbent = incumbents.get(entry["id"])
-                if incumbent is None or "seg:edgeHash" not in incumbent:
-                    continue
-                if "seg:edgeHash" in entry:
-                    continue
-                reference = EdgeReference(kind=kind, from_id=record.from_id, to_id=record.to_id)
-                demoted.add(reference)
-                if reference not in requested:
-                    unrequested.append(_edge_label(reference))
-        unused = sorted(_edge_label(reference) for reference in requested - demoted)
-        problems = []
-        if unrequested:
-            problems.append(
-                f"would strip the affirmed hash from {', '.join(sorted(unrequested))}, "
-                "and demotion of those edges was not requested"
-            )
-        if unused:
-            problems.append(f"does not demote {', '.join(unused)}, whose demotion was requested")
-        if problems:
-            raise DemotionNotRequestedError(f"this write {'; and it '.join(problems)}")
-
-    def append_review_events(self, events: Iterable[ReviewEvent]) -> None:
-        """Add review events to the case, after the ones already recorded.
+    def append_review_events(self, events: Iterable[ReviewEvent]) -> str | None:
+        """Add one act with these review events to the case, behind the last one.
 
         :implements: SEG-SREQ-033
 
-        Append-only. An event already in the document is never rewritten and
-        never re-numbered, so a recorded affirmation changes only when someone
-        asks for the change — and the one operation that could quietly reword
-        one does not exist.
+        An act that is there is never rewritten, so a recorded affirmation changes
+        only when someone asks for the change. Only :meth:`rechain` replaces an
+        act, and it changes nothing in it but the name of the act before it.
         """
-        schemas = self._prepared()
-        self._rewrite(self._event_rewrites(self._event_batch(schemas, events)))
+        return self.write_records((), (), events=events)
 
     def remove_nodes(self, kind: str, local_ids: Iterable[str]) -> None:
         """Remove the named node records, and only those.
@@ -718,6 +695,7 @@ class AffirmationStore:
             raise AffirmationStoreError(
                 f"{self.root} is not a readable case: there is no directory to read"
             )
+        self._refuse_former_format()
         missing = [
             name
             for name, present in (
@@ -740,18 +718,31 @@ class AffirmationStore:
         validating, and a case whose schemas have been damaged should still be
         one a maintainer can take a record out of.
         """
+        self._refuse_former_format()
         self._ensure_layout()
         return _validation.load(_layout.schema_directory(self.root))
 
-    def _rewrite(self, rewrites: Iterable[_Rewrite]) -> None:
-        """Replace each collection document with itself plus its new entries.
+    def _refuse_former_format(self) -> None:
+        """Refuse a case with one document for all events, instead of reading no act.
+
+        :implements: SEG-SREQ-464
+        """
+        former = _layout.resolved_under(self.root, *_layout.FORMER_EVENTS_DOCUMENT)
+        if former.exists():
+            raise AffirmationStoreError(
+                f"{self.root} has the format of an earlier version: its affirmations are in "
+                f"{former}, and not in one file for each act. This version cannot read them"
+            )
+
+    def _payloads(self, rewrites: Iterable[_Rewrite]) -> list[tuple[Path, bytes]]:
+        """Each collection document with its bytes after the write.
 
         :implements: SEG-SREQ-378
 
         The new content of every document is complete before the first one is
         replaced. So a document that cannot be read refuses the whole write.
         """
-        payloads = [
+        return [
             (
                 document,
                 _documents.collection(
@@ -761,8 +752,6 @@ class AffirmationStore:
             )
             for document, entries in rewrites
         ]
-        for document, payload in payloads:
-            _atomic.replace_file(document, payload)
 
     def _remove(self, document: Path, targets: Mapping[str, str]) -> None:
         """Drop the named entries from one collection document.
@@ -821,6 +810,11 @@ def _seed(target: Path, source: Traversable) -> None:
         _atomic.replace_file(target, source.read_bytes())
 
 
+def _reference(record: EdgeRecord | ReviewEvent) -> EdgeReference:
+    """The edge that a record is about."""
+    return EdgeReference(kind=record.kind, from_id=record.from_id, to_id=record.to_id)
+
+
 def _edge_label(reference: EdgeReference) -> str:
     """One edge, named for a refusal message."""
     return f"{reference.from_id!r} -> {reference.to_id!r} ({reference.kind})"
@@ -829,6 +823,8 @@ def _edge_label(reference: EdgeReference) -> str:
 __all__ = [
     "AffirmationStore",
     "AffirmationStoreError",
-    "DemotionNotRequestedError",
+    "RECHAIN",
+    "ForkedChainError",
+    "Rechained",
     "read_package_directory",
 ]

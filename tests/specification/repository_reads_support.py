@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import _repository, main
@@ -278,7 +279,7 @@ def case_answers(case: Path, extra: dict[str, str] | None = None) -> dict[str, t
     calls = {
         "top level": ["rev-parse", "--show-toplevel"],
         "head": ["rev-parse", "--verify", "--quiet", "HEAD"],
-        "log": ["log", "--reverse", "--format=%H", "--", prov.EVENTS_FILE],
+        "log": ["log", "--reverse", "--format=%H", "--", "acts"],
     }
     answers = {}
     for name, arguments in calls.items():
@@ -393,9 +394,8 @@ def changed_lines(row: dict | None, side: str) -> tuple[list[str], list[str]] | 
 
 def event_revisions(case: Path) -> set[str]:
     """The source revisions that the review events of the case hold."""
-    document = json.loads(prov.events_text(case))
     found: set[str] = set()
-    for entry in document["@graph"]:
+    for entry in affirmed_edges.affirmations(case):
         found.update(entry["seg:affirmedAt"].values())
     return found
 

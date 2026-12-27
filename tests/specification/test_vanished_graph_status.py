@@ -18,8 +18,6 @@ from pathlib import Path
 
 import pytest
 
-from affirmatrix.records import LinkState
-
 from . import vanished_support as base
 from .evidence_support import World, run
 
@@ -79,58 +77,23 @@ def test_a_vanished_affirmed_edge_turns_the_verdict(tmp_path: Path, capsys, othe
     assert status == 1
 
 
-@pytest.mark.parametrize(
-    "state",
-    [
-        LinkState.DIRECTLY_OUTDATED,
-        LinkState.TRANSITIVELY_SUSPECT,
-        LinkState.DOUBLY_OUTDATED,
-        LinkState.BROKEN,
-    ],
-    ids=lambda state: state.value,
-)
-def test_the_stored_state_of_an_affirmed_edge_does_not_matter(
-    tmp_path: Path, capsys, state: LinkState
-) -> None:
-    """A vanished edge with a stored hash turns the verdict, whatever state the case stores.
-
-    One Refines edge is affirmed. The case then stores it with its hash and
-    with a state other than active: directly outdated, transitively suspect,
-    doubly outdated or broken. The edge leaves the current stream. Graph status
-    exits with status 1.
-
-    :verifies: SEG-SREQ-138
-    :test-id: SEG-TS-457
-    """
-    world = _synced(capsys, tmp_path, [FIRST, *KEPT], [FIRST])
-    base.restate(world, FIRST, state)
-    base.write_stream(world, nodes=NODES, edges=KEPT)
-
-    status, rows = base.status_rows(capsys, world)
-
-    assert "state" not in rows[FIRST]
-    assert status == 1
-
-
-@pytest.mark.parametrize("stored", ["pending", "broken"])
+@pytest.mark.parametrize("ends", ["both", "one"])
 def test_a_vanished_edge_that_was_never_affirmed_does_not_turn_the_verdict(
-    tmp_path: Path, capsys, stored: str
+    tmp_path: Path, capsys, ends: str
 ) -> None:
     """A vanished edge that was never affirmed gives exit status 0.
 
-    A Refines edge is never affirmed. In one case both its ends are present,
-    and the case stores it as pending. In the other case it ends at a
-    requirement that the stream does not hold, and the case stores it as
-    broken. The edge then leaves the current stream. Every other edge is
-    pending. Graph status lists the vanished edge without a state and exits
-    with status 0.
+    A Refines edge is never affirmed. In one case both its ends are present.
+    In the other case it ends at a requirement that the stream does not hold.
+    The edge then leaves the current stream. Every other edge is pending. Graph
+    status lists the vanished edge without a state and exits with status 0.
 
     :verifies: SEG-SREQ-380
     :test-id: SEG-TS-458
     """
-    edge = FIRST if stored == "pending" else ("Refines", "SREQ-2", "SYS-GONE")
+    edge = FIRST if ends == "both" else ("Refines", "SREQ-2", "SYS-GONE")
     world = _synced(capsys, tmp_path, [edge, *KEPT])
-    assert base.stored_edges(world)[edge]["seg:linkState"] == stored
+    assert edge in base.stored_edges(world)
     base.write_stream(world, nodes=NODES, edges=KEPT)
 
     status, rows = base.status_rows(capsys, world)
@@ -161,15 +124,12 @@ def test_one_affirmed_vanished_edge_among_others_turns_the_verdict(tmp_path: Pat
 def _four_vanished(capsys, tmp_path: Path) -> tuple[World, dict[base.Edge, bool]]:
     """Four vanished edges and, for each, whether it was affirmed.
 
-    One was affirmed and is stored as active, one was affirmed and is stored as
-    broken, one was never affirmed and is pending, and one was never affirmed
-    and is stored as broken.
+    Two were affirmed. Two were never affirmed, and one of these ends at a node that
+    is not there.
     """
     dangling = (FOURTH[0], FOURTH[1], "SYS-GONE")
     world = _synced(capsys, tmp_path, [FIRST, SECOND, THIRD, dangling, *KEPT], [FIRST, SECOND])
-    base.restate(world, SECOND, LinkState.BROKEN)
-    assert base.stored_edges(world)[THIRD]["seg:linkState"] == "pending"
-    assert base.stored_edges(world)[dangling]["seg:linkState"] == "broken"
+    assert {THIRD, dangling} <= set(base.stored_edges(world))
     base.write_stream(world, nodes=NODES, edges=KEPT)
     return world, {FIRST: True, SECOND: True, THIRD: False, dangling: False}
 
@@ -179,9 +139,8 @@ def test_the_text_listing_says_whether_each_vanished_edge_was_affirmed(
 ) -> None:
     """The text of graph status says for each vanished edge whether it was affirmed.
 
-    Four Refines edges leave the current stream. Two were affirmed, and the
-    case stores one of them as active and one as broken. Two were never
-    affirmed, and the case stores one of them as pending and one as broken.
+    Four Refines edges leave the current stream. Two were affirmed. Two were
+    never affirmed, and one of these ends at a node that is not there.
     The line of each affirmed edge says that it was affirmed. The line of each
     other edge says that it was not.
 
@@ -201,9 +160,8 @@ def test_the_json_listing_says_whether_each_vanished_edge_was_affirmed(
     """The JSON of graph status says for each vanished edge whether it was affirmed.
 
     The stream and the case are as for the text listing: two vanished edges
-    were affirmed and two were not, and a stored state of broken occurs on both
-    sides. The row of each vanished edge has no state and a boolean field that
-    says whether the edge was affirmed.
+    were affirmed and two were not. The row of each vanished edge has no state
+    and a boolean field that says whether the edge was affirmed.
 
     :verifies: SEG-SREQ-381
     :test-id: SEG-TS-461

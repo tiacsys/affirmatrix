@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 from affirmatrix import case, commitment, taxonomy
 from affirmatrix.cli import main
 from affirmatrix.records import ContentAnchor, EdgeRecord, LinkState, NodeRecord
@@ -122,7 +123,8 @@ def test_graph_status_naming_a_suspect_or_broken_edge_is_the_negative_verdict(
     hashes = {n.local_id: commitment.node_hash(n.kind, n.content_hashes) for n in nodes}
     target_edge = next(edge for edge in current.edges() if edge.kind == "Implements")
     store.write_nodes(nodes)
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             EdgeRecord(
                 from_id=target_edge.from_id,
@@ -137,7 +139,7 @@ def test_graph_status_naming_a_suspect_or_broken_edge_is_the_negative_verdict(
                     b"0" * 32,  # a hash that will not recompute equal
                 ),
             )
-        ]
+        ],
     )
     status = main(
         ["graph", "status", "--case", str(root), "--current", str(would_be_store_copy), *REVISION]
@@ -161,7 +163,8 @@ def test_graph_status_verbose_adds_the_per_hash_comparison(
     edge_hash = commitment.edge_hash(
         edge.from_id, edge.to_id, edge.kind, hashes[edge.from_id], hashes[edge.to_id]
     )
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             EdgeRecord(
                 from_id=edge.from_id,
@@ -170,7 +173,7 @@ def test_graph_status_verbose_adds_the_per_hash_comparison(
                 state=LinkState.ACTIVE,
                 edge_hash=edge_hash,
             )
-        ]
+        ],
     )
     from affirmatrix import affirmation
 
@@ -231,7 +234,8 @@ def _case_with_a_vanished_edge(tmp_path: Path, *, affirmed: bool = True) -> Path
             NodeRecord("SEG-GONE-2", "Requirement", {"contentHash": anchor}),
         ]
     )
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             EdgeRecord(
                 from_id="SEG-GONE-1",
@@ -240,7 +244,7 @@ def _case_with_a_vanished_edge(tmp_path: Path, *, affirmed: bool = True) -> Path
                 state=LinkState.ACTIVE if affirmed else LinkState.PENDING,
                 edge_hash=b"1" * 32 if affirmed else None,
             )
-        ]
+        ],
     )
     return root
 

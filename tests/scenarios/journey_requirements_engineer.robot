@@ -35,7 +35,7 @@ A requirements engineer and a software maintainer review at the same time
     ...
     ...    :test-id: SEG-SC-015
     ...    :verifies: SEG-US-013
-    [Tags]    SEG-SC-015    SEG-US-013    target
+    [Tags]    SEG-SC-015    SEG-US-013
     Given a requirements engineer and a software maintainer who start from the same case
     When each of them affirms their own links
     And the requirements engineer publishes first
