@@ -6,8 +6,8 @@ and no logic buried in command handlers, so a later interface — a web API, a
 review UI, a terminal UI — is another thin adapter over the same core rather
 than a second implementation of the same rules.
 
-Fifteen commands over five nouns: ``case init|check|sync|refresh|remove|rechain``,
-``graph check|status``, ``node show``, ``edge show|affirm``,
+Eighteen commands over five nouns: ``case init|check|sync|refresh|remove|rechain``,
+``graph check|status``, ``node show``, ``edge show|affirm|withdraw``,
 ``proof check|generate|show|verify``. Every
 verb's outcome is the library's alone to decide (SEG-SREQ-068); this package
 renders that outcome and does no judgement of its own. One shared outcome
@@ -222,6 +222,9 @@ def build_parser() -> argparse.ArgumentParser:
     _judgement.add_input_argument(edge_affirm_verb)
     _builds.add_accept_argument(edge_affirm_verb)
     edge_affirm_verb.set_defaults(handler=_edge.handle_affirm, json=False)
+    edge_withdraw_verb = edge_verbs.add_parser("withdraw", parents=[globals_])
+    _edge.add_withdraw_arguments(edge_withdraw_verb)
+    edge_withdraw_verb.set_defaults(handler=_edge.handle_withdraw, json=False)
 
     proof_parser = nouns.add_parser("proof", parents=[globals_])
     proof_verbs = proof_parser.add_subparsers(dest="verb")

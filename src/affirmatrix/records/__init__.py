@@ -421,6 +421,34 @@ class ReviewEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class Withdrawal:
+    """One recorded human judgement that an affirmation of one edge does not hold.
+
+    ``edge_hash`` is the hash that the edge was affirmed against. It says which
+    affirmation is taken back, so an affirmation of other content stands. The name of the
+    act is not used for this, because an act gets a new name when it is chained again.
+
+    The reason must say something. The person who affirms next has to know what was
+    wrong, and an empty reason would leave them with a link that is pending again.
+    """
+
+    from_id: str
+    to_id: str
+    kind: str
+    role: str
+    reason: str
+    edge_hash: bytes = field(kw_only=True)
+
+    def __post_init__(self) -> None:
+        _require(self.from_id, "source identifier")
+        _require(self.to_id, "target identifier")
+        _require(self.kind, "kind")
+        _require(self.role, "role")
+        _require(self.reason.strip(), "reason of a withdrawal")
+        checked_digest(self.edge_hash, f"hash of the edge {self.from_id} -> {self.to_id}")
+
+
+@dataclass(frozen=True, slots=True)
 class EdgeReference:
     """A name for one edge: its kind and its two endpoints, as separate values.
 
@@ -518,6 +546,7 @@ __all__ = [
     "ReviewEvent",
     "SourceRole",
     "TestResult",
+    "Withdrawal",
     "digest_from_hex",
     "hex_digest",
 ]

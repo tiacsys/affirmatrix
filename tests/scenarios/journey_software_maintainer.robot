@@ -28,7 +28,7 @@ A software maintainer withdraws a wrong affirmation
     ...    find that the code does not implement the requirement.
     ...
     ...    :test-id: SEG-SC-016
-    [Tags]    SEG-SC-016    target
+    [Tags]    SEG-SC-016
     Given a published affirmation that turns out to be wrong
     When the software maintainer withdraws it, with a reason
     Then affirmatrix asks for a new review of this link, and of no other

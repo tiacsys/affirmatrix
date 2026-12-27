@@ -27,6 +27,8 @@ ONE = ("--kind", "Refines", "--from", "SEG-SREQ-001", "--to", "SEG-SYS-001")
 MANY = ("--kind", "Refines")
 #: For the hashes of the edges, for the edges that the case lost, and for the last events.
 ACT_READS = 3
+#: edge show also reads which affirmations are withdrawn.
+EDGE_SHOW_ACT_READS = ACT_READS + 1
 
 
 @pytest.fixture(autouse=True)
@@ -103,7 +105,7 @@ def test_edge_show_makes_the_same_reads_for_one_edge_and_for_many(
     assert capsys.readouterr().out.count("recorded in the case history as") > 100
 
     assert many_calls == one_calls == Counter({"rev-parse": 3, "log": 1, "show": 1})
-    assert many_reads["acts"] == one_reads["acts"] == ACT_READS
+    assert many_reads["acts"] == one_reads["acts"] == EDGE_SHOW_ACT_READS
 
 
 def test_edge_show_verbose_reads_each_file_once(
@@ -136,7 +138,7 @@ def test_edge_show_verbose_reads_each_file_once(
     assert calls["show"] == len(nodes) + 1  # and one for the facts of the commits
     assert len(present) == len(nodes) and set(present.values()) == {1}
     assert calls["log"] == 1
-    assert reads["acts"] == ACT_READS
+    assert reads["acts"] == EDGE_SHOW_ACT_READS
 
 
 def test_graph_status_verbose_reads_the_acts_a_fixed_number_of_times(
