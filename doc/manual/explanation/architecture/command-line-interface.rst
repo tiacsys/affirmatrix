@@ -12,7 +12,7 @@ inputs, and a few facts an operator needs that the requirement text
 does not spell out on its own: the hex-shaped revision, the repository-name
 lookup miss, and the two different scopes a cleanliness check can have.
 
-Sixteen commands, one dispatch entry
+Seventeen commands, one dispatch entry
 --------------------------------------
 
 ``affirmatrix <noun> <verb>``, parsed and dispatched by
@@ -31,6 +31,8 @@ Noun          Verb                Library call
                                    then the removal of held test evidence
 ``case``      ``refresh``         :meth:`~affirmatrix.case.AffirmationStore.refresh_schemas`
 ``case``      ``remove``          :meth:`~affirmatrix.case.AffirmationStore.remove_edges`
+``case``      ``rechain``         :meth:`~affirmatrix.case.AffirmationStore.rechain`, with the
+                                   acts that no published commit holds
 ``config``    ``show``            :func:`affirmatrix.config.load`
 ``config``    ``locate``          :meth:`~affirmatrix.case.AffirmationStore.open_local_layer`
 ``graph``     ``check``           :func:`affirmatrix.graph.build`
@@ -228,14 +230,37 @@ edge the line also says whether the edge was affirmed:
    removed: SEG-TS-003 -> SEG-SREQ-032 (Verifies), was affirmed
 
 It removes edges before nodes. It decides what to remove before it writes
-anything, so a refused sync removes nothing. It changes no review event
-(:need:`SEG-SREQ-383`). A vanished ``Calls`` edge is kept and reported with a
+anything, so a refused sync removes nothing. It changes no act
+(:need:`SEG-SREQ-383`). So a link that comes back is compared with its last affirmation
+(:need:`SEG-SREQ-469`): it is active when both ends are as they were affirmed, and
+outdated when an end has changed. A vanished ``Calls`` edge is kept and reported with a
 ``vanished:`` line.
 
 The write and the removals are not one atomic step. If a run stops between
 them, the case holds the new records and some or all of the vanished ones.
 The next sync over the same stream removes what is left. It does not name
 again what the stopped run removed; the working tree shows that.
+
+``case rechain`` and the acts it may change
+-------------------------------------------
+
+``case rechain`` puts acts behind the end of the chain
+(:need:`SEG-SREQ-463`; see :doc:`affirmation-store-write-face` for the chain). It
+decides from the history of the case which acts may change:
+
+1. The acts that no commit holds. The person has affirmed and not committed.
+2. When there are none, the acts that the last commit added. This is the case inside
+   ``git rebase --exec``: git has just made that commit again, and the person amends it.
+
+All other acts keep their names, because a later act or a proof can hold them. The
+command refuses when the chain has a fork among those (:need:`SEG-SREQ-467`). It also
+refuses to change an act of the last commit when a remote-tracking branch contains this
+commit. The adapter reads the branches that the last ``git fetch`` left. It asks no other
+repository, so it does not see a commit that someone took from this copy.
+
+The command writes files and never runs a git command that writes. The person adds the
+files and makes the commit. When the acts already are one chain, it changes nothing
+(:need:`SEG-SREQ-468`).
 
 ``case sync`` and test evidence
 -------------------------------
@@ -431,8 +456,7 @@ holds the files of every end.
 With ``-v``, the row of an edge that is pending or has no last affirmation, of
 any kind, has ``currentContent`` with a list for ``from`` and one for ``to``
 (:need:`SEG-SREQ-392`). An edge has no last affirmation when no review event
-names it. A pending edge can have one: it was affirmed, left the sources, was
-removed by a sync and came back. Its row also has ``recordedInCaseHistory``. No
+names it. No
 row has both ``beforeContent`` and ``currentContent``. A list has one item
 ``{name, content, encoding}`` for each named content hash of the endpoint, in
 the form of ``node show``: both verbs use ``cli/_content.py``. ``content`` and
@@ -455,42 +479,28 @@ of the endpoint has the line ``same content as above``. Two endpoints with equal
 content are both printed. None of this changes the exit status.
 
 A review event holds no person and no time. The history of the case holds them,
-because the commit that adds an event is the act of affirming (ADR-0009). The
+because the commit that adds an act is the affirmation (ADR-0009). The
 adapter reads that history (ADR-0015) to find the *recording commit*: the
-earliest commit whose events document holds the event. The commit that created
-the document is not the answer, because every event sits in that one document.
+earliest commit that added the file of the act.
 
 The adapter finds the commits for all the edges of a selection at one time:
 
-1. The store gives the last event of each edge and its identifier, as the events
-   document holds it (:meth:`~affirmatrix.case.AffirmationStore.latest_review_events`).
-   One read of the document serves the whole command. The identifier is never
-   minted again from the position of the event.
-2. The adapter runs ``git log --reverse --raw`` over the events document, one
-   time. It lists each commit that changed the document, with the blob before
-   the change and the blob after it.
-3. ``git cat-file --batch`` gives each of these blobs one time. In each blob
-   the adapter counts, for each identifier, the places where the key ``"id"``
-   has that identifier as its value, with any white space around the colon. It
-   keeps the counts and not the content. The recording commit of an event is
-   the first commit in the list where the count is not the same before and
-   after. This is the test that the pickaxe of git (``-S``) makes.
-4. One call of ``git show`` reads the facts of the recording commits. It gets
+1. The store gives the last event of each edge and the act that holds it
+   (:meth:`~affirmatrix.case.AffirmationStore.latest_review_events`).
+2. The adapter runs ``git log --reverse --diff-filter=A --name-only`` over the folder of
+   the acts, one time. The recording commit of an act is the first commit in the list
+   that added its file. The adapter reads no content of an act from the history.
+3. One call of ``git show`` reads the facts of the recording commits. It gets
    these commits only, so a signature check runs for them only.
 
-A merge commit has no list of changed blobs, so it is never the recording
+A merge commit has no list of files, so it is never the recording
 commit. The settings of the user do not change the answer: ``--root`` lists
 what the first commit added when ``log.showRoot`` is false, and ``--no-follow``
-does not follow a renamed document when ``log.follow`` is true.
-
-The closing quote of the identifier is not a boundary on its own. A free-text
-reason can end with the identifier of the next event, and the commit that adds
-that reason can be an earlier commit. A reason holds a quote only as ``\"``, so
-the key and the value together cannot occur inside another value.
+does not follow a renamed file when ``log.follow`` is true. ``--no-renames`` keeps an act
+an added file when ``case rechain`` gave it a new name in the same commit.
 
 The number of calls of git does not grow with the number of edges. The time of
-the search grows with the number of commits that touched the events document
-and with its size. The checks of the whole case run once for each command. They
+the search grows with the number of commits that added an act. The checks of the whole case run once for each command. They
 make sure that the case is the top level of a repository and that the history
 has a commit. They also read whether the history is shallow. A selection with
 no affirmed edge runs no git.
@@ -504,10 +514,10 @@ The JSON row has the key ``recordedInCaseHistory``. Its value always has the
 keys ``status``, ``commit``, ``subject``, ``committer``, ``author``,
 ``signedOffBy``, ``signature`` and ``shallow``. ``status`` is one of three words:
 
-* ``found``: a commit holds the event. The other keys describe the earliest
+* ``found``: a commit holds the act. The other keys describe the earliest
   such commit.
-* ``notCommitted``: no commit holds the event, or the repository has no commit
-  yet. The event is a draft in the working tree (:need:`SEG-SREQ-300`). An
+* ``notCommitted``: no commit holds the act, or the repository has no commit
+  yet. The act is a draft in the working tree (:need:`SEG-SREQ-300`). An
   earlier affirmation of the same edge never stands in for it.
 * ``unavailable``: the case is not a repository of its own, or git cannot read
   its history (:need:`SEG-SREQ-301`). A case that lies inside another repository
@@ -520,10 +530,9 @@ The keys describe the recording commit as the commit records it:
 * ``commit`` and ``subject`` are the identifier of the commit and its subject
   line (:need:`SEG-SREQ-299`).
 * ``committer`` and ``author`` are objects with ``name``, ``email`` and ``date``.
-  The committer and the commit date are the identity and the time
-  (:need:`SEG-SREQ-294`). ``author`` is ``null`` when the author has the name
-  and the e-mail address of the committer, whatever the author date is
-  (:need:`SEG-SREQ-295`). A date is ISO 8601 with the offset, as ``git log
+  The author affirmed the link, at the author date. The committer put the act into the
+  chain, at the commit date (:need:`SEG-SREQ-470`). A rebase changes the committer and
+  keeps the author. A date is ISO 8601 with the offset, as ``git log
   --format=%cI`` gives it. No mailmap is applied.
 * ``signedOffBy`` lists the values of the Signed-off-by lines, as written and in
   order (:need:`SEG-SREQ-296`).
@@ -533,7 +542,7 @@ The keys describe the recording commit as the commit records it:
   Git runs the check and the tool runs no cryptography (:need:`SEG-SREQ-297`).
 * ``shallow`` is ``true`` while the history is cut short, as in a clone made
   with ``--depth``. The commit that the block names can then be a later commit
-  than the one that recorded the event (:need:`SEG-SREQ-302`).
+  than the one that recorded the act (:need:`SEG-SREQ-302`).
 
 The keys that describe the commit are ``null`` unless the status is
 ``found``. That includes ``signature`` and ``shallow``, and ``signedOffBy`` is
@@ -548,14 +557,15 @@ For a ``found`` block the lines are:
 
 .. code-block:: text
 
-     recorded in the case history as: <committer name> <e-mail>, committed <date>
+     recorded in the case history as: <author name> <e-mail>, authored <date>
        commit <40 hex characters> "<subject>"
-       author: <name> <e-mail>, authored <date>
+       put into the chain by: <committer name> <e-mail>, committed <date>
        signed-off-by: <value>
        signature: <word>
        shallow history: <sentence>
 
-The ``author`` line appears only when ``author`` is not ``null``. There is one
+The line ``put into the chain by`` appears only when the committer is another person
+than the author, or the two dates are not the same. There is one
 ``signed-off-by`` line for each entry, and the ``shallow`` line appears only
 while the history is shallow. Another status gives one line:
 ``recorded in the case history: not committed`` or ``... not available``, with
@@ -641,14 +651,16 @@ exactly these three values:
   revision must be discovered, no producer available for a two-stream verb, a
   configuration file that exists but cannot be made sense of).
 
-``case check`` reports five judgements rather than one verdict about
+``case check`` reports six judgements rather than one verdict about
 content, so its own rule is simpler than the others': 0 while every
-declared schema is present and the producer is readable, 1 otherwise —
+declared schema is present, the producer is readable and the acts are one chain,
+1 otherwise —
 never 2, since inspecting a case is always something ``case check`` can do.
 When the producer cannot be read, ``case check`` gives the reason the library
 gave (:need:`SEG-SREQ-290`): a line ``producer reason`` in the text, and the key
 ``producerReason`` in the structured rendering, which is ``null`` for a readable
-producer.
+producer. The last act of the chain has the key ``lastAct``. When the acts are no chain,
+``lastAct`` is ``null`` and ``chainReason`` says why (:need:`SEG-SREQ-466`).
 
 A refusal always renders the library's own report — a ``GraphError``'s
 message, the affirmation recorder's reason per non-affirmable edge, a
@@ -680,8 +692,10 @@ the whole package. Five reads, no writes. Four are in source repositories:
 * finding the commits whose hashes start with the digits that an operator
   gives (see ADR-0017)
 
-The fifth is in the repository of the case. It finds the commit that recorded
-a review event, for ``edge show`` (see "Showing an edge" above, and ADR-0015).
+The fifth is in the repository of the case. For ``edge show``, it finds the commit that
+added an act (see "Showing an edge" above, and ADR-0015). For ``case rechain``, it finds
+the acts that the last commit added, and the remote-tracking branches that contain this
+commit.
 
 The module has one more read, which runs no git. ``edge show -v`` reads a file
 in the working tree of a source repository, to compare it with the affirmed one.

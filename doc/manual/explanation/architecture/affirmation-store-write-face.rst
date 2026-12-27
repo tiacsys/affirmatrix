@@ -42,7 +42,7 @@ What a case looks like
      schema/*.json
      nodes/{requirements,implementations,test_specifications,test_outcomes,waivers}.jsonld
      edges/{refines,verifies,implements,confirms,witnesses,excuses,calls}.jsonld
-     events/review_events.jsonld
+     acts/{hash}.jsonld
      proofs/{snapshotId}/*.jsonld
 
 The mapping from a record kind to the document that holds it is written out
@@ -90,16 +90,14 @@ for that reason — one call rewrites one document per kind it touches:
    store.append_review_events(events)
 
 ``write_records`` writes nodes, edges and review events together. It validates
-every batch and checks the demotions before it replaces the first document, so
-one refusal leaves every document as it was (:need:`SEG-SREQ-212` and
+every batch before it writes the first document, so one refusal leaves every document as it was (:need:`SEG-SREQ-212` and
 :need:`SEG-SREQ-378`). Separate calls cannot promise that, because the first
 records are already written when a later call is refused. ``case sync`` and
 ``edge affirm`` use ``write_records``.
 
 The promise covers a refusal. It does not cover a crash or a full disk between
-two documents. The document of the review events is replaced first. So an
-interrupted write can leave a review event without its edge record, and never
-an affirmed edge without its review event.
+two documents. The act is written first. So an interrupted write can leave an act
+without its edge record, and never the reverse.
 
 A rewrite reads what the document already holds, replaces the entries this call
 produced, keeps every other entry exactly as it was, sorts by identifier and
@@ -140,39 +138,43 @@ before this rule holds and removes it with the ordinary removal operations,
 after it has written the derived stream (:need:`SEG-SREQ-228`; see
 :doc:`command-line-interface`).
 
-Affirmations are appended, never rewritten
-------------------------------------------
+One file for each act of affirmation
+------------------------------------
 
-Review events are added after the ones already recorded and are never
-re-numbered (:need:`SEG-SREQ-033`). A review event carries nothing that identifies it —
-the same edge may be affirmed more than once — so its identity is its position
-in the case's sequence of events, which is available precisely because events
-are only ever appended.
+One write with review events is one act, and it adds one file below ``acts/``
+(:need:`SEG-SREQ-456`). The file holds everything the act states: the role and the reason
+one time, and for each link the affirmed hash, the hashes of both ends with their places,
+and the source revisions. All events of one write have the same role and reason. An edge
+record holds only its kind and its two ends. So two people who affirm different links
+never change the same file.
 
-An edge's state and the hash it was affirmed against change only when that edge
-is named in a write. Writing a different edge, or any node document, leaves an
-affirmed edge exactly as it was.
+.. code-block:: text
 
-Affirmed standing is never lost by omission (:need:`SEG-SREQ-051`). A record that would
-replace an incumbent carrying its affirmed hash with one carrying none is a
-demotion, and the write is refused unless a demotion request names that edge:
+   act 3                     act 2                     act 1
+   previousAct: act 2  --->  previousAct: act 1  --->  (no act before it)
 
-.. code-block:: python
+The acts form one chain for the whole case. The name of an act is the SHA-256 of the
+bytes of its file, and each act holds the name of the act before it
+(:need:`SEG-SREQ-457`). ``sha256sum`` can check it. A changed act no longer agrees with
+its name, and a removed act is missing for the act after it. So the name of the last act
+stands for everything that was affirmed before it, and in which order.
 
-   from affirmatrix.records import EdgeReference
+The hash protects against a change that nobody notices. It does not protect against a
+person who writes the whole chain again: only the published history of the case does.
 
-   store.write_edges(
-       current_edges,
-       demote={EdgeReference(kind="Implements", from_id=..., to_id=...)},
-   )
+An act holds no person and no time. The commit that adds the file has them (ADR-0009).
 
-The record stream is never itself the request — a current stream, every edge
-pending, cannot reset what the case says was affirmed — and naming is per edge,
-never a flag over the write. A name that licenses nothing is refused too, and
-either disagreement refuses the whole batch with nothing written, as validation
-refusals already do. Replacing an affirmed hash with a different one, or moving
-an edge to an outdated state that keeps its hash, is not a demotion: the guard
-watches the loss of affirmed standing, not its movement.
+**A review at the same time.** Two people who start from the same state write two acts
+that name the same act before them. This is a fork, and every read and write refuses it
+(:need:`SEG-SREQ-460`). The second person puts their act behind the published one with
+``case rechain`` (:doc:`../../howto/review-at-the-same-time`). ``rechain()`` writes a
+given set of acts again behind the others and keeps their order. Only the name of the act
+before changes in them, and so their own name. The store does not know which acts are
+published. The command line finds that out.
+
+**The state of a link is not stored.** A write of an edge record with an affirmed hash
+is refused, unless the last act of the edge holds this hash (:need:`SEG-SREQ-462`). So no
+write can add or remove an affirmation without an act.
 
 Validation, and what it is against
 ----------------------------------

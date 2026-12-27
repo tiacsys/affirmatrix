@@ -51,8 +51,8 @@ An affirmed edge's state is decided by two independent questions:
 * **Did the edge's content move?** Its hash is recomputed from today's node
   hashes and compared with the hash it was affirmed against. The stored edge
   hash is the only faithful baseline: it is the one datum recorded at that
-  edge's affirmation, whereas the case's node records are rewritten by later
-  writes. The comparison is two-sided by construction, so it cannot say
+  edge's affirmation, in the act that affirmed it, whereas the case's node records are
+  rewritten by later writes. The comparison is two-sided by construction, so it cannot say
   *which* endpoint moved — that attribution lives in the review events, which
   record what each endpoint looked like when the judgement was made.
 * **Is every strong edge it depends on active?** — in the derived sense, over
@@ -63,6 +63,11 @@ alone is ``directlyOutdated``; a non-active dependency alone is
 ``transitivelySuspect``; both at once is ``doublyOutdated`` — outdated on
 both counts, the edge's own content *and* its dependencies, never a count of
 endpoints (:need:`SEG-SREQ-011` through :need:`SEG-SREQ-014`).
+
+An edge can leave the sources and come back. In between, ``case sync`` removes its record
+from the case, and the act that affirmed it stays. The caller gives these edges to
+``derive`` as ``earlier``, so an edge that comes back is compared with its last
+affirmation and not taken for a new one (:need:`SEG-SREQ-469`).
 
 Pending and broken sit outside the table. An edge with no stored hash was
 never affirmed, and the absence of a stored hash is a state, not a mismatch —

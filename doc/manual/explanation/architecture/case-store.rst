@@ -2,7 +2,7 @@ The case store
 ==============
 
 ``case/`` holds affirmatrix's own safety evidence graph — the nodes, edges,
-review events and proofs for this repository's requirements, source markers
+acts of affirmation and proofs for this repository's requirements, source markers
 and test reports, sealed by the tool itself once the engine lands. It is an
 artifact store, not a document, which is why it sits outside ``doc/``.
 
@@ -13,8 +13,8 @@ branch, and the directory is ignored by the code branch. The separation is
 structural, not disciplinary — a commit on the store lineage can only touch
 the case, because its tree contains nothing else, and a commit on the code
 branch cannot touch the case at all. A commit to the lineage by an authorised
-committer is a store act; the kind of store act that introduces review events
-is an affirmation.
+committer is a store act; the kind of store act that adds an act file is an
+affirmation.
 
 A fresh clone has no case. Building the tool and running its suite need none.
 The published repository carries the code branch only; the maintainer keeps

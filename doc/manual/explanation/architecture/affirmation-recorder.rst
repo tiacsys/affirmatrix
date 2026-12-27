@@ -10,9 +10,9 @@ and derives nothing. An operator runs it.
 One judgement composes a pair
 -----------------------------
 
-An affirmation has two effects on the case: a review event joins the record
-of judgements, and the affirmed edge's record changes to active, carrying the
-hash the judgement binds. Both are composed by the recorder, in one call,
+An affirmation gives two records: a review event with the hash that the judgement
+binds, and the active edge that carries the same hash. The store writes the event into
+an act. It checks that the hash of the edge is the one of the event. Both are composed by the recorder, in one call,
 from the same endpoint hashes:
 
 .. code-block:: python
@@ -29,10 +29,8 @@ from the same endpoint hashes:
    store.write_records([implementation, requirement], [composed.edge], events=[composed.event])
 
 The pair exists because the store computes no hashes: it persists what it is
-handed, and the commitment layer is deliberately out of its reach. The
-affirmation's effect on the edge record therefore has to be composed *above*
-the store, and composing it beside the event means record and event cannot
-disagree about what was affirmed — the event carries the endpoints' named
+handed, and the commitment layer is deliberately out of its reach. The hash of the edge
+therefore has to be composed *above* the store. The event carries the endpoints' named
 content hashes and anchors, and the edge's hash folds the two node hashes
 computed from those same records. A workflow that affirms calls one component
 and hands the store both halves.

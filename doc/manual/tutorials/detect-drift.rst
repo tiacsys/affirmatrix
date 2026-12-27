@@ -115,7 +115,7 @@ edge:
 
    $ affirmatrix edge show --current ./store-copy --kind Implements --from affirmatrix.taxonomy.propagates --to SEG-SREQ-030
    affirmatrix.taxonomy.propagates --[Implements]--> SEG-SREQ-030 (directlyOutdated) [needs re-affirmation]
-     recorded in the case history as: <your name> <your e-mail>, committed <date>
+     recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <id> "<your message>"
        signature: none
      from apiHash: f6bd…9ccc → f6bd…9ccc (matching)
@@ -132,7 +132,7 @@ transitively suspect one:
 
    $ affirmatrix edge show --current ./store-copy --kind Refines --from SEG-SREQ-030 --to SEG-SYS-009
    SEG-SREQ-030 --[Refines]--> SEG-SYS-009 (transitivelySuspect)
-     recorded in the case history as: <your name> <your e-mail>, committed <date>
+     recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <id> "<your message>"
        signature: none
      from contentHash: 9068…2c04 → 9068…2c04 (matching)
@@ -165,6 +165,7 @@ edge that moved:
 
    $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --kind Implements --from affirmatrix.taxonomy.propagates --to SEG-SREQ-030 --role Maintainer --reason "Error message reworded; behaviour unchanged." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    affirmed: affirmatrix.taxonomy.propagates -> SEG-SREQ-030 (Implements)
+   act: acts/<hash>.jsonld
    no extraction revision: store-copy/content: 2 node records
    $ echo $?
    0
@@ -299,15 +300,19 @@ its first line states:
 
    $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from affirmatrix.taxonomy.edge_kinds --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    affirmed: affirmatrix.taxonomy.edge_kinds -> SEG-SREQ-029 (Implements)
+   act: acts/<hash>.jsonld
    no extraction revision: store-copy/content: 2 node records
    $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from affirmatrix.taxonomy.node_kinds --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    affirmed: affirmatrix.taxonomy.node_kinds -> SEG-SREQ-029 (Implements)
+   act: acts/<hash>.jsonld
    no extraction revision: store-copy/content: 2 node records
    $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from SEG-TS-001 --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    affirmed: SEG-TS-001 -> SEG-SREQ-029 (Verifies)
+   act: acts/<hash>.jsonld
    no extraction revision: store-copy/content: 2 node records
    $ affirmatrix edge affirm --case ./case-copy --current ./store-copy --below SEG-SYS-009 --from SEG-SREQ-029 --role Maintainer --reason "Reworded statement reviewed." --revision 678f72f5371cd69416adb9199ff0af54b706acdb
    affirmed: SEG-SREQ-029 -> SEG-SYS-009 (Refines)
+   act: acts/<hash>.jsonld
    no extraction revision: store-copy/content: 2 node records
    $ affirmatrix edge show --case ./case-copy --current ./store-copy --below SEG-SYS-009 --needs-affirmation
    no link needs an affirmation
@@ -394,11 +399,9 @@ record that is gone:
 .. code-block:: console
 
    $ diff case/edges/verifies.jsonld case-copy/edges/verifies.jsonld
-   21,28d20
+   17,22d16
    <       "id": "https://affirmatrix.dev/case/edge/verifies/SEG-TS-003/SEG-SREQ-032",
-   <       "seg:edgeHash": "1f2fa496e92c04a8399d4968a8203941ed79382a20c0cfab228d8ac4bff0132b",
    <       "seg:from": "https://affirmatrix.dev/case/node/SEG-TS-003",
-   <       "seg:linkState": "active",
    <       "seg:to": "https://affirmatrix.dev/case/node/SEG-SREQ-032",
    <       "type": "seg:Verifies"
    <     },
@@ -416,9 +419,10 @@ Now the case and the current stream agree again:
    $ affirmatrix graph status --case ./case-copy --current ./store-copy > /dev/null; echo $?
    0
 
-The review event that affirmed the edge stays in the events file, because
-``case sync`` changes no review event (:need:`SEG-SREQ-383`). If the edge
-comes back, it is ``pending``, and someone must affirm it again.
+The act that affirmed the edge stays in the case, because ``case sync`` changes no act
+(:need:`SEG-SREQ-383`). If the edge comes back with the same content on both ends, it is
+active again. If an end has changed, the edge is ``directlyOutdated``, and someone must
+affirm it again (:need:`SEG-SREQ-469`).
 
 What status will not catch
 --------------------------

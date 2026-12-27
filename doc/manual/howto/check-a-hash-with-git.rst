@@ -8,8 +8,8 @@ because each one covers complete lines of a source file.
 Find the place
 --------------
 
-An affirmation is a review event in the case, in ``events/review_events.jsonld``. For the
-two ends of the link, it holds the revision and the place of each hash:
+An act of affirmation is one file in the case, below ``acts/``. ``edge show --json`` gives
+its name in the key ``act``. For the two ends of each link, the file holds the revision and the place of each hash:
 
 .. code-block:: json
 
@@ -44,6 +44,20 @@ hash:
 
 The result is the value of ``seg:bodyHash``. If it is not, the affirmation does not belong
 to these lines.
+
+Check the act itself
+--------------------
+
+The name of the file is the hash of the file:
+
+.. code-block:: console
+
+   $ cd case/acts
+   $ sha256sum 741a5d17f3d5….jsonld
+
+If the hash is not the name, the file was changed after the affirmation. Each act holds the
+name of the act before it in ``seg:previousAct``. So you can go back through all acts in the
+same way. ``affirmatrix case check`` does this for the whole case and prints the last act.
 
 What has no lines
 -----------------

@@ -161,61 +161,64 @@ Affirm
    affirmed: SEG-TS-002 -> SEG-SREQ-030 (Verifies)
    affirmed: SEG-TS-003 -> SEG-SREQ-032 (Verifies)
    affirmed: SEG-TS-009 -> SEG-SREQ-031 (Verifies)
+   act: acts/<hash>.jsonld
    no extraction revision: tests/fixtures/would_be_store/content: 15 node records
    $ echo $?
    0
 
 One act, fourteen judgements, one reason. That is legitimate because the
 reason says what the act covers; the selector, ``--below SEG-SYS-009``, is
-the recorded query. For each affirmable edge the tool wrote a review
-event, the affirmed edge record, and both endpoints' current node records
-(:need:`SEG-SREQ-086`) — new files under ``case/``, still drafts:
+the recorded query. The tool wrote one file for the act, and both endpoints' current
+node records (:need:`SEG-SREQ-086`). They are still drafts:
 
 .. code-block:: console
 
-   $ ls case/events
-   review_events.jsonld
+   $ ls case/acts
+   <hash>.jsonld
 
-A review event is one entry of that file, and the shape is the point: your
-role and reason, the relation, both endpoints, every named content hash of
-each together with its anchor, and the revision for each endpoint. Abridged,
-the first of the fourteen reads:
+The name of the file is the SHA-256 of its bytes, so ``sha256sum`` can check it. The file
+holds your role and reason one time, and one entry for each of the fourteen links: the
+relation, both endpoints, every named content hash of each together with its anchor, the
+revision for each endpoint, and the hash of the link. Abridged, it reads:
 
 .. code-block:: json
 
    {
-     "id": "https://affirmatrix.dev/case/event/000001",
-     "type": "seg:ReviewEvent",
+     "@context": "../context.jsonld",
+     "type": "seg:Act",
      "seg:affirmingRole": "Maintainer",
      "seg:reason": "Reviewed the vocabulary requirements SEG-SREQ-029 to 032 …",
-     "seg:relation": "seg:Implements",
-     "seg:affirmedAt": {
-       "seg:fromRevision": "678f72f5371cd69416adb9199ff0af54b706acdb",
-       "seg:toRevision": "678f72f5371cd69416adb9199ff0af54b706acdb"
-     },
-     "seg:from": "https://affirmatrix.dev/case/node/affirmatrix.graph.build",
-     "seg:fromNodeHash": "ef759197…7b6d2",
-     "seg:fromContentAnchors": {
-       "seg:apiHash": "fe64271f…73ebd",
-       "seg:apiHashSource": {
-         "seg:sourceLocator": "file",
-         "seg:sourcePath": "implementation/affirmatrix.graph.build.api.txt",
-         "seg:sourceRepo": "…/would_be_store/content"
-       },
-       "seg:bodyHash": "a6767470…8d61e",
-       "seg:bodyHashSource": { "…": "the same three fields, for the body" }
-     },
-     "seg:to": "https://affirmatrix.dev/case/node/SEG-SREQ-031",
-     "seg:toNodeHash": "e40f55dd…329bb",
-     "seg:toContentAnchors": {
-       "seg:contentHash": "d3751f3d…f38e6b",
-       "seg:contentHashSource": { "…": "the same three fields, for the statement" }
-     }
+     "seg:affirmations": [
+       {
+         "seg:relation": "seg:Implements",
+         "seg:edgeHash": "315c3451…0e36",
+         "seg:affirmedAt": {
+           "seg:fromRevision": "678f72f5371cd69416adb9199ff0af54b706acdb",
+           "seg:toRevision": "678f72f5371cd69416adb9199ff0af54b706acdb"
+         },
+         "seg:from": "https://affirmatrix.dev/case/node/affirmatrix.graph.build",
+         "seg:fromContentAnchors": {
+           "seg:apiHash": "fe64271f…73ebd",
+           "seg:apiHashSource": {
+             "seg:sourceLocator": "file",
+             "seg:sourcePath": "implementation/affirmatrix.graph.build.api.txt",
+             "seg:sourceRepo": "…/would_be_store/content"
+           },
+           "seg:bodyHash": "a6767470…8d61e",
+           "seg:bodyHashSource": { "…": "the same three fields, for the body" }
+         },
+         "seg:to": "https://affirmatrix.dev/case/node/SEG-SREQ-031",
+         "seg:toContentAnchors": {
+           "seg:contentHash": "d3751f3d…f38e6b",
+           "seg:contentHashSource": { "…": "the same three fields, for the statement" }
+         }
+       }
+     ]
    }
 
-An event recorded after the composite node hash was dropped from the event
-omits the two ``NodeHash`` lines: the edge record's ``seg:edgeHash`` still
-folds those hashes, and the named hashes above are what the event binds.
+Your next act also holds ``seg:previousAct``, the name of this one. So all acts of the case
+form one chain, and nobody can change or remove one without a trace
+(:doc:`../explanation/architecture/affirmation-store-write-face`).
 
 Nothing in it is content; everything in it is a hash or a reference. The
 statement you read is not stored — only the SHA-256 of its bytes, and a
@@ -232,8 +235,8 @@ Now ask about one edge again:
      from bodyHash: edca…ab58 → edca…ab58 (matching)
      to contentHash: 82f6…7b65 → 82f6…7b65 (matching)
 
-The second line says that no commit of the case holds the review event yet.
-After the commit below, it names that commit, its committer and its date.
+The second line says that no commit of the case holds the act yet.
+After the commit below, it names that commit, its author and its date.
 Active, and each named hash of each endpoint shown recorded → current,
 matching. The digests are abbreviated; ``edge show -v`` prints them in
 full. It also says for each end whether it changed since the affirmation,
@@ -258,9 +261,11 @@ Before the commit, those bytes are a proposal. After it, they are an
 affirmation: the commit supplies who, when, and that it was deliberate,
 checkable against the authorised committer list. The message is yours; the
 tool neither drafts nor runs it. The commit carries the fourteen
-affirmations — the review events, the affirmed edge records and the
-endpoints' current node records — the synced records having been
-committed on the previous page.
+affirmations: the file of the act and the endpoints' current node records. You
+committed the synced records on the previous page.
+
+If other people affirm in the same case, see :doc:`../howto/review-at-the-same-time`
+before you publish the commit.
 
 If an agent helped you to prepare the affirmations, say so in the message of
 the commit:

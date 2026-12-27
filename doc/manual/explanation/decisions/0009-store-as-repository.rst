@@ -307,6 +307,9 @@ committer as the identity of the person who affirmed.
   the right to affirm, and the committer the right to write to the chain.
 - A rebase removes the signature of a commit. People rebase only their own acts, so
   the person who signs again is the person who affirmed.
+- ``affirmatrix case rechain`` changes only acts that no commit holds, or that the last
+  commit added. It refuses when a remote-tracking branch contains that commit. It changes
+  files and never writes to git, so the person makes the commit.
 - An act that joins two forks was considered and rejected. It keeps the identifiers,
   but the number of forks grows with the number of people, and every reader of the
   chain has to resolve them.

@@ -175,7 +175,7 @@ detail.
        See :doc:`drift-derivation`.
    * - affirmation recorder
      - ``affirmation``
-     - Composes the review event and the affirmed edge record. See
+     - Composes the review event and the affirmed edge. See
        :doc:`affirmation-recorder`.
    * - gate evaluator
      - ``gates``
@@ -244,12 +244,14 @@ suspect ones. Walked through in :doc:`../../tutorials/build-the-graph` and
 **Affirmation.** ``edge show`` compares an edge's endpoints with what its
 affirming review event recorded, hash by hash. With ``--verbose`` it also shows
 the line differences of each changed end since that event. For every edge with a last
-affirmation, it also names the commit of the case history that recorded it, and
-who made that commit. ``edge affirm`` resolves the
+affirmation, it also names the commit of the case history that recorded it, its
+author and its committer. ``edge affirm`` resolves the
 judgement's inputs (role, reason, and each endpoint's revision, either given
-or discovered and checked), has the recorder compose the review event and the
-affirmed edge record, and has the store persist both. Walked through in
-:doc:`../../tutorials/affirm-an-edge`.
+or discovered and checked), has the recorder compose the review events, and has the
+store write them as one act. Each act names the act before it. After a review by two
+people at the same time, ``case rechain`` puts the acts into one chain again. Walked
+through in :doc:`../../tutorials/affirm-an-edge` and
+:doc:`../../howto/review-at-the-same-time`.
 
 **Node content.** ``node show`` compares one node's recorded hashes with the
 current stream's, and shows the current content and the revision the case
