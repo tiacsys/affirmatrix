@@ -78,7 +78,7 @@ def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
             capsys,
             opened,
             sealed.package.name,
-            *bundle_args(*opened.bundles),
+            *bundle_args(opened, *opened.bundles),
             "--affirmations",
         )[1]
     )
@@ -91,7 +91,7 @@ def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
         "verify",
         *opened.args(),
         sealed.package.name,
-        *bundle_args(*opened.bundles),
+        *bundle_args(opened, *opened.bundles),
     )
     for name in CHECK_NAMES:
         assert ("not made" if name in ("affirmations", "sibling-digests") else "passed") in line_of(
@@ -125,8 +125,8 @@ def test_proof_verify_gives_the_verifier_exactly_the_bundles_the_operator_names(
     first, second = both.opened.bundles
     name = both.package.name
 
-    assert verify_cli(capsys, both.opened, name, *bundle_args(first, second))[0] == 0
-    assert verify_cli(capsys, both.opened, name, *bundle_args(first))[0] == 2
+    assert verify_cli(capsys, both.opened, name, *bundle_args(both.opened, first, second))[0] == 0
+    assert verify_cli(capsys, both.opened, name, *bundle_args(both.opened, first))[0] == 2
     status, none = verify_cli(capsys, both.opened, name)
     assert status == 0
     assert {cli_statuses(none)[check] for check in BUNDLE_CHECKS} == {"not made"}
@@ -135,8 +135,10 @@ def test_proof_verify_gives_the_verifier_exactly_the_bundles_the_operator_names(
     one = seal(tmp_path / "one", capsys)
     unlisted = second_bundle(tmp_path / "one", "unlisted")
     clean = one.opened.bundles[0]
-    assert verify_cli(capsys, one.opened, one.package.name, *bundle_args(clean))[0] == 0
-    status, report = verify_cli(capsys, one.opened, one.package.name, *bundle_args(clean, unlisted))
+    assert verify_cli(capsys, one.opened, one.package.name, *bundle_args(one.opened, clean))[0] == 0
+    status, report = verify_cli(
+        capsys, one.opened, one.package.name, *bundle_args(one.opened, clean, unlisted)
+    )
     assert status == 1
     assert cli_statuses(report)["bundle-digests"] == "failed"
 
@@ -220,7 +222,9 @@ def test_a_failed_check_gives_exit_status_1_even_when_another_check_is_not_judge
     both = seal(tmp_path / "both", capsys, second=True)
     wrong = copy_package(both.package, tmp_path, "wrong-and-unjudged")
     edit(wrong, "design_consistency_proof", digit)
-    status, report = verify_cli(capsys, both.opened, wrong, *bundle_args(both.opened.bundles[0]))
+    status, report = verify_cli(
+        capsys, both.opened, wrong, *bundle_args(both.opened, both.opened.bundles[0])
+    )
     assert status == 1
     found = cli_statuses(report)
     assert found["root"] == "failed"
@@ -244,7 +248,7 @@ def test_a_check_that_cannot_be_judged_gives_exit_status_2_when_nothing_failed(
     both = seal(tmp_path, capsys, second=True)
     first = both.opened.bundles[0]
 
-    status, report = verify_cli(capsys, both.opened, both.package, *bundle_args(first))
+    status, report = verify_cli(capsys, both.opened, both.package, *bundle_args(both.opened, first))
     assert status == 2
     assert "failed" not in cli_statuses(report).values()
     assert verify_cli(capsys, both.opened, both.package)[0] == 0
@@ -260,7 +264,7 @@ def test_a_check_that_cannot_be_judged_gives_exit_status_2_when_nothing_failed(
     edit(copy, "design_consistency_proof", digit)
     reseal(copy)
     clean = one.opened.bundles[0]
-    status, report = verify_cli(capsys, one.opened, copy, *bundle_args(clean))
+    status, report = verify_cli(capsys, one.opened, copy, *bundle_args(one.opened, clean))
     assert status == 2
     found = cli_statuses(report)
     assert found["design-guard"] == "not judged"
@@ -285,9 +289,9 @@ def test_a_package_whose_checks_all_pass_gives_exit_status_0(tmp_path: Path, cap
     package = sealed.package.name
     for extra in (
         [],
-        bundle_args(clean),
+        bundle_args(sealed.opened, clean),
         ["--affirmations"],
-        [*bundle_args(clean), "--affirmations"],
+        [*bundle_args(sealed.opened, clean), "--affirmations"],
     ):
         status, report = verify_cli(capsys, sealed.opened, package, *extra)
         assert status == 0, extra
@@ -296,7 +300,12 @@ def test_a_package_whose_checks_all_pass_gives_exit_status_0(tmp_path: Path, cap
 
     (tmp_path / "both").mkdir()
     both = seal(tmp_path / "both", capsys, second=True)
-    assert verify_cli(capsys, both.opened, both.package, *bundle_args(*both.opened.bundles))[0] == 0
+    assert (
+        verify_cli(
+            capsys, both.opened, both.package, *bundle_args(both.opened, *both.opened.bundles)
+        )[0]
+        == 0
+    )
     assert verify_cli(capsys, sealed.opened, golden_copy(tmp_path))[0] == 0
 
 
@@ -328,7 +337,9 @@ def test_proof_verify_obtains_no_implementation_revision(
 
     monkeypatch.setattr(_judgement, "resolve_gate_revision", refuse)
 
-    status, _ = verify_cli(capsys, sealed.opened, sealed.package.name, *bundle_args(clean))
+    status, _ = verify_cli(
+        capsys, sealed.opened, sealed.package.name, *bundle_args(sealed.opened, clean)
+    )
 
     assert status == 0
     assert calls == []
@@ -356,7 +367,7 @@ def test_proof_show_and_proof_verify_write_nothing(tmp_path: Path, capsys) -> No
 
     for rendering in (["--json"], []):
         run(capsys, "proof", "show", *rendering, *opened.args(), name)
-        for extra in ([], bundle_args(clean), ["--affirmations"]):
+        for extra in ([], bundle_args(sealed.opened, clean), ["--affirmations"]):
             run(capsys, "proof", "verify", *rendering, *opened.args(), name, *extra)
         status, _ = run(capsys, "proof", "verify", *rendering, *opened.args(), str(failing))
         assert status == 1

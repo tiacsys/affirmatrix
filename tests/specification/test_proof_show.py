@@ -243,8 +243,6 @@ def test_proof_show_reads_no_run_bundle_and_no_current_stream(
         "--json",
         "--case",
         str(sealed.case),
-        "--config",
-        str(broken),
         sealed.package.name,
     )
     assert (status, json.loads(out)) == control

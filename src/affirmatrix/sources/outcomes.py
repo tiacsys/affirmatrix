@@ -336,6 +336,13 @@ class _Specifications:
         return formed
 
 
+def _several[InputsT](inputs: InputsT | Sequence[InputsT] | None) -> Sequence[InputsT]:
+    """One export's inputs, several, or none, as a sequence."""
+    if inputs is None:
+        return ()
+    return inputs if isinstance(inputs, Sequence) else (inputs,)
+
+
 @dataclass(frozen=True, slots=True)
 class TwisterOutcomeExtractor:
     """TestOutcome records from run bundles, with their Confirms and Witnesses edges.
@@ -344,9 +351,9 @@ class TwisterOutcomeExtractor:
     may lie anywhere. ``checkout`` is the
     name of the implementation checkout: the bundle's record of that checkout
     gives the revision and the dirty flag that decide. ``specifications``
-    names the test-case export that maps each result to its need.
-    ``implementations`` names the implementation export; when it is ``None``,
-    no Witnesses edge is supplied. The ``types`` of each of the two inputs, when
+    names the test-case export, or several, that map each result to its need.
+    ``implementations`` names the implementation export, or several; when it is
+    ``None`` or empty, no Witnesses edge is supplied. The ``types`` of each of the two inputs, when
     set, select the needs read from its export; the other needs are ignored.
     The Doxygen directory that each of the two input records names is not used
     here.
@@ -361,8 +368,8 @@ class TwisterOutcomeExtractor:
     bundles: Sequence[Path]
     _: KW_ONLY
     checkout: str | None
-    specifications: config.SpecificationInputs
-    implementations: config.ImplementationInputs | None
+    specifications: config.SpecificationInputs | Sequence[config.SpecificationInputs]
+    implementations: config.ImplementationInputs | Sequence[config.ImplementationInputs] | None
     _outcomes: tuple[_Outcome, ...] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -385,30 +392,30 @@ class TwisterOutcomeExtractor:
         object.__setattr__(self, "_outcomes", tuple(outcomes))
 
     def _read_specifications(self) -> _Specifications:
-        """The test-case export's needs, checked and indexed for the mapping."""
-        export = self.specifications.export
-        needs = _typed(
-            _exports.read_needs(export, _SPECIFICATION_LABEL, OutcomeError),
-            self.specifications.types,
-        )
-        rows = []
-        verifies = {}
-        _exports.check_needs(
-            export,
-            _SPECIFICATION_LABEL,
-            OutcomeError,
-            needs,
-            ("id", "suite", "test_function"),
-            "verifies",
-            lambda key, need: (
-                f"need {key!r} has an empty suite or an empty test function"
-                if not need["suite"] or not need["test_function"]
-                else None
-            ),
-        )
-        for key, need in needs.items():
-            rows.append((need["suite"], need["test_function"].removeprefix(_TEST_PREFIX), key))
-            verifies[key] = tuple(need.get("verifies") or [])
+        """The needs of every test-case export, checked and indexed for the mapping."""
+        rows: list[tuple[str, str, str]] = []
+        verifies: dict[str, tuple[str, ...]] = {}
+        for inputs in _several(self.specifications):
+            needs = _typed(
+                _exports.read_needs(inputs.export, _SPECIFICATION_LABEL, OutcomeError),
+                inputs.types,
+            )
+            _exports.check_needs(
+                inputs.export,
+                _SPECIFICATION_LABEL,
+                OutcomeError,
+                needs,
+                ("id", "suite", "test_function"),
+                "verifies",
+                lambda key, need: (
+                    f"need {key!r} has an empty suite or an empty test function"
+                    if not need["suite"] or not need["test_function"]
+                    else None
+                ),
+            )
+            for key, need in needs.items():
+                rows.append((need["suite"], need["test_function"].removeprefix(_TEST_PREFIX), key))
+                verifies[key] = tuple(need.get("verifies") or [])
         return _Specifications(rows=tuple(rows), verifies=verifies)
 
     def _read_implementers(self) -> Mapping[str, tuple[str, ...]]:
@@ -416,23 +423,21 @@ class TwisterOutcomeExtractor:
 
         Empty when no implementation export is given.
         """
-        if self.implementations is None:
-            return {}
-        export = self.implementations.export
-        needs = _exports.admitted(
-            _exports.read_needs(export, _IMPLEMENTATION_LABEL, OutcomeError),
-            self.implementations.types,
-            self.implementations.need_ids,
-            _IMPLEMENTATION_LABEL,
-            OutcomeError,
-        )
         implementers: dict[str, list[str]] = {}
-        _exports.check_needs(
-            export, _IMPLEMENTATION_LABEL, OutcomeError, needs, ("id",), "satisfies"
-        )
-        for key, need in needs.items():
-            for requirement in need.get("satisfies") or []:
-                implementers.setdefault(requirement, []).append(key)
+        for inputs in _several(self.implementations):
+            needs = _exports.admitted(
+                _exports.read_needs(inputs.export, _IMPLEMENTATION_LABEL, OutcomeError),
+                inputs.types,
+                inputs.need_ids,
+                _IMPLEMENTATION_LABEL,
+                OutcomeError,
+            )
+            _exports.check_needs(
+                inputs.export, _IMPLEMENTATION_LABEL, OutcomeError, needs, ("id",), "satisfies"
+            )
+            for key, need in needs.items():
+                for requirement in need.get("satisfies") or []:
+                    implementers.setdefault(requirement, []).append(key)
         return {requirement: tuple(keys) for requirement, keys in implementers.items()}
 
     def _read_run(

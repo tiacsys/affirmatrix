@@ -3,7 +3,7 @@
 ``graph check`` builds one record stream and reports what the builder
 knows; it reads no run bundle. ``graph status`` derives every strong edge's
 state from both the recorded and the current streams, and reports the test
-evidence of the run bundles named with ``--bundle`` apart, with its own counts.
+evidence of the declared verification runs apart, with its own counts.
 """
 
 from __future__ import annotations
@@ -36,7 +36,6 @@ def add_check_arguments(parser: argparse.ArgumentParser) -> None:
 def add_status_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--current", help="the producer supplying the current stream")
     parser.add_argument("--revision", help="the implementation repository's revision, given as is")
-    _judgement.add_bundle_argument(parser)
 
 
 def handle_check(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
@@ -102,6 +101,7 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     :implements: SEG-SREQ-210
     :implements: SEG-SREQ-231
     :implements: SEG-SREQ-380
+    :implements: SEG-SREQ-422
 
     The rows are the strong edges. Every recorded strong edge the current
     stream no longer has is listed after them, with no state, and says whether
@@ -114,7 +114,8 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     was never affirmed, and an outcome at any revision, never turn it.
     """
     try:
-        current = _judgement.resolve_current(args.current, config, bundles=args.bundle)
+        runs, missing = _judgement.split_runs(args.current, config)
+        current = _judgement.resolve_current(args.current, config, runs=runs)
     except _judgement.JudgementError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
@@ -145,13 +146,17 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     rows += vanished_rows
     evidence = _evidence_counts(built, outcomes, revision)
     if args.json:
-        _outcome.render_json({"edges": rows, "evidence": evidence})
+        _outcome.render_json(
+            {"edges": rows, "evidence": evidence, "runsWithoutLocation": list(missing)}
+        )
     else:
         _print_status(rows)
         print(
             f"evidence: {evidence['current']} at the current revision, "
             f"{evidence['stale']} at another revision, {evidence['dangling']} dangling"
         )
+        for run in missing:
+            print(f"no location for the verification run {run}: its results are left out")
     not_active = {edge.state for edge in strong_edges if edge.state is not LinkState.ACTIVE}
     affirmed_gone = any(row["affirmed"] for row in vanished_rows)
     if not_active & _SUSPECT_OR_BROKEN or affirmed_gone or evidence["dangling"]:

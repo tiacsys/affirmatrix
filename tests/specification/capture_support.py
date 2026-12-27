@@ -19,8 +19,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-import yaml
-
+import case_configuration
 from affirmatrix import config
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.sources.composed import from_config
@@ -96,50 +95,37 @@ def configuration(
     implementations: Mapping[str, Any] | None = None,
     default_repository: str | None = None,
     repositories: Mapping[str, Path] | None = None,
-    name: str = "affirmatrix.yaml",
+    name: str = "case",
 ) -> Path:
-    """Write a configuration file naming the fixture repositories; return its path."""
-    mapped = repositories or {
-        "docs": REPOS / "docs",
-        "suite": REPOS / "suite",
-        "lib": REPOS / "lib",
-    }
-    producer: dict[str, Any] = {}
-    if default_repository is not None:
-        producer["repository"] = default_repository
-    for key, block in (
-        ("requirements", requirements),
-        ("specifications", specifications),
-        ("implementations", implementations),
-    ):
-        if block is not None:
-            producer[key] = dict(block)
-    document = {
-        "repositories": {key: str(path) for key, path in mapped.items()},
-        "implementation": "suite",
-        "producer": producer,
-    }
-    path = directory / name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(document), encoding="utf-8")
-    return path
+    """Write the configuration of the case ``directory/name`` over the fixture repositories.
+
+    Returns the path of the project layer.
+    """
+    return case_configuration.write(
+        directory / name,
+        repositories=repositories
+        or {"docs": REPOS / "docs", "suite": REPOS / "suite", "lib": REPOS / "lib"},
+        repository=default_repository,
+        requirements=requirements,
+        specifications=specifications,
+        implementations=implementations,
+    )
 
 
 def producer_of(path: Path):
-    return from_config(config.load(path))
+    return from_config(config.load(path.parent))
 
 
 def records(path: Path) -> tuple[dict[str, NodeRecord], list[EdgeRecord]]:
-    """Build the producer a file describes and drain both streams."""
+    """Build the producer a configuration describes and drain both streams."""
     producer = producer_of(path)
     nodes = {node.local_id: node for node in producer.nodes()}
     return nodes, list(producer.edges())
 
 
-def loaded(path: Path) -> config.ProducerConfig:
-    producer = config.load(path).producer
-    assert producer is not None
-    return producer
+def loaded(path: Path) -> config.Locators:
+    """The locators of the configuration."""
+    return config.load(path.parent).locators
 
 
 def attribute(owner: object, name: str) -> Any:

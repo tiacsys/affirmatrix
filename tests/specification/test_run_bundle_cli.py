@@ -6,9 +6,9 @@ tests call the command line through ``affirmatrix.cli.main``, as an operator
 would.
 
 Three small worlds serve the tests. A *bundle session* is a configuration over
-the frozen exports, an empty case, and the run bundles an invocation names with
-``--bundle`` (copies of the clean bundle in ``tmp_path``); it serves the verbs
-that judge evidence. The configuration names no run. A *store world* is a
+the frozen exports, an empty case, and the run bundles that an invocation locates
+with ``--input`` (copies of the clean bundle in ``tmp_path``); it serves the verbs
+that judge evidence. A *store world* is a
 would-be store, given with ``--current``, whose content directory is a real git
 repository that the configuration names as the implementation repository; it
 serves the tests of the revision rule, the evidence counts and the exit
@@ -31,6 +31,8 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
+
 from .evidence_support import (
     LEGACY_CASE,
     OUTCOMES_PER_RUN,
@@ -45,7 +47,6 @@ from .evidence_support import (
     scope_args,
     second_bundle,
     session,
-    snapshot,
 )
 
 STRONG_KINDS = {"Refines", "Verifies", "Implements"}
@@ -145,54 +146,35 @@ def test_a_refused_bundle_gives_exit_status_2_and_no_verdict(tmp_path: Path, cap
     assert not (tmp_path / "out" / "proofs").exists()
 
 
-def test_the_other_verbs_take_no_run_bundle(tmp_path: Path, capsys) -> None:
-    """Case sync, case check, graph check, edge show and edge affirm take no run bundle.
+def test_the_other_verbs_read_no_run(tmp_path: Path, capsys) -> None:
+    """Case sync, case check, graph check, edge show and edge affirm read no verification run.
 
-    The three verbs that judge evidence list ``--bundle`` in their help. The
-    other five verbs do not. Each of the five, given ``--bundle`` and a
-    directory, ends with an argument error and exit status 2, and changes
-    nothing. Without that option each of the five works and exits with status 0:
-    case sync, case check (which reports the producer as readable), graph check,
+    The configuration declares a run, and the command line locates it at a
+    directory that holds no run bundle. Graph status refuses that run and exits
+    with status 2. Each of the five other verbs works and exits with status 0:
+    case sync, case check (which reports the inputs as readable), graph check,
     edge show over the Refines edges, and edge affirm over the Refines edges.
 
     :verifies: SEG-SREQ-230
     :test-id: SEG-TS-079
     """
-    opened = session(tmp_path, [], capsys)
-    bundle = str(copy_bundle(tmp_path))
+    empty = tmp_path / "no-bundle"
+    empty.mkdir()
+    opened = session(tmp_path, [empty], capsys)
+    given = opened.evidence_args()
     affirm = ["--kind", "Refines", "--role", "fixture-reviewer", "--reason", ""]
-    five = (
-        ["case", "sync"],
-        ["case", "check"],
+
+    assert run(capsys, "case", "sync", *given)[0] == 0
+    assert run(capsys, "graph", "status", *given)[0] == 2
+    status, out = run(capsys, "case", "check", "--json", *given)
+    assert status == 0
+    assert json.loads(out)["producerReadable"] is True
+    for command in (
         ["graph", "check"],
         ["edge", "show", "--kind", "Refines"],
         ["edge", "affirm", *affirm, "--revision", REVISION],
-    )
-
-    for command in (["graph", "status"], ["proof", "check"], ["proof", "generate"]):
-        with pytest.raises(SystemExit) as stopped:
-            run(capsys, *command, "--help")
-        assert stopped.value.code == 0
-        assert "--bundle" in capsys.readouterr().out
-    for command in five:
-        with pytest.raises(SystemExit) as stopped:
-            run(capsys, *command[:2], "--help")
-        assert stopped.value.code == 0
-        assert "--bundle" not in capsys.readouterr().out
-
-    before = snapshot(opened.case)
-    for command in five:
-        with pytest.raises(SystemExit) as stopped:
-            run(capsys, *command, *opened.args(), "--bundle", bundle)
-        assert stopped.value.code == 2, command
-    assert snapshot(opened.case) == before
-
-    assert run(capsys, "case", "sync", *opened.args())[0] == 0
-    status, out = run(capsys, "case", "check", "--json", *opened.args())
-    assert status == 0
-    assert json.loads(out)["producerReadable"] is True
-    for command in five[2:]:
-        assert run(capsys, *command, *opened.args())[0] == 0
+    ):
+        assert run(capsys, *command, *given)[0] == 0, command
 
 
 def test_the_verbs_that_judge_evidence_include_exactly_the_named_bundles(
@@ -405,16 +387,17 @@ def test_no_obtainable_revision_cannot_be_judged(
 ) -> None:
     """With an outcome in the stream and no obtainable revision, the verbs exit with status 2.
 
-    The current stream holds an outcome. No revision is given and no
-    implementation repository is configured. Graph status, proof check and
+    The current stream holds an outcome. No revision is given and the
+    configuration declares no run. Graph status, proof check and
     proof generate each exit with status 2.
 
     :verifies: SEG-SREQ-208
     :test-id: SEG-TS-088
     """
     world = make_world(tmp_path)
+    case_configuration.write(world.case)
     monkeypatch.chdir(tmp_path)
-    arguments = world.args(config=False)
+    arguments = world.args()
     scope = ["--scope", "SREQ-1"]
 
     for command in (
@@ -441,7 +424,7 @@ def test_a_stream_without_an_outcome_needs_no_revision(
     world = make_world(tmp_path, outcomes=())
     monkeypatch.chdir(tmp_path)
 
-    status, _ = run(capsys, "graph", "status", *world.args(config=False))
+    status, _ = run(capsys, "graph", "status", *world.args())
 
     assert status == 0
 
@@ -508,6 +491,7 @@ def test_graph_check_counts_pending_strong_edges_only(
     monkeypatch.chdir(tmp_path)
     legacy = tmp_path / "legacy-case"
     shutil.copytree(LEGACY_CASE / "case", legacy)
+    case_configuration.write(legacy)
 
     status, out = run(capsys, "graph", "check", "--json", "--case", str(legacy))
 
@@ -520,7 +504,7 @@ def test_graph_check_counts_pending_strong_edges_only(
     assert not [key for key in document if "dangling" in key.lower()]
 
     world = make_world(tmp_path / "world", outcomes=("head", "old"))
-    status, out = run(capsys, "graph", "check", "--json", *world.args(config=False))
+    status, out = run(capsys, "graph", "check", "--json", *world.args())
     assert status == 0
     document = json.loads(out)
     assert document["pending"] == 2
@@ -574,7 +558,7 @@ def test_a_named_bundle_and_a_given_stream_cannot_be_judged_together(
     :test-id: SEG-TS-114
     """
     world = make_world(tmp_path / "world")
-    bundle = ["--bundle", str(copy_bundle(tmp_path, "named"))]
+    bundle = ["--input", str(copy_bundle(tmp_path, "named"))]
     revision = ["--revision", world.head]
     scope = ["--scope", "SREQ-1"]
     verbs = (

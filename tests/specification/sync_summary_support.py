@@ -23,8 +23,8 @@ import shlex
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 
@@ -104,26 +104,16 @@ def build(
     content = base.init_repository(root / "content")
     case_root = tmp_path / "case"
     case.AffirmationStore(root=case_root).initialize()
-    config = tmp_path / "affirmatrix.yaml"
+    config = case_configuration.write(case_root, repositories={"content": content})
     world = diff.World(root=root, content=content, checkout=content, case=case_root, config=config)
-    configure(world, repositories={str(content): str(content)})
     write_stream(world, nodes=nodes, edges=edges)
     base.commit_all(content, "first commit")
     return world
 
 
 def configure(world: diff.World, **values: object) -> None:
-    """Write the configuration file of the world again, with these keys."""
-    world.config.write_text(yaml.safe_dump(values), encoding="utf-8")
-
-
-def configure_producer(world: diff.World) -> None:
-    """Let the configuration name the current stream, so that no option has to."""
-    configure(
-        world,
-        repositories={str(world.content): str(world.content)},
-        producer={"root": str(world.root)},
-    )
+    """Write the configuration of the world again, with these values."""
+    case_configuration.write(world.case, **values)
 
 
 def attempt(argv: list[str], capsys) -> tuple[int, str]:
@@ -212,11 +202,11 @@ def command(text: str) -> list[str]:
 
 
 def options_of(words: list[str]) -> dict[str, str]:
-    """The values of ``--config``, ``--case`` and ``--current`` in a command."""
+    """The values of ``--case``, ``--current`` and ``--input`` in a command."""
     values = {}
     for index, word in enumerate(words):
         name, equals, value = word.partition("=")
-        if name in ("--config", "--case", "--current"):
+        if name in ("--case", "--current", "--input"):
             values[name] = value if equals else words[index + 1]
     return values
 

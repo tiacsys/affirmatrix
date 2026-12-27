@@ -7,7 +7,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-1.FX-TS-1.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-1/FX-TS-1",
       "seg:result": "passed",
@@ -20,7 +20,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-1.FX-TS-2.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-1/FX-TS-2",
       "seg:result": "passed",
@@ -33,7 +33,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-1.FX-TS-3.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-1/FX-TS-3",
       "seg:result": "passed",
@@ -46,7 +46,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-1.FX-TS-4.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-1/FX-TS-4",
       "seg:result": "passed",
@@ -59,7 +59,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-1.FX-TS-5.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-1/FX-TS-5",
       "seg:result": "passed",
@@ -72,7 +72,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-2.FX-TS-1.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-2/FX-TS-1",
       "seg:result": "passed",
@@ -85,7 +85,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-2.FX-TS-2.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-2/FX-TS-2",
       "seg:result": "passed",
@@ -98,7 +98,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-2.FX-TS-3.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-2/FX-TS-3",
       "seg:result": "passed",
@@ -111,7 +111,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-2.FX-TS-4.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-2/FX-TS-4",
       "seg:result": "passed",
@@ -124,7 +124,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "run-2.FX-TS-5.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "run-2/FX-TS-5",
       "seg:result": "passed",

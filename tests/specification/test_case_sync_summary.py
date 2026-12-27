@@ -14,7 +14,6 @@ documents are read as JSON.
 from __future__ import annotations
 
 import json
-import re
 import shutil
 from dataclasses import replace
 from datetime import date
@@ -22,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix.case import AffirmationStore
 from affirmatrix.records import ContentAnchor, NodeRecord
 
@@ -174,7 +174,7 @@ def test_a_node_that_only_gets_an_extraction_revision_is_not_changed(
     support.sync(world, capsys)
     before = stored.stored_nodes(world)["REQ-A"]
     assert "seg:extractedFrom" not in before or not before["seg:extractedFrom"]
-    support.configure(world, repositories={str(world.content): str(world.content)})
+    support.configure(world, repositories={"content": world.content})
 
     out = support.sync(world, capsys)
 
@@ -220,6 +220,7 @@ def test_the_removed_counts_include_the_stored_evidence(
     monkeypatch.chdir(tmp_path)
     root, stream = tmp_path / "case", tmp_path / "stream"
     shutil.copytree(LEGACY_CASE / "case", root)
+    case_configuration.write(root)
     shutil.copytree(LEGACY_CASE / "stream", stream)
     (stream / "nodes" / "test_outcomes.toml").unlink()
     (stream / "edges" / "evidence.toml").unlink()
@@ -446,51 +447,46 @@ def test_one_affirmable_edge_is_stated_in_the_singular(tmp_path: Path, capsys, m
     assert len(support.command_lines(out)) == 1
 
 
-#: How the operator names the configuration, the case and the current stream.
+#: How the operator names the case, the current stream and the repository.
 #: ``None`` stands for an option that is not given.
 _GIVEN = {
-    "all-relative": ("own-case.yaml", "own-case", "own-store"),
-    "all-absolute": ("{root}/own-case.yaml", "{root}/own-case", "{root}/own-store"),
-    "with-spaces": ("own case.yaml", "own case", "own store"),
-    "none": (None, None, None),
-    "case-only": (None, "own-case", None),
-    "config-only": ("own-case.yaml", None, None),
+    "all-relative": ("own-case", "own-store", "own-store/content"),
+    "all-absolute": ("{root}/own-case", "{root}/own-store", "{root}/own-store/content"),
+    "with-spaces": ("own case", "own store", "own store/content"),
+    "stream-only": (None, "own-store", None),
 }
 
 
 @pytest.mark.parametrize("given", list(_GIVEN.values()), ids=list(_GIVEN))
 def test_the_printed_command_lists_the_stated_edges(
-    tmp_path: Path, capsys, monkeypatch, given: tuple[str | None, str | None, str | None]
+    tmp_path: Path, capsys, monkeypatch, given: tuple[str | None, str, str | None]
 ) -> None:
     """The printed command, run from the same directory, lists the edges that were counted.
 
-    The operator gives case sync the configuration, the case and the current
-    stream as relative paths, as absolute paths, as paths with a space, not at
-    all, or in part. What is given is not the default, and what is not given
-    comes from the default file and the configuration. The printed command
-    names every option that the operator gave, with the same file or directory.
-    The command lists exactly as many edges as case sync states.
+    The operator gives case sync the case, the current stream and the location of
+    the repository as relative paths, as absolute paths or as paths with a space,
+    or gives the stream only. What is not given is the default, or comes from the
+    local layer. The printed command names every option that the operator gave,
+    with the same file or directory. The command lists exactly as many edges as
+    case sync states.
 
     :verifies: SEG-SREQ-397
     :test-id: SEG-TS-545
     """
     world = support.build(tmp_path, monkeypatch, nodes=WITH_CALL, edges=[*EDGES, CALLS])
-    config, case, current = (
+    case, current, location = (
         value if value is None else value.format(root=tmp_path) for value in given
     )
-    support.configure_producer(world)
-    if config is not None:
-        world = replace(world, config=world.config.rename(tmp_path / config))
     if case is not None:
         world = replace(world, case=world.case.rename(tmp_path / case))
-    if current is not None:
-        (tmp_path / current).symlink_to(world.root, target_is_directory=True)
-        # The repository of an anchor is the content directory below the stream as it is named.
-        name = str(Path(current) / "content")
-        support.configure(world, repositories={name: str(world.content)})
+    (tmp_path / current).symlink_to(world.root, target_is_directory=True)
     options = {
         name: value
-        for name, value in (("--config", config), ("--case", case), ("--current", current))
+        for name, value in (
+            ("--case", case),
+            ("--current", current),
+            ("--input", location and f"content={location}"),
+        )
         if value is not None
     }
     argv = ["case", "sync", *(word for pair in options.items() for word in pair)]
@@ -504,10 +500,7 @@ def test_the_printed_command_lists_the_stated_edges(
     stated = support.needing(out)
     assert stated == 2
     words = support.command(out)
-    printed = support.options_of(words)
-    for name, value in options.items():
-        assert name in printed, f"the command does not name {name}: {words}"
-        assert Path(printed[name]).resolve() == Path(value).resolve(), words
+    assert support.options_of(words) == options, words
     listed = json.loads(support.run([*words, "--json"], capsys))["edges"]
     assert len(listed) == stated, words
 
@@ -582,74 +575,33 @@ def test_the_counts_come_after_the_last_removal(
 # --- the configuration --------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "given",
-    ["own-case.yaml", "./own-case.yaml", "{root}/own-case.yaml"],
-    ids=["relative", "dot-slash", "absolute"],
-)
-def test_case_sync_names_the_given_configuration_file(
+@pytest.mark.parametrize("given", ["case", "./case", "{root}/case"])
+def test_case_sync_names_the_layers_of_the_configuration(
     tmp_path: Path, capsys, monkeypatch, given: str
 ) -> None:
-    """Case sync names the configuration file as the operator gave it.
+    """Case sync names the two layers of the configuration in the case that the operator named.
 
-    The operator gives ``--config`` a relative path, a path that starts with
-    ``./`` or an absolute path. A line of the output that is not the printed
-    command holds that path.
+    The operator gives ``--case`` a relative path, a path that starts with ``./``
+    or an absolute path. A line of the output that is not the printed command holds
+    the path of the project layer and of the local layer. After the local layer is
+    taken away, the line holds the project layer only.
 
     :verifies: SEG-SREQ-399
     :test-id: SEG-TS-548
     """
-    world = support.build(tmp_path, monkeypatch)
-    world.config.rename(tmp_path / "own-case.yaml")
-    given = given.format(root=tmp_path)
+    support.build(tmp_path, monkeypatch)
+    root = Path(given.format(root=tmp_path))
+    argv = ["case", "sync", "--case", str(root), "--current", "store"]
 
-    out = support.run(
-        ["case", "sync", "--config", given, "--case", "case", "--current", "store"], capsys
-    )
+    out = support.run(argv, capsys)
 
-    assert any(given in line for line in support.prose(out)), out
+    project, local = str(root / "affirmatrix.yaml"), str(root / "affirmatrix.local.yaml")
+    assert any(project in line and local in line for line in support.prose(out)), out
 
-
-def test_case_sync_names_a_configuration_file_that_it_found(
-    tmp_path: Path, capsys, monkeypatch
-) -> None:
-    """Case sync names the configuration file that it read without ``--config``.
-
-    The working directory holds ``affirmatrix.yaml``, and the operator gives no
-    option. The output names ``affirmatrix.yaml``.
-
-    :verifies: SEG-SREQ-399
-    :test-id: SEG-TS-549
-    """
-    world = support.build(tmp_path, monkeypatch)
-    support.configure_producer(world)
-
-    out = support.run(["case", "sync"], capsys)
-
-    assert any("affirmatrix.yaml" in line for line in support.prose(out)), out
-
-
-@pytest.mark.parametrize(
-    "option", [[], ["--config", "not-there.yaml"]], ids=["no-option", "missing-file"]
-)
-def test_case_sync_says_that_it_used_the_defaults(
-    tmp_path: Path, capsys, monkeypatch, option: list[str]
-) -> None:
-    """Without a configuration file, case sync states that it used the defaults.
-
-    The working directory holds no ``affirmatrix.yaml``. The operator gives no
-    ``--config``, or one that names a file that does not exist. The output says
-    that the defaults were used.
-
-    :verifies: SEG-SREQ-399
-    :test-id: SEG-TS-550
-    """
-    world = support.build(tmp_path, monkeypatch)
-    world.config.unlink()
-
-    out = support.run(["case", "sync", "--case", "case", "--current", "store", *option], capsys)
-
-    assert any(re.search(r"\bdefaults?\b", line) for line in support.prose(out)), out
+    (tmp_path / "case" / "affirmatrix.local.yaml").unlink()
+    out = support.run(argv, capsys)
+    assert any(project in line for line in support.prose(out)), out
+    assert local not in out
 
 
 # --- a refused sync -----------------------------------------------------------

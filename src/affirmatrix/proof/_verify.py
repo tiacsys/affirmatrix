@@ -125,15 +125,16 @@ def verify(
     package: Path,
     *,
     config: Config | None = None,
-    bundles: Sequence[Path] = (),
+    runs: Sequence[str] = (),
     case: AffirmationStore | None = None,
 ) -> Verification:
     """Check the evidence package in a directory, and report every check by name.
 
     :implements: SEG-SREQ-236
 
-    ``package`` is the directory of a package. ``bundles`` are the run bundles
-    the operator names; without any, the four bundle checks are not made.
+    ``package`` is the directory of a package. ``runs`` are the names of the
+    verification runs the operator gives, located by ``config``; without any, the
+    four bundle checks are not made.
     ``config`` supplies the readers for the design guard and the rebuild, and
     ``case`` supplies the review events for the affirmations check; a check
     that needs a missing one is not made, or not judged when it was asked for.
@@ -150,7 +151,7 @@ def verify(
         "agreement": _check_agreement(stored),
         "unblocked": _check_unblocked(stored),
         "affirmations": _check_affirmations(stored, case),
-        **_bundle_checks(stored, config, bundles),
+        **_bundle_checks(stored, config, runs),
         "sibling-digests": Check(
             "sibling-digests",
             CheckStatus.NOT_MADE,
@@ -390,20 +391,20 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
 
 
 def _bundle_checks(
-    stored: StoredPackage, config: Config | None, bundles: Sequence[Path]
+    stored: StoredPackage, config: Config | None, runs: Sequence[str]
 ) -> dict[str, Check]:
     """The four checks that need run bundles; each one is not made when none is given."""
-    if not bundles:
+    if config is None or not runs:
         return {
             name: Check(
                 name, CheckStatus.NOT_MADE, "the check needs run bundles, and none is given"
             )
             for name in _BUNDLE_CHECKS
         }
-    digests = _check_bundle_digests(stored, bundles)
+    digests = _check_bundle_digests(stored, [config.locations[run] for run in runs])
     guard = _check_design_guard(stored, config)
     if digests.status is CheckStatus.PASSED and guard.status is CheckStatus.PASSED:
-        rebuilt, snapshot = _rebuild(stored, config, bundles)
+        rebuilt, snapshot = _rebuild(stored, config, runs)
     else:
         reason = (
             "the run bundles are not the listed ones"
@@ -452,7 +453,7 @@ def _check_bundle_digests(stored: StoredPackage, bundles: Sequence[Path]) -> Che
     )
 
 
-def _check_design_guard(stored: StoredPackage, config: Config | None) -> Check:
+def _check_design_guard(stored: StoredPackage, config: Config) -> Check:
     """The readers of the configuration supply the design the package records.
 
     :implements: SEG-SREQ-244
@@ -463,8 +464,6 @@ def _check_design_guard(stored: StoredPackage, config: Config | None) -> Check:
     reads the configured sources by hash and runs no git command. It builds no
     evidence: it needs no run bundle.
     """
-    if config is None:
-        return Check("design-guard", CheckStatus.NOT_JUDGED, "no configuration is given")
     built = graph.build(composed.from_config(config))
     problems = []
     for node in stored.design["nodeManifest"]:
@@ -521,9 +520,7 @@ class _AffirmedDesign:
                 )
 
 
-def _rebuild(
-    stored: StoredPackage, config: Config | None, bundles: Sequence[Path]
-) -> tuple[Check, Check]:
+def _rebuild(stored: StoredPackage, config: Config, runs: Sequence[str]) -> tuple[Check, Check]:
     """Rebuild the evidence from the run bundles and compare it with the record.
 
     :implements: SEG-SREQ-245
@@ -553,7 +550,6 @@ def _rebuild(
                 f"the identifier {recorded_id} is not one that the tool mints",
             ),
         )
-    assert config is not None  # the design guard passed, so a configuration was given
     hashes = {node["id"]: records.digest_from_hex(node["hash"]) for node in design["nodeManifest"]}
     affirmed = {
         (edge["from"], edge["to"], edge["kind"]): commitment.edge_hash(
@@ -561,9 +557,7 @@ def _rebuild(
         )
         for edge in design["designEdges"]
     }
-    rebuilt_graph = graph.build(
-        _AffirmedDesign(composed.from_config(config, bundles=bundles), affirmed)
-    )
+    rebuilt_graph = graph.build(_AffirmedDesign(composed.from_config(config, runs=runs), affirmed))
     try:
         scope = collect_scope(rebuilt_graph, design["scope"], snapshot_timestamp=timestamp)
         report = gates.package_gate(

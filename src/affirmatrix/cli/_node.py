@@ -18,7 +18,7 @@ The checks run in this order. Each failed check is exit status 2, a request that
 the command cannot judge, with a message that names the cause:
 
 1. The case holds exactly one node with the identifier (SEG-SREQ-322).
-2. A current stream is given or configured (SEG-SREQ-142, SEG-SREQ-202).
+2. A current stream is given or configured (SEG-SREQ-142).
 3. The current stream can be read in full (SEG-SREQ-323).
 4. The current stream holds the identifier at most once (SEG-SREQ-329).
 
@@ -108,7 +108,7 @@ def add_show_arguments(parser: argparse.ArgumentParser) -> None:
 
     :implements: SEG-SREQ-230
 
-    No ``--bundle``: the verb reads no run bundle.
+    The verb reads no verification run.
     """
     parser.add_argument("local_id", metavar="ID", help="the case-local identifier of the node")
     parser.add_argument("--current", help="the producer supplying the current stream")

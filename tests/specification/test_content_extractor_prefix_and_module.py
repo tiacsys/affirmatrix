@@ -155,12 +155,15 @@ def test_case_sync_names_every_node_whose_path_does_not_fit_the_prefix(
     """
     root = tmp_path / "case"
     case.AffirmationStore(root=root).initialize()
-    arguments = ["case", "sync", "--case", str(root), "--config"]
-    control = _both_streams(tmp_path / "control", "inc/", "libsrc/")
-    assert main([*arguments, str(control)]) == 0
+    arguments = ["case", "sync", "--case", str(root)]
+    control = tmp_path / "control"
+    _both_streams(control, "inc/", "libsrc/")
+    case.AffirmationStore(root=control / "case").initialize()
+    assert main(["case", "sync", "--case", str(control / "case")]) == 0
     capsys.readouterr()
 
-    status = main([*arguments, str(_both_streams(tmp_path / "bad", PREFIX, LIBRARY_PREFIX))])
+    _both_streams(tmp_path, PREFIX, LIBRARY_PREFIX)
+    status = main(arguments)
     lines = capsys.readouterr().out.splitlines()
 
     assert status == 2

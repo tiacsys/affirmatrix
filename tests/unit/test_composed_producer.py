@@ -1,7 +1,7 @@
 """The composed producer: chaining, and building it from a configuration (SEG-SREQ-142).
 
-The configuration tests write a file in ``tmp_path`` (the ``composed_config``
-fixture) that points at the frozen toolbox evidence fixture by absolute path:
+The configuration tests write a case in ``tmp_path`` (the ``composed_config``
+fixture) whose inputs lie in the frozen toolbox evidence fixture:
 the repository is the fixture's ``sources`` tree and the requirement source
 directory is a path beneath it. An anchor's path is computed from that
 directory and the need's document name, so no requirement source file has to
@@ -10,9 +10,9 @@ exist.
 
 from __future__ import annotations
 
-import json
 import shutil
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -20,7 +20,7 @@ import pytest
 from affirmatrix import config, graph
 from affirmatrix.records import ContentAnchor, EdgeRecord, LinkState, NodeRecord
 from affirmatrix.sources import SourceError
-from affirmatrix.sources.composed import ComposedProducer, evidence_bundles, from_config
+from affirmatrix.sources.composed import ComposedProducer, evidence_bundles, from_config, one_tested
 from affirmatrix.sources.content import ExtractorError
 from affirmatrix.sources.outcomes import TwisterOutcomeExtractor, bundle_digest
 from affirmatrix.sources.store import StoreLoader
@@ -57,7 +57,13 @@ def _anchors(source) -> list[ContentAnchor]:
 
 
 def _load(path: Path) -> config.Config:
-    return config.load(path)
+    return config.load(path.parent)
+
+
+def _with_runs(write: ConfigWriter, *bundles: Path, **options):
+    """The source of a configuration that declares and locates a run for each bundle."""
+    runs = {f"run-{number}": bundle for number, bundle in enumerate(bundles)}
+    return from_config(_load(write(runs=runs, **options)), runs=tuple(runs))
 
 
 # --- chaining ---------------------------------------------------------------
@@ -114,17 +120,29 @@ def test_composed_producer_lets_a_member_failure_while_streaming_propagate() -> 
 # --- from_config -------------------------------------------------------------
 
 
-def test_from_config_without_a_producer_block_or_root_is_refused() -> None:
-    with pytest.raises(SourceError, match="no producer is available"):
-        from_config(config.Config())
+def test_from_config_without_a_locator_is_refused() -> None:
+    """SEG-SREQ-142."""
+    with pytest.raises(SourceError, match="no locator"):
+        from_config(config.Config(namespace="https://example.org/"))
 
 
-def test_from_config_with_only_producer_root_is_the_store_loader(
-    would_be_store_copy: Path,
-) -> None:
-    source = from_config(config.Config(producer_root=would_be_store_copy))
-    assert isinstance(source, StoreLoader)
-    assert source.root == would_be_store_copy
+def test_from_config_names_an_input_without_a_location(composed_config: ConfigWriter) -> None:
+    """SEG-SREQ-418."""
+    loaded = _load(composed_config())
+    located = {name: path for name, path in loaded.locations.items() if name != "toolbox"}
+    with pytest.raises(SourceError, match=r"'toolbox' has no location.*--input toolbox=PATH"):
+        from_config(replace(loaded, locations=located))
+
+
+def test_from_config_refuses_runs_of_two_repositories() -> None:
+    """SEG-SREQ-421."""
+    run = config.InputKind.VERIFICATION_RUN
+    two = config.Config(
+        namespace="https://example.org/",
+        inputs={name: config.Input(name, run, f"repo-{name}") for name in ("a", "b")},
+    )
+    with pytest.raises(SourceError, match="repo-a, repo-b"):
+        one_tested(two, ["a", "b"])
 
 
 def test_from_config_requirements_only_supplies_29_nodes_and_22_edges_anchored_at_the_repository(
@@ -165,80 +183,13 @@ def test_from_config_with_all_three_blocks_chains_requirements_before_content(
     assert "Requirement" not in kinds[29:]
 
 
-def test_from_config_reader_keys_win_over_producer_root(
-    composed_config: ConfigWriter, would_be_store_copy: Path
-) -> None:
-    path = composed_config(producer={"root": str(would_be_store_copy)})
-    loaded = _load(path)
-    assert loaded.producer_root == would_be_store_copy
-    assert isinstance(from_config(loaded), ComposedProducer)
-
-
-def test_from_config_refuses_a_repository_name_missing_from_the_map(
-    composed_config: ConfigWriter,
-) -> None:
-    path = composed_config(repositories={"other": "."})
-    with pytest.raises(SourceError, match="'toolbox' is not a configured repository"):
-        from_config(_load(path))
-
-
-def test_from_config_refuses_a_reader_with_no_producer_repository(
-    composed_config: ConfigWriter,
-) -> None:
-    loaded = _load(composed_config())
-    unset = config.Config(
-        producer=config.ProducerConfig(
-            requirements=loaded.producer.requirements,  # type: ignore[union-attr]
-        ),
-        repositories=loaded.repositories,
-    )
-    with pytest.raises(SourceError, match="producer.repository is not set"):
-        from_config(unset)
-
-
-def test_from_config_refuses_a_source_directory_outside_the_repository(
-    composed_config: ConfigWriter, tmp_path: Path
-) -> None:
-    path = composed_config(repositories={"toolbox": str(tmp_path / "elsewhere")}, content=False)
-    with pytest.raises(SourceError, match="does not lie under repository 'toolbox'"):
-        from_config(_load(path))
-
-
 def test_from_config_accepts_a_source_directory_equal_to_the_repository(
     composed_config: ConfigWriter, tmp_path: Path
 ) -> None:
-    fixture_doc = Path(_load(composed_config()).producer.requirements.source)  # type: ignore[union-attr]
-    path = composed_config(repositories={"toolbox": str(fixture_doc)}, content=False)
+    directory = tmp_path / "doc"
+    path = composed_config(repository=directory, source=directory, content=False)
     anchors = {a.path for a in _anchors(from_config(_load(path)))}
     assert "detailed.rst" in anchors
-
-
-def test_from_config_relativizes_a_configuration_in_a_subdirectory(tmp_path: Path) -> None:
-    (tmp_path / "sub").mkdir()
-    export = tmp_path / "needs.json"
-    need = {
-        "id": "REQ-1",
-        "type": "requirement",
-        "title": "t",
-        "content": "c",
-        "docname": "spec",
-        "doctype": ".rst",
-        "refines": [],
-    }
-    export.write_text(json.dumps({"versions": {"1": {"needs": {"REQ-1": need}}}}), encoding="utf-8")
-    file = tmp_path / "sub" / "affirmatrix.yaml"
-    file.write_text(
-        "repositories: {r: ..}\n"
-        "producer:\n"
-        "  repository: r\n"
-        "  requirements:\n"
-        f"    export: {export}\n"
-        "    types: [requirement]\n"
-        "    source: ../doc\n",
-        encoding="utf-8",
-    )
-    source = from_config(config.load(file))
-    assert [a.path for a in _anchors(source)] == ["doc/spec.rst"]
 
 
 def test_from_config_refuses_a_missing_export_as_a_source_error(
@@ -256,7 +207,7 @@ def test_from_config_surfaces_a_missing_source_file_as_a_source_error_when_strea
 ) -> None:
     empty = tmp_path / "empty-repository"
     empty.mkdir()
-    path = composed_config(repositories={"toolbox": str(empty)}, requirements=False)
+    path = composed_config(repository=empty, requirements=False)
     source = from_config(_load(path))  # the exports and Doxygen trees read; no source yet
     with pytest.raises(SourceError):
         list(source.nodes())
@@ -275,7 +226,7 @@ def _extractors(source) -> list[TwisterOutcomeExtractor]:
 def test_from_config_with_a_bundle_supplies_136_nodes_and_214_edges(
     composed_config: ConfigWriter,
 ) -> None:
-    source = from_config(_load(composed_config()), bundles=[CLEAN])
+    source = _with_runs(composed_config, CLEAN)
     assert (len(list(source.nodes())), len(list(source.edges()))) == (136, 214)
 
 
@@ -291,7 +242,7 @@ def test_from_config_with_no_bundle_supplies_no_evidence_and_reads_none(
 def test_from_config_chains_the_outcome_extractor_after_the_content_extractor(
     composed_config: ConfigWriter,
 ) -> None:
-    kinds = [n.kind for n in from_config(_load(composed_config()), bundles=[CLEAN]).nodes()]
+    kinds = [n.kind for n in _with_runs(composed_config, CLEAN).nodes()]
     assert "TestOutcome" not in kinds[:60]
     assert kinds[60:] == ["TestOutcome"] * 76
 
@@ -300,7 +251,7 @@ def test_from_config_anchors_an_outcome_at_the_digest_of_its_bundle(
     composed_config: ConfigWriter,
 ) -> None:
     """SEG-SREQ-190."""
-    source = from_config(_load(composed_config()), bundles=[CLEAN])
+    source = _with_runs(composed_config, CLEAN)
     outcomes = [n for n in source.nodes() if n.kind == "TestOutcome"]
     anchors = [a for n in outcomes for a in n.content_anchors.values()]
     assert {(a.repository, a.path) for a in anchors} == {(bundle_digest(CLEAN), "twister.json")}
@@ -314,7 +265,7 @@ def test_from_config_builds_one_extractor_over_all_the_bundles_in_the_order_name
     second = shutil.copytree(CLEAN, tmp_path / "two")
     (first / "run.name").write_text("run-one\n", encoding="utf-8")
     (second / "run.name").write_text("run-two\n", encoding="utf-8")
-    source = from_config(_load(composed_config()), bundles=[first, second])
+    source = _with_runs(composed_config, first, second)
     (extractor,) = _extractors(source)
     assert [bundle.name for bundle in extractor.bundles] == ["one", "two"]
 
@@ -325,7 +276,7 @@ def test_from_config_reads_a_bundle_named_twice_once(
     """SEG-SREQ-232."""
     link = tmp_path / "link-to-clean"
     link.symlink_to(CLEAN, target_is_directory=True)
-    source = from_config(_load(composed_config()), bundles=[CLEAN, CLEAN.parent / "clean", link])
+    source = _with_runs(composed_config, CLEAN, CLEAN.parent / "clean", link)
     (extractor,) = _extractors(source)
     assert len(extractor.bundles) == 1
     assert len([n for n in source.nodes() if n.kind == "TestOutcome"]) == 76
@@ -335,27 +286,15 @@ def test_from_config_refuses_bundles_without_specifications(
     composed_config: ConfigWriter,
 ) -> None:
     """SEG-SREQ-235."""
-    path = composed_config(content=False)
-    with pytest.raises(SourceError, match=r"producer\.specifications"):
-        from_config(_load(path), bundles=[CLEAN])
-
-
-def test_from_config_refuses_bundles_over_the_would_be_store_at_the_root(
-    composed_config: ConfigWriter, would_be_store_copy: Path
-) -> None:
-    """SEG-SREQ-235: a store at ``producer.root`` has no test-case export either."""
-    path = composed_config(
-        requirements=False, content=False, producer={"root": str(would_be_store_copy)}
-    )
-    with pytest.raises(SourceError, match=r"producer\.specifications"):
-        from_config(_load(path), bundles=[CLEAN])
+    with pytest.raises(SourceError, match="test-specifications"):
+        _with_runs(composed_config, CLEAN, content=False)
 
 
 def test_from_config_without_implementations_supplies_no_witnesses_edge(
     composed_config: ConfigWriter,
 ) -> None:
-    path = composed_config(requirements=False, producer={"implementations": None})
-    (extractor,) = _extractors(from_config(_load(path), bundles=[CLEAN]))
+    source = _with_runs(composed_config, CLEAN, requirements=False, implementations=False)
+    (extractor,) = _extractors(source)
     assert [e.kind for e in extractor.edges()] == ["Confirms"] * 76
 
 
@@ -366,13 +305,13 @@ def test_from_config_refuses_a_bundle_path_that_is_not_a_directory(
     plain = tmp_path / "plain-file"
     plain.write_text("not a bundle\n", encoding="utf-8")
     with pytest.raises(SourceError, match="not a directory"):
-        from_config(_load(composed_config()), bundles=[plain])
+        _with_runs(composed_config, plain)
 
 
 def test_a_composed_producer_gives_the_bundle_digest_of_each_outcome(
     composed_config: ConfigWriter,
 ) -> None:
-    source = from_config(_load(composed_config()), bundles=[CLEAN])
+    source = _with_runs(composed_config, CLEAN)
     digests = evidence_bundles(source)
     assert len(digests) == 76
     assert set(digests.values()) == {bundle_digest(CLEAN)}

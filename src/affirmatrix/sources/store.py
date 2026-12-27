@@ -28,8 +28,9 @@ substitution rather than a fabrication: the would-be store is an unversioned
 directory of content files, so the ``content/`` directory plays the repository,
 the manifest's declared path is the path, and the locator is ``file`` — the
 whole file, which is literally what was hashed. The triple genuinely resolves
-to the hashed bytes on this machine, and claims nothing more; no revision
-exists here to anchor to. The real extractors supply true repositories.
+to the hashed bytes when a configuration locates the repository ``content``, and
+claims nothing more; no revision exists here to anchor to. The real extractors
+supply true repositories.
 
 What it does not do is judge the records. A duplicate identifier, an undeclared
 kind, an edge to a node that is not there — each is somebody's error, but not
@@ -207,7 +208,7 @@ class StoreLoader:
         return {
             field: ContentAnchor(
                 digest=content_hash(self._content_bytes(local_id, field, path, manifest)),
-                repository=str(self.root / _CONTENT),
+                repository=_CONTENT,
                 path=str(path),
                 locator="file",
             )

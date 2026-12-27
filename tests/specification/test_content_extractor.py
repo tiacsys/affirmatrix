@@ -42,6 +42,8 @@ import pytest
 from affirmatrix import config
 from affirmatrix.records import LinkState
 
+from . import locator_support as locators
+
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "toolbox_evidence"
 IMPLEMENTATION_EXPORT = FIXTURE / "needs" / "api-traceability" / "needs.json"
 SPECIFICATION_EXPORT = FIXTURE / "needs" / "test-specification" / "needs.json"
@@ -292,25 +294,6 @@ def _opened(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(builtins, "open", spy)
     monkeypatch.setattr(io, "open", spy)
     return opened
-
-
-def _configured(tmp_path: Path) -> config.ProducerConfig:
-    path = tmp_path / "repo" / "affirmatrix.yaml"
-    path.parent.mkdir(parents=True)
-    path.write_text(
-        "producer:\n"
-        "  repository: sample-repo\n"
-        "  specifications:\n"
-        "    export: needs/test-specification/needs.json\n"
-        "    doxygen: xml/dox-testspec\n"
-        "  implementations:\n"
-        "    export: needs/api-traceability/needs.json\n"
-        "    doxygen: xml/dox-api\n",
-        encoding="utf-8",
-    )
-    producer = config.load(path).producer
-    assert producer is not None
-    return producer
 
 
 def _renamed(old: str, new: str) -> Callable[[dict[str, Any]], None]:
@@ -862,37 +845,31 @@ def test_a_location_that_does_not_name_its_symbol_is_an_error_for_its_node(
     _refused(INIT, implementations=(IMPLEMENTATION_EXPORT, body), specifications=None)
 
 
-def test_the_specification_inputs_are_loaded_relative_to_the_file(tmp_path: Path) -> None:
-    """The test-specification inputs are loaded, resolved against the file.
+def test_the_test_specification_paths_are_loaded(tmp_path: Path) -> None:
+    """The paths of the test-specification inputs inside the documentation build are loaded.
 
-    Loading a configuration file in a subdirectory whose producer block names
-    specifications with the export "needs/test-specification/needs.json" and the
-    Doxygen output "xml/dox-testspec" yields specification inputs whose export and
-    Doxygen output are that subdirectory joined with each relative path.
+    Loading a case whose test-specifications locator names the export
+    "needs/test-specification/needs.json" and the Doxygen output
+    "xml/dox-testspec" yields a locator with those two paths, as they are written.
 
     :verifies: SEG-SREQ-195
     :test-id: SEG-TS-043
     """
-    specifications = _configured(tmp_path).specifications
-    assert specifications == config.SpecificationInputs(
-        export=tmp_path / "repo" / "needs/test-specification/needs.json",
-        doxygen=tmp_path / "repo" / "xml/dox-testspec",
-    )
+    keys = {"export": "needs/test-specification/needs.json", "doxygen": "xml/dox-testspec"}
+    locator = locators.load(tmp_path / "case", "test-specifications", **keys)
+    assert {"export": locator.export, "doxygen": locator.doxygen} == keys
 
 
-def test_the_implementation_inputs_are_loaded_relative_to_the_file(tmp_path: Path) -> None:
-    """The implementation inputs are loaded, resolved against the file.
+def test_the_implementation_paths_are_loaded(tmp_path: Path) -> None:
+    """The paths of the implementation inputs inside the documentation build are loaded.
 
-    Loading a configuration file in a subdirectory whose producer block names
-    implementations with the export "needs/api-traceability/needs.json" and the
-    Doxygen output "xml/dox-api" yields implementation inputs whose export and
-    Doxygen output are that subdirectory joined with each relative path.
+    Loading a case whose implementations locator names the export
+    "needs/api-traceability/needs.json" and the Doxygen output "xml/dox-api" yields
+    a locator with those two paths, as they are written.
 
     :verifies: SEG-SREQ-196
     :test-id: SEG-TS-044
     """
-    implementations = _configured(tmp_path).implementations
-    assert implementations == config.ImplementationInputs(
-        export=tmp_path / "repo" / "needs/api-traceability/needs.json",
-        doxygen=tmp_path / "repo" / "xml/dox-api",
-    )
+    keys = {"export": "needs/api-traceability/needs.json", "doxygen": "xml/dox-api"}
+    locator = locators.load(tmp_path / "case", "implementations", **keys)
+    assert {"export": locator.export, "doxygen": locator.doxygen} == keys

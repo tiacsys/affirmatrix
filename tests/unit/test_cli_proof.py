@@ -6,8 +6,7 @@ import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-import yaml
-
+import case_configuration
 from affirmatrix import case, commitment, drift, graph, proof, taxonomy
 from affirmatrix.cli import main
 from affirmatrix.records import EdgeRecord, LinkState
@@ -250,29 +249,19 @@ def test_no_configured_value_reaches_the_design_root(tmp_path: Path) -> None:
     timestamp = "2030-01-02T03:04:05+00:00"
     evaluation_date = "2030-01-02"
 
-    def run(tag: str, repo_path: str, roles: list[str]) -> str:
+    def run(tag: str, repo_path: str, roles: list[str], repository: str) -> str:
         store_root = _minimal_store(tmp_path / f"store-{tag}")
         case_root = tmp_path / f"case-{tag}"
         _ready_case(case_root, store_root)
-        config_path = tmp_path / f"affirmatrix-{tag}.yaml"
-        config_path.write_text(
-            yaml.safe_dump(
-                {
-                    "case": str(case_root),
-                    "producer": {"root": str(store_root)},
-                    "repositories": {"implementation": repo_path},
-                    "implementation": "implementation",
-                    "roles": roles,
-                }
-            ),
-            encoding="utf-8",
-        )
-        main(
+        case_configuration.write(case_root, repositories={repository: repo_path}, roles=roles)
+        status = main(
             [
-                "--config",
-                str(config_path),
                 "proof",
                 "generate",
+                "--case",
+                str(case_root),
+                "--current",
+                str(store_root),
                 "--scope",
                 "SREQ-1",
                 "--revision",
@@ -283,6 +272,7 @@ def test_no_configured_value_reaches_the_design_root(tmp_path: Path) -> None:
                 evaluation_date,
             ]
         )
+        assert status == 0
         document = json.loads(
             (next((case_root / "proofs").iterdir()) / "design_consistency_proof.jsonld").read_text(
                 encoding="utf-8"
@@ -290,6 +280,6 @@ def test_no_configured_value_reaches_the_design_root(tmp_path: Path) -> None:
         )
         return document["root"]
 
-    root_one = run("one", "/repos/impl-one", ["SoftwareEngineer"])
-    root_two = run("two", "/somewhere/else/entirely", ["TestEngineer", "FunctionalSafetyManager"])
+    root_one = run("one", "/repos/impl-one", ["SoftwareEngineer"], "one")
+    root_two = run("two", "/somewhere/else", ["TestEngineer", "FunctionalSafetyManager"], "two")
     assert root_one == root_two

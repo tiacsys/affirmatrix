@@ -1,8 +1,8 @@
-"""Verification suite for the list of need identifiers of the implementations block.
+"""Verification suite for the list of need identifiers of the implementations locator.
 
 Each function below realizes one test specification (``SEG-TS-nnn``) and
 demonstrates the software requirement named in its ``:verifies:`` marker. The
-implementations block of the configuration can list the identifiers of the
+implementations locator of the configuration can list the identifiers of the
 implementation needs that the readers use. A user who wants every need leaves
 the key out. Each test writes a configuration file to a temporary directory and
 loads it with the configuration loader, as the command line does before any
@@ -16,40 +16,27 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from affirmatrix import config
 
 from . import capture_support as support
-
-#: The three reader blocks, with the keys each block needs.
-BLOCKS: dict[str, dict[str, str]] = {
-    "requirements": {"export": "needs/requirements.json", "types": ["req"], "source": "reqs"},
-    "specifications": {"export": "needs/test-cases.json", "doxygen": "xml/tests"},
-    "implementations": {"export": "needs/implementations.json", "doxygen": "xml/impl"},
-}
+from . import locator_support as locators
 
 
-def _load(tmp_path: Path, block: str = "implementations", **keys: Any) -> config.Config:
-    """Write a configuration whose one reader block holds ``keys``, and load it."""
-    document = {"producer": {"repository": "lib", block: {**BLOCKS[block], **keys}}}
-    path = tmp_path / block / "affirmatrix.yaml"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(document), encoding="utf-8")
-    return config.load(path)
+def _load(case: Path, kind: str = "implementations", **keys: Any) -> Any:
+    """The one locator of ``kind`` with ``keys``, as the loader carries it."""
+    return locators.load(case, kind, **keys)
 
 
-def _need_ids(loaded: config.Config) -> Any:
-    assert loaded.producer is not None
-    assert loaded.producer.implementations is not None
-    return getattr(loaded.producer.implementations, support.ATTR_NEED_IDS)
+def _need_ids(locator: Any) -> Any:
+    return getattr(locator, support.ATTR_NEED_IDS)
 
 
 def test_the_loader_carries_the_list_of_need_identifiers(tmp_path: Path) -> None:
-    """The loader carries the list of need identifiers of the implementations block.
+    """The loader carries the list of need identifiers of the implementations locator.
 
-    A file gives the key need-ids in the implementations block as the list
-    IMPL-ONE, IMPL-TWO. The loaded inputs of the implementations block carry the
+    A file gives the key need-ids in the implementations locator as the list
+    IMPL-ONE, IMPL-TWO. The loaded inputs of the implementations locator carry the
     identifiers IMPL-ONE and IMPL-TWO and no others. A file that gives the same
     list in another order, and one that gives an identifier twice, carry the same
     identifiers. A file that does not give the key loads, and its loaded inputs
@@ -87,17 +74,17 @@ def test_the_loader_carries_the_list_of_need_identifiers(tmp_path: Path) -> None
         "bool",
     ],
 )
-def test_need_identifiers_that_are_empty_or_not_text_are_refused_naming_the_block(
+def test_need_identifiers_that_are_empty_or_not_text_are_refused_naming_the_locator(
     value: Any, tmp_path: Path
 ) -> None:
     """A list of need identifiers that is empty or not a list of non-empty text is refused.
 
-    A file gives the key need-ids in the implementations block as the empty
+    A file gives the key need-ids in the implementations locator as the empty
     list, as a list that holds a number, as a list that holds the empty text,
     as a list of one good identifier and the empty text, as a list of one good
     identifier and a number, as one text that is no list, as an object, as a
     number or as a boolean, one at a time. Loading each file raises a
-    configuration error that names the block producer.implementations. A control
+    configuration error that names the locator locators.implementations[1]. A control
     that gives the list IMPL-ONE loads.
 
     :verifies: SEG-SREQ-362
@@ -105,14 +92,14 @@ def test_need_identifiers_that_are_empty_or_not_text_are_refused_naming_the_bloc
     """
     assert _load(tmp_path / "control", **{support.KEY_NEED_IDS: ["IMPL-ONE"]}) is not None
 
-    with pytest.raises(config.ConfigError, match=re.escape("producer.implementations")):
+    with pytest.raises(config.ConfigError, match=re.escape("locators.implementations[1]")):
         _load(tmp_path / "bad", **{support.KEY_NEED_IDS: value})
 
 
 def test_a_null_list_of_need_identifiers_is_a_list_that_is_not_given(tmp_path: Path) -> None:
     """A null list of need identifiers is the same as a list that is not given.
 
-    A file gives the key need-ids in the implementations block with no value, so
+    A file gives the key need-ids in the implementations locator with no value, so
     that the value is null. The file loads, and its loaded inputs carry what the
     inputs of a file without the key carry. A control that gives the list
     IMPL-ONE carries that identifier. The null key does not narrow the
@@ -130,17 +117,17 @@ def test_a_null_list_of_need_identifiers_is_a_list_that_is_not_given(tmp_path: P
     assert _need_ids(control) is not None
 
 
-@pytest.mark.parametrize("block", ["requirements", "specifications"])
+@pytest.mark.parametrize("block", ["requirements", "test-specifications"])
 def test_the_list_of_need_identifiers_is_refused_outside_the_implementations_block(
     block: str, tmp_path: Path
 ) -> None:
-    """The key need-ids is refused in the requirements block and in the specifications block.
+    """The key need-ids is refused in the requirements and in the test-specifications locator.
 
     A file gives the key need-ids with the list IMPL-ONE in the requirements
-    block, or in the specifications block, one at a time. The key is known only
-    in the implementations block, so loading each file raises a configuration
-    error that names the block that holds the key and names the key need-ids. A
-    control that gives the same list in the implementations block loads.
+    locator, or in the test-specifications locator, one at a time. The key is known only
+    in the implementations locator, so loading each file raises a configuration
+    error that names the locator that holds the key and names the key need-ids. A
+    control that gives the same list in the implementations locator loads.
 
     :verifies: SEG-SREQ-376
     :test-id: SEG-TS-418
@@ -149,5 +136,5 @@ def test_the_list_of_need_identifiers_is_refused_outside_the_implementations_blo
 
     with pytest.raises(config.ConfigError) as refused:
         _load(tmp_path / "bad", block, **{support.KEY_NEED_IDS: ["IMPL-ONE"]})
-    assert f"producer.{block}" in str(refused.value)
+    assert f"locators.{block}[1]" in str(refused.value)
     assert support.KEY_NEED_IDS in str(refused.value)

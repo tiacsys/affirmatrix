@@ -421,9 +421,11 @@ class World:
         *,
         paths: Mapping[str, Path] | None = None,
         names: Mapping[str, str] | None = None,
-        name: str = "affirmatrix.yaml",
+        name: str = "case",
     ) -> Path:
-        """The configuration file. ``paths`` maps a repository role to the path configured for it.
+        """The configuration of the case ``name``.
+
+        ``paths`` maps a repository role to the path configured for it.
 
         The roles are ``requirements``, ``library`` and ``suite``. ``names``
         maps a role to the configured name of its repository; the default name of

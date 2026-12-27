@@ -28,6 +28,7 @@ from typing import Any
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 from affirmatrix.records import ContentAnchor, NodeRecord
@@ -132,7 +133,7 @@ class Place:
     current: Path | None
 
     def arguments(self) -> list[str]:
-        arguments = ["--case", str(self.case), "--config", str(self.config)]
+        arguments = ["--case", str(self.case)]
         if self.current is not None:
             arguments += ["--current", str(self.current)]
         return arguments
@@ -337,9 +338,9 @@ def build_multi(tmp_path: Path) -> base.Fixture:
     fixture = base.Fixture(
         root=root,
         repository=repository,
-        name=str(repository),
+        name="content",
         case=case_root,
-        config=tmp_path / "content-repositories.yaml",
+        config=case_root / case_configuration.PROJECT,
     )
     base.configure(fixture, mapped=True)
     return fixture

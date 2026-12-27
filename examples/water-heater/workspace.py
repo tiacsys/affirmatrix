@@ -1,7 +1,7 @@
 """Set up a workspace of the water-heater example in one of its three states.
 
-A workspace is a directory with the configuration, the project as a git
-repository, the generated files, the test runs and, later, the case::
+A workspace is a directory with the project as a git repository, the generated
+files, the test runs and the folder of the case, which holds the configuration::
 
     python3 workspace.py <directory> <state>
 
@@ -22,7 +22,8 @@ from pathlib import Path
 EXAMPLE = Path(__file__).resolve().parent
 STATES = ("1-start", "2-limit-lowered", "3-code-follows")
 PROJECT = "water-heater"
-CONFIG = "affirmatrix.yaml"
+CASE = "case"
+CONFIG = ("affirmatrix.yaml", "affirmatrix.local.yaml")
 
 _AUTHOR = {"NAME": "Water Heater Example", "EMAIL": "example@example.com"}
 #: Settings of the user that can change what a commit holds, or run a program.
@@ -99,16 +100,17 @@ def place_evidence(workspace: Path, state: str) -> None:
 def set_up(workspace: Path, state: str) -> str:
     """Bring the workspace to ``state``, through every state before it.
 
-    Return the revision of the project. The configuration file is written only
-    when there is none, and the case is not touched.
+    Return the revision of the project. Each configuration file is written only
+    when the case holds none, and nothing else in the case is touched.
     """
     wanted = STATES.index(state) + 1
     held = states_in(workspace)
     if held > wanted:
         raise ValueError(f"the workspace is past {state}; use a new directory")
-    workspace.mkdir(parents=True, exist_ok=True)
-    if not (workspace / CONFIG).exists():
-        shutil.copyfile(EXAMPLE / CONFIG, workspace / CONFIG)
+    (workspace / CASE).mkdir(parents=True, exist_ok=True)
+    for name in CONFIG:
+        if not (workspace / CASE / name).exists():
+            shutil.copyfile(EXAMPLE / name, workspace / CASE / name)
     for earlier in STATES[held:wanted]:
         commit(workspace, earlier)
         place_evidence(workspace, earlier)

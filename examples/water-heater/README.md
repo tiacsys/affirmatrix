@@ -36,7 +36,9 @@ Each state has three directories:
 | `generated/` | The sphinx-needs export (`needs.json`) and the Doxygen XML. |
 | `test-run/` | The run bundle: the test results and the revision that they belong to. |
 
-`affirmatrix.yaml` is the configuration for all states. `workspace.py` sets up a
+`affirmatrix.yaml` is the configuration for all states: the inputs of the case
+by name, and what affirmatrix reads from each. `affirmatrix.local.yaml` says
+where the inputs lie in a workspace. `workspace.py` sets up a
 directory to work in. `generate.py` writes the `generated/` and `test-run/`
 directories again.
 
@@ -56,8 +58,9 @@ affirmatrix repository:
 python3 examples/water-heater/workspace.py /tmp/water-heater 1-start
 ```
 
-The workspace holds the configuration, the project as a git repository,
-the generated files and the test run. `workspace.py` needs git.
+The workspace holds the project as a git repository, the generated files, the
+test run and the directory `case` with the two configuration files.
+`workspace.py` needs git.
 
 Go into the workspace. Make the case, read the project into it and look at the
 links:
@@ -73,16 +76,18 @@ affirmatrix edge show --needs-affirmation -v
 them, affirm all links below the two needs:
 
 ```sh
-affirmatrix edge affirm --below WH-NEED-1 --role Maintainer --reason "Reviewed."
-affirmatrix edge affirm --below WH-NEED-2 --role Maintainer --reason "Reviewed."
+affirmatrix edge affirm --below WH-NEED-1 --role "software maintainer" --reason "Reviewed."
+affirmatrix edge affirm --below WH-NEED-2 --role "software maintainer" --reason "Reviewed."
 ```
 
-Make the proof with the test run, and check it. `proof generate` prints the
+The configuration names an input `test-run`, and the workspace leaves its
+location open, because each state has a run of its own. `--input` gives the
+location for one command. Make the proof with the test run, and check it. `proof generate` prints the
 snapshot name that `proof verify` needs:
 
 ```sh
-affirmatrix proof generate --scope WH-NEED-1 --scope WH-NEED-2 --bundle runs/1-start
-affirmatrix proof verify <snapshot> --bundle runs/1-start
+affirmatrix proof generate --scope WH-NEED-1 --scope WH-NEED-2 --input test-run=runs/1-start
+affirmatrix proof verify <snapshot> --input test-run=runs/1-start
 ```
 
 Optional: keep the case in git. Then `edge show` says who affirmed a link, and
@@ -119,8 +124,8 @@ To see what the tools cannot find, affirm all 3 links, as a careless reviewer
 does. The proof passes, although the code and the requirement do not agree:
 
 ```sh
-affirmatrix edge affirm --below WH-NEED-1 --role Maintainer --reason "Not looked at the code."
-affirmatrix proof generate --scope WH-NEED-1 --scope WH-NEED-2 --bundle runs/2-limit-lowered
+affirmatrix edge affirm --below WH-NEED-1 --role "software maintainer" --reason "Not looked at the code."
+affirmatrix proof generate --scope WH-NEED-1 --scope WH-NEED-2 --input test-run=runs/2-limit-lowered
 ```
 
 The next section expects these affirmations. Without them, `case sync` reports 4
@@ -132,12 +137,12 @@ links in state 3.
 python3 <repository>/examples/water-heater/workspace.py . 3-code-follows
 affirmatrix case sync
 affirmatrix edge show --needs-affirmation -v
-affirmatrix edge affirm --below WH-NEED-1 --role Maintainer --reason "Code and test follow."
-affirmatrix edge affirm --below WH-NEED-2 --role Maintainer --reason "Code and test follow."
-affirmatrix proof generate --scope WH-NEED-1 --scope WH-NEED-2 --bundle runs/3-code-follows
+affirmatrix edge affirm --below WH-NEED-1 --role "software maintainer" --reason "Code and test follow."
+affirmatrix edge affirm --below WH-NEED-2 --role "software maintainer" --reason "Code and test follow."
+affirmatrix proof generate --scope WH-NEED-1 --scope WH-NEED-2 --input test-run=runs/3-code-follows
 ```
 
-The same `proof generate` with `--bundle runs/2-limit-lowered` is blocked.
+The same `proof generate` with `--input test-run=runs/2-limit-lowered` is blocked.
 
 A workspace moves only forward. To start again, use a new directory.
 

@@ -32,6 +32,9 @@ import pytest
 from affirmatrix import case, identity, records, taxonomy
 from affirmatrix.case import _atomic, _documents, _layout
 
+#: The identifiers of a case whose caller names no namespace.
+NAMES = identity.Identifiers()
+
 PACKAGED = resources.files("affirmatrix.case")
 
 REVISION = "a1b2c3d4" * 5
@@ -360,8 +363,8 @@ def test_a_waiver_missing_its_expiry_is_refused_by_the_schema(
 ) -> None:
     original = _documents.node_entry
 
-    def without_expiry(record: records.NodeRecord) -> dict:
-        entry = original(record)
+    def without_expiry(record: records.NodeRecord, names: identity.Identifiers) -> dict:
+        entry = original(record, names)
         entry.pop("seg:expiry", None)
         return entry
 
@@ -376,8 +379,8 @@ def test_a_waiver_missing_its_approver_is_refused_by_the_schema(
 ) -> None:
     original = _documents.node_entry
 
-    def without_approver(record: records.NodeRecord) -> dict:
-        entry = original(record)
+    def without_approver(record: records.NodeRecord, names: identity.Identifiers) -> dict:
+        entry = original(record, names)
         entry.pop("seg:approver", None)
         return entry
 
@@ -391,7 +394,7 @@ def test_a_test_outcome_document_carries_its_revision() -> None:
     """SEG-SREQ-062: a producer-recorded claim, written beside the digest
     exactly as a waiver's expiry and approver are. The store no longer writes
     a test outcome, but the document form is what a case from before reads."""
-    entry = _documents.node_entry(outcome(revision="a1b2c3"))
+    entry = _documents.node_entry(outcome(revision="a1b2c3"), NAMES)
     assert entry["seg:revision"] == "a1b2c3"
     assert "seg:contentHash" in entry
 
@@ -401,8 +404,8 @@ def test_a_test_outcome_missing_its_revision_is_refused_on_read(
 ) -> None:
     original = _documents.node_entry
 
-    def without_revision(record: records.NodeRecord) -> dict:
-        entry = original(record)
+    def without_revision(record: records.NodeRecord, names: identity.Identifiers) -> dict:
+        entry = original(record, names)
         entry.pop("seg:revision", None)
         return entry
 
@@ -410,7 +413,9 @@ def test_a_test_outcome_missing_its_revision_is_refused_on_read(
     store.initialize()
     monkeypatch.setattr(_documents, "node_entry", without_revision)
     document = _layout.node_document(store.root, "TestOutcome")
-    payload = _documents.collection([_documents.node_entry(outcome())], _layout.COLLECTION_CONTEXT)
+    payload = _documents.collection(
+        [_documents.node_entry(outcome(), NAMES)], _layout.COLLECTION_CONTEXT
+    )
     _atomic.replace_file(document, payload)
     with pytest.raises(case.AffirmationStoreError, match="seg:revision"):
         list(store.nodes())
@@ -483,8 +488,8 @@ def test_an_edge_records_its_endpoints_as_identifiers_not_as_a_split_identifier(
     store = make_case(tmp_path)
     store.write_edges([refines()])
     (entry,) = entries_of(store, "edges", "refines.jsonld")
-    assert entry["seg:from"] == identity.node_iri("SEG-SREQ-018")
-    assert entry["seg:to"] == identity.node_iri("SEG-SYS-007")
+    assert entry["seg:from"] == NAMES.node("SEG-SREQ-018")
+    assert entry["seg:to"] == NAMES.node("SEG-SYS-007")
 
 
 def test_an_instance_document_references_the_context_relative_to_its_own_location(
@@ -589,8 +594,8 @@ def test_an_active_edge_without_an_edge_hash_is_refused_by_the_schema(
     """
     original = _documents.edge_entry
 
-    def without_the_hash(record: records.EdgeRecord) -> dict:
-        entry = original(record)
+    def without_the_hash(record: records.EdgeRecord, names: identity.Identifiers) -> dict:
+        entry = original(record, names)
         entry["seg:linkState"] = "active"
         entry.pop("seg:edgeHash", None)
         return entry
@@ -607,8 +612,8 @@ def test_a_record_carrying_a_field_outside_its_schema_is_refused(
     """The field that must never appear is the one holding what a digest covers."""
     original = _documents.node_entry
 
-    def with_the_statement(record: records.NodeRecord) -> dict:
-        return original(record) | {"seg:description": "the requirement text itself"}
+    def with_the_statement(record: records.NodeRecord, names: identity.Identifiers) -> dict:
+        return original(record, names) | {"seg:description": "the requirement text itself"}
 
     monkeypatch.setattr(_documents, "node_entry", with_the_statement)
     store = make_case(tmp_path)
@@ -628,8 +633,8 @@ def test_an_edge_carrying_a_field_outside_its_schema_is_refused(
     """
     original = _documents.edge_entry
 
-    def with_a_note(record: records.EdgeRecord) -> dict:
-        return original(record) | {"seg:note": "why this edge exists"}
+    def with_a_note(record: records.EdgeRecord, names: identity.Identifiers) -> dict:
+        return original(record, names) | {"seg:note": "why this edge exists"}
 
     monkeypatch.setattr(_documents, "edge_entry", with_a_note)
     store = make_case(tmp_path)
@@ -872,7 +877,7 @@ def test_each_appended_review_event_gets_the_next_identifier(tmp_path: Path) -> 
     store.append_review_events([review_event(), review_event()])
     store.append_review_events([review_event()])
     identifiers = [entry["id"] for entry in entries_of(store, "events", "review_events.jsonld")]
-    assert identifiers == [identity.review_event_iri(ordinal) for ordinal in (1, 2, 3)]
+    assert identifiers == [NAMES.review_event(ordinal) for ordinal in (1, 2, 3)]
 
 
 def test_an_affirmed_edge_keeps_its_state_when_another_edge_is_written(
@@ -887,7 +892,7 @@ def test_an_affirmed_edge_keeps_its_state_when_another_edge_is_written(
         entry["seg:from"]: entry["seg:linkState"]
         for entry in entries_of(store, "edges", "refines.jsonld")
     }
-    assert states[identity.node_iri("SEG-SREQ-018")] == "active"
+    assert states[NAMES.node("SEG-SREQ-018")] == "active"
 
 
 def test_an_affirmed_edge_keeps_its_state_when_a_node_document_is_written(
@@ -1031,8 +1036,10 @@ def test_an_event_without_a_role_is_refused_by_the_schema(
     """The schema guard has to hold on its own, for the auditor with only the case."""
     original = _documents.event_entry
 
-    def without_the_role(event: records.ReviewEvent, ordinal: int) -> dict:
-        entry = original(event, ordinal)
+    def without_the_role(
+        event: records.ReviewEvent, ordinal: int, names: identity.Identifiers
+    ) -> dict:
+        entry = original(event, ordinal, names)
         entry.pop("seg:affirmingRole", None)
         return entry
 
@@ -1322,12 +1329,10 @@ def test_a_node_identifier_is_minted_from_the_local_identifier_alone(tmp_path: P
 
 def test_an_identifier_is_a_valid_iri_for_a_dotted_implementation_path() -> None:
     """And for an outcome identity, which carries a separator of its own."""
-    assert identity.node_iri("affirmatrix.case._atomic.replace_file").endswith(
+    assert NAMES.node("affirmatrix.case._atomic.replace_file").endswith(
         "affirmatrix.case._atomic.replace_file"
     )
-    assert "/" not in identity.node_iri("run-0001/SEG-TS-001").removeprefix(
-        f"{identity.BASE}/node/"
-    )
+    assert "/" not in NAMES.node("run-0001/SEG-TS-001").removeprefix(f"{identity.BASE}/node/")
 
 
 def test_two_edges_never_mint_one_identifier(tmp_path: Path) -> None:
@@ -1337,8 +1342,8 @@ def test_two_edges_never_mint_one_identifier(tmp_path: Path) -> None:
     character joins them, which is why the joining character is one that
     encoding always removes from a segment.
     """
-    first = identity.edge_iri("Refines", "a/b", "c")
-    second = identity.edge_iri("Refines", "a", "b/c")
+    first = NAMES.edge("Refines", "a/b", "c")
+    second = NAMES.edge("Refines", "a", "b/c")
     assert first != second
     store = make_case(tmp_path)
     store.write_edges([refines("a/b", "c"), refines("a", "b/c")])
@@ -1407,8 +1412,8 @@ def test_write_records_writes_nothing_when_a_node_fails_its_schema(
 ) -> None:
     original = _documents.node_entry
 
-    def without_approver(record: records.NodeRecord) -> dict:
-        entry = original(record)
+    def without_approver(record: records.NodeRecord, names: identity.Identifiers) -> dict:
+        entry = original(record, names)
         entry.pop("seg:approver", None)
         return entry
 

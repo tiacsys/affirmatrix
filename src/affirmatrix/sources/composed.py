@@ -14,53 +14,42 @@ order, and the first answer wins.
 
 :func:`from_config` builds the producer a configuration describes:
 
-* No reader configured — a ``producer`` block absent, or naming only
-  ``root`` or ``repository`` — is the would-be store over ``producer.root``, or
-  a refusal when that is not set either. A configured reader always wins over
-  ``producer.root``; ``root`` is the store loader's own key and is used only
-  when no reader is configured.
-* Otherwise the requirements reader (when ``producer.requirements`` is set),
-  then the content extractor (when ``producer.implementations`` or
-  ``producer.specifications`` is set), chained in that order. Each reader has
-  one repository: the one its own block names, else the one
-  ``producer.repository`` names. It must be a key of ``repositories``, and it is
-  the repository the reader anchors every record to and reads its paths in. A
-  reader with none, or with one that is not a key, is refused, and the message
-  names the reader by the name of its block.
-* The configuration loader takes every relative path from the directory of the
-  file, but the requirements reader wants its source directory, and each file
-  of its source map, relative to the reader's repository, because an anchor's
-  path is repository-relative. Each is therefore re-derived as its path
-  relative to the repository's path (a lexical computation: nothing is opened,
-  and the path need not exist), and one that does not lie under the repository
-  is refused. The extractor reads each of its streams in that stream's
-  repository path, since Doxygen names files relative to it, after the
-  stream's prefix is removed.
-* The run bundles the caller names (``bundles``) are the evidence view. They
-  go to one outcome extractor, chained last, which reads and checks every one
-  of them (SEG-SREQ-229). With none named, no extractor is built, no bundle is
-  read and the stream holds no test evidence. The extractor needs
-  ``producer.specifications``, because a result cannot map to a test
-  specification without the test-case export; without it, and for a store at
-  ``producer.root``, the composition is refused (SEG-SREQ-235).
-  ``producer.implementations`` is optional: without it no Witnesses edge is
+* One requirements reader for each locator of ``requirements``, then the content
+  extractors for the locators of ``implementations`` and ``test-specifications``,
+  chained in that order. The records of a locator belong to the repository that
+  its documentation build was built from.
+* The verification runs the caller names (``runs``) are the evidence view. They
+  go to one outcome extractor, chained last, which reads and checks every one of
+  them (SEG-SREQ-229). With none named, no extractor is built, no run is read and
+  the stream holds no test evidence. The extractor needs a locator of
+  ``test-specifications``, because a result maps to a test specification through
+  the test-case export; without one the composition is refused (SEG-SREQ-235). A
+  locator of ``implementations`` is optional: without it no Witnesses edge is
   supplied.
+* An input that a locator needs and that has no location is refused, naming the
+  input (SEG-SREQ-418).
 """
 
 from __future__ import annotations
 
-import os
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
 
-from affirmatrix.config import Config, ProducerConfig
+from affirmatrix.config import (
+    LOCAL_FILE,
+    Config,
+    ContentLocator,
+    ImplementationInputs,
+    RequirementsLocator,
+    SpecificationInputs,
+)
 from affirmatrix.records import ContentSource, EdgeRecord, NodeRecord, RecordSource
 from affirmatrix.sources import SourceError
 from affirmatrix.sources.content import CSourceExtractor, Placement
 from affirmatrix.sources.outcomes import TwisterOutcomeExtractor
 from affirmatrix.sources.reqs import RequirementsReader
-from affirmatrix.sources.store import StoreLoader
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,143 +110,137 @@ def evidence_bundles(source: RecordSource) -> Mapping[str, str]:
     return source.evidence_bundles() if isinstance(source, ComposedProducer) else {}
 
 
-def from_config(config: Config, *, bundles: Sequence[Path] = ()) -> RecordSource:
+def from_config(config: Config, *, runs: Sequence[str] = ()) -> RecordSource:
     """The producer the configuration describes, or a refusal.
 
-    ``bundles`` are the run bundles the caller names. With none, no outcome
-    extractor is built, so no run bundle is read and the stream holds no test
-    evidence. With some, one outcome extractor over all of them is chained
-    after the readers (SEG-SREQ-229); that needs ``producer.specifications``,
-    and it is refused when the producer is the would-be store or when there is
-    none.
+    ``runs`` are the names of the verification runs to read. With none, no run is
+    read and the stream holds no test evidence. With some, one outcome extractor
+    over all of them is chained after the readers.
 
     :implements: SEG-SREQ-229
     :implements: SEG-SREQ-235
 
-    Raises :class:`~affirmatrix.sources.SourceError` when no producer is
-    configured, when a reader has no repository or one that is not a configured
-    repository, when the requirements source directory or a file of its source
-    map does not lie under the reader's repository, when bundles are named
-    without ``producer.specifications``, and (from the readers and the outcome
-    extractor) when an input cannot be read.
+    Raises :class:`~affirmatrix.sources.SourceError` when the configuration has no
+    locator, when an input that is needed has no location, when runs are named
+    without a locator of ``test-specifications``, when the runs tested more than
+    one repository, and (from the readers) when an input cannot be read.
     """
-    producer = config.producer
-    if bundles and (producer is None or producer.specifications is None):
+    locators = config.locators
+    if runs and not locators.test_specifications:
         raise SourceError(
-            "run bundles are named, but the configuration gives no test-case export "
-            "(producer.specifications); a result maps to a test specification through it"
+            "a verification run is to be read, but the configuration has no locator of "
+            "'test-specifications'; a result maps to a test specification through it"
         )
-    content_configured = producer is not None and (
-        producer.implementations is not None or producer.specifications is not None
-    )
-    if producer is None or (producer.requirements is None and not content_configured):
-        if config.producer_root is None:
-            raise SourceError("no producer is available: give --current or configure producer.root")
-        return StoreLoader(root=config.producer_root)
-
-    members: list[RecordSource] = []
-    if producer.requirements is not None:
-        requirements = producer.requirements
-        placement = _placement(config, producer, "requirements", requirements.repository)
-        source_directory = None
-        source_map = None
-        if requirements.source is not None:
-            source_directory = _under(
-                requirements.source, placement, "producer.requirements.source"
-            )
-        if requirements.source_map is not None:
-            source_map = {
-                docname: _under(
-                    path, placement, f"producer.requirements.source-map entry {docname!r}"
-                )
-                for docname, path in requirements.source_map.items()
-            }
-        members.append(
-            RequirementsReader(
-                export=requirements.export,
-                types=requirements.types,
-                repository=placement.repository,
-                source_directory=source_directory,
-                source_map=source_map,
-                parent_field=requirements.parent_field,
-            )
+    if not (locators.requirements or locators.implementations or locators.test_specifications):
+        raise SourceError(
+            "the configuration has no locator, so it names no source of records: give "
+            f"--current, or add 'inputs' and 'locators' to the {config.case} configuration"
         )
-    if content_configured:
+    members: list[RecordSource] = [
+        _requirements_reader(config, locator) for locator in locators.requirements
+    ]
+    implementations = [
+        (_located_content(config, locator, ImplementationInputs), _placement(config, locator.input))
+        for locator in locators.implementations
+    ]
+    specifications = [
+        (_located_content(config, locator, SpecificationInputs), _placement(config, locator.input))
+        for locator in locators.test_specifications
+    ]
+    for implementation, specification in zip_longest(
+        implementations, specifications, fillvalue=(None, None)
+    ):
         members.append(
             CSourceExtractor(
-                implementations=producer.implementations,
-                specifications=producer.specifications,
-                implementation_placement=(
-                    None
-                    if producer.implementations is None
-                    else _placement(
-                        config, producer, "implementations", producer.implementations.repository
-                    )
-                ),
-                specification_placement=(
-                    None
-                    if producer.specifications is None
-                    else _placement(
-                        config, producer, "specifications", producer.specifications.repository
-                    )
-                ),
+                implementations=implementation[0],
+                specifications=specification[0],
+                implementation_placement=implementation[1],
+                specification_placement=specification[1],
             )
         )
-    if bundles and producer.specifications is not None:
+    if runs:
         members.append(
             TwisterOutcomeExtractor(
-                bundles,
-                checkout=config.implementation,
-                specifications=producer.specifications,
-                implementations=producer.implementations,
+                [_required_location(config, run) for run in runs],
+                checkout=one_tested(config, runs),
+                specifications=[inputs for inputs, _ in specifications],
+                implementations=[inputs for inputs, _ in implementations],
             )
         )
     return ComposedProducer(members)
 
 
-def _placement(config: Config, producer: ProducerConfig, block: str, own: str | None) -> Placement:
-    """The repository of the reader ``block``: its own, else the default; or a refusal.
+def one_tested(config: Config, runs: Sequence[str]) -> str:
+    """The one repository that all these runs tested, or a refusal.
 
-    The refusal names the reader by the name of its block in the configuration.
+    :implements: SEG-SREQ-421
 
-    :implements: SEG-SREQ-286
-    :implements: SEG-SREQ-292
+    An evidence package records one revision, so its runs must agree on the
+    repository that the revision belongs to.
     """
-    if own is not None:
-        name, origin = own, f"producer.{block}.repository"
-    elif producer.repository is not None:
-        name, origin = producer.repository, "producer.repository"
-    else:
+    tested = config.tested(runs)
+    if len(tested) != 1:
         raise SourceError(
-            f"producer.repository is not set and the {block} reader names no repository of its "
-            f"own (producer.{block}.repository); a configured reader anchors its records to "
-            "a named repository"
+            f"the runs {', '.join(runs)} tested more than one repository "
+            f"({', '.join(tested)}), and a verdict is made at the revision of one"
         )
-    path = config.repository(name)
-    if path is None:
-        known = ", ".join(sorted(config.repositories)) or "none"
+    return tested[0]
+
+
+def _requirements_reader(config: Config, locator: RequirementsLocator) -> RequirementsReader:
+    source_map = locator.source_map
+    return RequirementsReader(
+        export=_required_location(config, locator.input) / locator.export,
+        types=locator.types,
+        repository=config.inputs[locator.input].repository,
+        source_directory=None if locator.source is None else Path(locator.source),
+        source_map=(
+            None
+            if source_map is None
+            else {docname: Path(path) for docname, path in source_map.items()}
+        ),
+        parent_field=locator.parent_field,
+    )
+
+
+def _located_content[InputsT: (ImplementationInputs, SpecificationInputs)](
+    config: Config, locator: ContentLocator, build: type[InputsT]
+) -> InputsT:
+    """A content locator with its two paths on this machine."""
+    base = _required_location(config, locator.input)
+    narrowed = {"need_ids": locator.need_ids} if build is ImplementationInputs else {}
+    return build(
+        export=base / locator.export,
+        doxygen=base / locator.doxygen,
+        types=locator.types,
+        doxygen_prefix=locator.doxygen_prefix,
+        path_root=locator.path_root,
+        **narrowed,
+    )
+
+
+def _placement(config: Config, build: str) -> Placement:
+    """The repository that a documentation build was built from, with its path.
+
+    :implements: SEG-SREQ-420
+    """
+    name = config.inputs[build].repository
+    return Placement(name, _required_location(config, name))
+
+
+def _required_location(config: Config, name: str) -> Path:
+    """Where an input lies, or a refusal that says how to give its location.
+
+    :implements: SEG-SREQ-418
+    """
+    location = config.location(name)
+    if location is None:
         raise SourceError(
-            f"{origin} {name!r} is not a configured repository "
-            f"(reader: {block}; configured: {known})"
+            f"the input {name!r} has no location on this machine: give it in "
+            f"{config.case / LOCAL_FILE} ('affirmatrix config locate' writes that file) or "
+            f"with --input {name}=PATH"
         )
-    return Placement(name, path)
+    return location
 
 
-def _under(source: Path, placement: Placement, what: str) -> Path:
-    """``source`` relative to the repository's path; refused when it lies outside."""
-    try:
-        relative = Path(os.path.relpath(source, placement.root))
-    except ValueError as error:
-        raise SourceError(
-            f"{what} {source} cannot be made relative to "
-            f"repository {placement.repository!r} at {placement.root}: {error}"
-        ) from error
-    if relative.parts[:1] == ("..",):
-        raise SourceError(
-            f"{what} {source} does not lie under repository "
-            f"{placement.repository!r} at {placement.root}"
-        )
-    return relative
-
-
-__all__ = ["ComposedProducer", "evidence_bundles", "from_config"]
+__all__ = ["ComposedProducer", "evidence_bundles", "from_config", "one_tested"]

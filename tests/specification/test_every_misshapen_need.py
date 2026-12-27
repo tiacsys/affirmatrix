@@ -256,13 +256,13 @@ def test_case_sync_reports_every_misshapen_need_and_writes_nothing(
     needs = support.misshapen(reader.good, reader.link_field, reader.text_field)
     broken = support.keyed_export(tmp_path, needs, "broken")
     world.implementation_export = broken
-    cfg = world.write()
+    world.write()
     root = tmp_path / "case"
     case.AffirmationStore(root=root).initialize()
     before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
     capsys.readouterr()
-    status = main(["case", "sync", "--case", str(root), "--config", str(cfg)])
+    status = main(["case", "sync", "--case", str(root)])
     out = capsys.readouterr()
     lines = (out.out + out.err).splitlines()
     assert status == 2
@@ -273,4 +273,5 @@ def test_case_sync_reports_every_misshapen_need_and_writes_nothing(
     assert {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
 
     world.implementation_export = world.root / "impls.json"
-    assert main(["case", "sync", "--case", str(root), "--config", str(world.write())]) == 0
+    world.write()
+    assert main(["case", "sync", "--case", str(root)]) == 0

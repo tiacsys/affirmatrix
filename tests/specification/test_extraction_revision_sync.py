@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 from affirmatrix.records import ContentAnchor, NodeRecord
@@ -383,13 +384,9 @@ def test_a_node_whose_anchors_name_two_repositories_gets_a_revision_for_each(
     support.supply(monkeypatch, source)
     case_root = tmp_path / "case"
     case.AffirmationStore(root=case_root).initialize()
-    configuration = tmp_path / "two-repositories.yaml"
-    configuration.write_text(
-        json.dumps({"repositories": {"leftrepo": str(left), "rightrepo": str(right)}}),
-        encoding="utf-8",
-    )
+    case_configuration.write(case_root, repositories={"leftrepo": left, "rightrepo": right})
     capsys.readouterr()
-    arguments = ["case", "sync", "--case", str(case_root), "--config", str(configuration)]
+    arguments = ["case", "sync", "--case", str(case_root)]
     assert main(arguments) == 0
     assert support.held_map(case_root, "IMPL-CLEAN") == {
         "leftrepo": support.head(left),

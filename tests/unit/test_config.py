@@ -1,14 +1,9 @@
-"""The configuration loader (SEG-SREQ-117…126, 135, 191…198).
+"""The configuration loader: the two layers of a case (SEG-SREQ-117 and what refines it).
 
-Every parameter defaults when the file is absent (or empty); a caller's
-value (the command line's own ``--case``) overrides the file's; a
-repository name absent from the map resolves to no repository rather than
-raising; a file that exists but cannot be made sense of — the wrong shape
-at the top level, or a key of the wrong type — is a refusal. Nothing this
-loader carries reaches a hash — proven at the command-line level in
-``test_cli_proof.py``, since ``commitment`` never imports this module at all
-(``test_import_layering.py``'s own structural check) and a demonstrated
-guarantee is a different claim from a structural one.
+The project layer names inputs and locators, and the local layer locates the
+inputs. Each refusal names the key, the block or the input that is wrong. That no
+value of the configuration reaches a hash is shown at the command line, in
+``test_cli_proof.py``.
 """
 
 from __future__ import annotations
@@ -19,413 +14,308 @@ import pytest
 
 from affirmatrix import config
 
+PROJECT = """\
+namespace: https://example.org/water-heater/
+roles: [requirements engineer, test engineer]
+inputs:
+  water-heater: { kind: repository }
+  docs: { kind: docs-build, built-from: water-heater }
+  checks: { kind: verification-run, tested: water-heater }
+locators:
+  requirements:
+    - { input: docs, export: needs.json, types: [need, requirement], source: doc }
+  implementations:
+    - { input: docs, export: needs.json, types: [impl], doxygen: xml }
+  test-specifications:
+    - { input: docs, export: tests/needs.json, doxygen: xml/tests }
+  test-outcomes:
+    - { input: checks }
+"""
+NAMESPACE = "namespace: https://example.org/x\n"
+INPUTS = NAMESPACE + (
+    "inputs:\n  code: {kind: repository}\n  docs: {kind: docs-build, built-from: code}\n"
+)
 
-def test_every_parameter_defaults_when_the_file_is_absent(tmp_path: Path) -> None:
-    """SEG-SREQ-119."""
-    loaded = config.load(tmp_path / "no-such-file.yaml")
-    assert loaded == config.Config()
+
+def make(tmp_path: Path, project: str = PROJECT, local: str | None = None) -> Path:
+    case = tmp_path / "case"
+    case.mkdir()
+    (case / config.PROJECT_FILE).write_text(project, encoding="utf-8")
+    if local is not None:
+        (case / config.LOCAL_FILE).write_text(local, encoding="utf-8")
+    return case
 
 
-def test_every_parameter_defaults_when_the_file_is_empty(tmp_path: Path) -> None:
-    """SEG-SREQ-119: ``safe_load`` reads an empty file as ``None``, the same as absent."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("", encoding="utf-8")
-    assert config.load(path) == config.Config()
+def refusal(tmp_path: Path, project: str, local: str | None = None) -> str:
+    with pytest.raises(config.ConfigError) as caught:
+        config.load(make(tmp_path, project, local))
+    return str(caught.value)
 
 
-def test_the_case_root_defaults_to_dot_case() -> None:
+# ── The two layers ─────────────────────────────────────────────────────────
+
+
+def test_both_layers_are_read_from_the_case_root(tmp_path: Path) -> None:
+    """SEG-SREQ-118, SEG-SREQ-403."""
+    loaded = config.load(make(tmp_path, local="docs: /builds/docs\n"))
+    assert loaded.namespace == "https://example.org/water-heater/"
+    assert loaded.roles == frozenset({"requirements engineer", "test engineer"})
+    assert {name: (one.kind, one.repository) for name, one in loaded.inputs.items()} == {
+        "water-heater": ("repository", "water-heater"),
+        "docs": ("docs-build", "water-heater"),
+        "checks": ("verification-run", "water-heater"),
+    }
+    assert loaded.location("docs") == Path("/builds/docs")
+
+
+def test_the_case_root_defaults_to_dot_case(tmp_path: Path, monkeypatch) -> None:
     """SEG-SREQ-120."""
-    assert config.Config().case == Path("case")
-
-
-def test_configuration_is_read_from_a_given_file(tmp_path: Path) -> None:
-    """SEG-SREQ-118."""
-    path = tmp_path / "custom.yaml"
-    path.write_text("case: ./elsewhere\n", encoding="utf-8")
-    loaded = config.load(path)
-    assert loaded.case == tmp_path / "elsewhere"
-
-
-def test_configuration_defaults_to_the_conventional_path(tmp_path: Path, monkeypatch) -> None:
-    """SEG-SREQ-118: no path given reads ``./affirmatrix.yaml`` from the cwd."""
-    (tmp_path / config.DEFAULT_CONFIG_PATH).write_text(
-        "case: ./from-default-path\n", encoding="utf-8"
-    )
+    make(tmp_path)
     monkeypatch.chdir(tmp_path)
-    loaded = config.load()
-    assert loaded.case == Path("./from-default-path")
+    assert config.load().case == Path("case")
 
 
-def test_a_name_absent_from_the_repository_map_resolves_to_no_repository(tmp_path: Path) -> None:
+def test_a_case_without_a_project_layer_is_refused_with_the_way_out(tmp_path: Path) -> None:
+    """SEG-SREQ-400."""
+    with pytest.raises(config.MissingConfiguration) as caught:
+        config.load(tmp_path / "no-case")
+    assert "no-case" in str(caught.value) and "case init --namespace" in str(caught.value)
+
+
+def test_an_input_without_a_location_is_no_error(tmp_path: Path) -> None:
+    """SEG-SREQ-409."""
+    assert config.load(make(tmp_path)).location("docs") is None
+
+
+def test_an_open_entry_gives_no_location(tmp_path: Path) -> None:
+    """SEG-SREQ-408."""
+    assert config.load(make(tmp_path, local="docs:\n")).location("docs") is None
+
+
+def test_a_relative_location_starts_at_the_case_root(tmp_path: Path, monkeypatch) -> None:
+    """SEG-SREQ-135."""
+    case = make(tmp_path, local="docs: ../build\nchecks: /runs/one\n")
+    monkeypatch.chdir(tmp_path)
+    loaded = config.load(case)
+    assert loaded.location("docs") == case / ".." / "build"
+    assert loaded.location("checks") == Path("/runs/one")
+
+
+def test_a_given_location_wins_and_stays_as_given(tmp_path: Path) -> None:
+    """SEG-SREQ-125."""
+    case = make(tmp_path, local="docs: ../build\n")
+    loaded = config.load(case, given={"docs": Path("other")})
+    assert loaded.location("docs") == Path("other")
+    assert loaded.given == frozenset({"docs"})
+
+
+@pytest.mark.parametrize("given", [None, {"stray": Path("x")}])
+def test_a_location_for_an_undeclared_name_is_refused(tmp_path: Path, given) -> None:
+    """SEG-SREQ-407."""
+    case = make(tmp_path, local=None if given else "stray: x\n")
+    with pytest.raises(config.ConfigError) as caught:
+        config.load(case, given=given)
+    assert "'stray'" in str(caught.value) and "water-heater, docs, checks" in str(caught.value)
+
+
+@pytest.mark.parametrize("value", ["3", "[a]", "''"])
+def test_a_location_that_is_no_path_is_refused(tmp_path: Path, value: str) -> None:
+    """SEG-SREQ-407."""
+    assert "'docs'" in refusal(tmp_path, PROJECT, f"docs: {value}\n")
+
+
+# ── The repositories ───────────────────────────────────────────────────────
+
+
+def test_only_a_located_repository_resolves(tmp_path: Path) -> None:
     """SEG-SREQ-121."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("repositories:\n  implementation: /a/repo\n", encoding="utf-8")
-    loaded = config.load(path)
-    assert loaded.repository("implementation") == Path("/a/repo")
+    loaded = config.load(make(tmp_path, local="water-heater: /src\ndocs: /build\n"))
+    assert loaded.repository("water-heater") == Path("/src")
+    assert loaded.repository("docs") is None
     assert loaded.repository("no-such-name") is None
 
 
-def test_the_implementation_repositorys_path_is_resolved_through_the_map(tmp_path: Path) -> None:
+def test_a_repository_without_a_location_resolves_to_none(tmp_path: Path) -> None:
+    """SEG-SREQ-121."""
+    assert config.load(make(tmp_path)).repository("water-heater") is None
+
+
+def test_the_repository_that_the_runs_tested_is_carried(tmp_path: Path) -> None:
     """SEG-SREQ-122."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text(
-        "repositories:\n  implementation: /a/repo\nimplementation: implementation\n",
-        encoding="utf-8",
-    )
-    loaded = config.load(path)
-    assert loaded.implementation_repository() == Path("/a/repo")
+    assert config.load(make(tmp_path)).tested(["checks", "checks"]) == ("water-heater",)
 
 
-def test_an_implementation_name_absent_from_the_map_carries_no_repository(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("implementation: never-configured\n", encoding="utf-8")
-    loaded = config.load(path)
-    assert loaded.implementation_repository() is None
+# ── Namespace and roles ────────────────────────────────────────────────────
 
 
-def test_the_producer_location_is_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-123."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("producer:\n  root: ./tests/fixtures/would_be_store\n", encoding="utf-8")
-    loaded = config.load(path)
-    assert loaded.producer_root == tmp_path / "tests/fixtures/would_be_store"
-
-
-def test_the_producer_location_defaults_to_none(tmp_path: Path) -> None:
-    assert config.load(tmp_path / "absent.yaml").producer_root is None
-
-
-def test_an_optional_role_vocabulary_is_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-124."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("roles: [SoftwareEngineer, TestEngineer]\n", encoding="utf-8")
-    loaded = config.load(path)
-    assert loaded.roles == frozenset({"SoftwareEngineer", "TestEngineer"})
-
-
-def test_no_role_vocabulary_configured_carries_none(tmp_path: Path) -> None:
-    assert config.load(tmp_path / "absent.yaml").roles is None
-
-
-def test_a_callers_case_overrides_the_files(tmp_path: Path) -> None:
-    """SEG-SREQ-125."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("case: ./from-file\n", encoding="utf-8")
-    loaded = config.load(path, case=Path("./from-caller"))
-    assert loaded.case == Path("./from-caller")
-
-
-def test_comments_and_blank_lines_are_ignored(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("# a comment\n\ncase: ./case-two  # trailing comment\n", encoding="utf-8")
-    loaded = config.load(path)
-    assert loaded.case == tmp_path / "case-two"
-
-
-def test_the_multi_stream_layout_is_a_supported_configuration(tmp_path: Path) -> None:
-    """Several named repositories at once, exercised as a fixture."""
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text(
-        "\n".join(
-            [
-                "case: ./case",
-                "repositories:",
-                "  implementation: /repos/impl",
-                "  requirements: /repos/reqs",
-                "  tests: /repos/tests",
-                "implementation: implementation",
-            ]
-        ),
-        encoding="utf-8",
-    )
-    loaded = config.load(path)
-    assert loaded.repository("implementation") == Path("/repos/impl")
-    assert loaded.repository("requirements") == Path("/repos/reqs")
-    assert loaded.repository("tests") == Path("/repos/tests")
-    assert loaded.implementation_repository() == Path("/repos/impl")
-
-
-# ── Relative paths resolve against the file's directory ────────────────────
-
-
-def _write(path: Path, text: str) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
-
-
-def test_a_relative_case_resolves_against_the_files_directory(tmp_path: Path) -> None:
-    """SEG-SREQ-135."""
-    path = _write(tmp_path / "repo" / "affirmatrix.yaml", "case: ./the-case\n")
-    assert config.load(path).case == tmp_path / "repo" / "the-case"
-
-
-def test_a_relative_producer_root_resolves_against_the_files_directory(tmp_path: Path) -> None:
-    """SEG-SREQ-135."""
-    path = _write(tmp_path / "repo" / "affirmatrix.yaml", "producer:\n  root: ./store\n")
-    assert config.load(path).producer_root == tmp_path / "repo" / "store"
-
-
-def test_a_relative_repository_path_resolves_against_the_files_directory(tmp_path: Path) -> None:
-    """SEG-SREQ-135."""
-    path = _write(tmp_path / "repo" / "affirmatrix.yaml", "repositories:\n  impl: ../impl\n")
-    assert config.load(path).repository("impl") == tmp_path / "repo" / ".." / "impl"
-
-
-def test_an_absolute_path_in_the_file_is_carried_unchanged(tmp_path: Path) -> None:
-    """SEG-SREQ-135."""
-    path = _write(tmp_path / "repo" / "affirmatrix.yaml", "case: /an/absolute/case\n")
-    assert config.load(path).case == Path("/an/absolute/case")
-
-
-def test_a_file_in_a_subdirectory_yields_the_same_paths_from_any_working_directory(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """SEG-SREQ-135."""
-    path = _write(
-        tmp_path / "repo" / "affirmatrix.yaml", "case: ./case\nproducer:\n  root: ./store\n"
-    )
-    (tmp_path / "one").mkdir()
-    (tmp_path / "two").mkdir()
-    monkeypatch.chdir(tmp_path / "one")
-    from_one = config.load(path)
-    monkeypatch.chdir(tmp_path / "two")
-    assert config.load(path) == from_one
-
-
-def test_the_defaults_of_an_absent_file_stay_relative_to_the_working_directory(
-    tmp_path: Path,
-) -> None:
-    """SEG-SREQ-135."""
-    assert config.load(tmp_path / "sub" / "absent.yaml").case == Path("case")
-
-
-def test_a_file_lacking_a_case_key_defaults_the_case_against_the_working_directory(
-    tmp_path: Path,
-) -> None:
-    """SEG-SREQ-135: a default is the loader's, not a path the file gives."""
-    path = _write(tmp_path / "repo" / "affirmatrix.yaml", "roles: [A]\n")
-    assert config.load(path).case == Path("case")
-
-
-def test_a_callers_case_is_not_resolved_against_the_files_directory(tmp_path: Path) -> None:
-    """SEG-SREQ-135."""
-    path = _write(tmp_path / "repo" / "affirmatrix.yaml", "case: ./from-file\n")
-    assert config.load(path, case=Path("mine")).case == Path("mine")
-
-
-# ── The producer's reader inputs ───────────────────────────────────────────
-
-_PRODUCER = """\
-producer:
-  root: ./store
-  repository: sample-repo
-  requirements:
-    export: needs/needs.json
-    types: [sreq, sys]
-    source: doc
-  specifications:
-    export: twister/testcases.json
-    doxygen: xml/tests
-  implementations:
-    export: needs/impl.json
-    doxygen: xml/src
-"""
-
-
-def _producer(tmp_path: Path, text: str = _PRODUCER) -> config.ProducerConfig | None:
-    return config.load(_write(tmp_path / "repo" / "affirmatrix.yaml", text)).producer
-
-
-def test_a_configuration_without_a_producer_block_carries_no_producer(tmp_path: Path) -> None:
-    """SEG-SREQ-191."""
-    assert _producer(tmp_path, "case: ./case\n") is None
-
-
-def test_a_producer_block_naming_only_a_root_carries_no_producer(tmp_path: Path) -> None:
-    """SEG-SREQ-191: ``root`` is the store loader's key and configures no reader."""
-    assert _producer(tmp_path, "producer:\n  root: ./store\n") is None
-
-
-def test_a_producer_root_is_still_carried_beside_the_new_keys(tmp_path: Path) -> None:
-    """SEG-SREQ-191."""
-    loaded = config.load(_write(tmp_path / "repo" / "affirmatrix.yaml", _PRODUCER))
-    assert loaded.producer_root == tmp_path / "repo" / "store"
-
-
-def test_the_producers_repository_name_is_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-192."""
-    producer = _producer(tmp_path)
-    assert producer is not None and producer.repository == "sample-repo"
-
-
-def test_the_requirement_export_location_is_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-193."""
-    producer = _producer(tmp_path)
-    assert producer is not None and producer.requirements is not None
-    assert producer.requirements.export == tmp_path / "repo" / "needs/needs.json"
-
-
-def test_the_requirement_types_are_carried_as_a_set(tmp_path: Path) -> None:
-    """SEG-SREQ-194."""
-    producer = _producer(tmp_path)
-    assert producer is not None and producer.requirements is not None
-    assert producer.requirements.types == frozenset({"sreq", "sys"})
-
-
-def test_the_requirement_source_directory_is_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-198."""
-    producer = _producer(tmp_path)
-    assert producer is not None and producer.requirements is not None
-    assert producer.requirements.source == tmp_path / "repo" / "doc"
-
-
-def test_the_test_specification_export_and_doxygen_locations_are_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-195."""
-    producer = _producer(tmp_path)
-    assert producer is not None and producer.specifications is not None
-    assert producer.specifications == config.SpecificationInputs(
-        export=tmp_path / "repo" / "twister/testcases.json",
-        doxygen=tmp_path / "repo" / "xml/tests",
-    )
-
-
-def test_the_implementation_export_and_doxygen_locations_are_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-196."""
-    producer = _producer(tmp_path)
-    assert producer is not None and producer.implementations is not None
-    assert producer.implementations == config.ImplementationInputs(
-        export=tmp_path / "repo" / "needs/impl.json",
-        doxygen=tmp_path / "repo" / "xml/src",
-    )
-
-
-def test_a_reader_block_not_configured_is_none(tmp_path: Path) -> None:
-    """SEG-SREQ-191."""
-    producer = _producer(tmp_path, "producer:\n  repository: sample-repo\n")
-    assert producer is not None
-    assert (producer.requirements, producer.specifications, producer.implementations) == (
-        None,
-        None,
-        None,
-    )
-
-
-def test_an_absolute_producer_path_is_carried_unchanged(tmp_path: Path) -> None:
-    """SEG-SREQ-135, SEG-SREQ-195."""
-    producer = _producer(
-        tmp_path,
-        "producer:\n  specifications:\n    export: /abs/t.json\n    doxygen: /abs/xml\n",
-    )
-    assert producer is not None and producer.specifications is not None
-    assert producer.specifications.export == Path("/abs/t.json")
-
-
-def test_producer_configuration_is_immutable(tmp_path: Path) -> None:
-    """SEG-SREQ-191."""
-    producer = _producer(tmp_path)
-    assert producer is not None
-    with pytest.raises(AttributeError):
-        producer.repository = "other"  # type: ignore[misc]
-
-
-# ── Refusals: a file that exists but cannot be made sense of ───────────────
-
-
-def test_a_top_level_that_is_not_a_mapping_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("- just\n- a\n- list\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError, match="mapping"):
-        config.load(path)
-
-
-def test_case_of_the_wrong_type_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("case: [not, a, string]\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError, match="case"):
-        config.load(path)
-
-
-def test_repositories_of_the_wrong_type_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("repositories: not-a-mapping\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError, match="repositories"):
-        config.load(path)
-
-
-def test_a_repositories_path_of_the_wrong_type_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("repositories:\n  implementation: 42\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError, match="repositories"):
-        config.load(path)
-
-
-def test_roles_of_the_wrong_type_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("roles: SoftwareEngineer\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError, match="roles"):
-        config.load(path)
-
-
-def test_producer_of_the_wrong_type_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("producer: not-a-mapping\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError, match="producer"):
-        config.load(path)
-
-
-def test_malformed_yaml_is_a_refusal(tmp_path: Path) -> None:
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text("case: [unterminated\n", encoding="utf-8")
-    with pytest.raises(config.ConfigError):
-        config.load(path)
-
-
-def test_a_requirements_block_missing_its_source_is_a_refusal(tmp_path: Path) -> None:
-    with pytest.raises(config.ConfigError, match=r"producer\.requirements\.source"):
-        _producer(tmp_path, "producer:\n  requirements:\n    export: e.json\n    types: [sreq]\n")
-
-
-def test_requirement_types_that_are_not_strings_are_a_refusal(tmp_path: Path) -> None:
-    with pytest.raises(config.ConfigError, match=r"producer\.requirements\.types"):
-        _producer(
-            tmp_path,
-            "producer:\n  requirements:\n    export: e\n    types: [1]\n    source: s\n",
-        )
-
-
-def test_outcomes_that_are_not_a_list_are_a_refusal(tmp_path: Path) -> None:
-    with pytest.raises(config.ConfigError, match=r"producer\.outcomes"):
-        _producer(tmp_path, "producer:\n  outcomes: nope\n")
-
-
-def test_a_producer_sub_block_that_is_not_a_mapping_is_a_refusal(tmp_path: Path) -> None:
-    with pytest.raises(config.ConfigError, match=r"producer\.specifications"):
-        _producer(tmp_path, "producer:\n  specifications: nope\n")
-
-
-def test_a_producer_path_that_is_not_a_string_is_a_refusal(tmp_path: Path) -> None:
-    with pytest.raises(config.ConfigError, match=r"producer\.implementations\.doxygen"):
-        _producer(tmp_path, "producer:\n  implementations:\n    export: e\n    doxygen: 3\n")
-
-
-def test_a_producer_repository_that_is_not_a_string_is_a_refusal(tmp_path: Path) -> None:
-    with pytest.raises(config.ConfigError, match=r"producer\.repository"):
-        _producer(tmp_path, "producer:\n  repository: [a]\n")
+def test_a_missing_namespace_is_refused(tmp_path: Path) -> None:
+    """SEG-SREQ-401."""
+    assert "'namespace' is required" in refusal(tmp_path, "")
 
 
 @pytest.mark.parametrize(
-    "outcomes",
+    "value",
+    ["water-heater", "example.org/x", "https://", "https://e.org/x?q", "https://e.org/#x", "a b"],
+)
+def test_a_namespace_that_no_identifier_can_start_with_is_refused(
+    tmp_path: Path, value: str
+) -> None:
+    """SEG-SREQ-402."""
+    assert repr(value) in refusal(tmp_path, f"namespace: '{value}'\n")
+
+
+def test_a_namespace_that_is_not_text_is_refused(tmp_path: Path) -> None:
+    """SEG-SREQ-402."""
+    assert "namespace" in refusal(tmp_path, "namespace: [a]\n")
+
+
+def test_no_role_vocabulary_is_carried_as_none(tmp_path: Path) -> None:
+    """SEG-SREQ-124."""
+    assert config.load(make(tmp_path, NAMESPACE)).roles is None
+
+
+# ── The inputs ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("entry", "named"),
     [
-        "[{bundle: a, digest: 'sha256:%s'}]" % ("a" * 64),
-        "[{artifact: a, revision: r, name: n}]",
-        "[]",
-        "nope",
+        ("x: {}", "'inputs.x.kind' is required"),
+        ("x: {kind: folder}", "'folder' is not a kind of input"),
+        ("x: {kind: safety-bom}", "reserved"),
+        ("x: text", "'inputs.x' must be a mapping"),
+        ("a/b: {kind: repository}", "'a/b'"),
+        ("-x: {kind: repository}", "'-x'"),
+        ("a=b: {kind: repository}", "'a=b'"),
+        ("3: {kind: repository}", "3"),
+        ("x: {kind: repository, path: /a}", "'path'"),
     ],
 )
-def test_a_producer_that_names_a_run_is_refused_whatever_it_holds(
-    tmp_path: Path, outcomes: str
+def test_an_input_that_is_not_well_formed_is_refused(
+    tmp_path: Path, entry: str, named: str
 ) -> None:
-    """SEG-SREQ-234: run bundles are named at invocation; the file names none."""
-    with pytest.raises(config.ConfigError, match=r"producer\.outcomes.*--bundle"):
-        _producer(tmp_path, f"producer:\n  outcomes: {outcomes}\n")
+    """SEG-SREQ-404, SEG-SREQ-376."""
+    assert named in refusal(tmp_path, f"{NAMESPACE}inputs:\n  {entry}\n")
+
+
+@pytest.mark.parametrize(
+    ("entry", "key"),
+    [
+        ("{kind: docs-build}", "built-from"),
+        ("{kind: verification-run}", "tested"),
+        ("{kind: docs-build, built-from: absent}", "built-from"),
+        ("{kind: docs-build, built-from: x}", "built-from"),
+    ],
+)
+def test_the_repository_behind_an_input_must_be_declared(
+    tmp_path: Path, entry: str, key: str
+) -> None:
+    """SEG-SREQ-405."""
+    assert f"'inputs.x.{key}'" in refusal(tmp_path, f"{NAMESPACE}inputs:\n  x: {entry}\n")
+
+
+# ── The locators ───────────────────────────────────────────────────────────
+
+
+def test_the_locators_are_carried(tmp_path: Path) -> None:
+    """SEG-SREQ-191, SEG-SREQ-193, SEG-SREQ-194, SEG-SREQ-195, SEG-SREQ-196, SEG-SREQ-198."""
+    locators = config.load(make(tmp_path)).locators
+    assert locators.requirements == (
+        config.RequirementsLocator(
+            input="docs",
+            export="needs.json",
+            types=frozenset({"need", "requirement"}),
+            source="doc",
+        ),
+    )
+    assert locators.implementations == (
+        config.ContentLocator(
+            input="docs", export="needs.json", doxygen="xml", types=frozenset({"impl"})
+        ),
+    )
+    assert locators.test_specifications == (
+        config.ContentLocator(input="docs", export="tests/needs.json", doxygen="xml/tests"),
+    )
+    assert locators.test_outcomes == ("checks",)
+
+
+def test_a_configuration_without_locators_carries_none(tmp_path: Path) -> None:
+    """SEG-SREQ-191."""
+    assert config.load(make(tmp_path, INPUTS)).locators == config.Locators()
+
+
+def test_several_locators_of_one_kind_keep_their_order(tmp_path: Path) -> None:
+    """SEG-SREQ-191."""
+    text = INPUTS + (
+        "locators:\n  implementations:\n"
+        "    - {input: docs, export: b.json, doxygen: x}\n"
+        "    - {input: docs, export: a.json, doxygen: x}\n"
+    )
+    loaded = config.load(make(tmp_path, text))
+    assert [one.export for one in loaded.locators.implementations] == ["b.json", "a.json"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "entry", "named"),
+    [
+        ("requirements", "{input: absent}", "'absent'"),
+        ("requirements", "{input: code}", "kind 'repository'"),
+        ("test-outcomes", "{input: docs}", "kind 'docs-build'"),
+        ("implementations", "{export: a}", "locators.implementations[1].input"),
+        ("implementations", "text", "locators.implementations[1]"),
+        ("requirements", "{input: docs, export: a, types: [t]}", "source"),
+        ("requirements", "{input: docs, export: a, types: [1], source: d}", "[1].types"),
+        ("requirements", "{input: docs, export: a, source: d}", "[1].types"),
+        ("implementations", "{input: docs, export: a, doxygen: 3}", "[1].doxygen"),
+        ("implementations", "{input: docs, export: a, repository: code}", "'repository'"),
+    ],
+)
+def test_a_locator_that_is_not_well_formed_is_refused(
+    tmp_path: Path, kind: str, entry: str, named: str
+) -> None:
+    """SEG-SREQ-406 and the shape of the entries."""
+    assert named in refusal(tmp_path, f"{INPUTS}locators:\n  {kind}:\n    - {entry}\n")
+
+
+@pytest.mark.parametrize("value", ["{}", "[]", "text"])
+def test_a_kind_of_record_takes_a_list_with_an_entry(tmp_path: Path, value: str) -> None:
+    text = f"{INPUTS}locators:\n  requirements: {value}\n"
+    assert "locators.requirements" in refusal(tmp_path, text)
+
+
+def test_a_run_named_twice_is_refused(tmp_path: Path) -> None:
+    text = PROJECT + "    - { input: checks }\n"
+    assert "a second time" in refusal(tmp_path, text)
+
+
+@pytest.mark.parametrize("path", ["/abs/x", "../x", "a/../../x"])
+@pytest.mark.parametrize("key", ["export", "source", "source-map"])
+def test_a_path_that_leaves_its_input_is_refused(tmp_path: Path, path: str, key: str) -> None:
+    """SEG-SREQ-410."""
+    keys = {"export": "needs.json", "source": "doc", key: path}
+    if key == "source-map":
+        del keys["source"]
+        keys[key] = f"{{index: {path}}}"
+    entry = ", ".join(f"{name}: {value}" for name, value in keys.items())
+    text = f"{INPUTS}locators:\n  requirements:\n    - {{input: docs, types: [t], {entry}}}\n"
+    message = refusal(tmp_path, text)
+    assert path in message and f"requirements[1].{key}" in message
+
+
+# ── A file that cannot be made sense of ────────────────────────────────────
+
+
+@pytest.mark.parametrize("text", ["- a\n- list\n", "namespace: [unterminated\n", "text\n"])
+def test_a_file_that_is_no_mapping_is_refused(tmp_path: Path, text: str) -> None:
+    assert config.PROJECT_FILE in refusal(tmp_path, text)
+
+
+@pytest.mark.parametrize("key", ["roles", "inputs", "locators"])
+def test_a_top_level_value_of_the_wrong_type_is_refused(tmp_path: Path, key: str) -> None:
+    assert f"'{key}'" in refusal(tmp_path, f"{NAMESPACE}{key}: text\n")
+
+
+@pytest.mark.parametrize("key", ["case", "producer", "repositories", "implementation"])
+def test_a_key_of_the_former_configuration_is_refused(tmp_path: Path, key: str) -> None:
+    """SEG-SREQ-376."""
+    assert f"'{key}'" in refusal(tmp_path, f"{NAMESPACE}{key}: x\n")

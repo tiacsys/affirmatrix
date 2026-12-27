@@ -31,7 +31,7 @@ _VARIANTS = pytest.mark.parametrize("variant", support.VARIANTS)
 def _affirm_c(fixture: base.Fixture, capsys: pytest.CaptureFixture[str], *extra: str):
     """Affirm the edge from REQ-C to REQ-A. ``extra`` are more arguments."""
     arguments = [
-        "edge", "affirm", "--case", str(fixture.case), "--config", str(fixture.config),
+        "edge", "affirm", "--case", str(fixture.case),
         "--current", str(fixture.current), "--kind", "Refines", "--from", "REQ-C",
         "--to", "REQ-A", "--role", "Reviewer", "--reason", "checked", *extra,
     ]  # fmt: skip

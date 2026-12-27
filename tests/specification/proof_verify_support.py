@@ -33,7 +33,9 @@ from .evidence_support import (
     Session,
     affirm_design,
     copy_bundle,
+    input_args,
     load_json,
+    locate,
     run,
     scope_args,
     second_bundle,
@@ -221,8 +223,9 @@ def verify_args(opened: Session, package: Path | str, *extra: str) -> list[str]:
     return ["proof", "verify", "--json", *opened.args(), str(package), *extra]
 
 
-def bundle_args(*bundles: Path) -> list[str]:
-    return [item for bundle in bundles for item in ("--bundle", str(bundle))]
+def bundle_args(opened: Session, *bundles: Path) -> list[str]:
+    """Give each bundle to the invocation, as a run that the case declares."""
+    return input_args(opened.case, bundles)
 
 
 def verify_cli(capsys, opened: Session, package: Path | str, *extra: str) -> tuple[int, dict]:
@@ -240,8 +243,9 @@ def library_verify(opened: Session, package: Path, *, bundles=(), with_case: boo
     """Call the library verifier as an application would."""
     from affirmatrix import proof
 
-    loaded = config.load(opened.config, case=opened.case)
-    kwargs: dict = {"config": loaded, "bundles": tuple(bundles)}
+    runs = locate(opened.case, bundles)
+    loaded = config.load(opened.case, given=runs)
+    kwargs: dict = {"config": loaded, "runs": tuple(runs)}
     if with_case:
         kwargs["case"] = AffirmationStore(root=loaded.case)
     return proof.verify(package, **kwargs)

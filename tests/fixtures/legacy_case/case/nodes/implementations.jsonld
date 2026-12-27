@@ -7,13 +7,13 @@
       "seg:apiHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "fixture.f1.api.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:bodyHash": "74b78ce53a5d70a7cc3118ca0382997537b1896a6f72eb75a780569095aa3257",
       "seg:bodyHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "fixture.f1.body.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "fixture.f1",
       "type": "seg:Implementation"
@@ -24,13 +24,13 @@
       "seg:apiHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "fixture.f2.api.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:bodyHash": "22821b8e8d3c7672037334b89f76c48535e91e56bc2d716665b4b0dbdb64fa9a",
       "seg:bodyHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "fixture.f2.body.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "fixture.f2",
       "type": "seg:Implementation"
@@ -41,13 +41,13 @@
       "seg:apiHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "fixture.f3.api.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:bodyHash": "df32cd39d4094235db366a4b7a5840b95da2b56ead684b5d7cba8c5074e20227",
       "seg:bodyHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "fixture.f3.body.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "fixture.f3",
       "type": "seg:Implementation"

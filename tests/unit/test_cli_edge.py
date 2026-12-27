@@ -6,8 +6,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 
@@ -69,14 +69,9 @@ def test_edge_show_verbose_text_renders_hashes_and_line_differences(
     _git(repo, "commit", "-q", "-m", "first commit")
 
     root = _init(tmp_path)
-    config_path = tmp_path / "affirmatrix.yaml"
-    config_path.write_text(
-        yaml.safe_dump({"repositories": {str(content_dir): str(repo)}}), encoding="utf-8"
-    )
+    case_configuration.write(root, repositories={"content": repo})
     affirm_status = main(
         [
-            "--config",
-            str(config_path),
             "edge",
             "affirm",
             "--case",
@@ -103,8 +98,6 @@ def test_edge_show_verbose_text_renders_hashes_and_line_differences(
 
     status = main(
         [
-            "--config",
-            str(config_path),
             "edge",
             "show",
             "--case",
@@ -378,12 +371,9 @@ def test_edge_affirm_with_a_role_outside_the_vocabulary_writes_nothing(
     """SEG-SREQ-113: the role is one input for the whole invocation, checked
     before any edge is composed — a rejection is exit 2, nothing written."""
     root = _init(tmp_path)
-    config_path = tmp_path / "affirmatrix.yaml"
-    config_path.write_text(yaml.safe_dump({"roles": ["TestEngineer"]}), encoding="utf-8")
+    case_configuration.write(root, roles=["TestEngineer"])
     status = main(
         [
-            "--config",
-            str(config_path),
             "edge",
             "affirm",
             "--case",
@@ -411,7 +401,6 @@ def test_edge_affirm_with_a_dirty_anchor_writes_nothing(
 ) -> None:
     """SEG-SREQ-108, realized as a whole-invocation refusal: any endpoint's
     revision failing to resolve refuses the batch, nothing composed."""
-    content_dir = would_be_store_copy / "content"
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q")
@@ -425,14 +414,9 @@ def test_edge_affirm_with_a_dirty_anchor_writes_nothing(
     tracked.write_text("changed after affirmation\n", encoding="utf-8")  # now dirty
 
     root = _init(tmp_path)
-    config_path = tmp_path / "affirmatrix.yaml"
-    config_path.write_text(
-        yaml.safe_dump({"repositories": {str(content_dir): str(repo)}}), encoding="utf-8"
-    )
+    case_configuration.write(root, repositories={"content": repo})
     status = main(
         [
-            "--config",
-            str(config_path),
             "edge",
             "affirm",
             "--case",

@@ -28,13 +28,22 @@ Iteration-0 backlog item B19.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from importlib import metadata
 from pathlib import Path
 
 from affirmatrix import config as _config
 from affirmatrix.case import AffirmationStore, AffirmationStoreError
-from affirmatrix.cli import _case, _edge, _graph, _judgement, _node, _outcome, _proof
+from affirmatrix.cli import (
+    _case,
+    _configuration,
+    _edge,
+    _graph,
+    _judgement,
+    _node,
+    _outcome,
+    _proof,
+)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -45,8 +54,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     The one place a noun/verb pair resolves to a handler and the handler is
     called; nothing here judges anything the library did not already decide.
-    Global options (``--case``, ``--config``) are read before the case is
-    opened; a verb's own options are its module's to add.
+    The global option ``--case`` is read before the case is opened; a verb's own
+    options are its module's to add.
     """
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -57,16 +66,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     if handler is None:
         parser.print_help()
         return _outcome.exit_for(_outcome.INDETERMINATE)
-    given_config = getattr(args, "config", None)
-    given_case = getattr(args, "case", None)
-    config_path = Path(given_config) if given_config else _config.DEFAULT_CONFIG_PATH
-    args.config_path = config_path
+    case = Path(getattr(args, "case", None) or _config.DEFAULT_CASE)
     try:
-        resolved_config = _config.load(config_path, case=Path(given_case) if given_case else None)
-    except _config.ConfigError as error:
+        given = _judgement.given_locations(getattr(args, "input", ()))
+        resolved_config = _load(case, given, required=args.needs_configuration)
+    except (_config.ConfigError, _judgement.JudgementError) as error:
         _outcome.render_refusal(str(error), as_json=getattr(args, "json", False))
         return _outcome.exit_for(_outcome.INDETERMINATE)
-    store = AffirmationStore(root=resolved_config.case)
+    store = (
+        AffirmationStore(root=case)
+        if resolved_config is None
+        else AffirmationStore(root=case, namespace=resolved_config.namespace)
+    )
     try:
         return handler(args, resolved_config, store)
     except (_judgement.JudgementError, AffirmationStoreError) as error:
@@ -74,8 +85,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _outcome.exit_for(_outcome.INDETERMINATE)
 
 
+def _load(case: Path, given: Mapping[str, Path], *, required: bool) -> _config.Config | None:
+    """The configuration of the case, or ``None`` where a verb can do without one.
+
+    :implements: SEG-SREQ-400
+
+    A location the operator gives needs the declaration of its input, so it makes
+    the configuration necessary for every verb.
+    """
+    try:
+        return _config.load(case, given=given)
+    except _config.MissingConfiguration:
+        if required or given:
+            raise
+        return None
+
+
 def _global_options() -> argparse.ArgumentParser:
-    """``--case``/``--config`` as a parent every leaf subparser shares.
+    """``--case`` as a parent every leaf subparser shares.
 
     Registered on the top parser and every noun and verb subparser, so both
     ``affirmatrix --case X case init`` and ``affirmatrix case init --case X``
@@ -91,12 +118,7 @@ def _global_options() -> argparse.ArgumentParser:
     parent.add_argument(
         "--case",
         default=argparse.SUPPRESS,
-        help="the case root (default from configuration, then ./case)",
-    )
-    parent.add_argument(
-        "--config",
-        default=argparse.SUPPRESS,
-        help="the configuration file (default ./affirmatrix.yaml)",
+        help="the case root (default ./case)",
     )
     return parent
 
@@ -106,30 +128,45 @@ def build_parser() -> argparse.ArgumentParser:
     globals_ = _global_options()
     parser = argparse.ArgumentParser(prog="affirmatrix", parents=[globals_])
     parser.add_argument("--version", action="store_true", help="print the version and exit")
+    parser.set_defaults(needs_configuration=True)
     nouns = parser.add_subparsers(dest="noun")
 
     case_parser = nouns.add_parser("case", parents=[globals_])
     case_verbs = case_parser.add_subparsers(dest="verb")
 
     init_verb = case_verbs.add_parser("init", parents=[globals_])
-    init_verb.set_defaults(handler=_case.handle_init, json=False)
+    _case.add_init_arguments(init_verb)
+    init_verb.set_defaults(handler=_case.handle_init, json=False, needs_configuration=False)
 
     check_verb = case_verbs.add_parser("check", parents=[globals_])
     _add_json(check_verb)
     _case.add_check_arguments(check_verb)
-    check_verb.set_defaults(handler=_case.handle_check)
+    _judgement.add_input_argument(check_verb)
+    check_verb.set_defaults(handler=_case.handle_check, needs_configuration=False)
 
     sync_verb = case_verbs.add_parser("sync", parents=[globals_])
     _case.add_sync_arguments(sync_verb)
+    _judgement.add_input_argument(sync_verb)
     sync_verb.set_defaults(handler=_case.handle_sync, json=False)
 
     refresh_verb = case_verbs.add_parser("refresh", parents=[globals_])
     _add_json(refresh_verb)
-    refresh_verb.set_defaults(handler=_case.handle_refresh)
+    refresh_verb.set_defaults(handler=_case.handle_refresh, needs_configuration=False)
 
     remove_verb = case_verbs.add_parser("remove", parents=[globals_])
     _case.add_remove_arguments(remove_verb)
     remove_verb.set_defaults(handler=_case.handle_remove, json=False)
+
+    config_parser = nouns.add_parser("config", parents=[globals_])
+    config_verbs = config_parser.add_subparsers(dest="verb")
+
+    config_show_verb = config_verbs.add_parser("show", parents=[globals_])
+    _add_json(config_show_verb)
+    _judgement.add_input_argument(config_show_verb)
+    config_show_verb.set_defaults(handler=_configuration.handle_show)
+
+    config_locate_verb = config_verbs.add_parser("locate", parents=[globals_])
+    config_locate_verb.set_defaults(handler=_configuration.handle_locate, json=False)
 
     graph_parser = nouns.add_parser("graph", parents=[globals_])
     graph_verbs = graph_parser.add_subparsers(dest="verb")
@@ -137,11 +174,13 @@ def build_parser() -> argparse.ArgumentParser:
     graph_check_verb = graph_verbs.add_parser("check", parents=[globals_])
     _add_json(graph_check_verb)
     _graph.add_check_arguments(graph_check_verb)
+    _judgement.add_input_argument(graph_check_verb)
     graph_check_verb.set_defaults(handler=_graph.handle_check)
 
     graph_status_verb = graph_verbs.add_parser("status", parents=[globals_])
     _add_json(graph_status_verb, verbose="full hashes")
     _graph.add_status_arguments(graph_status_verb)
+    _judgement.add_input_argument(graph_status_verb)
     graph_status_verb.set_defaults(handler=_graph.handle_status)
 
     node_parser = nouns.add_parser("node", parents=[globals_])
@@ -150,6 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     node_show_verb = node_verbs.add_parser("show", parents=[globals_])
     _add_json(node_show_verb, verbose="full hashes")
     _node.add_show_arguments(node_show_verb)
+    _judgement.add_input_argument(node_show_verb)
     node_show_verb.set_defaults(handler=_node.handle_show)
 
     edge_parser = nouns.add_parser("edge", parents=[globals_])
@@ -163,10 +203,12 @@ def build_parser() -> argparse.ArgumentParser:
         "both ends",
     )
     _edge.add_show_arguments(edge_show_verb)
+    _judgement.add_input_argument(edge_show_verb)
     edge_show_verb.set_defaults(handler=_edge.handle_show)
 
     edge_affirm_verb = edge_verbs.add_parser("affirm", parents=[globals_])
     _edge.add_affirm_arguments(edge_affirm_verb)
+    _judgement.add_input_argument(edge_affirm_verb)
     edge_affirm_verb.set_defaults(handler=_edge.handle_affirm, json=False)
 
     proof_parser = nouns.add_parser("proof", parents=[globals_])
@@ -175,21 +217,24 @@ def build_parser() -> argparse.ArgumentParser:
     proof_check_verb = proof_verbs.add_parser("check", parents=[globals_])
     _add_json(proof_check_verb)
     _proof.add_check_arguments(proof_check_verb)
+    _judgement.add_input_argument(proof_check_verb)
     proof_check_verb.set_defaults(handler=_proof.handle_check)
 
     proof_generate_verb = proof_verbs.add_parser("generate", parents=[globals_])
     _proof.add_generate_arguments(proof_generate_verb)
+    _judgement.add_input_argument(proof_generate_verb)
     proof_generate_verb.set_defaults(handler=_proof.handle_generate, json=False)
 
     proof_show_verb = proof_verbs.add_parser("show", parents=[globals_])
     _add_json(proof_show_verb)
     _proof.add_show_arguments(proof_show_verb)
-    proof_show_verb.set_defaults(handler=_proof.handle_show)
+    proof_show_verb.set_defaults(handler=_proof.handle_show, needs_configuration=False)
 
     proof_verify_verb = proof_verbs.add_parser("verify", parents=[globals_])
     _add_json(proof_verify_verb)
     _proof.add_verify_arguments(proof_verify_verb)
-    proof_verify_verb.set_defaults(handler=_proof.handle_verify)
+    _judgement.add_input_argument(proof_verify_verb)
+    proof_verify_verb.set_defaults(handler=_proof.handle_verify, needs_configuration=False)
 
     return parser
 

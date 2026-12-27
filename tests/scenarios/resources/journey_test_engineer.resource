@@ -27,10 +27,10 @@ affirmatrix asks for no more review
     No link should wait for a review
 
 the test engineer brings in the test run from before the change
-    ${proof}=    Ask for JSON    proof    check    @{BOTH_NEEDS}    --bundle    runs/2-limit-lowered
+    ${proof}=    Ask for JSON    proof    check    @{BOTH_NEEDS}    --input    test-run=runs/2-limit-lowered
     Set Test Variable    ${PROOF}    ${proof}
     Set Test Variable    ${PROOF STATUS}    ${RESULT.rc}
-    ${status}=    Ask for JSON    graph    status    --bundle    runs/2-limit-lowered
+    ${status}=    Ask for JSON    graph    status    --input    test-run=runs/2-limit-lowered
     Set Test Variable    ${EVIDENCE}    ${status}[evidence]
 
 affirmatrix counts none of its results, and names every requirement as open
@@ -45,10 +45,10 @@ affirmatrix counts none of its results, and names every requirement as open
 the test engineer brings in a test run of the changed code
     [Documentation]    No command lists which result belongs to which test. A proof does,
     ...    so the step also makes one outside the case and reads it.
-    ${proof}=    Ask for JSON    proof    check    @{BOTH_NEEDS}    --bundle    runs/3-code-follows
+    ${proof}=    Ask for JSON    proof    check    @{BOTH_NEEDS}    --input    test-run=runs/3-code-follows
     Set Test Variable    ${PROOF}    ${proof}
     Set Test Variable    ${PROOF STATUS}    ${RESULT.rc}
-    Affirmatrix    proof    generate    @{BOTH_NEEDS}    --bundle    runs/3-code-follows
+    Affirmatrix    proof    generate    @{BOTH_NEEDS}    --input    test-run=runs/3-code-follows
     ...    --output-dir    look
     Exit Status Should Be    0
     ${snapshot}=    Evaluate    re.search(r'^snapshot: (\\S+)', $RESULT.stdout, re.M)[1]    modules=re
@@ -67,7 +67,7 @@ affirmatrix matches each result with its test, without a list kept by hand
     END
     ${names}=    Evaluate    sorted(r['id'] for r in $MATCHED if r['outcomes'])
     Lists Should Be Equal    ${names}    ${REQUIREMENTS}
-    FOR    ${file}    IN    affirmatrix.yaml    runs/3-code-follows/twister.json
+    FOR    ${file}    IN    case/affirmatrix.yaml    runs/3-code-follows/twister.json
         ${text}=    Get File    ${WORKSPACE}${/}${file}
         Should Not Contain    ${text}    TC_
     END

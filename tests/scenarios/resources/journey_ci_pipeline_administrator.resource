@@ -4,6 +4,9 @@ Documentation       The steps of the journey of the CI pipeline administrator. E
 ...                 and after: the project, the case and what belongs to them.
 Resource            journey.resource
 
+*** Variables ***
+@{BOTH NEEDS}       --scope    WH-NEED-1    --scope    WH-NEED-2
+
 *** Keywords ***
 a change of the code is in the case, and its links wait for a review
     The case after the code followed
@@ -41,6 +44,7 @@ affirmatrix gives a positive verdict
 
 the pipeline asks about a requirement that does not exist
     The pipeline runs    proof    check    --scope    WH-REQ-99
+    ...    --input    test-run=runs/3-code-follows
 
 affirmatrix reports that it could not judge, which is neither passed nor failed
     [Documentation]    The exit status for passed is 0 and for failed is 1.
@@ -62,3 +66,58 @@ The pipeline runs
     Set Test Variable    ${VERDICT}    ${RESULT.rc}
     ${after}=    Files below    ${WORKSPACE}
     Append To List    ${ASKS}    ${{($before, $after)}}
+
+# ---- another machine ---------------------------------------------------------------
+
+a case that names its inputs, and a build machine where they lie in other folders
+    [Documentation]    The build machine gets a clone of the case, which holds no location, and
+    ...    the project, the documentation build and the run in folders with other names.
+    The case of the first state, with every link affirmed
+    ${first}=    Ask for JSON    proof    check    @{BOTH NEEDS}    --input    test-run=runs/1-start
+    Set Test Variable    ${FIRST VERDICT}    ${{($RESULT.rc, $first)}}
+    ${machine}=    A new directory    build-machine-
+    Git    ${machine}    safety manager    clone    --quiet    ${CASE}    case
+    Copy Directory    ${HEATER}    ${machine}${/}checkout
+    Copy Directory    ${WORKSPACE}${/}generated    ${machine}${/}html
+    Copy Directory    ${WORKSPACE}${/}runs${/}1-start    ${machine}${/}results
+    File Should Not Exist    ${machine}${/}case${/}affirmatrix.local.yaml
+    Set Test Variable    ${WORKSPACE}    ${machine}
+    Set Test Variable    ${LOCAL FILE}    ${machine}${/}case${/}affirmatrix.local.yaml
+    ${before}=    Files below    ${machine}
+    Set Test Variable    ${BEFORE}    ${before}
+
+the administrator asks for a local file on the build machine
+    Affirmatrix    config    locate
+    Show the output
+    Exit Status Should Be    0
+
+affirmatrix writes a file that lists each input, with its location left open
+    ${text}=    Get File    ${LOCAL FILE}
+    FOR    ${input}    IN    water-heater    docs    test-run
+        Should Contain    ${text}    \n${input}:\n
+    END
+    ${configuration}=    Ask for JSON    config    show
+    FOR    ${input}    IN    @{configuration}[inputs]
+        Should Be Equal    ${configuration}[inputs][${input}][location]    ${None}
+    END
+
+the administrator fills in the locations, and the pipeline asks for a verdict
+    ${text}=    Get File    ${LOCAL FILE}
+    ${text}=    Replace String    ${text}    water-heater:\n    water-heater: ../checkout\n
+    ${text}=    Replace String    ${text}    docs:\n    docs: ../html\n
+    ${text}=    Replace String    ${text}    test-run:\n    test-run: ../results\n
+    Create File    ${LOCAL FILE}    ${text}
+    ${answer}=    Ask for JSON    proof    check    @{BOTH NEEDS}
+    Set Test Variable    ${SECOND VERDICT}    ${{($RESULT.rc, $answer)}}
+
+affirmatrix gives the same verdict as on the first machine
+    Should Be Equal    ${SECOND VERDICT}    ${FIRST VERDICT}
+    Should Be Equal As Integers    ${SECOND VERDICT}[0]    0
+
+affirmatrix has changed neither the project nor the case
+    [Documentation]    The local file is the only new file, and git does not see it in the case.
+    ${after}=    Files below    ${WORKSPACE}
+    ${rest}=    Evaluate    {name: data for name, data in $after.items() if 'affirmatrix.local.yaml' not in str(name)}
+    Files should be the same    ${BEFORE}    ${rest}
+    ${changes}=    Git    ${WORKSPACE}${/}case    safety manager    status    --porcelain
+    Should Be Empty    ${changes}

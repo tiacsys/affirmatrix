@@ -22,6 +22,12 @@ BUNDLE_REVISION = "5847f3fdca777b8d62615d84b8926fdc8ce125ed"
 CLEAN_BUNDLE = Path(__file__).resolve().parents[1] / "fixtures" / "run_bundles" / "clean"
 
 
+def _empty_case(tmp_path: Path) -> list[str]:
+    """Make a case without a record; the option that names it."""
+    case.AffirmationStore(root=tmp_path / "case").initialize()
+    return ["--case", str(tmp_path / "case")]
+
+
 def _design_nodes(current: StoreLoader) -> list[NodeRecord]:
     """The store's nodes without its test outcomes, which the case does not store."""
     return [n for n in current.nodes() if n.kind not in taxonomy.evidence_node_kinds()]
@@ -31,7 +37,9 @@ def test_graph_check_reports_counts_by_kind_and_pending(
     tmp_path: Path, would_be_store_copy: Path, capsys
 ) -> None:
     """SEG-SREQ-077."""
-    status = main(["graph", "check", "--current", str(would_be_store_copy), "--json"])
+    status = main(
+        ["graph", "check", *_empty_case(tmp_path), "--current", str(would_be_store_copy), "--json"]
+    )
     assert status == 0
     out = capsys.readouterr().out
     assert '"pending"' in out
@@ -50,7 +58,7 @@ def test_graph_check_over_an_unbuildable_stream_is_the_negative_verdict(
     (unbuildable / "nodes" / "bad.toml").write_text(
         'kind = "NotADeclaredKind"\n[nodes]\nX = { contentHash = "x.txt" }\n', encoding="utf-8"
     )
-    status = main(["graph", "check", "--current", str(unbuildable)])
+    status = main(["graph", "check", *_empty_case(tmp_path), "--current", str(unbuildable)])
     out = capsys.readouterr().out
     assert status == 1
     assert "pending" not in out
@@ -340,9 +348,11 @@ def test_graph_status_without_a_producer_cannot_be_judged(
     assert main(["graph", "status", "--case", str(root)]) == 2
 
 
-def test_graph_check_renders_counts_by_kind_as_words(would_be_store_copy: Path, capsys) -> None:
+def test_graph_check_renders_counts_by_kind_as_words(
+    tmp_path: Path, would_be_store_copy: Path, capsys
+) -> None:
     """SEG-SREQ-077: the counts read as words, not as a Python literal."""
-    main(["graph", "check", "--current", str(would_be_store_copy)])
+    main(["graph", "check", *_empty_case(tmp_path), "--current", str(would_be_store_copy)])
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith("checked: current stream at ")
     assert lines[1].startswith("nodes by kind: Implementation ")
@@ -350,9 +360,13 @@ def test_graph_check_renders_counts_by_kind_as_words(would_be_store_copy: Path, 
     assert "{" not in lines[1] + lines[2]
 
 
-def test_graph_check_json_keeps_the_by_kind_mappings(would_be_store_copy: Path, capsys) -> None:
+def test_graph_check_json_keeps_the_by_kind_mappings(
+    tmp_path: Path, would_be_store_copy: Path, capsys
+) -> None:
     """SEG-SREQ-077: the structured rendering is unchanged."""
-    main(["graph", "check", "--current", str(would_be_store_copy), "--json"])
+    main(
+        ["graph", "check", *_empty_case(tmp_path), "--current", str(would_be_store_copy), "--json"]
+    )
     report = json.loads(capsys.readouterr().out)
     assert isinstance(report["nodesByKind"], dict)
     assert isinstance(report["edgesByKind"], dict)
@@ -361,18 +375,18 @@ def test_graph_check_json_keeps_the_by_kind_mappings(would_be_store_copy: Path, 
 # --- over a case synced from a composed producer -------------------------------
 
 
-def _synced_from_composed(tmp_path: Path, composed_config, **overrides) -> tuple[Path, Path]:
-    config_path = composed_config(**overrides)
+def _synced_from_composed(tmp_path: Path, composed_config, **overrides) -> Path:
+    composed_config(**overrides)
     root = tmp_path / "case"
-    assert main(["--config", str(config_path), "case", "init", "--case", str(root)]) == 0
-    assert main(["--config", str(config_path), "case", "sync", "--case", str(root)]) == 0
-    return config_path, root
+    assert main(["case", "init", "--case", str(root)]) == 0
+    assert main(["case", "sync", "--case", str(root)]) == 0
+    return root
 
 
 def test_graph_check_over_a_case_synced_from_a_composed_producer_reports_62_pending(
     tmp_path: Path, composed_config, capsys
 ) -> None:
-    _, root = _synced_from_composed(tmp_path, composed_config)
+    root = _synced_from_composed(tmp_path, composed_config)
     capsys.readouterr()
     status = main(["graph", "check", "--case", str(root), "--json"])
     report = json.loads(capsys.readouterr().out)
@@ -389,9 +403,9 @@ def test_graph_check_over_a_case_synced_from_a_composed_producer_reports_62_pend
 def test_graph_status_over_a_composed_producer_exits_0_with_every_edge_pending(
     tmp_path: Path, composed_config, capsys
 ) -> None:
-    config_path, root = _synced_from_composed(tmp_path, composed_config)
+    root = _synced_from_composed(tmp_path, composed_config)
     capsys.readouterr()
-    status = main(["--config", str(config_path), "graph", "status", "--case", str(root), "--json"])
+    status = main(["graph", "status", "--case", str(root), "--json"])
     rows = json.loads(capsys.readouterr().out)["edges"]
     assert status == 0
     assert len(rows) == 62
@@ -402,19 +416,17 @@ def test_graph_status_over_a_named_bundle_lists_strong_edges_and_counts_evidence
     tmp_path: Path, composed_config, capsys
 ) -> None:
     """SEG-SREQ-080, SEG-SREQ-210: the 62 strong edges are the rows; the 76 outcomes are counted."""
-    config_path, root = _synced_from_composed(tmp_path, composed_config)
+    root = _synced_from_composed(tmp_path, composed_config, runs={"checks": None})
     capsys.readouterr()
     status = main(
         [
-            "--config",
-            str(config_path),
             "graph",
             "status",
             "--case",
             str(root),
             "--json",
-            "--bundle",
-            str(CLEAN_BUNDLE),
+            "--input",
+            f"checks={CLEAN_BUNDLE}",
             "--revision",
             BUNDLE_REVISION,
         ]
@@ -423,7 +435,11 @@ def test_graph_status_over_a_named_bundle_lists_strong_edges_and_counts_evidence
     assert status == 0
     assert len(document["edges"]) == 62
     assert {row["state"] for row in document["edges"]} == {"pending"}
-    assert document["evidence"] == {"current": 76, "stale": 0, "dangling": 0}
+    assert document["evidence"] == {
+        "current": 76,
+        "stale": 0,
+        "dangling": 0,
+    }
 
 
 def _store_with_one_outcome(root: Path) -> Path:

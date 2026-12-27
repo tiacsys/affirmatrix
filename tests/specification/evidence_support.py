@@ -16,11 +16,11 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-import yaml
-
+import case_configuration
 from affirmatrix import config
 from affirmatrix.cli import main
 from affirmatrix.sources import composed
@@ -82,47 +82,70 @@ def write_config(
     specification_export: Path | None = None,
     implementation_export: Path | None = None,
     specifications: bool = True,
-    where: str = "cfg",
+    where: str = "case",
 ) -> Path:
-    """A configuration over the frozen exports. It names no run: the command line does.
+    """The configuration of a case over the frozen exports; the path of its project layer.
 
-    Every path is absolute. ``specifications=False`` leaves out the test-case
-    export. The directory ``tmp_path/bundles`` is where the tests keep bundle
-    copies; the configuration does not name it.
+    It declares no run. A test declares the runs it needs with :func:`locate`.
+    ``implementation`` is the repository that those runs tested.
+    ``specifications=False`` leaves out the locator of the test-case export. The
+    directory ``tmp_path/bundles`` is where the tests keep bundle copies.
     """
     (tmp_path / "bundles").mkdir(parents=True, exist_ok=True)
-    (tmp_path / "zephyr").mkdir(parents=True, exist_ok=True)
-    block = {
-        "repository": "toolbox",
-        "requirements": {
+    for name in ("zephyr", "other"):
+        (tmp_path / name).mkdir(parents=True, exist_ok=True)
+    _TESTED[tmp_path / where] = implementation
+    return case_configuration.write(
+        tmp_path / where,
+        repositories={
+            "toolbox": TOOLBOX / "sources",
+            "zephyr": tmp_path / "zephyr",
+            "other": tmp_path / "other",
+        },
+        repository="toolbox",
+        requirements={
             "export": str(TOOLBOX / "needs/requirement-specification/needs.json"),
             "types": ["requirement", "top_requirement"],
             "source": str(TOOLBOX / "sources/doc/requirement-specification"),
         },
-        "implementations": {
+        implementations={
             "export": str(implementation_export or TOOLBOX / "needs/api-traceability/needs.json"),
             "doxygen": str(TOOLBOX / "xml/dox-safe-data-api"),
         },
-    }
-    if specifications:
-        block["specifications"] = {
+        specifications={
             "export": str(specification_export or TOOLBOX / "needs/test-specification/needs.json"),
             "doxygen": str(TOOLBOX / "xml/dox-safe-data-testspec"),
         }
-    document = {
-        "repositories": {"toolbox": str(TOOLBOX / "sources"), "zephyr": str(tmp_path / "zephyr")},
-        "implementation": implementation,
-        "producer": block,
-    }
-    path = tmp_path / where / "affirmatrix.yaml"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(document), encoding="utf-8")
-    return path
+        if specifications
+        else None,
+    )
 
 
-def streams(config_path: Path, bundles: list[Path] = ()) -> tuple[list, list]:
+#: The repository that the runs of a case tested, where it is not the usual one.
+_TESTED: dict[Path, str] = {}
+
+
+def locate(case: Path, bundles: Iterable[Path]) -> dict[str, Path]:
+    """Make the case declare one run for each bundle, without a location; the runs by name."""
+    runs = {f"run-{number}": bundle for number, bundle in enumerate(bundles, start=1)}
+    case_configuration.declare_runs(case, dict.fromkeys(runs), tested=_TESTED.get(case, "toolbox"))
+    return runs
+
+
+def input_args(case: Path, bundles: Iterable[Path]) -> list[str]:
+    """Declare a run for each bundle, and give its location with ``--input``."""
+    return [
+        item
+        for name, bundle in locate(case, bundles).items()
+        for item in ("--input", f"{name}={bundle}")
+    ]
+
+
+def streams(config_path: Path, bundles: Iterable[Path] = ()) -> tuple[list, list]:
     """Every node and every edge the producer supplies over the bundles, or its refusal."""
-    producer = composed.from_config(config.load(config_path), bundles=tuple(bundles))
+    case = config_path.parent
+    runs = locate(case, bundles)
+    producer = composed.from_config(config.load(case, given=runs), runs=tuple(runs))
     return list(producer.nodes()), list(producer.edges())
 
 
@@ -145,14 +168,14 @@ class Session:
     bundles: tuple[Path, ...] = ()
 
     def args(self) -> list[str]:
-        """The case and the configuration, for every verb."""
-        return ["--case", str(self.case), "--config", str(self.config)]
+        """The case, for every verb."""
+        return ["--case", str(self.case)]
 
     def evidence_args(self) -> list[str]:
-        """The same, and one ``--bundle`` for each bundle, for the verbs that judge evidence."""
+        """The same, and one ``--input`` for each bundle, for the verbs that judge evidence."""
         return [
             *self.args(),
-            *[item for bundle in self.bundles for item in ("--bundle", str(bundle))],
+            *input_args(self.case, self.bundles),
         ]
 
 
@@ -240,7 +263,7 @@ class World:
     """A would-be store, its git repository, a configuration and an empty case.
 
     The store's content directory is the git repository and the configuration
-    names it as the implementation repository. Test outcomes in the store
+    names it as the repository that the run tested. Test outcomes in the store
     record the repository's HEAD revision (``head``) or another value.
     """
 
@@ -251,8 +274,7 @@ class World:
     case: Path
 
     def args(self, *, config: bool = True) -> list[str]:
-        arguments = ["--case", str(self.case), "--current", str(self.store)]
-        return [*arguments, "--config", str(self.config)] if config else arguments
+        return ["--case", str(self.case), "--current", str(self.store)]
 
 
 def make_world(
@@ -321,14 +343,11 @@ def make_world(
         edges.append(f"Witnesses = [{', '.join(witnesses)}]")
     (store / "edges" / "coverage.toml").write_text("\n".join(edges) + "\n", encoding="utf-8")
 
-    # The store names each anchor's repository by the path of its content directory.
-    name = str(content)
-    path = tmp_path / "cfg" / "affirmatrix.yaml"
-    path.parent.mkdir()
-    path.write_text(
-        yaml.safe_dump({"repositories": {name: name}, "implementation": name}), encoding="utf-8"
-    )
     root = tmp_path / "case"
+    # The declared run has no location. It names the repository of the gate's revision.
+    path = case_configuration.write(
+        root, repositories={"content": content}, runs={"run": None}, tested="content"
+    )
     assert main(["case", "init", "--case", str(root)]) == 0
     return World(store=store, content=content, head=head, config=path, case=root)
 

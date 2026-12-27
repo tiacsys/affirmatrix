@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import _repository, main
 
@@ -227,9 +228,9 @@ def build_many(
     fixture = base.Fixture(
         root=root,
         repository=repository,
-        name=str(repository),
+        name="content",
         case=case_root,
-        config=tmp_path / "content-repositories.yaml",
+        config=case_root / case_configuration.PROJECT,
     )
     base.configure(fixture, mapped=True)
     return fixture
@@ -327,7 +328,6 @@ def sync_arguments(fixture: base.Fixture) -> list[str]:
     return [
         "case", "sync",
         "--case", str(fixture.case),
-        "--config", str(fixture.config),
         "--current", str(fixture.current),
     ]  # fmt: skip
 
@@ -341,7 +341,6 @@ def affirm(fixture: base.Fixture, capsys: pytest.CaptureFixture[str]) -> tuple[i
     arguments = [
         "edge", "affirm",
         "--case", str(fixture.case),
-        "--config", str(fixture.config),
         "--current", str(fixture.current),
         "--kind", prov.KIND, "--from", prov.FROM, "--to", prov.TO,
         "--role", "Reviewer", "--reason", "checked",

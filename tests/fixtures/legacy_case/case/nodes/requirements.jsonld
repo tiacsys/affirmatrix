@@ -7,7 +7,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "FX-SREQ-1.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "FX-SREQ-1",
       "type": "seg:Requirement"
@@ -18,7 +18,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "FX-SREQ-2.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "FX-SREQ-2",
       "type": "seg:Requirement"
@@ -29,7 +29,7 @@
       "seg:contentHashSource": {
         "seg:sourceLocator": "file",
         "seg:sourcePath": "FX-SYS-1.txt",
-        "seg:sourceRepo": "stream/content"
+        "seg:sourceRepo": "content"
       },
       "seg:localId": "FX-SYS-1",
       "type": "seg:Requirement"

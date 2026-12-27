@@ -15,8 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.case import _documents
 from affirmatrix.cli import _repository, main
@@ -59,12 +59,8 @@ def options(tmp_path: Path, would_be_store_copy: Path) -> list[str]:
     root = tmp_path / "case"
     case.AffirmationStore(root=root).initialize()
     _git(root, "init", "-q")
-    config = tmp_path / "affirmatrix.yaml"
-    config.write_text(
-        yaml.safe_dump({"repositories": {str(would_be_store_copy / "content"): str(content)}}),
-        encoding="utf-8",
-    )
-    options = ["--config", str(config), "--case", str(root), "--current", str(would_be_store_copy)]
+    case_configuration.write(root, repositories={"content": content})
+    options = ["--case", str(root), "--current", str(would_be_store_copy)]
     for selection in ((*MANY, "--to", "SEG-SYS-001"), MANY):
         status = main(
             ["edge", "affirm", *options, *selection, "--role", "system_architect", "--reason", ""]

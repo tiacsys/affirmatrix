@@ -24,8 +24,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix.sources.outcomes import OutcomeError
 
 from . import need_types_support as support
@@ -204,10 +204,12 @@ def _typed_session(tmp_path: Path, capsys: pytest.CaptureFixture[str], *, typed:
         implementation_export=implementations,
     )
     if typed:
-        document = yaml.safe_load(opened.config.read_text(encoding="utf-8"))
-        document["producer"]["specifications"]["types"] = ["test_case"]
-        document["producer"]["implementations"]["types"] = ["impl"]
-        opened.config.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+        def name_types(project: dict, _: dict) -> None:
+            project["locators"]["test-specifications"][0]["types"] = ["test_case"]
+            project["locators"]["implementations"][0]["types"] = ["impl"]
+
+        case_configuration.edit(opened.case, name_types)
     return opened
 
 

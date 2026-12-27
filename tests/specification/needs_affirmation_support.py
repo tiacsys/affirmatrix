@@ -25,8 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 
@@ -99,8 +99,7 @@ def build(
     base.write(root, "edges/design.toml", "\n".join(table) + "\n")
     case_root = tmp_path / "case"
     case.AffirmationStore(root=case_root).initialize()
-    config = tmp_path / "affirmatrix.yaml"
-    config.write_text(yaml.safe_dump({"repositories": {str(content): str(content)}}))
+    config = case_configuration.write(case_root, repositories={"content": content})
     return diff.World(root=root, content=content, checkout=content, case=case_root, config=config)
 
 
@@ -163,7 +162,7 @@ def state_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> diff
 
 
 def arguments(world: diff.World, verb: tuple[str, str], *extra: str) -> list[str]:
-    place = ["--case", str(world.case), "--config", str(world.config)]
+    place = ["--case", str(world.case)]
     if verb != ("case", "remove"):
         place += ["--current", str(world.root)]
     return [*verb, *place, *extra]
