@@ -4,6 +4,7 @@ Resource            journey.resource
 
 *** Variables ***
 ${TWO DOCUMENTS}     ${REPOSITORY}${/}tests${/}scenarios${/}two-documents
+${OLD_CASE}          ${REPOSITORY}${/}tests${/}fixtures${/}old_case${/}history.stream
 @{NEED_SCOPE}       --scope    WH-NEED-1    --input    test-run=runs/1-start
 # The six links below the need that the water never boils over.
 @{LINKS_BELOW}      ${REFINEMENT}
@@ -200,3 +201,68 @@ affirmatrix records the old limit, and the revision of the build beside it
     ${hash}=    Set Variable    ${node}[hashes][0]
     Should Contain    ${hash}[content]    90
     Should Be Equal    ${hash}[recordedRevision]    ${OF THE BUILD}
+
+a case in the old format, with every link affirmed by its reviewer
+    [Documentation]    An earlier version of affirmatrix wrote this case. Its history comes from a file.
+    ...    The project is there too, and the configuration waits outside the case.
+    A new workspace in state 1-start
+    Move Directory    ${CASE}    ${WORKSPACE}${/}configuration
+    Create Directory    ${CASE}
+    Git    ${CASE}    safety manager    init    --quiet    --initial-branch    case
+    Git    ${CASE}    safety manager    config    user.name    Safety Manager
+    Git    ${CASE}    safety manager    config    user.email    safety.manager@example.org
+    Make a branch from    ${OLD_CASE}
+    Git    ${CASE}    safety manager    reset    --quiet    --hard    case
+    ${old}=    Git    ${CASE}    safety manager    log    --format\=%an, %aI: %s    case
+    Set Test Variable    ${OLD_HISTORY}    ${old}
+    File Should Exist    ${CASE}${/}events${/}review_events.jsonld
+    Affirmatrix    graph    check
+    Exit Status Should Be    2
+    Should Contain    ${RESULT.stdout}${RESULT.stderr}    affirmatrix case upgrade
+
+the safety manager upgrades the case
+    [Documentation]    affirmatrix writes a file. The safety manager makes a branch from it, adds the
+    ...    configuration and reads the project into the case.
+    ${file}=    Set Variable    ${WORKSPACE}${/}upgraded.stream
+    Affirmatrix    case    upgrade    --output    ${file}    --namespace    https://example.org/water-heater/
+    Show the output
+    Exit Status Should Be    0
+    Make a branch from    ${file}
+    Git    ${CASE}    safety manager    switch    --quiet    case-upgraded
+    Copy Files    ${WORKSPACE}${/}configuration${/}*.yaml    ${CASE}
+    Affirmatrix    case    init
+    Exit Status Should Be    0
+    Commit All    ${CASE}    safety manager    Add the configuration
+    Read the project into the case    safety manager
+
+Make a branch from
+    [Documentation]    Git reads a history from a file, and makes its branch.
+    [Arguments]    ${file}
+    ${result}=    Run Process    git    fast-import    --quiet    cwd=${CASE}    stdin=${file}
+    ...    timeout=${COMMAND_LIMIT}
+    Should Be Equal As Integers    ${result.rc}    0    msg=${result.stderr}
+
+affirmatrix still names who affirmed each link, and when
+    [Documentation]    The person and the date are the ones that the old history has.
+    ${data}=    Ask for JSON    edge    show
+    ${links}=    Named links    ${data}[edges]
+    Lists Should Be Equal    ${links}    ${ALL_LINKS}    ignore_order=True
+    &{dates}=    Create Dictionary    Refines=2026-09-02T10:00:00+02:00
+    ...    Implements=2026-09-03T11:00:00+02:00    Verifies=2026-09-04T12:00:00+02:00
+    FOR    ${edge}    IN    @{data}[edges]
+        ${recorded}=    Set Variable    ${edge}[recordedInCaseHistory]
+        Should Be Equal    ${recorded}[status]    found
+        Should Be Equal    ${recorded}[author][name]    ${{$REVIEWER_OF[$edge['kind']].title()}}
+        Should Be Equal    ${recorded}[author][date]    ${dates}[${edge}[kind]]
+        Should Be Equal    ${recorded}[committer][name]    Safety Manager
+        Should Contain    ${OLD_HISTORY}
+        ...    ${recorded}[author][name], ${recorded}[author][date]: ${recorded}[subject]
+    END
+
+affirmatrix asks for no new review
+    No link should wait for a review
+    ${states}=    Link states
+    Length Should Be    ${states}    9
+    FOR    ${state}    IN    @{states.values()}
+        Should Be Equal    ${state}    active
+    END

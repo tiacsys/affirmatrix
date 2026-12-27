@@ -86,7 +86,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -590,6 +590,105 @@ def files_added_by_last_commit(case_root: Path, directory: PurePosixPath) -> fro
         directory.as_posix(),
     )
     return frozenset(name for name in found.decode("utf-8", errors="replace").split("\0") if name)
+
+
+@dataclass(frozen=True, slots=True)
+class HistoricCommit:
+    """One commit as git holds it. The author and the message are the bytes of the commit."""
+
+    commit: str
+    parents: tuple[str, ...]
+    author: bytes
+    message: bytes
+    encoding: bytes | None
+    #: The mode and the blob of each file, by its path.
+    files: Mapping[str, tuple[str, str]]
+
+    @property
+    def author_name(self) -> str:
+        """The name of the author, for a report."""
+        return self.author.rpartition(b" <")[0].decode("utf-8", errors="replace")
+
+
+def read_history(case_root: Path) -> list[HistoricCommit]:
+    """Every commit that the last commit of the case descends from, a parent before its child.
+
+    ``git rev-list``, ``git cat-file --batch`` for the commits, and ``git ls-tree`` for the
+    files of each. A submodule is refused, because a case has none.
+    """
+    names = _run(case_root, "rev-list", "--reverse", "--topo-order", "HEAD").decode().split()
+    objects = read_objects(case_root, names)
+    return [_historic(case_root, name, objects[name]) for name in names]
+
+
+def _historic(case_root: Path, name: str, content: bytes) -> HistoricCommit:
+    head, _, message = content.partition(b"\n\n")
+    # A header line that begins with a blank continues the one before, such as a signature.
+    fields = [line.partition(b" ") for line in head.split(b"\n") if not line.startswith(b" ")]
+    values = {key: value for key, _, value in fields}
+    files: dict[str, tuple[str, str]] = {}
+    for line in _run(case_root, "ls-tree", "-r", "-z", "--full-tree", name).split(b"\0"):
+        if not line:
+            continue
+        facts, _, path = line.partition(b"\t")
+        mode, kind, blob = facts.decode().split()
+        if kind != "blob":
+            raise RepositoryError(f"the commit {name} holds a {kind}, which a case cannot have")
+        files[path.decode("utf-8", errors="surrogateescape")] = (mode, blob)
+    return HistoricCommit(
+        commit=name,
+        parents=tuple(value.decode() for key, _, value in fields if key == b"parent"),
+        author=values[b"author"],
+        message=message,
+        encoding=values.get(b"encoding"),
+        files=files,
+    )
+
+
+def read_objects(repo_path: Path, names: Collection[str]) -> dict[str, bytes]:
+    """The content of each object by its full hash, with one ``git cat-file --batch``."""
+    wanted = sorted(set(names))
+    if not wanted:
+        return {}
+    output = _run(
+        repo_path, "cat-file", "--batch", stdin="".join(f"{name}\n" for name in wanted).encode()
+    )
+    contents: dict[str, bytes] = {}
+    position = 0
+    for name in wanted:
+        end = output.index(b"\n", position)
+        facts = output[position:end].decode().split()
+        if len(facts) != 3:
+            raise RepositoryError(f"{repo_path} does not hold the object {name}")
+        start, size = end + 1, int(facts[2])
+        contents[name] = output[start : start + size]
+        position = start + size + 1
+    return contents
+
+
+def committer_line(repo_path: Path) -> bytes:
+    """The person that git would name as the committer now, as a commit writes it.
+
+    ``git var GIT_COMMITTER_IDENT``. Git refuses when nobody has told it who the person is.
+    """
+    return _run(repo_path, "var", "GIT_COMMITTER_IDENT").strip()
+
+
+def current_branch(repo_path: Path) -> str | None:
+    """The name of the present branch, or ``None`` when no branch is checked out."""
+    found = _run(repo_path, "symbolic-ref", "--quiet", "--short", "HEAD", accept=(0, 1))
+    return found.decode("utf-8", errors="replace").strip() or None
+
+
+def branch_exists(repo_path: Path, branch: str) -> bool:
+    """Whether the repository has a local branch with this name. A name git refuses is an error."""
+    _run(repo_path, "check-ref-format", "--branch", branch)
+    return bool(_run(repo_path, "for-each-ref", f"refs/heads/{branch}").strip())
+
+
+def has_changes(repo_path: Path) -> bool:
+    """Whether the working tree has a change, or a file, that no commit holds."""
+    return bool(_run(repo_path, "status", "--porcelain=v1").strip())
 
 
 def published_as(case_root: Path) -> tuple[str, ...]:

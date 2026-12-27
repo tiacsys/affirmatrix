@@ -403,6 +403,10 @@ def _producer_unreadable_reason(
 ) -> str | None:
     """The reason the producer cannot be read, in the library's own words, or ``None``."""
     if config is None:
+        try:
+            store.refuse_former_format()
+        except AffirmationStoreError as error:
+            return str(error)
         return f"{store.root} has no configuration ('affirmatrix case init --namespace IRI')"
     try:
         list(_judgement.resolve_current(args, config).stream.nodes())

@@ -63,7 +63,7 @@ A safety manager upgrades a case and loses no affirmation
     ...
     ...    :test-id: SEG-SC-014
     ...    :verifies: SEG-US-013, SEG-US-041
-    [Tags]    SEG-SC-014    SEG-US-013    SEG-US-041    target
+    [Tags]    SEG-SC-014    SEG-US-013    SEG-US-041
     Given a case in the old format, with every link affirmed by its reviewer
     When the safety manager upgrades the case
     Then affirmatrix reports that the case is consistent

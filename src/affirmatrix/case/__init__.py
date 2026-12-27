@@ -92,6 +92,7 @@ from affirmatrix.case import (
     _uncommitted,
     _validation,
 )
+from affirmatrix.case import _upgrade as upgrade
 from affirmatrix.case._acts import Rechained
 from affirmatrix.case._errors import RECHAIN, AffirmationStoreError, ForkedChainError
 from affirmatrix.case._uncommitted import BuildReference
@@ -149,6 +150,7 @@ class AffirmationStore:
         The case also gets its project layer with the namespace, unless it holds
         one, and its ``.gitignore`` gets the name of the local layer.
         """
+        self.refuse_former_format()
         self._ensure_layout()
         self.ignore_local_layer()
 
@@ -733,12 +735,14 @@ class AffirmationStore:
         is compared, never parsed content: the copy an auditor reads is bytes,
         so a copy differing only in formatting counts as differing. A root
         that is not a directory is refused before anything is created, so a
-        mistyped path cannot mint a case.
+        mistyped path cannot mint a case. A case of the earlier format is refused
+        too, because new schemas alone do not make its records readable.
         """
         if not self.root.is_dir():
             raise AffirmationStoreError(
                 f"{self.root} is not a case: there is no directory to refresh a schema copy in"
             )
+        self.refuse_former_format()
         directory = _layout.schema_directory(self.root)
         refreshed = []
         for source in _packaged_schemas():
@@ -785,7 +789,7 @@ class AffirmationStore:
             raise AffirmationStoreError(
                 f"{self.root} is not a readable case: there is no directory to read"
             )
-        self._refuse_former_format()
+        self.refuse_former_format()
         missing = [
             name
             for name, present in (
@@ -808,21 +812,23 @@ class AffirmationStore:
         validating, and a case whose schemas have been damaged should still be
         one a maintainer can take a record out of.
         """
-        self._refuse_former_format()
+        self.refuse_former_format()
         self._ensure_layout()
         return _validation.load(_layout.schema_directory(self.root))
 
-    def _refuse_former_format(self) -> None:
-        """Refuse a case with one document for all events, instead of reading no act.
+    def refuse_former_format(self) -> None:
+        """Refuse a case of the earlier format, instead of reading no act.
 
         :implements: SEG-SREQ-464
         """
         former = _layout.resolved_under(self.root, *_layout.FORMER_EVENTS_DOCUMENT)
-        if former.exists():
-            raise AffirmationStoreError(
-                f"{self.root} has the format of an earlier version: its affirmations are in "
-                f"{former}, and not in one file for each act. This version cannot read them"
-            )
+        schema = _layout.schema_directory(self.root) / _layout.FORMER_EVENT_SCHEMA
+        for found in (former, schema):
+            if found.exists():
+                raise AffirmationStoreError(
+                    f"{self.root} has the format of an earlier version: it has the file {found}. "
+                    "affirmatrix case upgrade writes its history in the present format"
+                )
 
     def _payloads(self, rewrites: Iterable[_Rewrite]) -> list[tuple[Path, bytes]]:
         """Each collection document with its bytes after the write.
@@ -917,4 +923,5 @@ __all__ = [
     "ForkedChainError",
     "Rechained",
     "read_package_directory",
+    "upgrade",
 ]

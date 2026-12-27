@@ -6,7 +6,7 @@ and no logic buried in command handlers, so a later interface — a web API, a
 review UI, a terminal UI — is another thin adapter over the same core rather
 than a second implementation of the same rules.
 
-Eighteen commands over five nouns: ``case init|check|sync|refresh|remove|rechain``,
+Nineteen commands over five nouns: ``case init|check|sync|refresh|remove|rechain|upgrade``,
 ``graph check|status``, ``node show``, ``edge show|affirm|withdraw``,
 ``proof check|generate|show|verify``. Every
 verb's outcome is the library's alone to decide (SEG-SREQ-068); this package
@@ -44,6 +44,7 @@ from affirmatrix.cli import (
     _node,
     _outcome,
     _proof,
+    _upgrade,
 )
 
 
@@ -71,7 +72,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         given = _judgement.given_locations(getattr(args, "input", ()))
         resolved_config = _load(case, given, required=args.needs_configuration)
-    except (_config.ConfigError, _judgement.JudgementError) as error:
+    except (_config.ConfigError, _judgement.JudgementError, AffirmationStoreError) as error:
         _outcome.render_refusal(str(error), as_json=getattr(args, "json", False))
         return _outcome.exit_for(_outcome.INDETERMINATE)
     store = (
@@ -98,6 +99,8 @@ def _load(case: Path, given: Mapping[str, Path], *, required: bool) -> _config.C
         return _config.load(case, given=given)
     except _config.MissingConfiguration:
         if required or given:
+            # An old case has no configuration, and to add one would not make it readable.
+            AffirmationStore(root=case).refuse_former_format()
             raise
         return None
 
@@ -163,6 +166,12 @@ def build_parser() -> argparse.ArgumentParser:
     rechain_verb = case_verbs.add_parser("rechain", parents=[globals_])
     _add_json(rechain_verb)
     rechain_verb.set_defaults(handler=_case.handle_rechain)
+
+    upgrade_verb = case_verbs.add_parser("upgrade", parents=[globals_])
+    _upgrade.add_upgrade_arguments(upgrade_verb)
+    upgrade_verb.set_defaults(
+        handler=_upgrade.handle_upgrade, json=False, needs_configuration=False
+    )
 
     config_parser = nouns.add_parser("config", parents=[globals_])
     config_verbs = config_parser.add_subparsers(dest="verb")
