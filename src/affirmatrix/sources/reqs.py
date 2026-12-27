@@ -200,17 +200,24 @@ class RequirementsReader:
         :implements: SEG-SREQ-151
         :implements: SEG-SREQ-134
         :implements: SEG-SREQ-273
+        :implements: SEG-SREQ-452
+
+        Sphinx counts the line in the file that it read. With a source map, that is
+        not the file of the anchor, so the anchor gets no line.
         """
+        line = None
         if self.source_map is not None:
             path = self.source_map[need["docname"]].as_posix()
         else:
             assert self.source_directory is not None  # checked when the reader is built
             path = (self.source_directory / f"{need['docname']}{need['doctype']}").as_posix()
+            line = need.get("lineno")
         return ContentAnchor(
             digest=content_hash(canonical_form(need, self.parent_field)),
             repository=self.repository,
             path=path,
             locator=f"need:{self._identifier(need)}",
+            first_line=line if type(line) is int and line > 0 else None,
         )
 
     def content(self, local_id: str, hash_name: str) -> bytes | None:

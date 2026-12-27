@@ -54,6 +54,7 @@ _NODE_FIXED_FIELDS = frozenset(
 )
 _SOURCE_SUFFIX = "Source"
 _SOURCE_MEMBERS = ("seg:sourceRepo", "seg:sourcePath", "seg:sourceLocator")
+_FIRST_LINE, _LAST_LINE = "seg:sourceFirstLine", "seg:sourceLastLine"
 
 
 def _anchor_fields(anchors: Mapping[str, ContentAnchor]) -> Entry:
@@ -62,15 +63,21 @@ def _anchor_fields(anchors: Mapping[str, ContentAnchor]) -> Entry:
     The pairing rule stated once, used everywhere a set of named content
     hashes is serialized: a node's own content, and the two endpoints a
     review event binds (SEG-SREQ-127).
+
+    :implements: SEG-SREQ-449
     """
     fields: Entry = {}
     for name, anchor in sorted(anchors.items()):
         fields[f"seg:{name}"] = hex_digest(anchor.digest)
-        fields[f"seg:{name}{_SOURCE_SUFFIX}"] = {
+        source: Entry = {
             "seg:sourceRepo": anchor.repository,
             "seg:sourcePath": anchor.path,
             "seg:sourceLocator": anchor.locator,
         }
+        for member, line in ((_FIRST_LINE, anchor.first_line), (_LAST_LINE, anchor.last_line)):
+            if line is not None:
+                source[member] = line
+        fields[f"seg:{name}{_SOURCE_SUFFIX}"] = source
     return fields
 
 
@@ -375,24 +382,35 @@ def _read_endpoint(entry: Entry, field: str, document: Path, names: Identifiers)
         ) from error
 
 
-def _read_source(container: Mapping[str, object], field: str, label: str) -> tuple[str, str, str]:
-    """One source-location field back as its (repository, path, locator) triple.
+def _read_source(
+    container: Mapping[str, object], field: str, label: str, digest: bytes
+) -> ContentAnchor:
+    """One source-location field back as the anchor of ``digest``.
 
-    Exactly the three members, no more and no fewer: a member this module did
-    not write is a member it cannot reproduce on the next rewrite, and a
-    missing one is a location that cannot fetch. ``container`` is whatever
-    object the field lives on — a node or edge entry, or one endpoint's
+    The repository, the path and the locator, and the lines when the entry has them:
+    a member this module did not write is a member it cannot reproduce on the next
+    rewrite, and a missing one is a location that cannot fetch. ``container`` is
+    whatever object the field lives on — a node or edge entry, or one endpoint's
     nested content-anchor object — and ``label`` is the already-assembled
     context a caller wants every message about ``container`` to start with.
+
+    :implements: SEG-SREQ-450
     """
     value = container[field]
-    if not isinstance(value, Mapping) or set(value) != set(_SOURCE_MEMBERS):
+    if not isinstance(value, Mapping) or set(value) - {_FIRST_LINE, _LAST_LINE} != set(
+        _SOURCE_MEMBERS
+    ):
         raise AffirmationStoreError(
             f"{label} {field} is not the source location of a content hash: it must carry "
-            "exactly repository, path and locator"
+            "repository, path and locator, and nothing else but its first and last line"
         )
     repository, path, locator = (str(value[member]) for member in _SOURCE_MEMBERS)
-    return repository, path, locator
+    try:
+        return ContentAnchor(
+            digest, repository, path, locator, value.get(_FIRST_LINE), value.get(_LAST_LINE)
+        )
+    except ValueError as error:
+        raise AffirmationStoreError(f"{label} {field} cannot be read back: {error}") from error
 
 
 def _read_digest(container: Mapping[str, object], field: str, label: str) -> bytes:
@@ -424,7 +442,7 @@ def _read_named_anchors(
     empty for a review event's endpoint object, which carries nothing else.
     """
     digests: dict[str, bytes] = {}
-    sources: dict[str, tuple[str, str, str]] = {}
+    sources: dict[str, str] = {}
     for name in container:
         if name in excluded:
             continue
@@ -432,7 +450,7 @@ def _read_named_anchors(
             raise AffirmationStoreError(f"{label} field {name!r} is not in the case's vocabulary")
         local = name.removeprefix(_PREFIX)
         if local.endswith(_SOURCE_SUFFIX):
-            sources[local.removesuffix(_SOURCE_SUFFIX)] = _read_source(container, name, label)
+            sources[local.removesuffix(_SOURCE_SUFFIX)] = name
         else:
             digests[local] = _read_digest(container, name, label)
     unpaired = sorted(set(digests) ^ set(sources))
@@ -442,12 +460,7 @@ def _read_named_anchors(
             f"{', '.join(repr(name) for name in unpaired)}"
         )
     return {
-        name: ContentAnchor(
-            digest=digest,
-            repository=sources[name][0],
-            path=sources[name][1],
-            locator=sources[name][2],
-        )
+        name: _read_source(container, sources[name], label, digest)
         for name, digest in digests.items()
     }
 

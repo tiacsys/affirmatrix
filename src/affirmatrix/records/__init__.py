@@ -153,18 +153,37 @@ class ContentAnchor:
     hash preimage, so moving a file changes the anchor — a reviewable diff —
     without sending a single edge suspect. The locator's *format* is pinned per
     node kind by the case's schemas; the vocabulary asks only that it be there.
+
+    The lines belong to the location too. They are counted from 1 and both are part
+    of the span, so ``sed -n 'first,lastp'`` gives the bytes that were hashed. An
+    anchor with a first line alone says where the text begins, and that its lines do
+    not give the hash. A source without lines, such as a run bundle, has neither.
     """
 
     digest: bytes
     repository: str
     path: str
     locator: str
+    first_line: int | None = None
+    last_line: int | None = None
 
     def __post_init__(self) -> None:
         checked_digest(self.digest, "anchored digest")
         _require(self.repository, "repository")
         _require(self.path, "path")
         _require(self.locator, "locator")
+        for line in (self.first_line, self.last_line):
+            if line is not None and (type(line) is not int or line < 1):
+                raise ValueError(f"a line number is a whole number from 1, not {line!r}")
+        if self.last_line is not None and (
+            self.first_line is None or self.last_line < self.first_line
+        ):
+            raise ValueError(f"the last line {self.last_line} has no first line at or before it")
+
+    @property
+    def place(self) -> tuple[str, str, str]:
+        """Where the content lies, without the lines: repository, path and locator."""
+        return (self.repository, self.path, self.locator)
 
 
 @dataclass(frozen=True, slots=True)

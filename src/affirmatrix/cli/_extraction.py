@@ -14,15 +14,19 @@ each run, for all the paths of all the nodes the run writes.
 
 For each repository that a node's anchors name, the rule is:
 
-* The content hashes equal those the case holds for the node: keep the held
-  revision. If the case holds none, record the discovered one.
-* The content hashes differ, or the case holds no record of the node: record
-  the discovered revision. Never keep the held one: a revision next
-  to a hash it did not give is false.
+* The content hashes and the files equal those the case holds for the node: keep the
+  held revision, and the held lines with it. If the case holds no revision, or no
+  lines where the current record has some, record the discovered revision.
+* The content hashes or the files differ, or the case holds no record of the node:
+  record the discovered revision. Never keep the held one: a revision next
+  to a hash or a file it did not give is false.
 * The revision cannot be discovered: record none, and count the node.
 
 ``node show`` reads the same facts with :func:`read_repository` and reports them,
 without writing a node record.
+
+The lines and the revision belong together: the lines count in the file as it was at
+that revision. A function that moves in its file keeps its record as it is.
 
 A revision for a repository that the anchors do not name is never kept. A
 revision that the operator gives on the command line is never an input here:
@@ -136,22 +140,43 @@ def discovered_revision(
     return state.revision
 
 
-def extraction_revisions(
+def _stamped(
     node: NodeRecord, held: NodeRecord | None, states: Mapping[str, RepositoryState]
-) -> dict[str, str]:
-    """The extraction revisions ``node`` is written with, by the rule of this module."""
+) -> NodeRecord:
+    """``node`` with its extraction revisions and the lines that fit them.
+
+    The rule of this module, for each repository that the anchors name.
+    """
+    anchors = dict(node.content_anchors)
     unchanged = held is not None and dict(held.content_hashes) == dict(node.content_hashes)
     revisions: dict[str, str] = {}
     for repository in sorted(_repositories(node)):
-        kept = held.extracted_from.get(repository) if held is not None and unchanged else None
-        revision = kept or discovered_revision(node, repository, states)
+        revision = discovered_revision(node, repository, states)
+        if held is not None and unchanged:
+            kept = held.extracted_from.get(repository)
+            pairs = [
+                (held.content_anchors[name], anchor)
+                for name, anchor in anchors.items()
+                if anchor.repository == repository
+            ]
+            in_place = all(was.place == now.place for was, now in pairs)
+            lines_missing = any(
+                was.first_line is None and now.first_line is not None for was, now in pairs
+            )
+            if kept and in_place and not (lines_missing and revision):
+                revision = kept
+                anchors.update(
+                    (name, held.content_anchors[name])
+                    for name, anchor in node.content_anchors.items()
+                    if anchor.repository == repository
+                )
         if revision is not None:
             revisions[repository] = revision
-    return revisions
+    return replace(node, content_anchors=anchors, extracted_from=revisions)
 
 
 def stamp(nodes: Iterable[NodeRecord], held: Mapping[str, NodeRecord], config: Config) -> Stamped:
-    """Give each node its extraction revisions, and count the records left without one.
+    """Give each node its extraction revisions and lines, and count the records left without one.
 
     :implements: SEG-SREQ-306
     :implements: SEG-SREQ-307
@@ -159,6 +184,7 @@ def stamp(nodes: Iterable[NodeRecord], held: Mapping[str, NodeRecord], config: C
     :implements: SEG-SREQ-309
     :implements: SEG-SREQ-327
     :implements: SEG-SREQ-429
+    :implements: SEG-SREQ-453
 
     ``held`` holds the node records the case holds, by local identifier. Read
     them before the write: the rule compares with what the case holds now.
@@ -168,9 +194,9 @@ def stamp(nodes: Iterable[NodeRecord], held: Mapping[str, NodeRecord], config: C
     missing: Counter[str] = Counter()
     stamped: list[NodeRecord] = []
     for node in listed:
-        revisions = extraction_revisions(node, held.get(node.local_id), states)
-        missing.update(_repositories(node) - revisions.keys())
-        stamped.append(replace(node, extracted_from=revisions))
+        written = _stamped(node, held.get(node.local_id), states)
+        missing.update(_repositories(node) - written.extracted_from.keys())
+        stamped.append(written)
     return Stamped(tuple(stamped), dict(sorted(missing.items())))
 
 
@@ -185,7 +211,6 @@ __all__ = [
     "Stamped",
     "anchored_paths",
     "discovered_revision",
-    "extraction_revisions",
     "read_repositories",
     "read_repository",
     "report",

@@ -70,6 +70,12 @@
     "seg:sourceLocator": {
       "@id": "seg:sourceLocator"
     },
+    "seg:sourceFirstLine": {
+      "@id": "seg:sourceFirstLine"
+    },
+    "seg:sourceLastLine": {
+      "@id": "seg:sourceLastLine"
+    },
     "seg:relation": {
       "@id": "seg:relation"
     },

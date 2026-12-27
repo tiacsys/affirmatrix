@@ -78,3 +78,30 @@ affirmatrix rejects the verification and names that test run
     Should Be Equal As Integers    ${VERIFIED}    1
     Should Be Equal    ${CHECKS}[bundle-digests][status]    failed
     Should Contain    ${CHECKS}[bundle-digests][detail]    ${CHANGED RUN}
+
+# ---- a hash without affirmatrix ----------------------------------------------------
+
+an affirmed link from the function that switches the heater
+    The case of the first state, with every link affirmed
+
+the assessor takes the lines that the record names from git, without affirmatrix
+    [Documentation]    The assessor reads the affirmation from the last commit of the case. It
+    ...    names a revision, a file, and the first and the last line of the function.
+    ${events}=    Git    ${CASE}    assessor    show    HEAD:events/review_events.jsonld
+    ${function}    ${kind}    ${requirement}=    Split String    ${LINK_FROM_CODE}
+    ${record}=    Evaluate
+    ...    [e for e in json.loads($events)['@graph'] if e['seg:from'].endswith('/' + $function) and e['seg:to'].endswith('/' + $requirement)]
+    ...    modules=json
+    Length Should Be    ${record}    1
+    ${anchors}=    Set Variable    ${record}[0][seg:fromContentAnchors]
+    ${place}=    Set Variable    ${anchors}[seg:bodyHashSource]
+    ${file}=    Set Variable    ${record}[0][seg:affirmedAt][seg:fromRevision]:${place}[seg:sourcePath]
+    ${lines}=    Set Variable    ${place}[seg:sourceFirstLine],${place}[seg:sourceLastLine]p
+    ${result}=    Run Process    git show "${file}" | sed -n '${lines}' | sha256sum
+    ...    shell=True    cwd=${WORKSPACE}${/}${place}[seg:sourceRepo]    timeout=${COMMAND_LIMIT}
+    Should Be Equal As Integers    ${result.rc}    0    msg=${result.stderr}
+    Set Test Variable    ${CALCULATED}    ${result.stdout.split()}[0]
+    Set Test Variable    ${AFFIRMED}    ${anchors}[seg:bodyHash]
+
+the hash of these lines is the hash that was affirmed
+    Should Be Equal    ${CALCULATED}    ${AFFIRMED}
