@@ -240,6 +240,51 @@ rendering, but it has no groups.
    command-line interface shall list every selected edge with the reason
    it is not affirmable and exit with status 1, its negative verdict.
 
+Take an affirmation back
+------------------------
+
+An affirmation can turn out to be wrong. A *withdrawal* takes it back. It is an
+act of its own, and the affirmation stays in the chain.
+
+.. sreq:: edge withdraw takes affirmations back
+   :id: SEG-SREQ-479
+   :refines: SEG-SREQ-084, SEG-UN-100
+
+   The command-line interface shall, for each affirmed edge that the selection
+   of edge withdraw includes, withdraw the affirmation under the given role and
+   reason in one act, naming each edge and the file of the act.
+
+.. sreq:: A withdrawal needs a reason
+   :id: SEG-SREQ-480
+   :refines: SEG-SREQ-479
+
+   If the reason given to edge withdraw is empty or white space, then the
+   command-line interface shall refuse the request with status 2.
+
+.. sreq:: Edges without an affirmation are listed
+   :id: SEG-SREQ-481
+   :refines: SEG-SREQ-479
+
+   If a selection of edge withdraw includes edges that are not affirmed, then
+   the command-line interface shall list them, and exit with status 1 if the
+   selection includes no affirmed edge.
+
+.. sreq:: edge show reports a withdrawal
+   :id: SEG-SREQ-482
+   :refines: SEG-SREQ-293, SEG-UN-100
+
+   Where the last affirmation of an edge is withdrawn, the command-line
+   interface shall have edge show report the role, the reason, the act and the
+   recording commit of the withdrawal, beside those of the affirmation.
+
+.. sreq:: A withdrawal needs no source
+   :id: SEG-SREQ-483
+   :refines: SEG-SREQ-479
+
+   The command-line interface shall have edge withdraw select from the edges of
+   the case and from the affirmed edges that the sources no longer supply,
+   without reading a source.
+
 Who recorded an affirmation
 ---------------------------
 
