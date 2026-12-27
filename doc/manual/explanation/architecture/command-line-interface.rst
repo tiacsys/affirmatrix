@@ -81,6 +81,22 @@ where to give the location (:need:`SEG-SREQ-418`). A content extractor that
 cannot supply some nodes is the same request, and its message names every such
 node, so one run shows every repair to make.
 
+Before a reader opens a documentation build, the adapter compares the commit that
+the build names with the current one of its repository
+(:mod:`affirmatrix.cli._builds`, :need:`SEG-SREQ-426`). The library reads what the build
+says (:mod:`affirmatrix.sources.builds`), and only the adapter asks git. A build that
+is not current is refused. With ``--accept-build NAME`` it is used for this one
+command, and the configuration then names the commit that its repository is read at:
+
+* The content extractor gets the source files from a function of the adapter, which
+  asks git for the file at that commit (:need:`SEG-SREQ-428`).
+* The extraction revisions, the revisions of a review event and the differences of
+  ``edge show -v`` use that commit in place of the working tree
+  (:need:`SEG-SREQ-429`).
+
+Two builds from different commits of one repository are refused, also when they are
+accepted (:need:`SEG-SREQ-430`), because a case describes one state of a repository.
+
 The option ``--input NAME=PATH`` gives a location for one command. A new test run
 is a new location for the input that the configuration already declares, so it
 needs no change to a file that is committed:
@@ -183,6 +199,20 @@ affirmation is the rule of :func:`~affirmatrix.affirmation.affirmable`, which
 ``edge show --needs-affirmation`` also uses. The printed command repeats
 ``--case``, ``--current`` and ``--input`` as given (:need:`SEG-SREQ-397`). The
 code is in ``cli/_sync_summary.py``. A refused sync prints no summary.
+
+``case sync`` and uncommitted changes
+-------------------------------------
+
+A documentation build can say that it was made with uncommitted changes. ``case
+sync`` accepts it and prints a warning. The case then holds the file
+``uncommitted-builds.json`` with the name of the build (:need:`SEG-SREQ-432`). The
+sync writes this file before the records, and removes it after a sync without such a
+build (:need:`SEG-SREQ-433`). So a stopped sync never leaves such records without
+the mark. While the file exists, ``proof check`` and ``proof generate`` refuse the
+case (:need:`SEG-SREQ-434`).
+
+A case from builds without uncommitted changes has no such file. So a sync that
+changes no record changes no file.
 
 ``case sync`` and vanished records
 ----------------------------------
@@ -563,15 +593,16 @@ no run bundle and no current stream, and it exits with status 0 whatever the
 package records (:need:`SEG-SREQ-252`, :need:`SEG-SREQ-253`). For a package
 that records no run bundle digest it says "not recorded". Its JSON report has
 the keys ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
-``total``, ``designRoot``, ``runBundles`` (``null`` when none is recorded),
-``findings`` and ``requirements``. It holds no path, so the three ways to name
-a package give one report.
+``total``, ``designRoot``, ``runBundles`` and ``documentationBuilds`` (each ``null``
+when the package has no such field), ``findings`` and ``requirements``. It holds no
+path, so the three ways to name a package give one report.
 
 ``proof verify`` runs the checks of the proof verifier
 (:doc:`proof-verifier`) and prints each one with its status. ``--input NAME=PATH``
 (repeatable) gives the verifier the runs that the invocation names, and no
 others. A run of the local file is not used, because the person who verifies decides
-which evidence counts (:need:`SEG-SREQ-257`). ``--affirmations`` gives it the case of the
+which evidence counts. A documentation build is given in the same way, and its digest
+is compared (:need:`SEG-SREQ-438`) (:need:`SEG-SREQ-257`). ``--affirmations`` gives it the case of the
 invocation (:need:`SEG-SREQ-258`). There is no ``--revision``: the verifier
 judges at the revision the package records, and the command asks for no
 revision (:need:`SEG-SREQ-262`). Its JSON report has ``snapshotId`` and a list
@@ -641,7 +672,8 @@ the whole package. Five reads, no writes. Four are in source repositories:
 * discovering the current revision of the working tree
 * checking that the paths an endpoint's anchors name match their committed
   content
-* recovering the bytes a path held at a past revision, for display
+* recovering the bytes a path held at a past revision, for display and for the
+  sources of an accepted documentation build
 * finding the commits whose hashes start with the digits that an operator
   gives (see ADR-0017)
 

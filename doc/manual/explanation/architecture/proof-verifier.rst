@@ -50,6 +50,8 @@ Check                   Needs                       What it asks
                                                     :need:`SEG-SREQ-269`)
 ``affirmations``        a case                      Does a review event bind each design edge?
                                                     (:need:`SEG-SREQ-241`)
+``build-digests``       documentation builds        Are the given builds the listed ones?
+                                                    (:need:`SEG-SREQ-438`)
 ``bundle-digests``      run bundles                 Are the given bundles the listed ones?
                                                     (:need:`SEG-SREQ-242`, :need:`SEG-SREQ-243`)
 ``design-guard``        run bundles, configuration  Do the readers supply the design of the package?
@@ -65,8 +67,8 @@ Check                   Needs                       What it asks
 
 The first four checks need nothing but the package. They are always made, with no
 configuration, no case and no run bundle (:need:`SEG-SREQ-270`). Without a case,
-``affirmations`` is not made. Without run bundles, the four bundle checks are
-not made.
+``affirmations`` is not made. Without documentation builds, ``build-digests`` is not
+made. Without run bundles, the four bundle checks are not made.
 
 The root
 ---------
@@ -93,6 +95,16 @@ not count against a later one.
 
 A pass shows that the case holds an affirmation for each edge at the recorded
 hashes. It does not show who made it. The case is not sealed.
+
+The documentation builds
+------------------------
+
+``build-digests`` computes the digest of each given documentation build and compares
+it with the digests that the package lists. A build that the package does not list
+fails the check. If a listed build is not given, the check is not judged. The check
+stands alone: the rebuild below does not wait for it. A build of the same commit on
+another machine can have other bytes, for example a time in a file, and then it has
+another digest. So keep the folder of the build together with the run bundles.
 
 The run bundles and the rebuild
 ---------------------------------

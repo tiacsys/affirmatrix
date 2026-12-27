@@ -128,6 +128,38 @@ full stops, underscores and hyphens.
 (:need:`SEG-SREQ-405`). The name of the repository goes into the records of the
 case, so a new name for it is a change of the case.
 
+.. _the-commit-of-a-build:
+
+The commit of a build or a run
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A documentation build and a run bundle say which commit they were made from. At the
+top of the folder, there are two files for each repository. Their names start with the
+name of the repository in the configuration:
+
+- ``water-heater.sha`` holds the full commit hash.
+- ``water-heater.dirty`` is empty when the checkout had no uncommitted change.
+
+Write them in the script that makes the build. Take the commit before the build
+starts:
+
+.. code-block:: console
+
+   $ git rev-parse HEAD > water-heater.sha
+   $ git status --porcelain > water-heater.dirty
+
+Then copy the two files into the folder of the build. Keep the folder of the build
+out of ``git status``, for example with ``.gitignore``.
+
+What affirmatrix does with them:
+
+- A documentation build without these files is refused (:need:`SEG-SREQ-425`).
+- A documentation build from another commit than the current one is refused
+  (:need:`SEG-SREQ-426`). See `The option --accept-build`_.
+- After a sync from a documentation build with uncommitted changes, ``proof
+  generate`` refuses the case until a sync from a build without them
+  (:need:`SEG-SREQ-434`).
+
 The records
 ~~~~~~~~~~~
 
@@ -265,8 +297,24 @@ The option --input
 the local file (:need:`SEG-SREQ-125`). A relative path starts at the working
 directory. You can give the option several times, for different inputs.
 
-``proof verify`` reads only the runs that you give with ``--input``, and never those of
-the local file.
+``proof verify`` checks only the runs and the documentation builds that you give with
+``--input``. For the runs, it never uses the local file.
+
+The option --accept-build
+-------------------------
+
+``--accept-build NAME`` uses a documentation build although it is not from the
+current commit. Give it when you know that the build is older and you want to
+continue all the same:
+
+- affirmatrix reads the source files as the commit of the build holds them
+  (:need:`SEG-SREQ-428`).
+- The records and the affirmations get the commit of the build
+  (:need:`SEG-SREQ-429`).
+
+The option is for one command, so give it to each command that reads the old build.
+No key of the configuration does this. ``proof check`` and ``proof generate`` do not
+have the option (:need:`SEG-SREQ-436`).
 
 The commands
 ------------
