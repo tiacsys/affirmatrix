@@ -19,14 +19,14 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from affirmatrix import taxonomy
 from affirmatrix.case import AffirmationStore
-from affirmatrix.records import ContentAnchor, LinkState, NodeRecord
+from affirmatrix.records import ContentAnchor, NodeRecord
 
 from . import vanished_support as base
 from .evidence_support import World, snapshot
-
-EVENTS = "events/review_events.jsonld"
 
 NODES = {
     "Requirement": ["SYS-1", "SREQ-A", "SREQ-B", "SREQ-C", "SREQ-D", "SREQ-K", "SREQ-L"],
@@ -37,14 +37,13 @@ NODES = {
 GONE = {
     ("Refines", "SREQ-A", "SYS-1"): True,
     ("Refines", "SREQ-B", "SYS-1"): False,
-    ("Refines", "SREQ-C", "SYS-1"): True,  # stored as broken, with its hash
-    ("Refines", "SREQ-D", "SYS-GONE"): False,  # stored as broken, without a hash
+    ("Refines", "SREQ-C", "SYS-1"): True,
+    ("Refines", "SREQ-D", "SYS-GONE"): False,  # one of its ends is not there
     ("Verifies", "TS-1", "SREQ-A"): True,
     ("Verifies", "TS-2", "SREQ-A"): False,
     ("Implements", "pkg.one", "SREQ-A"): True,
     ("Implements", "pkg.two", "SREQ-A"): False,
 }
-STORED_BROKEN = ("Refines", "SREQ-C", "SYS-1")
 #: The edges that stay. No vanishing edge is below the source of any of them.
 KEPT = [
     ("Refines", "SREQ-K", "SYS-1"),
@@ -60,9 +59,8 @@ def _world(capsys, tmp_path: Path) -> World:
     assert base.sync(capsys, world)[0] == 0
     for edge in [*[edge for edge, affirmed in GONE.items() if affirmed], *AFFIRMED_KEPT]:
         base.affirm(capsys, world, edge)
-    base.restate(world, STORED_BROKEN, LinkState.BROKEN)
-    stored = base.stored_edges(world)
-    assert {edge: "seg:edgeHash" in stored[edge] for edge in GONE} == GONE
+    assert {edge: edge in base.affirmed_hashes(world) for edge in GONE} == GONE
+    assert set(base.stored_edges(world)) == {*GONE, *KEPT}
     return world
 
 
@@ -74,12 +72,12 @@ def test_case_sync_removes_the_vanished_strong_edges_and_names_them(tmp_path: Pa
     """Case sync removes every vanished strong edge and says whether it had been affirmed.
 
     Eight edges of the kinds Refines, Verifies and Implements leave the current
-    stream. Four were affirmed, and one of them is stored as broken. Four were
-    never affirmed, and one of them is stored as broken. :cmd:`case sync` exits
-    with status 0. The case then holds none of the eight edges. The report names
+    stream. Four were affirmed. Four were never affirmed, and one of them
+    ends at a node that is not there. :cmd:`case sync` exits with
+    status 0. The case then holds none of the eight edges. The report names
     each by its two ends and its kind, and says whether it had been affirmed.
-    The three edges that are still in the stream keep their hash and their
-    state, and the report names none of them.
+    The three edges that are still in the stream keep their record and their
+    affirmation, and the report names none of them.
 
     :verifies: SEG-SREQ-074
     :test-id: SEG-TS-463
@@ -94,6 +92,7 @@ def test_case_sync_removes_the_vanished_strong_edges_and_names_them(tmp_path: Pa
     after = base.stored_edges(world)
     assert set(after) == set(KEPT)
     assert after == {edge: before[edge] for edge in KEPT}
+    assert set(AFFIRMED_KEPT) <= set(base.affirmed_hashes(world))
     for (kind, source, target), affirmed in GONE.items():
         lines = base.lines_naming(out, (source, target, kind))
         assert lines, f"{source} -> {target} ({kind}) is not named"
@@ -141,8 +140,8 @@ def test_case_sync_removes_a_node_that_a_current_edge_still_names(tmp_path: Path
 
     A Refines edge is affirmed. The requirement it ends at leaves the current
     stream, and the edge stays in the stream. :cmd:`case sync` exits with status
-    0. The case no longer holds the requirement. It still holds the edge, as
-    broken and with its hash.
+    0. The case no longer holds the requirement. It still holds the edge and its
+    affirmation, and :cmd:`graph status` gives the edge as broken.
 
     :verifies: SEG-SREQ-382
     :test-id: SEG-TS-465
@@ -152,15 +151,15 @@ def test_case_sync_removes_a_node_that_a_current_edge_still_names(tmp_path: Path
     world = base.vanishing_world(tmp_path, nodes=nodes, edges=[edge])
     assert base.sync(capsys, world)[0] == 0
     base.affirm(capsys, world, edge)
-    affirmed_hash = base.stored_edges(world)[edge]["seg:edgeHash"]
+    affirmed = base.affirmed_hashes(world)
     base.write_stream(world, nodes=_without(nodes, "SYS-1"), edges=[edge])
 
     assert base.sync(capsys, world)[0] == 0
 
     assert set(base.stored_nodes(world)) == {"SREQ-A"}
-    stored = base.stored_edges(world)[edge]
-    assert stored["seg:linkState"] == "broken"
-    assert stored["seg:edgeHash"] == affirmed_hash
+    assert set(base.stored_edges(world)) == {edge}
+    assert base.affirmed_hashes(world) == affirmed != {}
+    assert base.status_rows(capsys, world)[1][edge]["state"] == "broken"
 
 
 def test_case_sync_keeps_a_waiver_node(tmp_path: Path, capsys) -> None:
@@ -197,23 +196,23 @@ def test_case_sync_keeps_a_waiver_node(tmp_path: Path, capsys) -> None:
 
 
 def test_case_sync_leaves_every_review_event_unchanged(tmp_path: Path, capsys) -> None:
-    """The review event document is byte for byte the same after a sync over vanished records.
+    """Every act is byte for byte the same after a sync over vanished records.
 
     Affirmed edges and a requirement leave the current stream. :cmd:`case sync`
-    exits with status 0. The review event document of the case is byte for byte
-    as before. It still holds the events of the edges that left the stream.
+    exits with status 0. Every act of the case is byte for byte as before. The
+    acts still hold the events of the edges that left the stream.
 
     :verifies: SEG-SREQ-383
     :test-id: SEG-TS-467
     """
     world = _world(capsys, tmp_path)
-    events = (world.case / EVENTS).read_bytes()
-    assert len(json.loads(events)["@graph"]) == sum(GONE.values()) + len(AFFIRMED_KEPT)
+    acts = snapshot(world.case / "acts")
+    assert len(acts) == sum(GONE.values()) + len(AFFIRMED_KEPT)
     base.write_stream(world, nodes=_without(NODES, "SREQ-B"), edges=KEPT)
 
     assert base.sync(capsys, world)[0] == 0
 
-    assert (world.case / EVENTS).read_bytes() == events
+    assert snapshot(world.case / "acts") == acts
 
 
 def test_a_sync_over_an_unbuildable_stream_removes_nothing(tmp_path: Path, capsys) -> None:
@@ -267,16 +266,20 @@ def test_a_sync_the_case_schema_refuses_removes_nothing(tmp_path: Path, capsys) 
     assert snapshot(world.case) == before
 
 
-def test_a_removed_edge_that_returns_is_pending(tmp_path: Path, capsys) -> None:
-    """An edge that case sync removed is pending when it returns to the stream.
+@pytest.mark.parametrize("changed", [False, True], ids=["unchanged", "changed"])
+def test_a_removed_edge_that_returns_is_compared_with_its_last_act(
+    tmp_path: Path, capsys, changed: bool
+) -> None:
+    """An edge that case sync removed has its last affirmation again when it returns.
 
     A Refines edge is affirmed. It leaves the current stream and
-    :cmd:`case sync` runs. The edge then returns to the stream unchanged, and
-    :cmd:`case sync` runs again. The case stores the edge as pending and without
-    a hash.
+    :cmd:`case sync` runs. The edge then returns to the stream. In one variant
+    the text of the requirement changed in between. :cmd:`graph status` gives
+    the edge as active when nothing changed, and as directly outdated after the
+    change, both before and after the next :cmd:`case sync`.
 
-    :verifies: SEG-SREQ-074
-    :test-id: SEG-TS-470
+    :verifies: SEG-SREQ-469
+    :test-id: SEG-TS-604
     """
     edge = ("Refines", "SREQ-A", "SYS-1")
     nodes = {"Requirement": ["SYS-1", "SREQ-A"]}
@@ -286,12 +289,15 @@ def test_a_removed_edge_that_returns_is_pending(tmp_path: Path, capsys) -> None:
     base.write_stream(world, nodes=nodes, edges=[])
     assert base.sync(capsys, world)[0] == 0
     base.write_stream(world, nodes=nodes, edges=[edge])
+    if changed:
+        with (world.store / "content" / "req.txt").open("a", encoding="utf-8") as file:
+            file.write("one more sentence\n")
 
+    before = base.status_rows(capsys, world)[1][edge]["state"]
     assert base.sync(capsys, world)[0] == 0
+    after = base.status_rows(capsys, world)[1][edge]["state"]
 
-    stored = base.stored_edges(world)[edge]
-    assert stored["seg:linkState"] == "pending"
-    assert "seg:edgeHash" not in stored
+    assert before == after == ("directlyOutdated" if changed else "active")
 
 
 def test_a_second_sync_has_no_vanished_record_left(tmp_path: Path, capsys) -> None:

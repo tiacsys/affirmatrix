@@ -6,6 +6,7 @@ import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import affirmed_edges
 import case_configuration
 from affirmatrix import case, commitment, drift, graph, proof, taxonomy
 from affirmatrix.cli import main
@@ -72,7 +73,8 @@ def _ready_case(case_root: Path, store_root: Path) -> None:
     hashes = {n.local_id: commitment.node_hash(n.kind, n.content_hashes) for n in nodes}
     store.write_nodes(nodes)
     design_edges = (("TS-1", "SREQ-1", "Verifies"), ("pkg.fn", "SREQ-1", "Implements"))
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             EdgeRecord(
                 from_id=from_id,
@@ -84,7 +86,7 @@ def _ready_case(case_root: Path, store_root: Path) -> None:
                 ),
             )
             for from_id, to_id, kind in design_edges
-        ]
+        ],
     )
 
 

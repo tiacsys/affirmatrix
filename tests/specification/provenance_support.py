@@ -67,7 +67,7 @@ KEY_COMMIT = "commit"
 KEY_SUBJECT = "subject"
 #: The committer: an object with the keys below, or ``null``.
 KEY_COMMITTER = "committer"
-#: The author: the same object, or ``null`` when the author is the committer.
+#: The author: the same object.
 KEY_AUTHOR = "author"
 KEY_NAME = "name"
 KEY_EMAIL = "email"
@@ -97,7 +97,7 @@ SIGNATURE_WORDS = {
 # The labels of the text report. A line is found by its label, in lower case.
 LABEL_RECORDED = "recorded in the case history"
 LABEL_RECORDED_AS = "recorded in the case history as"
-LABEL_AUTHOR = "author:"
+LABEL_COMMITTER = "put into the chain by:"
 LABEL_SIGNED_OFF_BY = "signed-off-by:"
 LABEL_SIGNATURE = "signature:"
 WORD_NOT_COMMITTED = "not committed"
@@ -105,9 +105,6 @@ WORD_NOT_AVAILABLE = "not available"
 WORD_SHALLOW = "shallow"
 #: No output of the verb carries one of these words.
 FORBIDDEN_WORDS = ("affirmed by", "verified", "authenticated")
-
-#: The file of review events in a case, relative to the case root.
-EVENTS_FILE = "events/review_events.jsonld"
 
 KIND = "Refines"
 FROM = "REQ-B"
@@ -372,44 +369,9 @@ def affirmed_and_committed(
     return commit(fixture.case, message, **commit_arguments)
 
 
-def event_ids(case_root: Path) -> list[str]:
-    """The identifiers of the review events, as the events file holds them, in file order."""
-    document = json.loads((case_root / EVENTS_FILE).read_text(encoding="utf-8"))
-    return [entry["id"] for entry in document["@graph"]]
-
-
-def edit_events(case_root: Path, old: str, new: str) -> None:
-    """Replace one piece of text in the events file. The text must occur exactly once."""
-    path = case_root / EVENTS_FILE
-    text = path.read_text(encoding="utf-8")
-    assert text.count(old) == 1, (old, text.count(old))
-    path.write_text(text.replace(old, new), encoding="utf-8")
-
-
-def events_text(case_root: Path) -> str:
-    return (case_root / EVENTS_FILE).read_text(encoding="utf-8")
-
-
-def write_events_text(case_root: Path, text: str) -> None:
-    (case_root / EVENTS_FILE).write_text(text, encoding="utf-8")
-
-
-def events_text_without_entries(text: str) -> str:
-    """The text of the events file with the list of events empty, in the form the store writes."""
-    document = json.loads(text)
-    document["@graph"] = []
-    return json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-
-
-def rename_event(case_root: Path, old: str, new: str) -> None:
-    """Change the identifier of one event in the events file, as text, and nothing else."""
-    edit_events(case_root, f'"id": "{old}"', f'"id": "{new}"')
-
-
-def next_identifier(identifier: str) -> str:
-    """The identifier of the event that follows ``identifier``, by the number it ends with."""
-    prefix, _, number = identifier.rpartition("/")
-    return f"{prefix}/{int(number) + 1:0{len(number)}d}"
+def act_files(case_root: Path) -> list[Path]:
+    """The files of the acts of the case, in no order."""
+    return sorted((case_root / "acts").glob("*.jsonld"))
 
 
 def make_worktree(host: Path, path: Path) -> None:

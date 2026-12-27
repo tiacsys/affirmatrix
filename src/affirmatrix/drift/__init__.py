@@ -67,7 +67,7 @@ Iteration-0 backlog item B13 (SEG-SYS-003 and its decomposition).
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -306,13 +306,16 @@ def truth_table_state(*, content_matches: bool, dependencies_active: bool) -> Li
     return LinkState.DIRECTLY_OUTDATED if dependencies_active else LinkState.DOUBLY_OUTDATED
 
 
-def derive(*, recorded: RecordSource, current: RecordSource) -> Derivation:
+def derive(
+    *, recorded: RecordSource, current: RecordSource, earlier: Iterable[EdgeRecord] = ()
+) -> Derivation:
     """Derive every current edge's state from the two streams alone.
 
     :implements: SEG-SREQ-015
     :implements: SEG-SREQ-017
     :implements: SEG-SREQ-034
     :implements: SEG-SREQ-054
+    :implements: SEG-SREQ-469
 
     ``recorded`` is the affirmation store's read face — edge records carrying
     the hashes they were affirmed against; ``current`` is a producer's stream
@@ -324,6 +327,10 @@ def derive(*, recorded: RecordSource, current: RecordSource) -> Derivation:
     and returns, asking each stream for its records at most once and writing
     nowhere.
 
+    ``earlier`` are affirmed edges that the recorded stream no longer holds. One that
+    comes back in the current stream is compared with the hash it was affirmed against.
+    One that stays away is not reported as vanished.
+
     The current stream must be buildable: anything :func:`graph.build`
     refuses is refused here, and the refines gate it enforces is what
     guarantees the dependency recursion terminates on well-kinded records.
@@ -333,9 +340,10 @@ def derive(*, recorded: RecordSource, current: RecordSource) -> Derivation:
     """
     snapshot = _Snapshot(taken_nodes=tuple(current.nodes()), taken_edges=tuple(current.edges()))
     built = graph.build(snapshot)
+    held = _by_reference(recorded.edges())
     resolution = _Resolution(
         built=built,
-        affirmations=_by_reference(recorded.edges()),
+        affirmations=_by_reference(iter(earlier)) | held,
         node_hashes={
             local_id: commitment.node_hash(
                 built.node(local_id).kind, built.node(local_id).content_hashes
@@ -346,9 +354,7 @@ def derive(*, recorded: RecordSource, current: RecordSource) -> Derivation:
     )
     derived = tuple(_derived_edge(edge, resolution) for edge in built.edges)
     present = {_reference(edge) for edge in built.edges}
-    vanished = tuple(
-        record for reference, record in resolution.affirmations.items() if reference not in present
-    )
+    vanished = tuple(record for reference, record in held.items() if reference not in present)
     return Derivation(_nodes=snapshot.taken_nodes, _edges=derived, vanished=vanished)
 
 

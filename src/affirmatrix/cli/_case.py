@@ -1,11 +1,11 @@
-"""The case noun: create, inspect, sync, refresh the schema copy of, and trim a case (SEG-SREQ-069).
+"""The case noun: create, inspect, sync, refresh, trim and rechain a case (SEG-SREQ-069).
 
-Five verbs, one write root: ``init`` creates the layout and schema set
-without altering an existing one; ``check`` reports five judgements about
+Six verbs, one write root: ``init`` creates the layout and schema set
+without altering an existing one; ``check`` reports six judgements about
 what is there; ``sync`` writes the derived stream a producer and the case
 together imply; ``refresh`` rewrites the case's schema copy from the packaged
 schemas and names what differed; ``remove`` trims exactly what its selector
-names.
+names; ``rechain`` puts unpublished acts behind the published ones.
 """
 
 from __future__ import annotations
@@ -13,12 +13,13 @@ from __future__ import annotations
 import argparse
 
 from affirmatrix import drift, graph, taxonomy
-from affirmatrix.case import AffirmationStore, AffirmationStoreError
+from affirmatrix.case import RECHAIN, AffirmationStore, AffirmationStoreError, Rechained
 from affirmatrix.cli import (
     _builds,
     _extraction,
     _judgement,
     _outcome,
+    _repository,
     _selector,
     _sync_summary,
 )
@@ -81,9 +82,10 @@ def handle_init(args: argparse.Namespace, config: Config | None, store: Affirmat
 
 
 def handle_check(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
-    """Report the case's five judgements.
+    """Report the case's six judgements.
 
     :implements: SEG-SREQ-071
+    :implements: SEG-SREQ-466
     :implements: SEG-SREQ-290
 
     Layout and schema set are read whether or not the case is otherwise
@@ -97,12 +99,15 @@ def handle_check(args: argparse.Namespace, config: Config | None, store: Affirma
     layout = sorted(store.layout())
     missing_schemas = sorted(store.missing_schemas())
     counts = _record_counts(store)
+    last_act, chain_reason = _chain(store)
     producer_reason = _producer_unreadable_reason(args, config, store)
     producer_readable = producer_reason is None
     report = {
         "layout": layout,
         "missingSchemas": missing_schemas,
         "recordCounts": counts,
+        "lastAct": last_act,
+        "chainReason": chain_reason,
         "configuration": _sync_summary.configuration(store.root) or None,
         "producerReadable": producer_readable,
         "producerReason": producer_reason,
@@ -118,11 +123,14 @@ def handle_check(args: argparse.Namespace, config: Config | None, store: Affirma
             "review events": counts["reviewEvents"],
         }
         print(f"record counts: {_outcome.counts_display(shown)}")
+        print(f"last act: {last_act or '(none)'}")
+        if chain_reason is not None:
+            print(f"acts not readable: {chain_reason}")
         print(f"configuration: {report['configuration'] or '(none)'}")
         print(f"producer readable: {producer_readable}")
         if producer_reason is not None:
             print(f"producer reason: {producer_reason}")
-    healthy = not missing_schemas and producer_readable
+    healthy = not missing_schemas and producer_readable and chain_reason is None
     return _outcome.exit_for(_outcome.POSITIVE if healthy else _outcome.NEGATIVE)
 
 
@@ -130,7 +138,6 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     """Write the derived stream of case sync, then remove what the case must not keep.
 
     :implements: SEG-SREQ-072
-    :implements: SEG-SREQ-073
     :implements: SEG-SREQ-074
     :implements: SEG-SREQ-136
     :implements: SEG-SREQ-212
@@ -148,8 +155,8 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     and evidence edge the case still holds, every vanished strong edge and
     every node that is absent from the current stream, waiver nodes excepted.
     It names each removal, and for a strong edge whether it had been affirmed.
-    A vanished edge of another kind is reported and kept. Review events are
-    not touched.
+    A vanished edge of another kind is reported and kept. The acts are
+    not touched, so an edge that comes back has the state that its last act gives it.
 
     Each node record is written with its extraction revisions, by the rule of
     :mod:`affirmatrix.cli._extraction`, compared with the node records the
@@ -169,13 +176,15 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     except _judgement.JudgementError as error:
         return _outcome.exit_for(_report_refusal(str(error), _outcome.INDETERMINATE))
     try:
-        derivation = drift.derive(recorded=store, current=current.stream)
+        derivation = drift.derive(
+            recorded=store, current=current.stream, earlier=store.affirmed_edges()
+        )
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         return _outcome.exit_for(_report_refusal(str(error), _outcome.INDETERMINATE))
     evidence_nodes = taxonomy.evidence_node_kinds()
     evidence_edges = taxonomy.evidence_edge_kinds()
     recorded_nodes = list(store.nodes())
-    recorded_edges = list(store.edges())
+    recorded_edges = _edges_before(store)
     held = {node.local_id: node for node in recorded_nodes}
     current_ids = {node.local_id for node in derivation.nodes()}
     strong = taxonomy.propagating_edge_kinds()
@@ -205,7 +214,7 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     uncommitted = [build for build in current.builds if not build.clean]
     if uncommitted:
         store.record_uncommitted_builds(uncommitted)
-    store.write_records(stamped.nodes, written_edges, demote=())
+    store.write_records(stamped.nodes, written_edges)
     _extraction.report(stamped.missing)
     for edge in vanished:
         if edge.kind not in strong | evidence_edges:
@@ -221,6 +230,19 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     for line in _sync_summary.text_lines(summary, args, store.root):
         print(line)
     return _outcome.exit_for(_outcome.POSITIVE)
+
+
+def _edges_before(store: AffirmationStore) -> list[EdgeRecord]:
+    """The edges of the case with the state they had before this sync.
+
+    The case stores no state, so this is calculated from its own records. Records that are
+    no graph, as after a bad merge, have no states. The sync repairs them, so they do not
+    stop it.
+    """
+    try:
+        return list(drift.derive(recorded=store, current=store).edges())
+    except (graph.GraphError, drift.DriftError):
+        return list(store.edges())
 
 
 def _remove_records(
@@ -303,6 +325,68 @@ def handle_remove(args: argparse.Namespace, config: Config, store: AffirmationSt
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
+def handle_rechain(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
+    """Put the acts that are not published yet behind the published ones.
+
+    :implements: SEG-SREQ-463
+    :implements: SEG-SREQ-467
+    :implements: SEG-SREQ-468
+
+    The acts that can change are those that no commit holds. When there are none, they
+    are those that the last commit added, which is the commit that ``git rebase --exec``
+    has just made. The verb changes files only: the person puts them into the commit.
+    An act of a commit that another repository has is never changed, because a later act
+    or a proof there can name it.
+    """
+    try:
+        changes = _rechain(store)
+    except _repository.RepositoryError as error:
+        raise _judgement.JudgementError(
+            f"the history of the case cannot be read: {error}"
+        ) from error
+    if args.json:
+        _outcome.render_json({"rechained": [{"from": c.old, "to": c.new} for c in changes]})
+    else:
+        for change in changes:
+            print(f"rechained: {change.old} is now {change.new}")
+        if not changes:
+            print("the acts are one chain, nothing to change")
+    return _outcome.exit_for(_outcome.POSITIVE)
+
+
+def _rechain(store: AffirmationStore) -> tuple[Rechained, ...]:
+    """Decide which acts can change, change them, and return the changes."""
+    _repository.check_own_repository(store.root)
+    paths = {store.act_path(act): act for act in store.unordered_acts()}
+    held: frozenset[str] = frozenset()
+    if _repository.has_commits(store.root):
+        held = _repository.committed_paths(store.root, "HEAD", list(paths))
+    own = {act for path, act in paths.items() if path.as_posix() not in held}
+    from_commit = not own and bool(held)
+    if from_commit:
+        added = _repository.files_added_by_last_commit(store.root, store.act_path("").parent)
+        own = {act for path, act in paths.items() if path.as_posix() in added}
+    changes = store.rechained(own)
+    if changes and from_commit:
+        branches = _repository.published_as(store.root)
+        if branches:
+            raise _judgement.JudgementError(
+                f"the last commit is published, on {', '.join(branches)}, so its acts keep "
+                f"their identifiers. Rebase the commits that are not published: {RECHAIN}"
+            )
+    store.rechain(changes)
+    return changes
+
+
+def _chain(store: AffirmationStore) -> tuple[str | None, str | None]:
+    """The last act of the chain, and the reason why the acts are no chain, if there is one."""
+    try:
+        acts = store.acts()
+    except AffirmationStoreError as error:
+        return None, str(error)
+    return (acts[-1] if acts else None), None
+
+
 def _record_counts(store: AffirmationStore) -> dict[str, int]:
     try:
         return {
@@ -339,6 +423,7 @@ __all__ = [
     "add_sync_arguments",
     "handle_check",
     "handle_init",
+    "handle_rechain",
     "handle_refresh",
     "handle_remove",
     "handle_sync",

@@ -11,7 +11,6 @@ of the case before and after the refused request.
 from __future__ import annotations
 
 import hashlib
-import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -67,12 +66,12 @@ def test_edge_affirm_refused_by_the_store_writes_nothing(
 ) -> None:
     """edge affirm writes nothing when the store refuses the review event.
 
-    A case holds one affirmed edge, from REQ-B to REQ-A. Its one review event
-    then gets the number of the next event, as a wrong merge can leave it. So
-    the store refuses the next review event, although the revision is good.
-    Running :cmd:`edge affirm` for the edge from REQ-C to REQ-A, with no
-    revision given, exits with status 2. Every file of the case has the same
-    bytes after the command as before it, and no file is added.
+    A case holds one affirmed edge, from REQ-B to REQ-A. A person then changes
+    the reason in the file of its act. So the store refuses the next act,
+    although the revision is good. Running :cmd:`edge affirm` for the edge from
+    REQ-C to REQ-A, with no revision given, exits with status 2. Every file of
+    the case has the same bytes after the command as before it, and no file is
+    added.
 
     :verifies: SEG-SREQ-364
     :test-id: SEG-TS-453
@@ -80,11 +79,10 @@ def test_edge_affirm_refused_by_the_store_writes_nothing(
     reads.isolate(monkeypatch, tmp_path)
     fixture = base.build(tmp_path / "world")
     assert given.affirm(fixture, capsys, "REQ-B")[0] == 0
-    document = fixture.case / "events" / "review_events.jsonld"
+    (document,) = (fixture.case / "acts").iterdir()
     text = document.read_text(encoding="utf-8")
-    identifier = json.loads(text)["@graph"][0]["id"]
-    assert identifier.endswith("1")
-    document.write_text(text.replace(identifier, identifier[:-1] + "2"), encoding="utf-8")
+    assert "checked" in text
+    document.write_text(text.replace("checked", "not checked"), encoding="utf-8")
     before = base.tree(fixture.case)
     status, text = given.affirm(fixture, capsys, "REQ-C")
     assert status == 2, text
@@ -128,6 +126,7 @@ def _event(source: str, revision: str = GOOD) -> ReviewEvent:
         to_source_revision=revision,
         role="Reviewer",
         reason="checked",
+        edge_hash=b"\x01" * 32,
     )
 
 

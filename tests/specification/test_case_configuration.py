@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 import yaml
 
+import affirmed_edges
 import case_configuration
 from affirmatrix import case as store
 from affirmatrix import config
@@ -458,8 +459,8 @@ def test_every_identifier_of_a_case_starts_with_its_namespace(heater: Path, caps
     """Every identifier that the tool writes into a case starts with the case's namespace.
 
     The case of the example has the namespace https://example.org/water-heater/. After
-    a sync and one affirmation, the identifier of each node, of each edge and of
-    the review event starts with it, and so do the two ends of each edge.
+    a sync and one affirmation, the identifier of each node and of each edge
+    starts with it, and so do the two ends of each edge and of the review event.
 
     :verifies: SEG-SREQ-411
     :test-id: SEG-TS-562
@@ -474,9 +475,8 @@ def test_every_identifier_of_a_case_starts_with_its_namespace(heater: Path, caps
             ends = [entry[key] for key in ("seg:from", "seg:to") if key in entry]
             assert all(one.startswith(NAMESPACE) for one in (entry["id"], *ends)), entry["id"]
             seen += 1
-    events = (heater / "case/events/review_events.jsonld").read_text(encoding="utf-8")
-    (event,) = json.loads(events)["@graph"]
-    assert event["id"].startswith(NAMESPACE)
+    (event,) = affirmed_edges.affirmations(heater / "case")
+    assert all(event[end].startswith(NAMESPACE) for end in ("seg:from", "seg:to"))
     assert seen == 10 + 9
 
 

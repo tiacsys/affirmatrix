@@ -181,11 +181,19 @@ Files should be the same
     Should Be Empty    ${differing}    msg=These files differ: ${differing}
 
 Reviews in the case
-    ${there}=    Run Keyword And Return Status
-    ...    File Should Exist    ${CASE}${/}events${/}review_events.jsonld
-    IF    not ${there}    RETURN    @{EMPTY}
-    ${text}=    Get File    ${CASE}${/}events${/}review_events.jsonld
-    ${reviews}=    Evaluate    json.loads($text)['@graph']    modules=json
+    [Documentation]    Every review of the case, in the order of the chain of acts. Each one
+    ...    also has the name, the role and the reason of its act. The files are read without
+    ...    affirmatrix.
+    ${acts}=    Evaluate
+    ...    {act.get('seg:previousAct'): {'act': p.stem, **act} for p in pathlib.Path($CASE, 'acts').glob('*.jsonld') for act in [json.loads(p.read_text(encoding='utf-8'))]}
+    ...    modules=json, pathlib
+    ${reviews}=    Create List
+    ${last}=    Set Variable    ${None}
+    WHILE    $last in $acts    limit=1000
+        ${act}=    Set Variable    ${acts}[${last}]
+        ${reviews}=    Evaluate    $reviews + [{**act, **one} for act in [$act] for one in act['seg:affirmations']]
+        ${last}=    Set Variable    ${act}[act]
+    END
     RETURN    ${reviews}
 
 Proof verification

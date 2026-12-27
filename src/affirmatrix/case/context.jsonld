@@ -22,9 +22,6 @@
       "@id": "seg:to",
       "@type": "@id"
     },
-    "seg:linkState": {
-      "@id": "seg:linkState"
-    },
     "seg:result": {
       "@id": "seg:result"
     },
@@ -79,12 +76,6 @@
     "seg:relation": {
       "@id": "seg:relation"
     },
-    "seg:fromNodeHash": {
-      "@id": "seg:fromNodeHash"
-    },
-    "seg:toNodeHash": {
-      "@id": "seg:toNodeHash"
-    },
     "seg:affirmedAt": {
       "@id": "seg:affirmedAt"
     },
@@ -138,6 +129,13 @@
     },
     "seg:ReviewEvent": {
       "@id": "seg:ReviewEvent"
+    },
+    "seg:previousAct": {
+      "@id": "seg:previousAct"
+    },
+    "seg:affirmations": {
+      "@id": "seg:affirmations",
+      "@container": "@list"
     }
   }
 }

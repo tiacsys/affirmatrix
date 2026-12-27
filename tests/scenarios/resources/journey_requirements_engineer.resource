@@ -92,3 +92,95 @@ affirmatrix asks for no more review of the refinement
 
 affirmatrix still asks for a review of the links from the code and from the test
     The links that wait should be    ${LINK_FROM_CODE}    ${LINK_FROM_TEST}
+
+# ---- two people review at the same time ----------------------------------------------
+
+a requirements engineer and a software maintainer who start from the same case
+    [Documentation]    The case has the changed requirement. The refinement waits for the
+    ...    requirements engineer, and the link from the code for the software maintainer.
+    ...    Each works in a copy of the workspace, over one shared repository of the case.
+    The case of the first state, with every link affirmed
+    Bring the example to state 2-limit-lowered
+    Read the project into the case    requirements engineer
+    ${common}=    Reviews in the case
+    Set Test Variable    ${COMMON REVIEWS}    ${common}
+    ${shared}=    A new directory    shared-
+    Git    ${shared}    safety manager    clone    --quiet    --bare    ${CASE}    case.git
+    Git    ${CASE}    safety manager    remote    add    origin    ${shared}${/}case.git
+    Git    ${CASE}    safety manager    fetch    --quiet    origin
+    ${branch}=    Git    ${CASE}    safety manager    rev-parse    --abbrev-ref    HEAD
+    Git    ${CASE}    safety manager    branch    --quiet    --set-upstream-to    origin/${branch.strip()}
+    ${second}=    A new directory    journey-
+    Copy Directory    ${WORKSPACE}    ${second}${/}workspace
+    Set Test Variable    ${ENGINEER WORKSPACE}    ${WORKSPACE}
+    Set Test Variable    ${MAINTAINER WORKSPACE}    ${second}${/}workspace
+
+each of them affirms their own links
+    Work in    ${ENGINEER WORKSPACE}
+    Affirm and commit    requirements engineer    The need is still met.    @{THE_REFINEMENT}
+    Work in    ${MAINTAINER WORKSPACE}
+    Affirm and commit    software maintainer    The code is still correct.
+    ...    --kind    Implements    --to    WH-REQ-1
+    ${reviews}=    Reviews in the case
+    Set Test Variable    ${MAINTAINER REVIEW}    ${reviews}[-1]
+
+the requirements engineer publishes first
+    Publish    ${ENGINEER WORKSPACE}    requirements engineer
+
+the software maintainer puts their affirmation behind the published one
+    [Documentation]    This is the line that affirmatrix prints for a case with a fork, and
+    ...    that the manual gives.
+    Work in    ${MAINTAINER WORKSPACE}
+    Git    ${CASE}    software maintainer    fetch    --quiet
+    ${output}=    Git    ${CASE}    software maintainer    rebase    \@{upstream}    --exec
+    ...    '${AFFIRMATRIX}' case rechain --case . && git add --all && git commit --amend --no-edit
+    Log    ${output}
+
+no file of the case is in conflict
+    [Documentation]    The rebase came to its end, nothing is left to commit, and the shared
+    ...    repository accepts the result.
+    ${left}=    Git    ${CASE}    software maintainer    status    --porcelain
+    Should Be Empty    ${left}
+    Publish    ${MAINTAINER WORKSPACE}    software maintainer
+
+affirmatrix shows one line of affirmations, the later one behind the first
+    ${report}=    Ask for JSON    case    check
+    Exit Status Should Be    0
+    ${reviews}=    Reviews in the case
+    ${added}=    Evaluate    $reviews[len($COMMON_REVIEWS):]
+    ${roles}=    Evaluate    [review['seg:affirmingRole'] for review in $added]
+    ${expected}=    Create List    requirements engineer    software maintainer
+    Lists Should Be Equal    ${roles}    ${expected}
+    Should Be Equal    ${added}[1][seg:previousAct]    ${added}[0][act]
+    Should Be Equal    ${report}[lastAct]    ${added}[1][act]
+    Should Be Equal    ${added}[1][seg:edgeHash]    ${MAINTAINER REVIEW}[seg:edgeHash]
+    Should Not Be Equal    ${added}[1][act]    ${MAINTAINER REVIEW}[act]
+
+affirmatrix still names who affirmed each link, and when
+    ${refinement}=    The history of the link    @{THE_REFINEMENT}
+    Should Be Equal    ${refinement}[author][name]    Requirements Engineer
+    ${implementation}=    The history of the link
+    ...    --kind    Implements    --from    IMPL-heater_is_on    --to    WH-REQ-1
+    Should Be Equal    ${implementation}[author][name]    Software Maintainer
+    ${dates}=    Git    ${CASE}    software maintainer    log    -2    --format\=%aI
+    ${expected}=    Create List    ${implementation}[author][date]    ${refinement}[author][date]
+    Lists Should Be Equal    ${dates.split()}    ${expected}
+
+Work in
+    [Documentation]    The next steps of a journey are done in this workspace.
+    [Arguments]    ${workspace}
+    Set Test Variable    ${WORKSPACE}    ${workspace}
+    Set Test Variable    ${CASE}    ${workspace}${/}case
+    Set Test Variable    ${HEATER}    ${workspace}${/}water-heater
+
+Publish
+    [Arguments]    ${workspace}    ${persona}
+    ${branch}=    Git    ${workspace}${/}case    ${persona}    rev-parse    --abbrev-ref    HEAD
+    Git    ${workspace}${/}case    ${persona}    push    --quiet    origin    ${branch.strip()}
+
+The history of the link
+    [Arguments]    @{selection}
+    ${data}=    Ask for JSON    edge    show    @{selection}
+    Exit Status Should Be    0
+    Length Should Be    ${data}[edges]    1
+    RETURN    ${data}[edges][0][recordedInCaseHistory]

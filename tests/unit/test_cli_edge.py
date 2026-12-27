@@ -194,10 +194,10 @@ def test_edge_affirm_a_mixed_selection_affirms_its_affirmable_members(
     assert any(True for _ in store.review_events())
 
 
-def test_edge_affirm_writes_an_event_without_node_hashes_and_an_edge_with_its_hash(
+def test_edge_affirm_writes_the_edge_hash_into_the_act_and_not_into_the_edge(
     tmp_path: Path, would_be_store_copy: Path
 ) -> None:
-    """SEG-SREQ-024, SEG-SREQ-127: the event binds through its named hashes; the edge folds both."""
+    """SEG-SREQ-024, SEG-SREQ-461: the act is the only place that holds the affirmed hash."""
     root = _init(tmp_path)
     status = main(
         [
@@ -224,10 +224,9 @@ def test_edge_affirm_writes_an_event_without_node_hashes_and_an_edge_with_its_ha
     assert status == 0
     store = case.AffirmationStore(root=root)
     (event,) = store.review_events()
-    assert (event.from_node_hash, event.to_node_hash) == (None, None)
-    document = (root / "events" / "review_events.jsonld").read_text(encoding="utf-8")
-    assert "NodeHash" not in document
+    assert event.edge_hash.hex() not in (root / "edges" / "refines.jsonld").read_text()
     affirmed = next(edge for edge in store.edges() if edge.edge_hash is not None)
+    assert affirmed.edge_hash == event.edge_hash
     assert (affirmed.from_id, affirmed.to_id) == ("SEG-SREQ-001", "SEG-SYS-001")
 
 

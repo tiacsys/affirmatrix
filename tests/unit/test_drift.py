@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 from affirmatrix import case, commitment, drift, graph, records, satisfaction, taxonomy
 from affirmatrix.records import EdgeReference, LinkState, RecordSource
 from affirmatrix.sources.store import StoreLoader
@@ -590,7 +591,8 @@ def test_store_backed_round_trip_derives_drift_and_leaves_the_case_unchanged(
     hashes = {node.local_id: node_hash_of(node) for node in nodes}
     strong = taxonomy.propagating_edge_kinds()
     store.write_nodes([n for n in nodes if n.kind not in taxonomy.evidence_node_kinds()])
-    store.write_edges(
+    affirmed_edges.write_edges(
+        store,
         [
             records.EdgeRecord(
                 from_id=edge.from_id,
@@ -603,7 +605,7 @@ def test_store_backed_round_trip_derives_drift_and_leaves_the_case_unchanged(
             )
             for edge in current.edges()
             if edge.kind in strong
-        ]
+        ],
     )
 
     unchanged = drift.derive(recorded=store, current=current)
@@ -666,6 +668,7 @@ def affirming_event(
         to_content_anchors=to_node.content_anchors,
         role="SoftwareEngineer",
         reason="reviewed",
+        edge_hash=b"\x01" * 32,
     )
 
 

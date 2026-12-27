@@ -26,7 +26,6 @@ configuration cannot be read.
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 
 import pytest
@@ -34,13 +33,13 @@ import pytest
 import case_configuration
 
 from .evidence_support import (
-    LEGACY_CASE,
     OUTCOMES_PER_RUN,
     REVISION,
     RUN_NAME,
     SECOND_RUN_NAME,
     Session,
     copy_bundle,
+    legacy_case,
     make_dirty,
     make_world,
     run,
@@ -495,7 +494,7 @@ def test_graph_check_counts_pending_strong_edges_only(
     """
     monkeypatch.chdir(tmp_path)
     legacy = tmp_path / "legacy-case"
-    shutil.copytree(LEGACY_CASE / "case", legacy)
+    legacy_case(legacy)
     case_configuration.write(legacy)
 
     status, out = run(capsys, "graph", "check", "--json", "--case", str(legacy))

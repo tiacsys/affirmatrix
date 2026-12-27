@@ -19,9 +19,11 @@ fifth. Five kinds of read by git, and one read of a file:
 * **The present content** — the bytes of a file in the working tree of a
   content repository, for display only (:func:`read_working_file`). It reads
   the file and runs no git. It never reads outside the repository.
-* **The history of the case** — the commits that recorded review events
+* **The history of the case** — the commits that added the acts
   (:func:`find_recording_commits`), and the facts of those commits
-  (:func:`read_commits`). The other four reads are in content repositories.
+  (:func:`read_commits`). To chain acts again, the adapter also asks which acts the last
+  commit added (:func:`files_added_by_last_commit`), and whether that commit is
+  published (:func:`published_as`). The other four reads are in content repositories.
   This one is in the repository of the case. It needs three helpers:
   :func:`check_own_repository` (the case is the top level of a repository),
   :func:`has_commits` (the history is not empty) and :func:`is_shallow`.
@@ -84,8 +86,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from collections import Counter
-from collections.abc import Collection, Iterable, Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -218,39 +219,6 @@ def _not_run(repo_path: Path, error: OSError) -> RepositoryError:
     if not repo_path.exists():
         return RepositoryError(f"the path {repo_path} does not exist")
     return RepositoryError("git is not on PATH; the adapter's repository reads need it")
-
-
-def _read_blobs(repo_path: Path, object_ids: Iterable[str]) -> Iterator[tuple[str, bytes]]:
-    """Each blob of ``object_ids`` with its content, from one ``git cat-file --batch``.
-
-    One object is asked for and read at a time, so only one content is in
-    memory. The content is the blob as git stores it: no filter and no text
-    conversion apply. An object that git cannot give, and a call that fails,
-    raise :class:`RepositoryError`.
-    """
-    try:
-        with subprocess.Popen(
-            ["git", "--no-optional-locks", "cat-file", "--batch"],
-            cwd=repo_path,
-            env=_git_environment(),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-        ) as process:
-            assert process.stdin is not None and process.stdout is not None
-            for object_id in object_ids:
-                process.stdin.write(object_id.encode("ascii") + b"\n")
-                process.stdin.flush()
-                header = process.stdout.readline().split()
-                if len(header) != 3 or header[1] != b"blob":
-                    raise RepositoryError(f"git cannot give the blob {object_id} in {repo_path}")
-                size = int(header[2])
-                content = process.stdout.read(size + 1)  # the content and one line end
-                if len(content) != size + 1:
-                    raise RepositoryError(f"git cut the blob {object_id} short in {repo_path}")
-                yield object_id, content[:-1]
-    except OSError as error:
-        raise _not_run(repo_path, error) from error
 
 
 def _git_environment() -> dict[str, str]:
@@ -476,7 +444,7 @@ class Person:
 
 @dataclass(frozen=True, slots=True)
 class RecordingCommit:
-    """The facts of the commit that recorded a review event.
+    """The facts of the commit that added an act.
 
     Every field is text that the commit holds, as written. The committer, the
     author and the sign-offs are what a person set when they made the commit.
@@ -522,12 +490,6 @@ _FORMAT_FIELDS = (
 )
 _FORMAT = "%x00".join(_FORMAT_FIELDS)
 
-#: A JSON member with the key ``id``. The group is the text of its value, as
-#: written. White space, line ends too, can stand around the colon. A value in
-#: free text does not match, because a quote there is written ``\"``. Only the
-#: key is taken by a match, so no match can hide a later one.
-_ID_MEMBER = re.compile(rb'"id"(?=[ \t\n\v\f\r]*:[ \t\n\v\f\r]*"([^"]*)")')
-
 
 def check_own_repository(case_root: Path) -> None:
     """Make sure that ``case_root`` is the top level of a repository of its own (ADR-0015).
@@ -568,79 +530,85 @@ def is_shallow(case_root: Path) -> bool:
 
 
 def find_recording_commits(
-    case_root: Path, document: PurePosixPath, event_identifiers: Collection[str]
-) -> dict[str, Revision]:
-    """For each event, the earliest commit whose events document holds its identifier.
+    case_root: Path, acts: Collection[PurePosixPath]
+) -> dict[PurePosixPath, Revision]:
+    """For each act, the earliest commit of the history that added its file.
 
     :implements: SEG-SREQ-293
 
-    One search serves all the events. The result has no entry for an event that
-    no commit adds.
-
-    The answer is the one of ``git log --reverse -S<pattern>`` over
-    ``document`` with ``--pickaxe-regex``, for the pattern of one identifier:
-    the first commit in which the number of places that hold the identifier as
-    an ``id`` member is not the same before and after. So a commit that created
-    the document is not the answer when a later commit added the event.
-
-    ``git log --reverse --raw`` lists the commits that changed the document,
-    with the blob before and the blob after. ``git cat-file --batch`` gives each
-    of these blobs one time (:func:`_read_blobs`). The search keeps only the
-    counts of a blob, not its content. A merge commit has no such list, so it is
-    never the answer. No setting of the user changes the answer: ``--root``
-    lists what the first commit added, when ``log.showRoot`` is false too, and
-    ``--no-follow`` does not follow a rename, when ``log.follow`` is true too.
+    One search serves all the acts. The result has no entry for an act that no
+    commit adds. A merge commit has no list of files, so it is never the answer.
+    No setting of the user changes the answer: ``--root`` lists what the first commit
+    added, when ``log.showRoot`` is false too, and ``--no-renames`` keeps the file of an
+    act that was chained again an added file.
     """
+    directories = sorted({act.parent.as_posix() for act in acts})
+    if not directories:
+        return {}
     found = _run(
         case_root,
         "log",
         "--reverse",
-        "--format=%H",
-        "--raw",
-        "--no-abbrev",
-        "--no-textconv",
+        "--format=commit:%H",
+        "--name-only",
+        "--diff-filter=A",
+        "--no-renames",
         "--no-color",
         "--root",
         "--no-follow",
         "--",
-        document.as_posix(),
+        *directories,
     )
-    changes: list[tuple[str, str | None, str | None]] = []
+    wanted = {act.as_posix(): act for act in acts}
+    recorded: dict[PurePosixPath, Revision] = {}
     commit = ""
     for line in found.decode("utf-8", errors="replace").split("\n"):
-        if line.startswith(":"):
-            old_mode, new_mode, old, new = line[1:].split()[:4]
-            changes.append((commit, _blob_of(old_mode, old), _blob_of(new_mode, new)))
-        elif line:
-            commit = line
-    wanted = {identifier.encode("utf-8"): identifier for identifier in event_identifiers}
-    blobs = dict.fromkeys(blob for _, *pair in changes for blob in pair if blob is not None)
-    counts: dict[str | None, Counter[bytes]] = {None: Counter()}
-    for blob, content in _read_blobs(case_root, blobs):
-        counts[blob] = Counter(value for value in _ID_MEMBER.findall(content) if value in wanted)
-    recorded: dict[str, Revision] = {}
-    for commit, old_blob, new_blob in changes:
-        before, after = counts[old_blob], counts[new_blob]
-        for value in before.keys() | after.keys():
-            if before[value] != after[value] and wanted[value] not in recorded:
-                recorded[wanted[value]] = Revision(commit)
+        if line.startswith("commit:"):
+            commit = line.removeprefix("commit:")
+        elif line in wanted:
+            recorded.setdefault(wanted[line], Revision(commit))
     return recorded
 
 
-def _blob_of(mode: str, object_id: str) -> str | None:
-    """The blob that one side of a change holds, or ``None``.
+def files_added_by_last_commit(case_root: Path, directory: PurePosixPath) -> frozenset[str]:
+    """The files below ``directory`` that the last commit of the case added, by their names.
 
-    A side that does not exist has the mode ``000000``. A submodule (mode
-    ``160000``) holds no blob.
+    ``git diff-tree HEAD``. A merge commit adds none.
     """
-    return None if mode in ("000000", "160000") else object_id
+    found = _run(
+        case_root,
+        "diff-tree",
+        "--root",
+        "--no-commit-id",
+        "--name-only",
+        "--diff-filter=A",
+        "--no-renames",
+        "-r",
+        "-z",
+        "HEAD",
+        "--",
+        directory.as_posix(),
+    )
+    return frozenset(name for name in found.decode("utf-8", errors="replace").split("\0") if name)
+
+
+def published_as(case_root: Path) -> tuple[str, ...]:
+    """The branches of other repositories, as this one knows them, that hold the last commit.
+
+    ``git for-each-ref --contains HEAD refs/remotes``. It asks no other repository, so a
+    commit that someone fetched from another copy is not seen here.
+    """
+    found = _run(
+        case_root, "for-each-ref", "--contains=HEAD", "--format=%(refname:short)", "refs/remotes"
+    )
+    return tuple(found.decode("utf-8", errors="replace").split())
 
 
 def read_commits(case_root: Path, commits: Collection[Revision]) -> dict[Revision, RecordingCommit]:
     """The facts of each commit, from one call of git for all of them.
 
-    :implements: SEG-SREQ-294
-    :implements: SEG-SREQ-295
+    :implements: SEG-SREQ-470
+    :implements: SEG-SREQ-471
     :implements: SEG-SREQ-296
     :implements: SEG-SREQ-297
     :implements: SEG-SREQ-299

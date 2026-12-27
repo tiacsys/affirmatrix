@@ -17,12 +17,15 @@ import hashlib
 import json
 import shutil
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+import affirmed_edges
 import case_configuration
 from affirmatrix import config
+from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import main
+from affirmatrix.records import LinkState
 from affirmatrix.sources import composed
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -42,6 +45,37 @@ SCOPE = ("SD-TOP-001", "SD-TOP-003")
 TIMESTAMP = "2026-10-01T00:00:00+00:00"
 EVALUATION_DATE = "2026-10-01"
 OUTCOMES_PER_RUN = 76
+
+
+def legacy_case(root: Path) -> Path:
+    """A copy of the legacy case in the format of today, at ``root``.
+
+    The fixture is a case of an earlier version. Its edges hold their state and their
+    hash, and one document holds every review event. This version refuses such a case, so
+    the copy gets the packaged schemas, plain edges and one act for the affirmed edges.
+    """
+    shutil.copytree(LEGACY_CASE / "case", root)
+    for old in ("schema", "events"):
+        shutil.rmtree(root / old)
+    (root / "context.jsonld").unlink()
+    hashes = {}
+    for path in sorted((root / "edges").glob("*.jsonld")):
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for entry in document["@graph"]:
+            entry.pop("seg:linkState")
+            if "seg:edgeHash" in entry:
+                hashes[entry["id"]] = bytes.fromhex(entry.pop("seg:edgeHash"))
+        text = json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False)
+        path.write_text(text + "\n", encoding="utf-8")
+    store = AffirmationStore(root=root)
+    store.initialize()
+    named = {store.names.edge(e.kind, e.from_id, e.to_id): e for e in store.edges()}
+    affirmed = [
+        replace(named[identifier], state=LinkState.ACTIVE, edge_hash=edge_hash)
+        for identifier, edge_hash in hashes.items()
+    ]
+    affirmed_edges.write_edges(store, affirmed)
+    return root
 
 
 def recipe_digest(bundle: Path) -> str:

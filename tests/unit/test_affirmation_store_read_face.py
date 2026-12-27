@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
@@ -136,7 +137,6 @@ def review_event(
     kind: str = "Refines",
     reason: str = "reviewed together",
     role: str = "RequirementsEngineer",
-    node_hashes: bool = False,
 ) -> records.ReviewEvent:
     return records.ReviewEvent(
         from_id=from_id,
@@ -148,9 +148,18 @@ def review_event(
         reason=reason,
         from_content_anchors={"contentHash": anchor(f"{from_id} content")},
         to_content_anchors={"contentHash": anchor(f"{to_id} content")},
-        from_node_hash=digest(from_id) if node_hashes else None,
-        to_node_hash=digest(to_id) if node_hashes else None,
+        edge_hash=digest("affirmed"),
     )
+
+
+def edit_act(store: case.AffirmationStore, old: str, new: str) -> None:
+    """Change the one act of a case and give it the name that fits, as a wrong tool would."""
+    (path,) = (store.root / "acts").iterdir()
+    content = path.read_text(encoding="utf-8")
+    assert old in content
+    payload = content.replace(old, new).encode("utf-8")
+    path.unlink()
+    (path.parent / f"{hashlib.sha256(payload).hexdigest()}.jsonld").write_bytes(payload)
 
 
 def by_identity(nodes: list[records.NodeRecord]) -> list[records.NodeRecord]:
@@ -362,33 +371,12 @@ def test_a_review_event_reads_back_with_its_role(tmp_path: Path) -> None:
     assert read.role == "acting deputy reviewer (annex F)"
 
 
-def test_a_review_event_without_node_hashes_reads_back_with_none(tmp_path: Path) -> None:
-    """SEG-SREQ-127: absent is a legitimate shape."""
+def test_a_malformed_edge_hash_in_an_act_is_refused(tmp_path: Path) -> None:
     store = make_case(tmp_path)
     store.append_review_events([review_event()])
-    (read,) = store.review_events()
-    assert (read.from_node_hash, read.to_node_hash) == (None, None)
-
-
-def test_an_event_recorded_with_node_hashes_still_reads_back(tmp_path: Path) -> None:
-    """An event written before the composite left the event is still read as written."""
-    store = make_case(tmp_path)
-    event = review_event(node_hashes=True)
-    store.append_review_events([event])
-    (read,) = store.review_events()
-    assert read == event
-    assert read.from_node_hash == digest("SEG-SREQ-020")
-
-
-def test_a_malformed_node_hash_in_a_recorded_event_is_still_refused(tmp_path: Path) -> None:
-    """Optional means absent or valid, never absent or anything."""
-    store = make_case(tmp_path)
-    store.append_review_events([review_event(node_hashes=True)])
-    document = store.root / "events" / "review_events.jsonld"
-    text = document.read_text(encoding="utf-8")
-    valid = records.hex_digest(digest("SEG-SREQ-020"))
-    document.write_text(text.replace(valid, valid.upper()), encoding="utf-8")
-    with pytest.raises(case.AffirmationStoreError):
+    valid = records.hex_digest(digest("affirmed"))
+    edit_act(store, valid, valid.upper())
+    with pytest.raises(case.AffirmationStoreError, match="seg:edgeHash"):
         list(store.review_events())
 
 
@@ -406,16 +394,16 @@ def test_an_event_missing_an_endpoints_content_anchors_is_refused_by_the_schema(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The schema guard holds on its own, for an auditor with only the case."""
-    original = _documents.event_entry
+    original = _documents.act_document
 
     def without_from_content_anchors(
-        event: records.ReviewEvent, ordinal: int, names: identity.Identifiers
+        events: Sequence[records.ReviewEvent], previous: str | None, names: identity.Identifiers
     ) -> dict:
-        entry = original(event, ordinal, names)
-        entry.pop("seg:fromContentAnchors", None)
-        return entry
+        act = original(events, previous, names)
+        act["seg:affirmations"][0].pop("seg:fromContentAnchors")
+        return act
 
-    monkeypatch.setattr(_documents, "event_entry", without_from_content_anchors)
+    monkeypatch.setattr(_documents, "act_document", without_from_content_anchors)
     store = make_case(tmp_path)
     with pytest.raises(case.AffirmationStoreError, match="seg:fromContentAnchors"):
         store.append_review_events([review_event()])
@@ -431,12 +419,12 @@ def test_latest_review_event_is_none_for_an_edge_never_affirmed(tmp_path: Path) 
 
 
 def test_latest_review_event_is_the_last_one_appended_for_that_edge(tmp_path: Path) -> None:
-    """Among this edge's own events and everyone else's, in append order."""
+    """Among this edge's own events and everyone else's, in the order of the chain."""
     store = make_case(tmp_path)
     store.append_review_events(
         [
             review_event(reason="the first"),
-            review_event(from_id="SEG-SREQ-021", to_id="SEG-SYS-008", reason="a different edge"),
+            review_event(from_id="SEG-SREQ-021", to_id="SEG-SYS-008", reason="the first"),
         ]
     )
     store.append_review_events([review_event(reason="the second")])
@@ -458,7 +446,8 @@ def test_an_affirmed_edge_reads_back_with_the_hash_it_was_affirmed_against(
     tmp_path: Path,
 ) -> None:
     store = make_case(tmp_path)
-    store.write_edges([refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))])
+    affirmed = refines(state=records.LinkState.ACTIVE, edge_hash=digest("affirmed"))
+    store.write_records((), [affirmed], events=[review_event()])
     (read,) = store.edges()
     assert read.state is records.LinkState.ACTIVE
     assert read.edge_hash == digest("affirmed")
@@ -467,11 +456,12 @@ def test_an_affirmed_edge_reads_back_with_the_hash_it_was_affirmed_against(
 def test_review_events_read_back_as_written_and_in_recorded_order(tmp_path: Path) -> None:
     """Each record it has written includes the ones whose loss is least recoverable."""
     store = make_case(tmp_path)
-    store.append_review_events([review_event(reason="the first"), review_event(reason="")])
+    other = "SEG-SREQ-021"
+    store.append_review_events([review_event(reason=""), review_event(other, reason="")])
     store.append_review_events([review_event(reason="the third")])
     assert list(store.review_events()) == [
-        review_event(reason="the first"),
         review_event(reason=""),
+        review_event(other, reason=""),
         review_event(reason="the third"),
     ]
 
@@ -710,7 +700,7 @@ def test_an_empty_role_is_refused_on_read_back(tmp_path: Path) -> None:
     """An empty role satisfies the field while recording nothing; the schema refuses it."""
     store = make_case(tmp_path)
     store.append_review_events([review_event()])
-    edit_entry(store, "events", "review_events.jsonld", **{"seg:affirmingRole": ""})
+    edit_act(store, '"seg:affirmingRole": "RequirementsEngineer"', '"seg:affirmingRole": ""')
     with pytest.raises(case.AffirmationStoreError, match="seg:affirmingRole"):
         list(store.review_events())
 

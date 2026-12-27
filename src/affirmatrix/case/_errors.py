@@ -17,17 +17,25 @@ class AffirmationStoreError(Exception):
     """
 
 
-class DemotionNotRequestedError(AffirmationStoreError):
-    """A write and its demotion request disagree about which edges lose standing.
+#: What a person types when the chain has a fork. Git runs the command after each commit.
+RECHAIN = (
+    "git fetch, and then git rebase '@{upstream}' --exec "
+    "'affirmatrix case rechain --case . && git add --all && git commit --amend --no-edit'"
+)
 
-    Raised when a write would replace an edge record carrying the hash it was
-    affirmed against with one carrying none, and no demotion request names that
-    edge (SEG-SREQ-051) — and equally when a request names an edge the write
-    does not demote, because a request that did nothing, silently, is the same
-    disagreement seen from the other side. Its own type so a caller can tell
-    "name the demotion" apart from every other refusal; still the store's
-    refusal type underneath, so nothing that catches that stops catching this.
+
+class ForkedChainError(AffirmationStoreError):
+    """Two acts name the same act before them, as after two reviews at the same time.
+
+    :implements: SEG-SREQ-460
     """
 
+    def __init__(self, one: str, other: str, previous: str | None) -> None:
+        before = "no act before them" if previous is None else f"{previous} as the act before them"
+        super().__init__(
+            f"the acts {one} and {other} both name {before}. Put your own unpublished acts "
+            f"behind the published ones, in the folder of the case: {RECHAIN}"
+        )
 
-__all__ = ["AffirmationStoreError", "DemotionNotRequestedError"]
+
+__all__ = ["AffirmationStoreError", "RECHAIN", "ForkedChainError"]

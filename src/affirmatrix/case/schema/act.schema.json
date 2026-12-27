@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://affirmatrix.dev/case/schema/act.schema.json",
+  "title": "An act of affirmation",
+  "description": "What one run of a command affirmed. The name of the file is the SHA-256 of its bytes, and it identifies the act. Who affirmed, and when, come from the author of the commit that adds this file (ADR-0009).",
+  "type": "object",
+  "required": [
+    "type",
+    "seg:affirmingRole",
+    "seg:reason",
+    "seg:affirmations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "seg:Act"
+    },
+    "seg:previousAct": {
+      "$ref": "#/$defs/sha256",
+      "description": "The act before this one, by its hash. Only the first act of a case has none. The acts of a case form one chain without forks."
+    },
+    "seg:affirmingRole": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The role in which the affirmation was made (SEG-SREQ-049). Required, and deliberately a free string with no enum: role validation is a process concern enforced by organisational policy, not by the schema. The CamelCase spellings (RequirementsEngineer, SoftwareEngineer, TestEngineer, FunctionalSafetyManager) are documented convention, not constraint. Empty alone is refused — an empty role would satisfy the field while recording nothing."
+    },
+    "seg:reason": {
+      "type": "string",
+      "description": "The justification exactly as supplied (SEG-SREQ-028). No minimum length: a thin justification is the operator's to give and a reader's to judge."
+    },
+    "seg:affirmations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/affirmation"
+      },
+      "description": "The affirmations of the act, in the order of the command."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "A SHA-256 digest, lowercase hex, exactly 64 characters. SHA-256 is fixed for the whole graph, so the digest needs no algorithm beside it (ADR-0005)."
+    },
+    "contentAnchors": {
+      "type": "object",
+      "description": "Every named content hash one endpoint carried at judgement, keyed by hash name, each paired with the source location it was found at under the name's own 'Source' suffix — the same pairing rule a node record's own entry uses. Field names are open: which names an endpoint carries depends on its kind, so pairing is checked when a review event is read back, not by this schema.",
+      "minProperties": 2,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^seg:[A-Za-z]+Source$": {
+          "type": "object",
+          "required": [
+            "seg:sourceRepo",
+            "seg:sourcePath",
+            "seg:sourceLocator"
+          ],
+          "additionalProperties": false,
+          "dependentRequired": {
+            "seg:sourceLastLine": [
+              "seg:sourceFirstLine"
+            ]
+          },
+          "properties": {
+            "seg:sourceRepo": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seg:sourcePath": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seg:sourceLocator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seg:sourceFirstLine": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "seg:sourceLastLine": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "^seg:(?!.*Source$)[A-Za-z]+$": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "affirmation": {
+      "type": "object",
+      "description": "One recorded human judgement about one edge (a review event).",
+      "required": [
+        "seg:from",
+        "seg:to",
+        "seg:relation",
+        "seg:edgeHash",
+        "seg:fromContentAnchors",
+        "seg:toContentAnchors",
+        "seg:affirmedAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "seg:from": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+        },
+        "seg:to": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "An absolute IRI minted at serialization time. Opaque: its parts are never split back out, because a part may itself contain the separator (ADR-0007)."
+        },
+        "seg:relation": {
+          "type": "string",
+          "pattern": "^seg:[A-Za-z]+$",
+          "description": "The kind of the edge that was affirmed."
+        },
+        "seg:edgeHash": {
+          "$ref": "#/$defs/sha256",
+          "description": "The hash that the edge was affirmed against. The act is the only place that holds it. A command compares it with the hash of today's content."
+        },
+        "seg:fromContentAnchors": {
+          "$ref": "#/$defs/contentAnchors",
+          "description": "Every named content hash the source endpoint carried at judgement, each paired with the anchor it was found at (SEG-SREQ-127) — the record an event binds, and the one a per-hash comparison reads."
+        },
+        "seg:toContentAnchors": {
+          "$ref": "#/$defs/contentAnchors",
+          "description": "Every named content hash the target endpoint carried at judgement, each paired with the anchor it was found at (SEG-SREQ-127) — the record an event binds, and the one a per-hash comparison reads."
+        },
+        "seg:affirmedAt": {
+          "type": "object",
+          "description": "The source revision of each endpoint at the moment of review. Its two keys are named apart from the endpoint fields above because a term is defined once for the whole context: reusing seg:from here would give a revision string the endpoint term's definition, and a processor would read it as an identifier.",
+          "required": [
+            "seg:fromRevision",
+            "seg:toRevision"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "seg:fromRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+              "description": "The source revision an endpoint stood at when the judgement was made. Nothing else correlates a source revision to the moment someone accepted it, so it is captured here or lost (SEG-SREQ-025)."
+            },
+            "seg:toRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+              "description": "The source revision an endpoint stood at when the judgement was made. Nothing else correlates a source revision to the moment someone accepted it, so it is captured here or lost (SEG-SREQ-025)."
+            }
+          }
+        }
+      }
+    }
+  }
+}

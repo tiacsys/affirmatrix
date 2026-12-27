@@ -12,12 +12,10 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import replace
 from pathlib import Path
 from urllib.parse import unquote
 
-from affirmatrix.case import AffirmationStore
-from affirmatrix.records import LinkState
+import affirmed_edges
 
 from .evidence_support import World, make_world, run
 
@@ -106,16 +104,6 @@ def affirm(capsys, world: World, edge: Edge) -> None:
     assert status == 0
 
 
-def restate(world: World, edge: Edge, state: LinkState) -> None:
-    """Give a stored edge another state and keep its hash, as an earlier sync can leave it."""
-    kind, source, target = edge
-    store = AffirmationStore(root=world.case)
-    (record,) = [e for e in store.edges() if (e.kind, e.from_id, e.to_id) == edge]
-    assert record.edge_hash is not None
-    store.write_edges([replace(record, state=state)])
-    assert stored_edges(world)[(kind, source, target)]["seg:linkState"] == state.value
-
-
 def _entries(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["@graph"]
 
@@ -132,6 +120,18 @@ def stored_edges(world: World) -> dict[Edge, dict]:
         )
         for path in sorted((world.case / "edges").glob("*.jsonld"))
         for entry in _entries(path)
+    }
+
+
+def affirmed_hashes(world: World) -> dict[Edge, str]:
+    """The affirmed hash of each edge that an act of the case names, from the last such act."""
+    return {
+        (
+            one["seg:relation"].removeprefix("seg:"),
+            _local(one["seg:from"]),
+            _local(one["seg:to"]),
+        ): one["seg:edgeHash"]
+        for one in affirmed_edges.affirmations(world.case)
     }
 
 

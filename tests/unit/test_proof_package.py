@@ -29,6 +29,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
+import affirmed_edges
 from affirmatrix import case, commitment, gates, graph, proof, records
 from affirmatrix.proof import _package
 from affirmatrix.records import LinkState, TestResult
@@ -780,7 +781,7 @@ def test_generation_leaves_the_stores_node_edge_and_event_streams_unchanged(tmp_
     nodes, edges = ready_fixture()
     store = case.AffirmationStore(root=tmp_path / "case")
     store.write_nodes([n for n in nodes if n.kind != "TestOutcome"])
-    store.write_edges([e for e in edges if e.kind in {"Verifies", "Implements"}])
+    affirmed_edges.write_edges(store, [e for e in edges if e.kind in {"Verifies", "Implements"}])
 
     nodes_before = list(store.nodes())
     edges_before = list(store.edges())

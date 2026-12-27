@@ -70,7 +70,8 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     "records": frozenset({"_hashing", "diagnostics", "taxonomy"}),
     # Record sources and persistence sit BELOW the graph (ADR-0004).
     "sources": frozenset({"_hashing", "config", "diagnostics", "identity", "records", "taxonomy"}),
-    "case": frozenset({"config", "diagnostics", "identity", "records", "taxonomy"}),
+    # The name of an act is the bare hash of its file (ADR-0009).
+    "case": frozenset({"_hashing", "config", "diagnostics", "identity", "records", "taxonomy"}),
     # The graph.
     "graph": frozenset({"commitment", "diagnostics", "records", "taxonomy"}),
     # Derivations over the graph.

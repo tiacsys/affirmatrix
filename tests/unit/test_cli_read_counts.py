@@ -18,13 +18,15 @@ import pytest
 
 import case_configuration
 from affirmatrix import case
-from affirmatrix.case import _documents
+from affirmatrix.case import _acts
 from affirmatrix.cli import _repository, main
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not on PATH")
 
 ONE = ("--kind", "Refines", "--from", "SEG-SREQ-001", "--to", "SEG-SYS-001")
 MANY = ("--kind", "Refines")
+#: For the hashes of the edges, for the edges that the case lost, and for the last events.
+ACT_READS = 3
 
 
 @pytest.fixture(autouse=True)
@@ -74,11 +76,11 @@ def _counted(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> tuple[Counter,
     """The git calls by subcommand, and the documents read, of one command."""
     calls: Counter = Counter()
     reads: Counter = Counter()
-    read_entries = _documents.read_entries
+    load = _acts.load
 
-    def counting_read(document: Path):
-        reads[document.name] += 1
-        return read_entries(document)
+    def counting_load(root: Path, schemas):
+        reads["acts"] += 1
+        return load(root, schemas)
 
     class CountingPopen(subprocess.Popen):
         def __init__(self, args, *rest, **named) -> None:
@@ -86,7 +88,7 @@ def _counted(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> tuple[Counter,
             super().__init__(args, *rest, **named)
 
     with monkeypatch.context() as patch:
-        patch.setattr(_documents, "read_entries", counting_read)
+        patch.setattr(_acts, "load", counting_load)
         patch.setattr(subprocess, "Popen", CountingPopen)  # subprocess.run uses it too
         assert main(argv) in (0, 1)
     return calls, reads
@@ -100,9 +102,8 @@ def test_edge_show_makes_the_same_reads_for_one_edge_and_for_many(
     many_calls, many_reads = _counted(monkeypatch, ["edge", "show", *options, *MANY])
     assert capsys.readouterr().out.count("recorded in the case history as") > 100
 
-    assert many_calls == one_calls == Counter({"rev-parse": 3, "log": 1, "cat-file": 1, "show": 1})
-    events = "review_events.jsonld"
-    assert many_reads[events] == one_reads[events] == 1
+    assert many_calls == one_calls == Counter({"rev-parse": 3, "log": 1, "show": 1})
+    assert many_reads["acts"] == one_reads["acts"] == ACT_READS
 
 
 def test_edge_show_verbose_reads_each_file_once(
@@ -135,13 +136,13 @@ def test_edge_show_verbose_reads_each_file_once(
     assert calls["show"] == len(nodes) + 1  # and one for the facts of the commits
     assert len(present) == len(nodes) and set(present.values()) == {1}
     assert calls["log"] == 1
-    assert reads["review_events.jsonld"] == 1
+    assert reads["acts"] == ACT_READS
 
 
-def test_graph_status_verbose_reads_the_review_events_once(
+def test_graph_status_verbose_reads_the_acts_a_fixed_number_of_times(
     options: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls, reads = _counted(monkeypatch, ["graph", "status", "-v", *options])
 
-    assert reads["review_events.jsonld"] == 1
+    assert reads["acts"] == ACT_READS
     assert not calls

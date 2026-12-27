@@ -526,91 +526,33 @@ def test_one_hash_of_an_end_can_have_content_and_another_none(
 
 
 @_SYNCED_AGAIN
-@_OPTION
-def test_the_report_of_an_edge_that_came_back_holds_the_current_content(
-    option: list[str], synced_again: bool, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
+def test_an_edge_that_came_back_unchanged_is_affirmed_and_has_no_current_content(
+    synced_again: bool, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An affirmed edge that left the sources and came back has current content in JSON.
+    """An affirmed edge that left the sources and came back unchanged is active again.
 
     The edge from pkg.fn to REQ-A is affirmed. It leaves the sources and
-    :cmd:`case sync` removes it. It then comes back, with or without a further
-    sync, so it is pending. The verbose JSON report, with and without
-    --needs-affirmation, has ``currentContent`` for both ends, no
-    ``beforeContent``, and the block ``recordedInCaseHistory`` of the last
-    affirmation.
+    :cmd:`case sync` removes it. It then comes back, with or without a further sync.
+    The verbose JSON report gives it as active, with the block
+    ``recordedInCaseHistory`` of its last affirmation, both ends unchanged, and no
+    ``currentContent``. The text has no section of current content. The listing of
+    ``--needs-affirmation`` does not hold the edge.
 
     :verifies: SEG-SREQ-392
-    :test-id: SEG-TS-524
+    :verifies: SEG-SREQ-469
+    :test-id: SEG-TS-608
     """
     world = diff.build(tmp_path, monkeypatch)
     recorded = content.came_back(world, capsys, synced_again=synced_again)
 
-    row = content.rows(world, capsys, *option)[diff.IMPLEMENTS]
+    row = content.rows(world, capsys)[diff.IMPLEMENTS]
 
-    assert row["state"] == "pending"
+    assert row["state"] == "active"
     assert row["recordedInCaseHistory"] == recorded
-    for end, hashes in _HASHES.items():
-        assert content.items(row, end) == {
-            name: (_first_text(path), "utf-8") for name, path in hashes.items()
-        }
-    assert "beforeContent" not in row
-
-
-@_SYNCED_AGAIN
-@_OPTION
-def test_the_text_of_an_edge_that_came_back_shows_the_current_content(
-    option: list[str], synced_again: bool, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """An affirmed edge that left the sources and came back shows current content in text.
-
-    The edge from pkg.fn to REQ-A is affirmed. It leaves the sources,
-    :cmd:`case sync` removes it, and it comes back, with or without a further
-    sync. The verbose text for that edge, with and without --needs-affirmation,
-    says what the case history records, and shows the content of every hash of
-    both ends. It has no statement of a changed or an unchanged end.
-
-    :verifies: SEG-SREQ-392
-    :test-id: SEG-TS-525
-    """
-    world = diff.build(tmp_path, monkeypatch)
-    content.came_back(world, capsys, synced_again=synced_again)
-
-    text = content.verbose(world, capsys, "--from", "pkg.fn", *option)
-
-    found = {section.end: section for section in content.sections(text)}
-    assert {end: section.local_id for end, section in found.items()} == _ENDS
-    for end, hashes in _HASHES.items():
-        for path in hashes.values():
-            assert content.shows(found[end].body, _first_text(path)), path
-    assert "recorded in the case history" in text
-    assert "changed since" not in text and "before-content" not in text
-    assert diff.unchanged_statements(text) == []
-
-
-@_SYNCED_AGAIN
-def test_a_new_affirmation_of_an_edge_that_came_back_ends_the_current_content(
-    synced_again: bool, tmp_path, capsys, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """After a new affirmation, an edge that came back has no current content.
-
-    The edge from pkg.fn to REQ-A is affirmed, leaves the sources, is removed by
-    :cmd:`case sync`, comes back and is affirmed again. The verbose JSON report
-    of the edge has no ``currentContent``, has a ``beforeContent`` with both
-    ends unchanged, and the verbose text has no section of current content.
-
-    :verifies: SEG-SREQ-392
-    :test-id: SEG-TS-526
-    """
-    world = diff.build(tmp_path, monkeypatch)
-    content.came_back(world, capsys, synced_again=synced_again)
-    diff.affirm(world, capsys)
-
-    row = content.rows(world, capsys, "--from", "pkg.fn")[diff.IMPLEMENTS]
-    text = content.verbose(world, capsys, "--from", "pkg.fn")
-
     assert content.KEY not in row
     assert all(row["beforeContent"][end]["unchanged"] for end in ("from", "to"))
-    assert content.sections(text) == []
+    assert content.sections(content.verbose(world, capsys, "--from", "pkg.fn")) == []
+    assert diff.IMPLEMENTS not in content.rows(world, capsys, listing.OPTION)
 
 
 def test_every_edge_of_a_shared_absent_end_says_that_it_is_absent(
