@@ -1,5 +1,5 @@
 *** Settings ***
-Documentation       The journey of the requirements engineer, on the water-heater example
+Documentation       The journeys of the requirements engineer, on the water-heater example
 ...                 (examples/water-heater). One sentence is one step. The commands and
 ...                 the checks are in the keywords.
 Resource            resources/journey_requirements_engineer.resource
@@ -28,3 +28,18 @@ A requirements engineer lowers a limit and reviews what follows from it
     Then affirmatrix records the role and the reason in the case, and shows who affirmed it
     And affirmatrix asks for no more review of the refinement
     And affirmatrix still asks for a review of the links from the code and from the test
+
+A requirements engineer and a software maintainer review at the same time
+    [Documentation]    Both start from the same case, and each affirms their own links. The requirements
+    ...    engineer publishes first. The software maintainer puts their affirmation behind it.
+    ...
+    ...    :test-id: SEG-SC-015
+    ...    :verifies: SEG-US-013
+    [Tags]    SEG-SC-015    SEG-US-013    target
+    Given a requirements engineer and a software maintainer who start from the same case
+    When each of them affirms their own links
+    And the requirements engineer publishes first
+    And the software maintainer puts their affirmation behind the published one
+    Then no file of the case is in conflict
+    And affirmatrix shows one line of affirmations, the later one behind the first
+    And affirmatrix still names who affirmed each link, and when

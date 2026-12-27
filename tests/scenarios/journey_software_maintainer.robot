@@ -1,5 +1,5 @@
 *** Settings ***
-Documentation       The journey of the software maintainer, on the water-heater example
+Documentation       The journeys of the software maintainer, on the water-heater example
 ...                 (examples/water-heater). One sentence is one step. The commands and
 ...                 the checks are in the keywords.
 Resource            resources/journey_software_maintainer.resource
@@ -22,3 +22,14 @@ A software maintainer reviews the code that changed
     When the software maintainer affirms both links in one act
     Then affirmatrix records the exact revision of the code that was reviewed
     And affirmatrix asks for no more review of a link from the code
+
+A software maintainer withdraws a wrong affirmation
+    [Documentation]    A software maintainer has affirmed a link and published the affirmation. Then they
+    ...    find that the code does not implement the requirement.
+    ...
+    ...    :test-id: SEG-SC-016
+    [Tags]    SEG-SC-016    target
+    Given a published affirmation that turns out to be wrong
+    When the software maintainer withdraws it, with a reason
+    Then affirmatrix asks for a new review of this link, and of no other
+    And affirmatrix still shows the affirmation, who withdrew it, and the reason

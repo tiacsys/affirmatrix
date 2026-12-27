@@ -1,5 +1,5 @@
 *** Settings ***
-Documentation       The journey of the safety manager, on the water-heater example
+Documentation       The journeys of the safety manager, on the water-heater example
 ...                 (examples/water-heater). One sentence is one step. The commands and
 ...                 the checks are in the keywords.
 Resource            resources/journey_safety_manager.resource
@@ -29,3 +29,43 @@ A safety manager goes from an empty case to a proof
     And affirmatrix states that the proof does not cover the whole project
     When the safety manager looks at the history of the case
     Then they see who made each change
+
+A safety manager brings requirements from two documents into the case
+    [Documentation]    The safety needs stand in one document, and the requirements in another. A
+    ...    requirement refines a need of the other document.
+    ...
+    ...    :test-id: SEG-SC-012
+    ...    :verifies: SEG-US-002
+    [Tags]    SEG-SC-012    SEG-US-002    target
+    Given the needs of the water heater in one document, and its requirements in another
+    When the safety manager brings both documents into the case
+    Then affirmatrix shows the links from the requirements to the needs
+    And affirmatrix calls no link broken
+
+A safety manager does not mistake an old documentation build for the current one
+    [Documentation]    The limit in the documentation is lowered, but nobody has built the documentation
+    ...    again. affirmatrix refuses the old build. The safety manager then decides to use
+    ...    it all the same.
+    ...
+    ...    :test-id: SEG-SC-013
+    ...    :verifies: SEG-US-002
+    [Tags]    SEG-SC-013    SEG-US-002    target
+    Given the limit is lowered to 85 °C, and the documentation build is from before this change
+    When the safety manager brings the documentation build into the case
+    Then affirmatrix refuses it, and names the revision of the build and the current revision
+    And affirmatrix leaves the case as it was
+    When the safety manager decides to use the old build all the same
+    Then affirmatrix records the old limit, and the revision of the build beside it
+
+A safety manager upgrades a case and loses no affirmation
+    [Documentation]    A case was made with the version of affirmatrix before the format changed. Several
+    ...    people affirmed its links. The safety manager upgrades it.
+    ...
+    ...    :test-id: SEG-SC-014
+    ...    :verifies: SEG-US-013, SEG-US-041
+    [Tags]    SEG-SC-014    SEG-US-013    SEG-US-041    target
+    Given a case in the old format, with every link affirmed by its reviewer
+    When the safety manager upgrades the case
+    Then affirmatrix reports that the case is consistent
+    And affirmatrix still names who affirmed each link, and when
+    And affirmatrix asks for no new review

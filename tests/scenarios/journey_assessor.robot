@@ -1,5 +1,5 @@
 *** Settings ***
-Documentation       The journey of the assessor, on the water-heater example
+Documentation       The journeys of the assessor, on the water-heater example
 ...                 (examples/water-heater). One sentence is one step. The commands and
 ...                 the checks are in the keywords.
 Resource            resources/journey_assessor.resource
@@ -23,3 +23,14 @@ An assessor trusts the package, not the sender
     And affirmatrix confirms that a person affirmed every link in the package
     When the assessor verifies with a test run in which someone has changed a result
     Then affirmatrix rejects the verification and names that test run
+
+An assessor checks the hash of a function with git alone
+    [Documentation]    An assessor does not want to trust affirmatrix. The record of an affirmed link
+    ...    names a revision, a file and the lines of the function.
+    ...
+    ...    :test-id: SEG-SC-017
+    ...    :verifies: SEG-US-023
+    [Tags]    SEG-SC-017    SEG-US-023    target
+    Given an affirmed link from the function that switches the heater
+    When the assessor takes the lines that the record names from git, without affirmatrix
+    Then the hash of these lines is the hash that was affirmed
