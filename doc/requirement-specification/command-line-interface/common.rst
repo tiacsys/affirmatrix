@@ -244,6 +244,24 @@ for extraction revisions apply to the node records it writes.
    a test outcome, :cmd:`graph status`, then it shall exit with status 2, a
    request it could not judge.
 
+.. sreq:: A requirement from two exports is refused
+   :id: SEG-SREQ-443
+   :refines: SEG-SREQ-105, SEG-UN-045
+
+   If two locators of requirements supply a requirement with the same
+   identifier, then the command-line interface shall exit with status 2, a
+   request it could not judge, naming every such identifier and the two
+   exports.
+
+.. sreq:: A link can lead to a requirement of another document
+   :id: SEG-SREQ-444
+   :refines: SEG-SREQ-105, SEG-SYS-001
+
+   Where the configuration has more than one locator of requirements, the
+   command-line interface shall build one current stream from all of them,
+   so that a parent link resolves to a requirement that any of them
+   supplies.
+
 .. sreq:: The verbs that judge evidence build it from the declared runs
    :id: SEG-SREQ-229
    :refines: SEG-SYS-013, SEG-UN-082

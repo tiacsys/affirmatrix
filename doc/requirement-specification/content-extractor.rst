@@ -424,3 +424,10 @@ in it.
    link field that is not a list of identifiers, then the content
    extractor shall report every such need in one error, each with its
    reason.
+
+.. sreq:: A need of another document supplies no record
+   :id: SEG-SREQ-442
+   :refines: SEG-SREQ-152
+
+   If an export marks a need as external, then the content extractor shall
+   supply no record for that need.
