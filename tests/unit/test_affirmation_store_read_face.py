@@ -30,6 +30,9 @@ import pytest
 from affirmatrix import case, identity, records, taxonomy
 from affirmatrix.case import _atomic, _documents, _layout
 
+#: The identifiers of a case whose caller names no namespace.
+NAMES = identity.Identifiers()
+
 REVISION = "a1b2c3d4" * 5
 LATER_REVISION = "f0e1d2c3" * 5
 
@@ -185,11 +188,11 @@ def write_legacy_evidence(
     """
     store.initialize()
     for kind in {node.kind for node in nodes}:
-        entries = [_documents.node_entry(node) for node in nodes if node.kind == kind]
+        entries = [_documents.node_entry(node, NAMES) for node in nodes if node.kind == kind]
         payload = _documents.collection(entries, _layout.COLLECTION_CONTEXT)
         _atomic.replace_file(_layout.node_document(store.root, kind), payload)
     for kind in {edge.kind for edge in edges}:
-        entries = [_documents.edge_entry(edge) for edge in edges if edge.kind == kind]
+        entries = [_documents.edge_entry(edge, NAMES) for edge in edges if edge.kind == kind]
         payload = _documents.collection(entries, _layout.COLLECTION_CONTEXT)
         _atomic.replace_file(_layout.edge_document(store.root, kind), payload)
 
@@ -405,8 +408,10 @@ def test_an_event_missing_an_endpoints_content_anchors_is_refused_by_the_schema(
     """The schema guard holds on its own, for an auditor with only the case."""
     original = _documents.event_entry
 
-    def without_from_content_anchors(event: records.ReviewEvent, ordinal: int) -> dict:
-        entry = original(event, ordinal)
+    def without_from_content_anchors(
+        event: records.ReviewEvent, ordinal: int, names: identity.Identifiers
+    ) -> dict:
+        entry = original(event, ordinal, names)
         entry.pop("seg:fromContentAnchors", None)
         return entry
 
@@ -755,7 +760,7 @@ def test_a_read_refusal_names_the_document_and_the_entry(tmp_path: Path) -> None
         list(store.nodes())
     message = str(caught.value)
     assert "requirements.jsonld" in message
-    assert identity.node_iri("SEG-SREQ-020") in message
+    assert NAMES.node("SEG-SREQ-020") in message
 
 
 # ── The node-identifier inverse ─────────────────────────────────────────────
@@ -765,13 +770,13 @@ def test_the_node_identifier_inverse_returns_what_was_minted() -> None:
     """The inverse exists for exactly one IRI space, and is total on it."""
     local_ids = ("SEG-SREQ-020", "run-0001/SEG-TS-001", "affirmatrix.case._atomic.replace_file")
     for local_id in local_ids:
-        assert identity.node_local_id(identity.node_iri(local_id)) == local_id
+        assert NAMES.node_local_id(NAMES.node(local_id)) == local_id
 
 
 def test_an_identifier_outside_the_node_space_is_refused_by_the_inverse() -> None:
     """Everything else stays an opaque key (ADR-0007) — including every edge IRI."""
     outside = (
-        identity.edge_iri("Refines", "a", "b"),
+        NAMES.edge("Refines", "a", "b"),
         "https://example.org/node/SEG-SREQ-020",
         f"{identity.BASE}/node/",
         f"{identity.BASE}/node/a/b",
@@ -779,4 +784,4 @@ def test_an_identifier_outside_the_node_space_is_refused_by_the_inverse() -> Non
     )
     for iri in outside:
         with pytest.raises(ValueError):
-            identity.node_local_id(iri)
+            NAMES.node_local_id(iri)

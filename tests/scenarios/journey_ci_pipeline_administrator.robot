@@ -30,7 +30,7 @@ A CI pipeline administrator runs the case on another machine
     ...
     ...    :test-id: SEG-SC-011
     ...    :verifies: SEG-US-031
-    [Tags]    SEG-SC-011    SEG-US-031    target
+    [Tags]    SEG-SC-011    SEG-US-031
     Given a case that names its inputs, and a build machine where they lie in other folders
     When the administrator asks for a local file on the build machine
     Then affirmatrix writes a file that lists each input, with its location left open

@@ -7,7 +7,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-import yaml
+
+import case_configuration
 
 WOULD_BE_STORE = Path(__file__).resolve().parents[1] / "fixtures" / "would_be_store"
 
@@ -33,50 +34,49 @@ CLEAN_BUNDLE = RUN_BUNDLES / "clean"
 
 @pytest.fixture
 def composed_config(tmp_path: Path) -> Callable[..., Path]:
-    """A factory for a configuration file that points the readers at the toolbox evidence fixture.
+    """A factory for the configuration of ``tmp_path/case`` over the toolbox evidence fixture.
 
-    Every path is absolute, so the file names the same places wherever it is
-    written; nothing is copied and nothing under the fixture is written. The
-    repository is the fixture's ``sources`` tree (where the extractor finds the
-    C files Doxygen names) and the requirement source directory is a path under
-    it that need not exist. Each keyword overrides one part. The file names no run
-    bundle: a test names it where the command line would, and the top-level key
-    ``implementation`` names the checkout whose records the bundle holds.
+    It returns the path of the project layer. Nothing is copied and nothing under
+    the fixture is written. The repository is the fixture's ``sources`` tree, where
+    the extractor finds the C files Doxygen names, and the source directory of the
+    requirements is a path under it that need not exist. ``runs`` are the
+    verification runs to declare, by name.
     """
 
     def write(
         *,
-        where: Path | None = None,
-        repositories: dict[str, str] | None = None,
-        producer: dict | None = None,
+        repository: Path | None = None,
+        source: Path | None = None,
         requirements: bool = True,
         content: bool = True,
+        implementations: bool = True,
+        runs: dict[str, Path | None] | None = None,
     ) -> Path:
         evidence = TOOLBOX_EVIDENCE
-        block: dict = {"repository": "toolbox"}
+        block: dict = {}
         if requirements:
             block["requirements"] = {
                 "export": str(evidence / "needs" / "requirement-specification" / "needs.json"),
                 "types": ["requirement", "top_requirement"],
-                "source": str(evidence / "sources" / "doc" / "requirement-specification"),
+                "source": str(source or evidence / "sources" / "doc" / "requirement-specification"),
             }
         if content:
-            block["implementations"] = {
-                "export": str(evidence / "needs" / "api-traceability" / "needs.json"),
-                "doxygen": str(evidence / "xml" / "dox-safe-data-api"),
-            }
             block["specifications"] = {
                 "export": str(evidence / "needs" / "test-specification" / "needs.json"),
                 "doxygen": str(evidence / "xml" / "dox-safe-data-testspec"),
             }
-        mapped = (
-            repositories if repositories is not None else {"toolbox": str(evidence / "sources")}
+        if content and implementations:
+            block["implementations"] = {
+                "export": str(evidence / "needs" / "api-traceability" / "needs.json"),
+                "doxygen": str(evidence / "xml" / "dox-safe-data-api"),
+            }
+        return case_configuration.write(
+            tmp_path / "case",
+            repositories={"toolbox": repository or evidence / "sources"},
+            repository="toolbox",
+            runs=runs,
+            tested="toolbox",
+            **block,
         )
-        block.update(producer or {})
-        document = {"repositories": mapped, "implementation": "toolbox", "producer": block}
-        path = (where or tmp_path) / "affirmatrix.yaml"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(yaml.safe_dump(document), encoding="utf-8")
-        return path
 
     return write

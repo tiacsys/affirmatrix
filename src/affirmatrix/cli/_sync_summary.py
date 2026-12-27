@@ -12,8 +12,10 @@ import argparse
 import shlex
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
 from affirmatrix import affirmation
+from affirmatrix.config import LOCAL_FILE, PROJECT_FILE
 from affirmatrix.records import EdgeRecord, EdgeReference, NodeRecord
 
 
@@ -81,17 +83,13 @@ def summarize(
     )
 
 
-def configuration(args: argparse.Namespace) -> str:
-    """The configuration file as the operator named it, or ``the defaults``.
+def configuration(case: Path) -> str:
+    """The files of the configuration that the sync used: the project layer, and the local one.
 
     :implements: SEG-SREQ-399
-
-    A file that does not exist was not used, whether ``--config`` named it or
-    it is the default one.
     """
-    if not args.config_path.exists():
-        return "the defaults"
-    return getattr(args, "config", None) or str(args.config_path)
+    layers = [case / PROJECT_FILE, case / LOCAL_FILE]
+    return " and ".join(str(layer) for layer in layers if layer.exists())
 
 
 def listing_command(args: argparse.Namespace) -> str:
@@ -99,18 +97,19 @@ def listing_command(args: argparse.Namespace) -> str:
 
     :implements: SEG-SREQ-397
 
-    It repeats ``--config``, ``--case`` and ``--current`` with the values the
+    It repeats ``--case``, ``--current`` and every ``--input`` with the values the
     operator gave, quoted for a shell, and none that the operator did not give.
     """
     words = ["affirmatrix"]
-    words += _option("--config", getattr(args, "config", None))
     words += _option("--case", getattr(args, "case", None))
     words += ["edge", "show", "--needs-affirmation"]
     words += _option("--current", args.current)
+    for location in args.input:
+        words += _option("--input", location)
     return " ".join(words)
 
 
-def text_lines(summary: Summary, args: argparse.Namespace, case: str) -> list[str]:
+def text_lines(summary: Summary, args: argparse.Namespace, case: Path) -> list[str]:
     """The lines that end the output of a sync.
 
     :implements: SEG-SREQ-395
@@ -119,7 +118,7 @@ def text_lines(summary: Summary, args: argparse.Namespace, case: str) -> list[st
     :implements: SEG-SREQ-399
     """
     lines = [
-        f"synced {case} with {configuration(args)}",
+        f"synced {case} with {configuration(case)}",
         f"  items: {summary.nodes_new} new, {summary.nodes_changed} changed, "
         f"{summary.nodes_removed} removed ({summary.nodes_held} in the case)",
         f"  links: {summary.edges_new} new, {summary.edges_removed} removed, "

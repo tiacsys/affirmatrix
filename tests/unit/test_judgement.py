@@ -3,10 +3,9 @@
 Discovery and cleanliness are exercised against a real, throwaway git
 repository — the same discipline ``test_cli_repository.py`` uses — since a
 node's anchor must name a repository the configuration maps for either to
-apply at all; the would-be store's own anchors never do (they carry a
-literal content-directory path), which is exactly why the command-line test
-modules pass ``--revision`` explicitly throughout rather than exercising
-discovery end to end.
+apply at all; the command-line test modules locate no repository for the
+would-be store's anchors, which is why they pass ``--revision`` explicitly
+throughout and do not exercise discovery end to end.
 """
 
 from __future__ import annotations
@@ -18,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix import config, records
 from affirmatrix.cli import _judgement
 
@@ -54,7 +54,7 @@ def _node(repository: str) -> records.NodeRecord:
 def test_a_given_revision_overrides_discovery(repo: Path) -> None:
     """SEG-SREQ-109."""
     node = _node("implementation")
-    cfg = config.Config(repositories={"implementation": repo})
+    cfg = case_configuration.repositories(implementation=repo)
     assert _judgement.resolve_revision(node, config=cfg, given="a" * 40, label="x") == "a" * 40
 
 
@@ -65,7 +65,7 @@ def test_a_given_full_hash_reads_no_repository(repo: Path, monkeypatch: pytest.M
         raise AssertionError("a repository was read")
 
     monkeypatch.setattr(_judgement._repository, "_run", no_read)
-    cfg = config.Config(repositories={"implementation": repo})
+    cfg = case_configuration.repositories(implementation=repo)
     node = _node("implementation")
     assert _judgement.resolve_revision(node, config=cfg, given="b" * 64, label="x") == "b" * 64
 
@@ -75,14 +75,17 @@ def test_a_given_value_that_is_no_hash_is_refused_without_a_repository(given: st
     """SEG-SREQ-379."""
     with pytest.raises(_judgement.JudgementError, match="is not a commit hash"):
         _judgement.resolve_revision(
-            _node("not-configured-anywhere"), config=config.Config(), given=given, label="x"
+            _node("not-configured-anywhere"),
+            config=case_configuration.repositories(),
+            given=given,
+            label="x",
         )
 
 
 def test_a_revision_is_discovered_when_the_repository_is_mapped(repo: Path) -> None:
     """SEG-SREQ-107."""
     node = _node("implementation")
-    cfg = config.Config(repositories={"implementation": repo})
+    cfg = case_configuration.repositories(implementation=repo)
     completed = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
     )
@@ -94,7 +97,7 @@ def test_a_dirty_anchor_refuses_a_discovered_revision(repo: Path) -> None:
     """SEG-SREQ-108."""
     (repo / "module.py").write_text("changed after affirmation\n", encoding="utf-8")
     node = _node("implementation")
-    cfg = config.Config(repositories={"implementation": repo})
+    cfg = case_configuration.repositories(implementation=repo)
     with pytest.raises(_judgement.JudgementError, match="module.py"):
         _judgement.resolve_revision(node, config=cfg, given=None, label="x")
 
@@ -102,26 +105,26 @@ def test_a_dirty_anchor_refuses_a_discovered_revision(repo: Path) -> None:
 def test_an_unmapped_repository_requires_an_explicit_revision() -> None:
     """SEG-SREQ-110."""
     node = _node("not-configured-anywhere")
-    cfg = config.Config()
+    cfg = case_configuration.repositories()
     with pytest.raises(_judgement.JudgementError, match="repository"):
         _judgement.resolve_revision(node, config=cfg, given=None, label="x")
 
 
 def test_a_configured_role_vocabulary_is_enforced() -> None:
     """SEG-SREQ-113."""
-    cfg = config.Config(roles=frozenset({"SoftwareEngineer"}))
+    cfg = config.Config(namespace="https://example.org/", roles=frozenset({"SoftwareEngineer"}))
     _judgement.check_role("SoftwareEngineer", cfg)  # does not raise
     with pytest.raises(_judgement.JudgementError, match="role"):
         _judgement.check_role("TestEngineer", cfg)
 
 
 def test_no_configured_vocabulary_accepts_every_role() -> None:
-    _judgement.check_role("anything at all", config.Config())
+    _judgement.check_role("anything at all", case_configuration.repositories())
 
 
 def test_the_gates_revision_follows_the_same_rule_as_an_endpoints(repo: Path) -> None:
     """SEG-SREQ-112."""
-    cfg = config.Config(repositories={"implementation": repo}, implementation="implementation")
+    cfg = case_configuration.repositories(implementation=repo, tested="implementation")
     completed = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
     )
@@ -131,22 +134,12 @@ def test_the_gates_revision_follows_the_same_rule_as_an_endpoints(repo: Path) ->
 
 def test_the_gates_revision_requires_an_explicit_value_when_unconfigured() -> None:
     with pytest.raises(_judgement.JudgementError, match="revision"):
-        _judgement.resolve_gate_revision(config.Config(), given=None)
+        _judgement.resolve_gate_revision(case_configuration.repositories(), given=None)
 
 
 def test_resolve_current_requires_a_producer_when_neither_is_given() -> None:
-    with pytest.raises(_judgement.JudgementError, match="producer"):
-        _judgement.resolve_current(None, config.Config())
-
-
-def test_resolve_current_overrides_the_configured_producer(
-    tmp_path: Path, would_be_store_copy: Path
-) -> None:
-    configured = tmp_path / "configured-does-not-exist"
-    source = _judgement.resolve_current(
-        str(would_be_store_copy), config.Config(producer_root=configured)
-    )
-    assert source.root == would_be_store_copy
+    with pytest.raises(_judgement.JudgementError, match="no locator"):
+        _judgement.resolve_current(None, case_configuration.repositories())
 
 
 def test_resolve_current_with_a_directory_is_the_store_loader_despite_configured_readers(
@@ -154,7 +147,7 @@ def test_resolve_current_with_a_directory_is_the_store_loader_despite_configured
 ) -> None:
     from affirmatrix.sources.store import StoreLoader
 
-    loaded = config.load(composed_config())
+    loaded = config.load(composed_config().parent)
     source = _judgement.resolve_current(str(would_be_store_copy), loaded)
     assert isinstance(source, StoreLoader)
     assert source.root == would_be_store_copy
@@ -166,15 +159,7 @@ def test_resolve_current_folds_a_missing_reader_export_into_a_judgement_error(
     path = composed_config(content=False)
     path.write_text(path.read_text(encoding="utf-8").replace("needs.json", "absent.json"))
     with pytest.raises(_judgement.JudgementError, match="cannot be read"):
-        _judgement.resolve_current(None, config.load(path))
-
-
-def test_resolve_current_folds_an_unconfigured_repository_into_a_judgement_error(
-    composed_config,
-) -> None:
-    loaded = config.load(composed_config(repositories={"other": "."}))
-    with pytest.raises(_judgement.JudgementError, match="not a configured repository"):
-        _judgement.resolve_current(None, loaded)
+        _judgement.resolve_current(None, config.load(path.parent))
 
 
 def test_resolve_timestamp_defaults_to_now_and_is_timezone_aware() -> None:
@@ -190,6 +175,6 @@ def test_the_gates_revision_of_a_repository_git_cannot_read_is_a_judgement_error
     tmp_path: Path,
 ) -> None:
     """SEG-SREQ-208: no obtainable revision is a request the command line cannot judge."""
-    cfg = config.Config(repositories={"implementation": tmp_path}, implementation="implementation")
+    cfg = case_configuration.repositories(implementation=tmp_path, tested="implementation")
     with pytest.raises(_judgement.JudgementError, match="cannot be read"):
         _judgement.resolve_gate_revision(cfg, given=None)

@@ -26,8 +26,9 @@ from typing import Any
 
 import pytest
 
-from affirmatrix import config
 from affirmatrix.records import LinkState
+
+from . import locator_support as locators
 
 EXPORT = (
     Path(__file__).resolve().parents[1]
@@ -257,76 +258,48 @@ def test_a_requirements_anchor_names_its_source_file_and_its_need() -> None:
     assert paths["SD-TOP-001"] == "doc/top-level.rst"
 
 
-def _producer(tmp_path: Path) -> config.ProducerConfig:
-    path = tmp_path / "repo" / "affirmatrix.yaml"
-    path.parent.mkdir(parents=True)
-    path.write_text(
-        "producer:\n"
-        "  repository: sample-repo\n"
-        "  requirements:\n"
-        "    export: needs/needs.json\n"
-        "    types: [sreq, sys, sreq]\n"
-        "    source: doc\n",
-        encoding="utf-8",
+def _locator(tmp_path: Path):
+    return locators.load(
+        tmp_path / "case",
+        "requirements",
+        export="needs/needs.json",
+        types=["sreq", "sys", "sreq"],
+        source="doc",
     )
-    producer = config.load(path).producer
-    assert producer is not None
-    return producer
 
 
-def test_the_producers_repository_name_is_loaded_from_the_file(tmp_path: Path) -> None:
-    """The producer's repository name is loaded from the configuration file.
+def test_the_path_of_the_requirement_export_is_loaded(tmp_path: Path) -> None:
+    """The path of the requirement export inside its documentation build is loaded.
 
-    Loading a configuration file whose producer block names the repository
-    "sample-repo" yields a producer whose repository is "sample-repo".
-
-    :verifies: SEG-SREQ-192
-    :test-id: SEG-TS-018
-    """
-    assert _producer(tmp_path).repository == "sample-repo"
-
-
-def test_the_requirement_export_location_is_loaded_relative_to_the_file(tmp_path: Path) -> None:
-    """The requirement export's location is loaded, resolved against the file.
-
-    Loading a configuration file in a subdirectory whose producer
-    requirements block names the export "needs/needs.json" yields a
-    requirement export path equal to that subdirectory joined with the
-    relative path, independent of the working directory.
+    Loading a case whose requirements locator names the export
+    "needs/needs.json" of the documentation build docs yields a locator with that
+    input and that path, as it is written.
 
     :verifies: SEG-SREQ-193
     :test-id: SEG-TS-019
     """
-    requirements = _producer(tmp_path).requirements
-    assert requirements is not None
-    assert requirements.export == tmp_path / "repo" / "needs/needs.json"
+    assert (_locator(tmp_path).input, _locator(tmp_path).export) == ("docs", "needs/needs.json")
 
 
 def test_the_requirement_types_are_loaded_as_a_set_of_strings(tmp_path: Path) -> None:
     """The requirement types are loaded as a set of strings.
 
-    Loading a configuration file whose producer requirements block lists
-    the types sreq and sys, the first listed twice, yields the frozenset
-    {"sreq", "sys"}.
+    Loading a case whose requirements locator lists the types sreq and sys, the
+    first listed twice, yields the frozenset {"sreq", "sys"}.
 
     :verifies: SEG-SREQ-194
     :test-id: SEG-TS-020
     """
-    requirements = _producer(tmp_path).requirements
-    assert requirements is not None
-    assert requirements.types == frozenset({"sreq", "sys"})
+    assert _locator(tmp_path).types == frozenset({"sreq", "sys"})
 
 
-def test_the_requirement_source_directory_is_loaded_relative_to_the_file(tmp_path: Path) -> None:
-    """The requirement source directory is loaded, resolved against the file.
+def test_the_requirement_source_directory_is_loaded(tmp_path: Path) -> None:
+    """The path of the requirement source directory inside the repository is loaded.
 
-    Loading a configuration file in a subdirectory whose producer
-    requirements block names the source directory "doc" yields a source
-    directory path equal to that subdirectory joined with "doc".
+    Loading a case whose requirements locator names the source directory "doc"
+    yields a locator with that path, as it is written.
 
     :verifies: SEG-SREQ-198
     :test-id: SEG-TS-021
     """
-    requirements = _producer(tmp_path).requirements
-    assert requirements is not None
-    assert requirements.source == tmp_path / "repo" / "doc"
+    assert _locator(tmp_path).source == "doc"

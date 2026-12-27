@@ -21,10 +21,9 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
-from affirmatrix.cli import main
 
-from . import evidence_support as evidence
 from . import extraction_support as base
 from . import node_show_support as support
 
@@ -232,31 +231,34 @@ def test_node_show_exits_with_status_2_when_it_cannot_read_the_current_stream(
         assert support.KEY_HASHES not in shown.document
 
 
-def test_node_show_takes_no_run_bundle(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """node show takes no run bundle.
+def test_node_show_reads_no_verification_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """node show reads no verification run.
 
-    The case holds three requirements. :cmd:`node show` works without any option
-    for a bundle and exits with status 0. The help of :cmd:`node show` does not
-    list the option --bundle. Given --bundle and the directory of a run bundle,
-    :cmd:`node show` ends with an argument error and exit status 2. It changes
-    no file of the case.
+    The case holds three requirements. Its configuration declares a run, and the
+    local layer locates the run at a directory that does not exist.
+    :cmd:`node show` reports a node whose hashes match and exits with status 0.
+    It changes no file of the case.
 
     :verifies: SEG-SREQ-230
     :test-id: SEG-TS-249
     """
     fixture = base.build(tmp_path)
     support.sync(fixture, capsys)
+
+    def add_run(project: dict, local: dict) -> None:
+        inputs = project.setdefault("inputs", {})
+        inputs["tested-code"] = {"kind": "repository"}
+        inputs["run"] = {"kind": "verification-run", "tested": "tested-code"}
+        project.setdefault("locators", {})["test-outcomes"] = [{"input": "run"}]
+        local["run"] = str(tmp_path / "no-such-run")
+
+    case_configuration.edit(fixture.case, add_run)
     where = support.place(fixture)
-    assert support.show(where, "REQ-B", capsys).status == 0
-    with pytest.raises(SystemExit) as stopped:
-        main([*support.VERB, "--help"])
-    assert stopped.value.code == 0
-    assert "--bundle" not in support.output(capsys)
-    bundle = evidence.copy_bundle(tmp_path)
     before = base.snapshot(fixture.case)
-    with pytest.raises(SystemExit) as stopped:
-        main([*support.VERB, "REQ-B", *where.arguments(), "--bundle", str(bundle)])
-    assert stopped.value.code == 2
+
+    assert support.show(where, "REQ-B", capsys).status == 0
     assert base.snapshot(fixture.case) == before
 
 

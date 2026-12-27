@@ -215,10 +215,10 @@ def test_a_directory_that_is_not_a_version_control_repository_is_a_valid_path(
     :verifies: SEG-SREQ-373
     :test-id: SEG-TS-408
     """
-    cfg = support.World(tmp_path).write(names=NAMES)
+    support.World(tmp_path).write(names=NAMES)
     root = _case(tmp_path)
     capsys.readouterr()
-    status = main(["case", "sync", "--case", str(root), "--config", str(cfg)])
+    status = main(["case", "sync", "--case", str(root)])
     lines = capsys.readouterr().out.splitlines()
     assert status == 0
     assert any(line.startswith("synced ") for line in lines)
@@ -248,7 +248,7 @@ def test_a_repository_that_only_the_requirements_reader_names_is_not_checked(
     assert [n.local_id for n in nodes if n.kind == "Requirement"] == ["R-1", "R-2", "R-3"]
     root = _case(tmp_path)
     capsys.readouterr()
-    status = main(["case", "sync", "--case", str(root), "--config", str(cfg)])
+    status = main(["case", "sync", "--case", str(root)])
     text = capsys.readouterr().out
     assert status == 0
     assert "does not exist" not in text and "not a directory" not in text
@@ -270,11 +270,11 @@ def test_case_sync_over_a_missing_repository_exits_2_names_it_once_and_writes_no
     :test-id: SEG-TS-410
     """
     missing = tmp_path / "no-such-directory-sync"
-    cfg = support.World(tmp_path).write(names=NAMES, paths={"suite": missing})
+    support.World(tmp_path).write(names=NAMES, paths={"suite": missing})
     root = _case(tmp_path)
     before = _files(root)
     capsys.readouterr()
-    status = main(["case", "sync", "--case", str(root), "--config", str(cfg)])
+    status = main(["case", "sync", "--case", str(root)])
     captured = capsys.readouterr()
     lines = (captured.out + captured.err).splitlines()
     assert status == 2

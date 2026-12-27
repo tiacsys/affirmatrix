@@ -9,7 +9,7 @@ Resource            journey.resource
 *** Keywords ***
 a proof package that the safety manager has sent
     The case of the first state, with every link affirmed
-    Affirmatrix    proof    generate    --scope    WH-NEED-1    --bundle    runs/1-start
+    Affirmatrix    proof    generate    --scope    WH-NEED-1    --input    test-run=runs/1-start
     Show the output
     Exit Status Should Be    0
     ${snapshot}=    Evaluate    re.search(r'^snapshot: (\\S+)', $RESULT.stdout, re.M)[1]    modules=re
@@ -45,7 +45,7 @@ the assessor also gets the project, the test runs and the case, and verifies aga
     Copy Directory    ${SENDER}    ${received}
     Set Test Variable    ${WORKSPACE}    ${received}
     Set Test Variable    ${PACKAGE}    ${DESK}${/}${SNAPSHOT}
-    ${checks}=    Proof verification    ${PACKAGE}    --bundle    runs/1-start    --affirmations
+    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=runs/1-start    --affirmations
     Set Test Variable    ${CHECKS}    ${checks}
     Set Test Variable    ${VERIFIED}    ${RESULT.rc}
 
@@ -68,7 +68,7 @@ the assessor verifies with a test run in which someone has changed a result
     Should Not Be Equal    ${altered}    ${run}
     Create File    ${changed}${/}twister.json    ${altered}
     Set Test Variable    ${CHANGED RUN}    ${changed}
-    ${checks}=    Proof verification    ${PACKAGE}    --bundle    ${changed}    --affirmations
+    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=${changed}    --affirmations
     Set Test Variable    ${CHECKS}    ${checks}
     Set Test Variable    ${VERIFIED}    ${RESULT.rc}
 

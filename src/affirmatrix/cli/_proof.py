@@ -29,7 +29,6 @@ def add_check_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--evaluation-date", help="ISO date a waiver's expiry is judged against")
     parser.add_argument("--timestamp", help="ISO timestamp the snapshot identifier is minted from")
     parser.add_argument("--revision", help="the implementation repository's revision, given as is")
-    _judgement.add_bundle_argument(parser)
 
 
 def add_generate_arguments(parser: argparse.ArgumentParser) -> None:
@@ -45,7 +44,6 @@ def add_show_arguments(parser: argparse.ArgumentParser) -> None:
 
 def add_verify_arguments(parser: argparse.ArgumentParser) -> None:
     add_show_arguments(parser)
-    _judgement.add_bundle_argument(parser)
     parser.add_argument(
         "--affirmations",
         action="store_true",
@@ -108,7 +106,11 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     except _judgement.JudgementError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
-    write_store = AffirmationStore(root=Path(args.output_dir)) if args.output_dir else store
+    write_store = (
+        AffirmationStore(root=Path(args.output_dir), namespace=store.namespace)
+        if args.output_dir
+        else store
+    )
     try:
         package = proof.assemble(
             built,
@@ -146,7 +148,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
-def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
+def handle_show(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
     """Report what an evidence package records, and judge nothing.
 
     :implements: SEG-SREQ-247
@@ -167,7 +169,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
-def handle_verify(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
+def handle_verify(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
     """Verify an evidence package, report every check, and exit by what the checks found.
 
     :implements: SEG-SREQ-255
@@ -180,7 +182,9 @@ def handle_verify(args: argparse.Namespace, config: Config, store: AffirmationSt
     :implements: SEG-SREQ-262
     :implements: SEG-SREQ-263
 
-    Gives the verifier exactly the run bundles the invocation names, and the
+    Gives the verifier exactly the verification runs whose location the command
+    line gives. A run that only the local layer locates is not used: it is the last
+    run of this machine, and the package can be older. It also gives the
     case of the invocation when the affirmations are asked for. It resolves no
     revision: the verifier judges at the revision the package records. A check
     that failed gives status 1, whatever else was not judged; a check that was
@@ -191,7 +195,7 @@ def handle_verify(args: argparse.Namespace, config: Config, store: AffirmationSt
         report = proof.verify(
             directory,
             config=config,
-            bundles=args.bundle,
+            runs=() if config is None else _judgement.runs_given(config),
             case=store if args.affirmations else None,
         )
     except (SourceError, graph.GraphError) as error:
@@ -265,11 +269,14 @@ def _print_summary(summary: proof.Summary) -> None:
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
     """The built graph and the current stream, or ``(None, None, exit_status)`` on refusal.
 
-    Both proof verbs judge test evidence, so the current stream includes the
-    run bundles named with ``--bundle`` and a bundle that is refused ends the verb here.
+    Both proof verbs judge test evidence, so the current stream includes every
+    declared verification run. A run without a location, and one that is refused,
+    ends the verb here.
     """
     try:
-        current = _judgement.resolve_current(args.current, config, bundles=args.bundle)
+        runs, missing = _judgement.split_runs(args.current, config)
+        _judgement.require_runs(missing, config)
+        current = _judgement.resolve_current(args.current, config, runs=runs)
     except _judgement.JudgementError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return None, None, _outcome.exit_for(_outcome.INDETERMINATE)

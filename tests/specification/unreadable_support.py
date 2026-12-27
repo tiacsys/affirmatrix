@@ -28,8 +28,10 @@ import sys
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
+
+from . import capture_support as shape
 from . import extraction_support as base
 from . import repository_reads_support as reads
 
@@ -56,9 +58,12 @@ TRACEBACK = "Traceback"
 
 def repoint(config: Path, name: str, target: Path) -> None:
     """Map the repository ``name`` to ``target`` in the configuration."""
-    document = yaml.safe_load(config.read_text(encoding="utf-8"))
-    document["repositories"][name] = str(target)
-    config.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    def change(project: dict, local: dict) -> None:
+        project["inputs"][name] = {"kind": "repository"}
+        local[name] = str(target)
+
+    case_configuration.edit(config.parent, change)
 
 
 def _put_first_on_path(monkeypatch: pytest.MonkeyPatch, directory: Path) -> None:
@@ -175,15 +180,17 @@ def change_two(shapes: base.Shapes, tmp_path: Path) -> None:
         text = path.read_text(encoding="utf-8")
         assert text.count(before) == 1
         path.write_text(text.replace(before, after), encoding="utf-8")
-    document = yaml.safe_load(shapes.config.read_text(encoding="utf-8"))
-    block = document["producer"]["requirements"]
-    export = json.loads(Path(block["export"]).read_text(encoding="utf-8"))
+    export = json.loads(shape.REQUIREMENTS_EXPORT.read_text(encoding="utf-8"))
     needs = export["versions"][export["current_version"]]["needs"]
     needs[TWO_TO]["content"] += " Changed."
     copy = tmp_path / "changed-requirements.json"
     copy.write_text(json.dumps(export), encoding="utf-8")
-    block["export"] = str(copy)
-    shapes.config.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    def change(project: dict, local: dict) -> None:
+        project["locators"]["requirements"][0]["export"] = copy.name
+        local["requirements-docs"] = str(tmp_path)
+
+    case_configuration.edit(shapes.case, change)
 
 
 def affirm_two(
@@ -195,7 +202,7 @@ def affirm_two(
 ) -> tuple[int, str]:
     """Run edge affirm for one Implements edge of the two repositories."""
     arguments = [
-        "edge", "affirm", "--case", str(shapes.case), "--config", str(shapes.config),
+        "edge", "affirm", "--case", str(shapes.case),
         "--kind", "Implements", "--from", source, "--to", target,
         "--role", "Reviewer", "--reason", "checked", *extra,
     ]  # fmt: skip
@@ -207,7 +214,7 @@ def show_two(
 ) -> tuple[int, str]:
     """Run edge show with the verbose rendering for the edge of the two repositories."""
     arguments = [
-        "edge", "show", "-v", "--case", str(shapes.case), "--config", str(shapes.config),
+        "edge", "show", "-v", "--case", str(shapes.case),
         "--kind", "Implements", "--from", TWO_FROM, "--to", TWO_TO, *extra,
     ]  # fmt: skip
     return reads.attempt(arguments, capsys)

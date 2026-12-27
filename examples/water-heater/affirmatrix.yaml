@@ -1,20 +1,31 @@
-case: ./case
-implementation: water-heater
-repositories:
-  water-heater: ./water-heater
-producer:
+# What the case of the water heater reads. This file is part of the case: a change
+# here is an act on the case, so commit it there.
+
+# The version of the schema of this file and of affirmatrix.local.yaml.
+schema-version: 1
+
+# Every identifier in the case starts with this address.
+namespace: https://example.org/water-heater/
+
+roles:
+  - requirements engineer
+  - software maintainer
+  - test engineer
+
+# The inputs, by name and kind. Each machine says in affirmatrix.local.yaml where
+# they lie.
+inputs:
+  water-heater: { kind: repository }
+  docs: { kind: docs-build, built-from: water-heater }
+  test-run: { kind: verification-run, tested: water-heater }
+
+# Which input each kind of record comes from. A path lies inside the input.
+locators:
   requirements:
-    repository: water-heater
-    export: ./generated/needs.json
-    types: [need, requirement]
-    source: ./water-heater/doc
+    - { input: docs, export: needs.json, types: [need, requirement], source: doc }
   implementations:
-    repository: water-heater
-    export: ./generated/needs.json
-    types: [impl]
-    doxygen: ./generated/xml
-  specifications:
-    repository: water-heater
-    export: ./generated/needs.json
-    types: [test_case]
-    doxygen: ./generated/xml
+    - { input: docs, export: needs.json, types: [impl], doxygen: xml }
+  test-specifications:
+    - { input: docs, export: needs.json, types: [test_case], doxygen: xml }
+  test-outcomes:
+    - { input: test-run }

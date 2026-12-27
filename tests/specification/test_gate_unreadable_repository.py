@@ -58,7 +58,7 @@ def _broken(
         tmp_path,
         repository=world.content,
         config=world.config,
-        name=str(world.content),
+        name="content",
     )
     return world, _verbs(world)
 
@@ -87,7 +87,7 @@ def test_the_gate_names_an_implementation_repository_that_it_cannot_read(
     """
     reads.isolate(monkeypatch, tmp_path)
     world = evidence.make_world(tmp_path / "world", outcomes=("head",))
-    name = str(world.content)
+    name = "content"
     for command in _verbs(world).values():
         assert reads.attempt(command, capsys)[0] != 2
     support.break_repository(

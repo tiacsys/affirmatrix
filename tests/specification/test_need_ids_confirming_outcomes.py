@@ -18,8 +18,8 @@ import json
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import gates
 
 from . import capture_support as support
@@ -77,9 +77,11 @@ def _checked(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> dict:
     """The ``proof check`` report over the bundle, with the list in the implementations block."""
     export, listed = _exports(tmp_path)
     opened = session(tmp_path, [copy_bundle(tmp_path)], capsys, implementation_export=export)
-    document = yaml.safe_load(opened.config.read_text(encoding="utf-8"))
-    document["producer"]["implementations"][support.KEY_NEED_IDS] = listed
-    opened.config.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    def narrow(project: dict, _: dict) -> None:
+        project["locators"]["implementations"][0][support.KEY_NEED_IDS] = listed
+
+    case_configuration.edit(opened.case, narrow)
     assert run(capsys, "case", "sync", *opened.args())[0] == 0
     for kind in ("Refines", "Verifies", "Implements"):
         affirmed, _ = run(

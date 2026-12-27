@@ -30,9 +30,7 @@ import re
 from pathlib import Path
 
 import pytest
-import yaml
 
-from affirmatrix import config
 from affirmatrix.sources import SourceError
 
 from .evidence_support import (
@@ -239,46 +237,11 @@ def test_a_run_with_no_recorded_revision_is_refused(tmp_path: Path) -> None:
         (variant / "toolbox.sha").write_text(text, encoding="utf-8")
         _refused(tmp_path, variant, "revision")
 
-    _refused(tmp_path, copy_bundle(tmp_path, "unnamed"), "revision", implementation="nowhere")
+    _refused(tmp_path, copy_bundle(tmp_path, "unnamed"), "revision", implementation="other")
 
     other = copy_bundle(tmp_path, "other")
     (other / "zephyr.sha").unlink()
     assert len(_accepted(tmp_path, other)) == OUTCOMES_PER_RUN
-
-
-def test_a_configuration_that_names_a_run_is_refused(tmp_path: Path, capsys) -> None:
-    """A configuration that names a run is refused, whatever the entry holds.
-
-    A configuration with no run loads. A configuration whose producer holds
-    ``outcomes`` is refused with a configuration error: with a list of run
-    entries that give a bundle and a digest, with a list of entries that give
-    the old keys, and with an empty list. :cmd:`graph check` and
-    :cmd:`case check`, which read the configuration, exit with status 2 and
-    print the refusal.
-
-    :verifies: SEG-SREQ-234
-    :test-id: SEG-TS-115
-    """
-    assert config.load(write_config(tmp_path)).producer is not None
-    bundle = str(copy_bundle(tmp_path))
-    kinds = {
-        "entries": [{"bundle": bundle, "digest": "sha256:" + "a" * 64}],
-        "old": [{"artifact": "twister.json", "revision": "toolbox.sha", "name": "run.name"}],
-        "empty": [],
-    }
-    for label, outcomes in kinds.items():
-        path = write_config(tmp_path, where=label)
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
-        document["producer"]["outcomes"] = outcomes
-        path.write_text(yaml.safe_dump(document), encoding="utf-8")
-        with pytest.raises(config.ConfigError):
-            config.load(path)
-        for command in (["graph", "check"], ["case", "check"]):
-            status, out = run(
-                capsys, *command, "--case", str(tmp_path / f"case-{label}"), "--config", str(path)
-            )
-            assert status == 2, (label, command)
-            assert out.strip()
 
 
 def test_a_path_that_is_not_a_directory_is_refused(tmp_path: Path, capsys) -> None:

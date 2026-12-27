@@ -45,6 +45,7 @@ from typing import Any
 
 import pytest
 
+import case_configuration
 from affirmatrix.cli import main
 
 from . import extraction_support as base
@@ -328,7 +329,13 @@ def affirm(
     reason: str = "checked",
     case: Path | None = None,
 ) -> None:
-    """Affirm the edges the selector names, by the verb. The default is REQ-B to REQ-A."""
+    """Affirm the edges the selector names, by the verb. The default is REQ-B to REQ-A.
+
+    Another working tree of the case gets the configuration of the fixture's case.
+    """
+    if case is not None and case != fixture.case:
+        for layer in (case_configuration.PROJECT, case_configuration.LOCAL):
+            shutil.copy(fixture.case / layer, case / layer)
     chosen = selector or ("--kind", KIND, "--from", FROM, "--to", TO)
     status = main(
         [
@@ -336,8 +343,6 @@ def affirm(
             "affirm",
             "--case",
             str(case if case is not None else fixture.case),
-            "--config",
-            str(fixture.config),
             "--current",
             str(fixture.current),
             *chosen,

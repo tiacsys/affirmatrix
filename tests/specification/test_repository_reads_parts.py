@@ -18,13 +18,13 @@ Every expected value comes from git, called by the test.
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import os
 from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.records import ContentAnchor, NodeRecord
 
@@ -202,12 +202,9 @@ def test_a_read_of_so_many_paths_that_the_system_refuses_the_call_still_gives_re
     base.supply(monkeypatch, base.ListedSource(records))
     case_root = tmp_path / "case"
     case.AffirmationStore(root=case_root).initialize()
-    configuration = tmp_path / "big.yaml"
-    configuration.write_text(json.dumps({"repositories": {"big": str(repository)}}), "utf-8")
+    case_configuration.write(case_root, repositories={"big": repository})
     capsys.readouterr()
-    status = support.main(
-        ["case", "sync", "--case", str(case_root), "--config", str(configuration)]
-    )
+    status = support.main(["case", "sync", "--case", str(case_root)])
     text = capsys.readouterr().out
     assert status == 0
     assert "no extraction revision" not in text, text[-200:]

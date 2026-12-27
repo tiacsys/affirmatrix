@@ -22,6 +22,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from affirmatrix import config
+
 from . import capture_support as support
 from . import path_root_support as roots
 
@@ -152,19 +154,24 @@ class Witnessing:
         unused = str(self.root / "no-doxygen")
         path = support.configuration(
             self.root,
-            specifications=support.specifications_block(
-                export=str(self.specifications), doxygen=unused
-            ),
+            default_repository="lib",
             implementations=support.implementations_block(
                 export=str(self.implementations), doxygen=unused, **keys
             ),
         )
-        inputs = support.loaded(path)
+        (locator,) = support.loaded(path).implementations
         return TwisterOutcomeExtractor(
             [self.bundle],
             checkout=nt.CHECKOUT,
-            specifications=inputs.specifications,
-            implementations=inputs.implementations,
+            specifications=config.SpecificationInputs(
+                export=self.specifications, doxygen=self.root / "no-doxygen"
+            ),
+            implementations=config.ImplementationInputs(
+                export=self.implementations,
+                doxygen=self.root / "no-doxygen",
+                types=locator.types,
+                need_ids=locator.need_ids,
+            ),
         )
 
     def witnessed(self, **keys: Any) -> dict[str, list[str]]:

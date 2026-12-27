@@ -31,6 +31,8 @@ from urllib.parse import unquote
 
 import pytest
 
+import case_configuration
+
 from .evidence_support import LEGACY_CASE, run, snapshot
 from .vanished_support import lines_naming, says_affirmed
 
@@ -57,6 +59,7 @@ def _legacy(tmp_path: Path) -> tuple[Path, Path]:
     """
     root, stream = tmp_path / "case", tmp_path / "stream"
     shutil.copytree(LEGACY_CASE / "case", root)
+    case_configuration.write(root)
     shutil.copytree(LEGACY_CASE / "stream", stream)
     assert len(_entries(root, OUTCOME_DOCUMENT)) == 10
     assert len(_entries(root, "edges/confirms.jsonld")) == 10

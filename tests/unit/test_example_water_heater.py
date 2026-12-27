@@ -54,14 +54,14 @@ def _to_affirm(capsys) -> list[dict[str, str]]:
 def _affirm_all(capsys) -> None:
     for edge in _to_affirm(capsys):
         selector = ("--kind", edge["kind"], "--from", edge["from"], "--to", edge["to"])
-        _run(capsys, "edge", "affirm", *selector, "--role", "Maintainer", "--reason", "ok")
+        _run(capsys, "edge", "affirm", *selector, "--role", "software maintainer", "--reason", "ok")
 
 
 def _prove(capsys, run: str) -> None:
-    bundle = f"runs/{run}"
-    out = _run(capsys, "proof", "generate", *_SCOPE, "--bundle", bundle)
+    location = f"test-run=runs/{run}"
+    out = _run(capsys, "proof", "generate", *_SCOPE, "--input", location)
     snapshot = out.split("snapshot: ")[1].split()[0]
-    _run(capsys, "proof", "verify", snapshot, "--bundle", bundle)
+    _run(capsys, "proof", "verify", snapshot, "--input", location)
 
 
 def _start(scripts, capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -108,7 +108,7 @@ def test_the_code_change_needs_its_own_run(scripts, capsys, tmp_path, monkeypatc
 
     assert len(_to_affirm(capsys)) == 3
     _affirm_all(capsys)
-    old = ["proof", "generate", *_SCOPE, "--bundle", "runs/2-limit-lowered"]
+    old = ["proof", "generate", *_SCOPE, "--input", "test-run=runs/2-limit-lowered"]
     assert main(old) == 1
     assert "differs from the current revision" in capsys.readouterr().out
     _prove(capsys, "3-code-follows")

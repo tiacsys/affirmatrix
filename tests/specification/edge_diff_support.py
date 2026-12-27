@@ -25,8 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import case
 
 from . import extraction_support as base
@@ -102,7 +102,7 @@ class World:
 
     @property
     def name(self) -> str:
-        return str(self.content)
+        return "content"
 
     def write(self, path: str, data: str | bytes) -> None:
         """Set the present text of a file, for the producer and for the checkout."""
@@ -164,8 +164,7 @@ def build(
         shutil.copytree(content, checkout)
     case_root = tmp_path / "case"
     case.AffirmationStore(root=case_root).initialize()
-    config = tmp_path / "affirmatrix.yaml"
-    config.write_text(yaml.safe_dump({"repositories": {str(content): str(checkout)}}))
+    config = case_configuration.write(case_root, repositories={"content": checkout})
     return World(root=root, content=content, checkout=checkout, case=case_root, config=config)
 
 
@@ -179,7 +178,6 @@ def move_requirement(world: World) -> None:
 def _place(world: World) -> list[str]:
     return [
         "--case", str(world.case),
-        "--config", str(world.config),
         "--current", str(world.root),
     ]  # fmt: skip
 

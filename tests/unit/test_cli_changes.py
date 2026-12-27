@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from affirmatrix import config, drift
+import case_configuration
+from affirmatrix import drift
 from affirmatrix.cli import _changes, _repository
 from affirmatrix.records import ContentAnchor
 
@@ -50,7 +51,7 @@ class Repository:
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "--allow-empty", "-m", "first commit")
         self.revision = _git(root, "rev-parse", "HEAD")
-        self.changes = _changes.ContentChanges(config.Config(repositories={"content": root}))
+        self.changes = _changes.ContentChanges(case_configuration.repositories(content=root))
 
     def entry(self, *hashes: drift.HashComparison) -> dict:
         return self.changes.entry(hashes, self.revision)
@@ -201,7 +202,7 @@ def test_the_same_path_in_two_repositories_is_two_files(tmp_path: Path) -> None:
         repo = Repository(tmp_path / name, {"a": b"old\n"})
         (repo.root / "a").write_bytes(b"new\n")
         repositories[name] = repo.root
-    changes = _changes.ContentChanges(config.Config(repositories=repositories))
+    changes = _changes.ContentChanges(case_configuration.repositories(**repositories))
     shown: set[_changes.Differences] = set()
 
     for name in repositories:

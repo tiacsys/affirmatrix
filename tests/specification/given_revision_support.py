@@ -37,7 +37,7 @@ def affirm(
 ) -> tuple[int, str]:
     """Affirm the edge from ``source`` to REQ-A. A crash is an answer, not an error."""
     arguments = [
-        "edge", "affirm", "--case", str(fixture.case), "--config", str(fixture.config),
+        "edge", "affirm", "--case", str(fixture.case),
         "--current", str(fixture.current), "--kind", "Refines", "--from", source,
         "--to", "REQ-A", "--role", "Reviewer", "--reason", "checked", *extra,
     ]  # fmt: skip

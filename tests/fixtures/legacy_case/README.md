@@ -70,5 +70,6 @@ affirmatrix proof generate --case case --current stream --scope FX-SREQ-1 \
     --evaluation-date 2026-10-01
 ```
 
-The case records the stream's location as the relative path `stream/content`.
-Keep the two directories side by side, as they are here.
+The version of that time recorded the location `stream/content` as the name of the
+repository. Today the name is `content`, whatever the location is, so the node
+records were changed to it by hand. The review events are as they were written.

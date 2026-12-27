@@ -3,7 +3,7 @@ Documentation       The steps of the journey of the safety manager.
 Resource            journey.resource
 
 *** Variables ***
-@{NEED_SCOPE}       --scope    WH-NEED-1    --bundle    runs/1-start
+@{NEED_SCOPE}       --scope    WH-NEED-1    --input    test-run=runs/1-start
 # The six links below the need that the water never boils over.
 @{LINKS_BELOW}      ${REFINEMENT}
 ...                 WH-REQ-2 Refines WH-NEED-1
@@ -14,8 +14,9 @@ Resource            journey.resource
 
 *** Keywords ***
 the project of the water heater, without a case
+    [Documentation]    The folder of the case holds its configuration and no record yet.
     A new workspace in state 1-start
-    Directory Should Not Exist    ${CASE}
+    Directory Should Not Exist    ${CASE}${/}nodes
 
 the safety manager starts a case and brings the project into it
     Start the case
@@ -81,7 +82,7 @@ the safety manager makes the proof and verifies it
     ${snapshot}=    Evaluate    re.search(r'^snapshot: (\\S+)', $RESULT.stdout, re.M)[1]    modules=re
     Set Test Variable    ${PACKAGE}    ${snapshot}
     Commit All    ${CASE}    safety manager    Make the proof
-    ${checks}=    Proof verification    ${PACKAGE}    --bundle    runs/1-start    --affirmations
+    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=runs/1-start    --affirmations
     Set Test Variable    ${CHECKS}    ${checks}
     Set Test Variable    ${VERIFIED}    ${RESULT.rc}
 

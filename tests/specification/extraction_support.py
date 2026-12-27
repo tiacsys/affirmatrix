@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 from affirmatrix.records import NodeRecord
@@ -219,9 +219,9 @@ def build(tmp_path: Path, *, mapped: bool = True) -> Fixture:
     fixture = Fixture(
         root=root,
         repository=repository,
-        name=str(repository),
+        name="content",
         case=case_root,
-        config=tmp_path / "content-repositories.yaml",
+        config=case_root / case_configuration.PROJECT,
     )
     configure(fixture, mapped=mapped)
     return fixture
@@ -235,9 +235,7 @@ def configure(fixture: Fixture, *, mapped: bool, directory: Path | None = None) 
     """
     name = fixture.name if mapped else "some-other-repository"
     target = directory if directory is not None else fixture.repository
-    fixture.config.write_text(
-        yaml.safe_dump({"repositories": {name: str(target)}}), encoding="utf-8"
-    )
+    case_configuration.write(fixture.case, repositories={name: target})
 
 
 def seed_without_revisions(fixture: Fixture) -> None:
@@ -259,8 +257,6 @@ def sync(fixture: Fixture, capsys: pytest.CaptureFixture[str]) -> tuple[int, str
             "sync",
             "--case",
             str(fixture.case),
-            "--config",
-            str(fixture.config),
             "--current",
             str(fixture.current),
         ]
@@ -277,8 +273,6 @@ def affirm(fixture: Fixture, capsys: pytest.CaptureFixture[str], *extra: str) ->
             "affirm",
             "--case",
             str(fixture.case),
-            "--config",
-            str(fixture.config),
             "--current",
             str(fixture.current),
             "--kind",
@@ -387,25 +381,21 @@ def build_shapes(tmp_path: Path, *, held_paths: bool) -> Shapes:
         }
     else:
         block["source"] = str(requirements / "reqs")
-    document = {
-        "repositories": {
-            REQUIREMENTS_REPOSITORY: str(requirements),
-            IMPLEMENTATIONS_REPOSITORY: str(implementations),
-        },
-        "implementation": IMPLEMENTATIONS_REPOSITORY,
-        "producer": {
-            "requirements": block,
-            "implementations": {
-                "export": str(implementation_export),
-                "doxygen": str(shape.XML / "prefixed-impl"),
-                shape.KEY_PREFIX: "lib-src/",
-                shape.KEY_REPOSITORY: IMPLEMENTATIONS_REPOSITORY,
-            },
-        },
-    }
-    config_path = tmp_path / "shapes.yaml"
-    config_path.write_text(yaml.safe_dump(document), encoding="utf-8")
     case_root = tmp_path / "shapes-case"
+    config_path = case_configuration.write(
+        case_root,
+        repositories={
+            REQUIREMENTS_REPOSITORY: requirements,
+            IMPLEMENTATIONS_REPOSITORY: implementations,
+        },
+        requirements=block,
+        implementations={
+            "export": str(implementation_export),
+            "doxygen": str(shape.XML / "prefixed-impl"),
+            shape.KEY_PREFIX: "lib-src/",
+            shape.KEY_REPOSITORY: IMPLEMENTATIONS_REPOSITORY,
+        },
+    )
     case.AffirmationStore(root=case_root).initialize()
     return Shapes(
         requirements=requirements,
@@ -421,15 +411,18 @@ def move_requirements_to(shapes: Shapes, name: str) -> None:
     The new name maps to the same directory, so every anchored path and every
     content hash stays the same. Only the repository name of the anchors moves.
     """
-    document = yaml.safe_load(shapes.config.read_text(encoding="utf-8"))
-    document["repositories"][name] = str(shapes.requirements)
-    document["producer"]["requirements"][shape.KEY_REPOSITORY] = name
-    shapes.config.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+    def change(project: dict[str, Any], local: dict[str, Any]) -> None:
+        project["inputs"][name] = {"kind": "repository"}
+        project["inputs"]["requirements-docs"]["built-from"] = name
+        local[name] = str(shapes.requirements)
+
+    case_configuration.edit(shapes.case, change)
 
 
 def sync_shapes(shapes: Shapes, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
     capsys.readouterr()
-    status = main(["case", "sync", "--case", str(shapes.case), "--config", str(shapes.config)])
+    status = main(["case", "sync", "--case", str(shapes.case)])
     return status, _text(capsys)
 
 

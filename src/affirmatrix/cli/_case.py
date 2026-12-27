@@ -15,7 +15,7 @@ import argparse
 from affirmatrix import drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore, AffirmationStoreError
 from affirmatrix.cli import _extraction, _judgement, _outcome, _selector, _sync_summary
-from affirmatrix.config import Config
+from affirmatrix.config import Config, ConfigError, checked_namespace
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.sources import SourceError
 
@@ -35,17 +35,45 @@ def add_remove_arguments(parser: argparse.ArgumentParser) -> None:
     _selector.add_selector_arguments(parser)
 
 
-def handle_init(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
-    """Create a case's layout and schema set, unaltered if already there.
+def add_init_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--namespace",
+        metavar="IRI",
+        help="the address that the identifiers of the case start with; required for a new case",
+    )
+
+
+def handle_init(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
+    """Create a case's layout, schema set and project layer, unaltered if already there.
 
     :implements: SEG-SREQ-070
+    :implements: SEG-SREQ-412
+    :implements: SEG-SREQ-414
+
+    A case that has a configuration keeps it. Another namespace than the one it
+    states is refused, because the records of the case carry the old one.
     """
+    if config is None:
+        if args.namespace is None:
+            raise _judgement.JudgementError(
+                f"{store.root} has no configuration yet, and a new case needs a namespace: "
+                "give --namespace IRI, such as https://example.org/water-heater/"
+            )
+        try:
+            store = AffirmationStore(root=store.root, namespace=checked_namespace(args.namespace))
+        except ConfigError as error:
+            raise _judgement.JudgementError(str(error)) from error
+    elif args.namespace not in (None, config.namespace):
+        raise _judgement.JudgementError(
+            f"the case at {store.root} has the namespace {config.namespace}, and its records "
+            f"carry it; it cannot become {args.namespace}"
+        )
     store.initialize()
     print(f"case initialized at {store.root}")
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
-def handle_check(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
+def handle_check(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
     """Report the case's five judgements.
 
     :implements: SEG-SREQ-071
@@ -62,14 +90,13 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
     layout = sorted(store.layout())
     missing_schemas = sorted(store.missing_schemas())
     counts = _record_counts(store)
-    config_found = args.config_path is not None and args.config_path.is_file()
-    producer_reason = _producer_unreadable_reason(args, config)
+    producer_reason = _producer_unreadable_reason(args, config, store)
     producer_readable = producer_reason is None
     report = {
         "layout": layout,
         "missingSchemas": missing_schemas,
         "recordCounts": counts,
-        "configurationFound": config_found,
+        "configuration": _sync_summary.configuration(store.root) or None,
         "producerReadable": producer_readable,
         "producerReason": producer_reason,
     }
@@ -84,7 +111,7 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
             "review events": counts["reviewEvents"],
         }
         print(f"record counts: {_outcome.counts_display(shown)}")
-        print(f"configuration found: {config_found}")
+        print(f"configuration: {report['configuration'] or '(none)'}")
         print(f"producer readable: {producer_readable}")
         if producer_reason is not None:
             print(f"producer reason: {producer_reason}")
@@ -165,7 +192,7 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
         if edge.kind not in strong | evidence_edges:
             print(f"vanished: {edge.from_id} -> {edge.to_id} ({edge.kind})")
     _remove_records(store, doomed_nodes, doomed_edges)
-    for line in _sync_summary.text_lines(summary, args, str(store.root)):
+    for line in _sync_summary.text_lines(summary, args, store.root):
         print(line)
     return _outcome.exit_for(_outcome.POSITIVE)
 
@@ -195,7 +222,7 @@ def _remove_records(
         print(f"removed: {node.local_id} ({node.kind})")
 
 
-def handle_refresh(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
+def handle_refresh(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
     """Rewrite the case's schema copy from the packaged schemas, and say what differed.
 
     :implements: SEG-SREQ-141
@@ -261,8 +288,12 @@ def _record_counts(store: AffirmationStore) -> dict[str, int]:
         return {"nodes": 0, "edges": 0, "reviewEvents": 0}
 
 
-def _producer_unreadable_reason(args: argparse.Namespace, config: Config) -> str | None:
+def _producer_unreadable_reason(
+    args: argparse.Namespace, config: Config | None, store: AffirmationStore
+) -> str | None:
     """The reason the producer cannot be read, in the library's own words, or ``None``."""
+    if config is None:
+        return f"{store.root} has no configuration ('affirmatrix case init --namespace IRI')"
     try:
         current = _judgement.resolve_current(args.current, config)
         list(current.nodes())
@@ -278,6 +309,7 @@ def _report_refusal(message: str, status: int) -> int:
 
 __all__ = [
     "add_check_arguments",
+    "add_init_arguments",
     "add_remove_arguments",
     "add_sync_arguments",
     "handle_check",

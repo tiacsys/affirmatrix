@@ -73,23 +73,20 @@ def test_the_affirmable_edges_are_counted(state: LinkState, kind: str, affirmabl
 
 
 def _args(**given) -> argparse.Namespace:
-    config = given.get("config")
-    return argparse.Namespace(
-        config_path=Path(config or "affirmatrix.yaml"), **{"current": None, **given}
-    )
+    return argparse.Namespace(**{"current": None, "input": [], **given})
 
 
 @pytest.mark.parametrize(
     ("given", "options"),
     [
         ({}, []),
-        ({"config": "./c.yaml"}, ["--config", "./c.yaml"]),
+        ({"input": ["a=1", "b=x y"]}, ["--input", "a=1", "--input", "b=x y"]),
         ({"case": "my case", "current": "it's"}, ["--case", "my case", "--current", "it's"]),
         ({"case": "-c", "current": "-s"}, ["--case=-c", "--current=-s"]),
     ],
-    ids=["none", "dot-slash", "quoted", "leading-hyphen"],
+    ids=["none", "inputs", "quoted", "leading-hyphen"],
 )
-def test_the_command_repeats_the_given_options(given: dict[str, str], options: list[str]) -> None:
+def test_the_command_repeats_the_given_options(given: dict, options: list[str]) -> None:
     words = shlex.split(_sync_summary.listing_command(_args(**given)))
 
     verb = ["edge", "show", "--needs-affirmation"]
@@ -97,25 +94,13 @@ def test_the_command_repeats_the_given_options(given: dict[str, str], options: l
     assert [word for word in words[1:] if word not in verb] == options
 
 
-@pytest.mark.parametrize(
-    ("given", "files", "named"),
-    [
-        (None, [], "the defaults"),
-        (None, ["affirmatrix.yaml"], "affirmatrix.yaml"),
-        ("./c.yaml", ["c.yaml"], "./c.yaml"),
-        ("c.yaml", ["affirmatrix.yaml"], "the defaults"),
-    ],
-    ids=["no-file", "default-file", "given-file", "given-missing"],
-)
-def test_the_configuration_is_named_if_it_exists(
-    tmp_path: Path, monkeypatch, given: str | None, files: list[str], named: str
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    for name in files:
-        (tmp_path / name).touch()
-    args = _args() if given is None else _args(config=given)
-
-    assert _sync_summary.configuration(args) == named
+def test_the_layers_that_exist_are_named(tmp_path: Path) -> None:
+    project, local = tmp_path / "affirmatrix.yaml", tmp_path / "affirmatrix.local.yaml"
+    assert _sync_summary.configuration(tmp_path) == ""
+    project.touch()
+    assert _sync_summary.configuration(tmp_path) == str(project)
+    local.touch()
+    assert _sync_summary.configuration(tmp_path) == f"{project} and {local}"
 
 
 @pytest.mark.parametrize(
@@ -130,7 +115,7 @@ def test_the_configuration_is_named_if_it_exists(
 def test_the_statement_of_the_affirmable_edges(affirmable: int, last: str) -> None:
     written = [_edge(str(number)) for number in range(affirmable)]
 
-    lines = _sync_summary.text_lines(_summary(written_edges=written), _args(), "case")
+    lines = _sync_summary.text_lines(_summary(written_edges=written), _args(), Path("case"))
 
     assert lines[3] == last
     assert len(lines) == (5 if affirmable else 4)

@@ -37,6 +37,7 @@ from .evidence_support import (
     copy_bundle,
     generate,
     load_json,
+    locate,
     recipe_digest,
     run,
     scope_args,
@@ -230,8 +231,9 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
     for arm in ARMS:
         work = tmp_path / arm
         opened = _arm(work, capsys, arm)
-        loaded = config.load(opened.config, case=opened.case)
-        current = composed.from_config(loaded, bundles=opened.bundles)
+        runs = locate(opened.case, opened.bundles)
+        loaded = config.load(opened.case, given=runs)
+        current = composed.from_config(loaded, runs=tuple(runs))
         built = graph.build(
             drift.derive(recorded=AffirmationStore(root=loaded.case), current=current)
         )

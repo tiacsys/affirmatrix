@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
 from affirmatrix.sources import SourceError
@@ -74,10 +75,10 @@ def test_case_sync_over_a_stream_that_cannot_be_built_writes_nothing(
     :test-id: SEG-TS-183
     """
     monkeypatch.chdir(tmp_path)
+    _unreadable(tmp_path)
     root = _case(tmp_path)
     before = _tree(root)
-    cfg = _unreadable(tmp_path)
-    assert main(["case", "sync", "--case", str(root), "--config", str(cfg)]) == 2
+    assert main(["case", "sync", "--case", str(root)]) == 2
     assert _tree(root) == before
     store = _store(tmp_path)
     refines = store / "edges" / "refines.toml"
@@ -112,9 +113,9 @@ def test_case_check_says_why_the_producer_cannot_be_read(
         support.producer_of(cfg)
     reason = str(library.value)
     capsys.readouterr()
-    main(["case", "check", "--case", str(root), "--config", str(cfg)])
+    main(["case", "check", "--case", str(root)])
     assert reason in capsys.readouterr().out
-    main(["case", "check", "--case", str(root), "--config", str(cfg), "--json"])
+    main(["case", "check", "--case", str(root), "--json"])
     report = json.loads(capsys.readouterr().out)
     assert any(reason in text for text in _strings(report))
 
@@ -159,41 +160,42 @@ def test_graph_check_says_which_stream_it_checked(
     assert {key: json_case[key] for key in counts} == {key: json_stream[key] for key in counts}
 
 
-def test_a_reader_with_no_usable_repository_cannot_be_judged(
+def test_a_build_with_no_usable_repository_cannot_be_judged(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A reader with no usable repository cannot be judged, and the reader is named.
+    """A documentation build with no usable repository cannot be judged, and it is named.
 
-    The requirements and test readers name usable repositories. In one file the
-    implementation reader names none and the file names no default repository.
-    In another file the implementation reader names the repository ghost, which
-    the repository map lacks. For each file, :cmd:`case sync` and
-    :cmd:`graph status` exit with status 2 and their output names the reader
-    implementations. The case is unchanged.
+    The builds of the requirements and of the test specifications name declared
+    repositories. In one configuration the build of the implementations names no
+    repository. In another one it names the repository ghost, which the
+    configuration does not declare. For each configuration, :cmd:`case sync` and
+    :cmd:`graph status` exit with status 2 and their output names that build. No
+    record of the case changes.
 
-    :verifies: SEG-SREQ-292
+    :verifies: SEG-SREQ-405
     :test-id: SEG-TS-182
     """
     monkeypatch.chdir(tmp_path)
     root = _case(tmp_path)
     before = _tree(root)
-    prefix = {support.KEY_PREFIX: "suite/", support.KEY_REPOSITORY: "suite"}
-    lib = {support.KEY_PREFIX: "lib-src/"}
-    files = {
-        "none": support.implementations_block(**lib),
-        "ghost": support.implementations_block(**lib, **{support.KEY_REPOSITORY: "ghost"}),
-    }
-    for name, implementations in files.items():
-        cfg = support.configuration(
+    own = {"requirements": "docs", "specifications": "suite", "implementations": "lib"}
+    for name in (None, "ghost"):
+        support.configuration(
             tmp_path,
-            requirements=support.requirements_block(**{support.KEY_REPOSITORY: "docs"}),
-            specifications=support.specifications_block(**prefix),
-            implementations=implementations,
-            name=f"{name}.yaml",
+            requirements=support.requirements_block(repository=own["requirements"]),
+            specifications=support.specifications_block(repository=own["specifications"]),
+            implementations=support.implementations_block(repository=own["implementations"]),
         )
+
+        def rename(project: dict, _: dict, name: str | None = name) -> None:
+            project["inputs"]["implementations-docs"]["built-from"] = name
+
+        case_configuration.edit(root, rename)
         for verb in (["case", "sync"], ["graph", "status"]):
             capsys.readouterr()
-            status = main([*verb, "--case", str(root), "--config", str(cfg)])
+            status = main([*verb, "--case", str(root)])
             assert status == 2, (name, verb)
-            assert "implementations" in capsys.readouterr().out, (name, verb)
-    assert _tree(root) == before
+            assert "implementations-docs" in capsys.readouterr().out, (name, verb)
+    layers = {Path("affirmatrix.yaml"), Path("affirmatrix.local.yaml")}
+    after = {path: data for path, data in _tree(root).items() if path not in layers}
+    assert after == {path: data for path, data in before.items() if path not in layers}

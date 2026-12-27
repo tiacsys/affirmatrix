@@ -21,8 +21,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-import yaml
-
+import case_configuration
 from affirmatrix import diagnostics, gates, graph, records, satisfaction
 from affirmatrix.records import LinkState, TestResult
 
@@ -167,9 +166,11 @@ def _gate_over_bundle(tmp_path: Path, capsys, *, implementations: bool) -> dict:
     """
     opened = session(tmp_path, [copy_bundle(tmp_path, "first")], capsys)
     if not implementations:
-        document = yaml.safe_load(opened.config.read_text(encoding="utf-8"))
-        del document["producer"]["implementations"]
-        opened.config.write_text(yaml.safe_dump(document), encoding="utf-8")
+
+        def leave_out(project: dict, _: dict) -> None:
+            del project["locators"]["implementations"]
+
+        case_configuration.edit(opened.case, leave_out)
     assert run(capsys, "case", "sync", *opened.args())[0] == 0
     kinds = ("Refines", "Verifies", "Implements") if implementations else ("Refines", "Verifies")
     for kind in kinds:

@@ -25,8 +25,8 @@ from datetime import date
 from operator import itemgetter
 from pathlib import Path
 
-from affirmatrix import identity
 from affirmatrix.case._errors import AffirmationStoreError
+from affirmatrix.identity import Identifiers
 from affirmatrix.records import (
     ContentAnchor,
     EdgeRecord,
@@ -74,7 +74,7 @@ def _anchor_fields(anchors: Mapping[str, ContentAnchor]) -> Entry:
     return fields
 
 
-def node_entry(record: NodeRecord) -> Entry:
+def node_entry(record: NodeRecord, names: Identifiers) -> Entry:
     """One node record as a JSON-LD entry.
 
     :implements: SEG-SREQ-018
@@ -96,7 +96,7 @@ def node_entry(record: NodeRecord) -> Entry:
     and the store does not write it.
     """
     entry: Entry = {
-        _ID: identity.node_iri(record.local_id),
+        _ID: names.node(record.local_id),
         "type": f"seg:{record.kind}",
         "seg:localId": record.local_id,
     }
@@ -114,7 +114,7 @@ def node_entry(record: NodeRecord) -> Entry:
     return entry
 
 
-def node_record(entry: Entry, kind: str, document: Path) -> NodeRecord:
+def node_record(entry: Entry, kind: str, document: Path, names: Identifiers) -> NodeRecord:
     """One persisted entry back as the node record it serializes.
 
     :implements: SEG-SREQ-020
@@ -148,8 +148,9 @@ def node_record(entry: Entry, kind: str, document: Path) -> NodeRecord:
     without its location, or a location without its digest, is half a record,
     and half a record is refused rather than guessed at.
     """
+    _refuse_foreign(entry, document, names)
     local_id = str(entry["seg:localId"])
-    minted = identity.node_iri(local_id)
+    minted = names.node(local_id)
     if entry[_ID] != minted:
         raise AffirmationStoreError(
             f"{document} holds {entry[_ID]}, but its local identifier {local_id!r} mints "
@@ -196,7 +197,7 @@ def node_record(entry: Entry, kind: str, document: Path) -> NodeRecord:
     )
 
 
-def edge_entry(record: EdgeRecord) -> Entry:
+def edge_entry(record: EdgeRecord, names: Identifiers) -> Entry:
     """One edge record as a JSON-LD entry.
 
     :implements: SEG-SREQ-018
@@ -207,10 +208,10 @@ def edge_entry(record: EdgeRecord) -> Entry:
     part may itself contain.
     """
     entry: Entry = {
-        _ID: identity.edge_iri(record.kind, record.from_id, record.to_id),
+        _ID: names.edge(record.kind, record.from_id, record.to_id),
         "type": f"seg:{record.kind}",
-        "seg:from": identity.node_iri(record.from_id),
-        "seg:to": identity.node_iri(record.to_id),
+        "seg:from": names.node(record.from_id),
+        "seg:to": names.node(record.to_id),
         "seg:linkState": record.state.value,
     }
     if record.edge_hash is not None:
@@ -218,7 +219,7 @@ def edge_entry(record: EdgeRecord) -> Entry:
     return entry
 
 
-def edge_record(entry: Entry, kind: str, document: Path) -> EdgeRecord:
+def edge_record(entry: Entry, kind: str, document: Path, names: Identifiers) -> EdgeRecord:
     """One persisted entry back as the edge record it serializes.
 
     :implements: SEG-SREQ-020
@@ -233,14 +234,15 @@ def edge_record(entry: Entry, kind: str, document: Path) -> EdgeRecord:
     entry hand-edited into a pending edge that carries a hash, or an active one
     that lacks it, fails here even before the schema is consulted.
     """
-    from_id = _read_endpoint(entry, "seg:from", document)
-    to_id = _read_endpoint(entry, "seg:to", document)
+    _refuse_foreign(entry, document, names)
+    from_id = _read_endpoint(entry, "seg:from", document, names)
+    to_id = _read_endpoint(entry, "seg:to", document, names)
     edge_hash = (
         _read_digest(entry, "seg:edgeHash", f"{document} holds {entry[_ID]}, whose")
         if "seg:edgeHash" in entry
         else None
     )
-    minted = identity.edge_iri(kind, from_id, to_id)
+    minted = names.edge(kind, from_id, to_id)
     if entry[_ID] != minted:
         raise AffirmationStoreError(
             f"{document} holds {entry[_ID]}, but its endpoints mint {minted}; "
@@ -259,7 +261,7 @@ def edge_record(entry: Entry, kind: str, document: Path) -> EdgeRecord:
     )
 
 
-def event_entry(event: ReviewEvent, ordinal: int) -> Entry:
+def event_entry(event: ReviewEvent, ordinal: int, names: Identifiers) -> Entry:
     """One review event as a JSON-LD entry, at the position it was appended to.
 
     :implements: SEG-SREQ-018
@@ -285,10 +287,10 @@ def event_entry(event: ReviewEvent, ordinal: int) -> Entry:
     could not tell them apart.
     """
     entry = {
-        _ID: identity.review_event_iri(ordinal),
+        _ID: names.review_event(ordinal),
         "type": "seg:ReviewEvent",
-        "seg:from": identity.node_iri(event.from_id),
-        "seg:to": identity.node_iri(event.to_id),
+        "seg:from": names.node(event.from_id),
+        "seg:to": names.node(event.to_id),
         "seg:relation": f"seg:{event.kind}",
         "seg:fromContentAnchors": _anchor_fields(event.from_content_anchors),
         "seg:toContentAnchors": _anchor_fields(event.to_content_anchors),
@@ -306,7 +308,7 @@ def event_entry(event: ReviewEvent, ordinal: int) -> Entry:
     return entry
 
 
-def review_event_record(entry: Entry, document: Path) -> ReviewEvent:
+def review_event_record(entry: Entry, document: Path, names: Identifiers) -> ReviewEvent:
     """One persisted entry back as the review event it serializes.
 
     :implements: SEG-SREQ-020
@@ -331,8 +333,8 @@ def review_event_record(entry: Entry, document: Path) -> ReviewEvent:
     label = f"{document} holds {entry[_ID]}, whose"
     return _reconstructed(
         lambda: ReviewEvent(
-            from_id=_read_endpoint(entry, "seg:from", document),
-            to_id=_read_endpoint(entry, "seg:to", document),
+            from_id=_read_endpoint(entry, "seg:from", document, names),
+            to_id=_read_endpoint(entry, "seg:to", document, names),
             kind=relation.removeprefix(_PREFIX),
             from_node_hash=_read_optional_digest(entry, "seg:fromNodeHash", label),
             to_node_hash=_read_optional_digest(entry, "seg:toNodeHash", label),
@@ -350,10 +352,23 @@ def review_event_record(entry: Entry, document: Path) -> ReviewEvent:
     )
 
 
-def _read_endpoint(entry: Entry, field: str, document: Path) -> str:
+def _refuse_foreign(entry: Entry, document: Path, names: Identifiers) -> None:
+    """Refuse an entry whose identifier belongs to a case of another namespace.
+
+    :implements: SEG-SREQ-424
+    """
+    identifier = str(entry[_ID])
+    if not names.cover(identifier):
+        raise AffirmationStoreError(
+            f"{document} holds {identifier}, which does not start with the namespace of the case, "
+            f"{names.namespace}"
+        )
+
+
+def _read_endpoint(entry: Entry, field: str, document: Path, names: Identifiers) -> str:
     """One endpoint field back as a case-local identifier."""
     try:
-        return identity.node_local_id(str(entry[field]))
+        return names.node_local_id(str(entry[field]))
     except ValueError as error:
         raise AffirmationStoreError(
             f"{document} holds {entry[_ID]}, whose {field} cannot be read back: {error}"

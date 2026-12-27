@@ -23,10 +23,10 @@ PAGES = ("manual", "requirement-specification")
 _DIRECTIVE = re.compile(r"^(?P<indent>\s*)\.\. code-block::\s+ya?ml\s*$")
 
 
-def _blocks(page: Path) -> list[str]:
-    """The text of each YAML code block of a page, with the indentation of the block removed."""
+def _blocks(page: Path) -> list[tuple[str, str]]:
+    """The caption and the text of each YAML code block of a page, without its indentation."""
     lines = page.read_text(encoding="utf-8").splitlines()
-    found: list[str] = []
+    found: list[tuple[str, str]] = []
     for number, line in enumerate(lines):
         opened = _DIRECTIVE.match(line)
         if opened is None:
@@ -37,18 +37,19 @@ def _blocks(page: Path) -> list[str]:
             if text.strip() and len(text) - len(text.lstrip()) <= outer:
                 break
             body.append(text)
+        captions = [text.split(":caption:")[1].strip() for text in body if ":caption:" in text]
         body = [text for text in body if not text.strip().startswith(":")]
         margin = min((len(t) - len(t.lstrip()) for t in body if t.strip()), default=0)
-        found.append("\n".join(text[margin:] for text in body))
+        found.append(("".join(captions), "\n".join(text[margin:] for text in body)))
     return found
 
 
-def _examples() -> list[tuple[str, str]]:
+def _examples() -> list[tuple[str, str, str]]:
     pages = sorted(path for name in PAGES for path in (DOCUMENTATION / name).rglob("*.rst"))
     return [
-        (f"{page.relative_to(DOCUMENTATION)}:{index}", block)
+        (f"{page.relative_to(DOCUMENTATION)}:{index}", caption, block)
         for page in pages
-        for index, block in enumerate(_blocks(page), 1)
+        for index, (caption, block) in enumerate(_blocks(page), 1)
     ]
 
 
@@ -66,18 +67,22 @@ def test_the_pages_show_at_least_one_configuration_example() -> None:
     :verifies: SEG-SREQ-376
     :test-id: SEG-TS-442
     """
-    assert [name for name, _ in EXAMPLES if "installation" in name]
+    assert [name for name, _, _ in EXAMPLES if "installation" in name]
 
 
-@pytest.mark.parametrize(("name", "text"), EXAMPLES, ids=[name for name, _ in EXAMPLES])
+@pytest.mark.parametrize(
+    ("name", "caption", "text"), EXAMPLES, ids=[name for name, _, _ in EXAMPLES]
+)
 def test_every_configuration_example_of_the_pages_loads(
-    name: str, text: str, tmp_path: Path
+    name: str, caption: str, text: str, tmp_path: Path
 ) -> None:
     """Every YAML configuration example that a page shows is accepted by the loader.
 
     A page of the manual or of the requirement specification shows a
-    configuration in a YAML code block. The block is written to a file, as it
-    stands, and the loader reads the file. Loading raises no configuration error,
+    configuration in a YAML code block. The block is written to the project layer of
+    a case, as it stands, and the loader reads the case. A block whose caption names
+    the local layer is written to that file, beside a project layer that declares
+    the inputs it locates. Loading raises no configuration error,
     so that no example holds a key that the loader refuses. This is tried for each
     YAML block of each page, one at a time.
 
@@ -85,7 +90,15 @@ def test_every_configuration_example_of_the_pages_loads(
     :test-id: SEG-TS-443
     """
     assert isinstance(yaml.safe_load(text), dict), name
-    path = tmp_path / "affirmatrix.yaml"
-    path.write_text(text, encoding="utf-8")
+    project = {
+        "schema-version": 1,
+        "namespace": "https://example.org/case/",
+        "inputs": {key: {"kind": "repository"} for key in yaml.safe_load(text)},
+    }
+    local = caption.endswith("affirmatrix.local.yaml")
+    layers = {"affirmatrix.yaml": yaml.safe_dump(project)} if local else {}
+    layers["affirmatrix.local.yaml" if local else "affirmatrix.yaml"] = text
+    for layer, content in layers.items():
+        (tmp_path / layer).write_text(content, encoding="utf-8")
 
-    config.load(path)
+    config.load(tmp_path)

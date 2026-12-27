@@ -85,9 +85,10 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 
 from affirmatrix import taxonomy
-from affirmatrix.case import _atomic, _documents, _layout, _validation
+from affirmatrix.case import _atomic, _configuration, _documents, _layout, _validation
 from affirmatrix.case._errors import AffirmationStoreError, DemotionNotRequestedError
-from affirmatrix.identity import edge_iri, node_iri
+from affirmatrix.config import LOCAL_FILE, PROJECT_FILE
+from affirmatrix.identity import BASE, Identifiers
 from affirmatrix.records import EdgeRecord, EdgeReference, NodeRecord, ReviewEvent
 
 _PACKAGE_DATA = resources.files(__package__)
@@ -117,10 +118,51 @@ class AffirmationStore:
     """
 
     root: Path
+    namespace: str = BASE
+
+    @property
+    def names(self) -> Identifiers:
+        """The identifiers of this case, minted from its namespace."""
+        return Identifiers(self.namespace)
 
     def initialize(self) -> None:
-        """Bring an empty case into being without writing a record to it."""
+        """Bring an empty case into being without writing a record to it.
+
+        :implements: SEG-SREQ-412
+        :implements: SEG-SREQ-415
+
+        The case also gets its project layer with the namespace, unless it holds
+        one, and its ``.gitignore`` gets the name of the local layer.
+        """
         self._ensure_layout()
+        self.ignore_local_layer()
+
+    def ignore_local_layer(self) -> None:
+        """Make the case ignore the local layer, whatever else its ``.gitignore`` holds."""
+        path = self.root / _configuration.IGNORE_FILE
+        held = path.read_text(encoding="utf-8") if path.exists() else ""
+        if LOCAL_FILE not in (line.strip().lstrip("/") for line in held.splitlines()):
+            if held and not held.endswith("\n"):
+                held += "\n"
+            _atomic.replace_file(path, (held + _configuration.IGNORED).encode("utf-8"))
+
+    def open_local_layer(self, names: Iterable[str]) -> tuple[str, ...]:
+        """Add an open entry to the local layer for each name it does not hold yet.
+
+        :implements: SEG-SREQ-416
+        :implements: SEG-SREQ-417
+
+        Returns the names it added. What the file holds already stays as it is,
+        byte for byte, so a location or a comment of the operator is never lost.
+        """
+        path = self.root / LOCAL_FILE
+        held = path.read_text(encoding="utf-8") if path.exists() else ""
+        present = _configuration.names_in(held, path)
+        added = tuple(name for name in names if name not in present)
+        self.ignore_local_layer()
+        if added or not path.exists():
+            _atomic.replace_file(path, _configuration.with_open_entries(held, added))
+        return added
 
     def nodes(self) -> Iterator[NodeRecord]:
         """The node records the case holds, kind by kind, as they were written.
@@ -260,7 +302,7 @@ class AffirmationStore:
                     _layout.node_schema(kind),
                     f"{document} holds {entry['id']}, which",
                 )
-                yield _documents.node_record(entry, kind, document)
+                yield _documents.node_record(entry, kind, document, self.names)
 
     def _edge_records(self, schemas: _validation.SchemaSet) -> Iterator[EdgeRecord]:
         for kind in sorted(_layout.EDGE_DOCUMENTS):
@@ -272,7 +314,7 @@ class AffirmationStore:
                     _layout.edge_schema(kind),
                     f"{document} holds {entry['id']}, which",
                 )
-                yield _documents.edge_record(entry, kind, document)
+                yield _documents.edge_record(entry, kind, document, self.names)
 
     def _review_event_records(self, schemas: _validation.SchemaSet) -> Iterator[ReviewEvent]:
         for _, event in self._identified_review_events(schemas):
@@ -287,7 +329,7 @@ class AffirmationStore:
             _validation.validate_entry(
                 schemas, entry, _layout.EVENT_SCHEMA, f"{document} holds {entry['id']}, which"
             )
-            yield str(entry["id"]), _documents.review_event_record(entry, document)
+            yield str(entry["id"]), _documents.review_event_record(entry, document, self.names)
 
     def write_nodes(self, records: Iterable[NodeRecord]) -> None:
         """Persist node records, one document rewritten per kind touched.
@@ -369,7 +411,7 @@ class AffirmationStore:
                     f"node {record.local_id!r} is a {record.kind}: the case stores no test "
                     "evidence, which is built from run bundles when a verdict is made"
                 )
-            entry = _documents.node_entry(record)
+            entry = _documents.node_entry(record, self.names)
             _validation.validate_entry(
                 schemas, entry, _layout.node_schema(record.kind), f"node {record.local_id!r}"
             )
@@ -388,7 +430,7 @@ class AffirmationStore:
                     "the case stores no test evidence, which is built from run bundles "
                     "when a verdict is made"
                 )
-            entry = _documents.edge_entry(record)
+            entry = _documents.edge_entry(record, self.names)
             _validation.validate_entry(
                 schemas,
                 entry,
@@ -407,7 +449,7 @@ class AffirmationStore:
         recorded = {entry["id"] for entry in existing}
         batch: list[_documents.Entry] = []
         for ordinal, event in enumerate(events, start=len(existing) + 1):
-            entry = _documents.event_entry(event, ordinal)
+            entry = _documents.event_entry(event, ordinal, self.names)
             if entry["id"] in recorded:
                 raise AffirmationStoreError(
                     f"{document} already holds an event at position {ordinal}; its events are "
@@ -491,7 +533,7 @@ class AffirmationStore:
         """
         self._ensure_layout()
         document = _layout.node_document(self.root, kind)
-        self._remove(document, {node_iri(local_id): local_id for local_id in local_ids})
+        self._remove(document, {self.names.node(local_id): local_id for local_id in local_ids})
 
     def remove_edges(self, kind: str, endpoints: Iterable[tuple[str, str]]) -> None:
         """Remove the edge records between the named endpoint pairs, and only those.
@@ -507,7 +549,7 @@ class AffirmationStore:
         self._remove(
             document,
             {
-                edge_iri(kind, from_id, to_id): f"{from_id} -> {to_id}"
+                self.names.edge(kind, from_id, to_id): f"{from_id} -> {to_id}"
                 for from_id, to_id in endpoints
             },
         )
@@ -628,6 +670,9 @@ class AffirmationStore:
         for name in _layout.DIRECTORIES:
             _layout.resolved_under(self.root, name).mkdir(parents=True, exist_ok=True)
         _seed(_layout.context_file(self.root), _PACKAGE_DATA / _layout.CONTEXT_FILE)
+        project = self.root / PROJECT_FILE
+        if not project.exists():
+            _atomic.replace_file(project, _configuration.project_layer(self.namespace))
         schema_directory = _layout.schema_directory(self.root)
         for source in _packaged_schemas():
             _seed(schema_directory / source.name, source)
