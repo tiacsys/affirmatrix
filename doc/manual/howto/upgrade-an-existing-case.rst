@@ -1,26 +1,127 @@
 Upgrade an existing case
 ========================
 
-A new release of affirmatrix can add a field to the records it writes. The
-case keeps its own copy of the schemas, and that copy refuses every field it
-does not know. So a case that an older release wrote needs a schema refresh
-before its first sync with the new release.
+There are two kinds of upgrade:
 
-This page uses one such field as its example: ``seg:extractedFrom``, the
-extraction revision on each node record
-(:doc:`../explanation/decisions/0016-node-extraction-revision`). The steps
-are the same for every schema change.
+* *The case has the format of an earlier version.* Every command refuses it and names
+  ``case upgrade``. Follow `A case of the earlier format`_.
+* *The case has the present format, and a schema is out of date.* A new release can add
+  a field to the records it writes, and ``case sync`` refuses it. Follow `A new schema`_.
 
 Run every command from the directory that holds the case. The examples name the
 case ``case/``.
 
-This page is about the schemas of a case. A case from before the configuration
-lay in the case also needs its ``affirmatrix.yaml``: write it with the keys of
-:doc:`../reference/configuration` and commit it in the case. The namespace of
-such a case is ``https://affirmatrix.dev/case``.
+A case of the earlier format
+----------------------------
+
+An earlier version kept all review events in one document, and the configuration lay
+outside the case. ``case upgrade`` writes the whole history of the case again in the
+present format. Every affirmation keeps its person and its date, and no link needs a new
+review. The old history stays on its own branch
+(:doc:`../explanation/decisions/0020-upgrade-of-a-case` gives the reasons).
 
 Before you start
-----------------
+~~~~~~~~~~~~~~~~
+
+- Commit every change in the case. The upgrade refuses a case with an open change.
+- Tell everybody who works on the case. Work on the old branch cannot be merged into the
+  upgraded one.
+- Choose the namespace of the case, an address that belongs to your project. Every
+  identifier in the case starts with it.
+
+1. Write the upgraded history
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: console
+
+   $ affirmatrix case upgrade --output upgraded.stream --namespace https://example.org/water-heater
+   upgraded: 5 commits, 9 affirmations in 4 acts
+     recorded in the case history as Requirements Engineer: 3
+     recorded in the case history as Software Maintainer: 3
+     recorded in the case history as Test Engineer: 3
+   written: upgraded.stream
+   the case is not changed. To make the upgraded history a branch, and to configure it:
+     git -C case fast-import < upgraded.stream
+     git -C case switch case-upgraded
+     affirmatrix case init --case case --namespace https://example.org/water-heater
+
+Compare the number of affirmations and the names with what you expect. The names are the
+authors of the old commits. ``--branch`` gives the new branch another name.
+
+2. Make the branch
+~~~~~~~~~~~~~~~~~~
+
+Run the two git commands of the report. Then compare the two histories. Each new commit
+names the old one in the line ``Upgraded-from``:
+
+.. code-block:: console
+
+   $ git -C case fast-import < upgraded.stream
+   $ git -C case switch case-upgraded
+   $ git -C case log --format='%h %an, %aI: %s%n  %(trailers:key=Upgraded-from)'
+
+3. Give the case its configuration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: console
+
+   $ affirmatrix case init --namespace https://example.org/water-heater
+
+The command writes ``case/affirmatrix.yaml``. Write the roles, the inputs and the records
+of your old configuration into it, with the keys of :doc:`../reference/configuration`.
+Then commit it. The location of each input goes into ``affirmatrix.local.yaml``, which is
+never committed.
+
+4. Sync, and make sure that nothing waits
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Bring in the documentation build that the case was last synced from, or a newer one:
+
+.. code-block:: console
+
+   $ affirmatrix case sync
+   synced case with case/affirmatrix.yaml and case/affirmatrix.local.yaml
+     items: 0 new, 0 changed, 0 removed (10 in the case)
+     links: 0 new, 0 removed, 0 with a new state (9 in the case)
+     no link needs an affirmation
+
+If a link waits here that did not wait before, its content changed since the last sync of
+the old case. The upgrade did not change it. Commit the sync.
+
+5. Publish the new branch, and keep the old one
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Publish ``case-upgraded`` and use it from now on. Do not delete the old branch. It holds
+the commits that the new ones name, and the signatures, which an upgrade cannot keep. A
+tag protects it, for example ``git -C case tag before-upgrade case``.
+
+When the upgrade is refused
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+*The history has a merge.* The old format gives no order for two lines of review events.
+Make one line in a clone of the case first, with ``git rebase``, and upgrade the clone.
+
+*A commit removed a review event and kept a later one.* The message names the commit. The
+upgrade cannot give the later event its own person and date.
+
+*The affirmed hash of a link is not the one of its last review event.* Somebody changed a
+record by hand. The message names the link. Affirm it again with the earlier version, and
+commit.
+
+A new schema
+------------
+
+The case keeps its own copy of the schemas, and that copy refuses every field it
+does not know. So a case that an older release wrote needs a schema refresh
+before its first sync with the new release.
+
+These steps use one such field as their example: ``seg:extractedFrom``, the
+extraction revision on each node record
+(:doc:`../explanation/decisions/0016-node-extraction-revision`). The steps
+are the same for every schema change.
+
+Before the refresh
+~~~~~~~~~~~~~~~~~~
 
 - Commit every change in the case. The steps below give one commit each,
   and an earlier change mixed into them is hard to review.
@@ -32,9 +133,9 @@ Before you start
   revision.
 
 The sync is refused until the refresh
--------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A case with the old schema copy refuses the sync. The sync exits 2 and
+A case with an old schema copy refuses the sync. The sync exits 2 and
 writes nothing:
 
 .. code-block:: console
@@ -48,7 +149,7 @@ writes nothing:
 change, so you can run the steps below at any time.
 
 1. Refresh the schema copy
---------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: console
 
@@ -64,7 +165,7 @@ show more lines. If the copy is already current, it prints ``schema copy up to
 date``. Both outcomes exit 0.
 
 2. Review the schema diff
--------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: console
 
@@ -78,7 +179,7 @@ you go on. A refresh can also rewrite records of an older case
 example), and the diff shows those too.
 
 3. Commit the refresh
----------------------
+~~~~~~~~~~~~~~~~~~~~~
 
 The commit is a store act. You make it; the tool runs no git.
 
@@ -88,7 +189,7 @@ The commit is a store act. You make it; the tool runs no git.
    $ git -C case commit -m "<your message>"
 
 4. Sync
--------
+~~~~~~~
 
 .. code-block:: console
 
@@ -119,7 +220,7 @@ location, or an anchored path with a change that is not committed. Fix the
 cause and sync again.
 
 5. Review and commit the sync
------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 The first sync gives one large diff. It adds ``seg:extractedFrom`` to every
 node record whose anchored paths were clean. If no content changed since the

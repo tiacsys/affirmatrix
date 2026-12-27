@@ -137,7 +137,7 @@ Consequences
 - The adapter has seven reads. An eighth is a new decision.
 - No configured value enters a hash, as before.
 - The configuration and the case of earlier versions do not work any more. The
-  upgrade of a case is a separate change.
+  upgrade of a case is ADR-0020.
 - The stand-in records (``producer: root``) have no place in the configuration. They
   stay a helper of this repository's own tests.
 

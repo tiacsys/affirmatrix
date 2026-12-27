@@ -213,7 +213,7 @@ things:
   checkable rather than promised.
 - ``_hashing`` is the only module that imports the hash library.
 - ``cli/_repository.py`` is the only module that imports ``subprocess``, so the
-  five repository reads are the only place git is run.
+  six repository reads are the only place git is run.
 - The record sources and the affirmation store sit below the graph and never
   import it; the store also never imports ``proof`` or ``affirmation``, which
   depend on it instead.
@@ -253,6 +253,10 @@ affirmation back with an act of its own. After a review by two
 people at the same time, ``case rechain`` puts the acts into one chain again. Walked
 through in :doc:`../../tutorials/affirm-an-edge` and
 :doc:`../../howto/review-at-the-same-time`.
+
+**Upgrade.** ``case upgrade`` reads the history of a case of the earlier format, has the
+store convert each commit, and writes a file from which git makes a new branch. The
+history keeps its people and dates. See :doc:`../../howto/upgrade-an-existing-case`.
 
 **Node content.** ``node show`` compares one node's recorded hashes with the
 current stream's, and shows the current content and the revision the case

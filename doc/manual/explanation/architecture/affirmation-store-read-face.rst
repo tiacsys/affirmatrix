@@ -55,8 +55,9 @@ of times, whatever the number of edges.
 Before it gives anything, the store checks the chain
 (:doc:`affirmation-store-write-face`). It refuses a case in which the name of an act is
 not the hash of its file, or an act before another act is missing, or two acts name the
-same act before them. It also refuses a case that still has the file
-``events/review_events.jsonld`` of an earlier format (:need:`SEG-SREQ-464`).
+same act before them. It also refuses a case of the earlier format, which has the file
+``events/review_events.jsonld`` or the schema of a review event (:need:`SEG-SREQ-464`).
+The message names ``case upgrade`` (:doc:`../../howto/upgrade-an-existing-case`).
 
 Every call re-reads the case and keeps nothing, so the stream reflects the case
 as it stands now, and a case edited between two reads is seen as edited. Kinds
