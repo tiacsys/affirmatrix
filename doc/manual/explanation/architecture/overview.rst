@@ -81,8 +81,7 @@ Four things stand around the tool.
   adapter never writes to a repository. It runs every git call with optional
   locks off, so a read does not refresh the index either.
 - **The record producers.** Whatever turns sources into node and edge
-  records. The tutorials use the would-be store, a hand-transcribed fixture
-  under ``tests/fixtures/``. The requirements reader,
+  records. The requirements reader,
   the content extractor and the outcome extractor are composed by the command
   line from the locators of the configuration into one current stream, which is
   how a project with a sphinx-needs export, Doxygen output and run bundles
@@ -230,8 +229,8 @@ Runtime
 -------
 
 Each workflow is a short sequence of commands, each command a thin call into
-the components above. The tutorials walk every one of them against this
-repository's own records; the sequences here only name the parts.
+the components above. The tutorials walk every one of them on a small example
+project; the sequences here only name the parts.
 
 **Consistency and drift.** :cmd:`case init` lays the store's layout and schemas
 into a case. :cmd:`case sync` reads the current stream from the producer,
@@ -270,7 +269,7 @@ only if the scope is not blocked builds the four documents and writes them
 under a snapshot directory in the case. A blocked scope is refused before any
 document exists. Walked through in :doc:`../../tutorials/seal-and-prove`;
 :doc:`../../tutorials/verify-a-proof` then takes the package to the reader's
-side of the table and recomputes the root without the tool.
+side of the table: :cmd:`proof verify` checks it, alone and against the case.
 
 The exit statuses and configuration keys are on :doc:`command-line-interface`.
 
@@ -357,11 +356,6 @@ three gates the design names, only the package gate exists; the commit gate's
 conditions are all extraction conditions and the release gate needs a sealed
 package and a release to check.
 
-**The tutorials read the would-be store.** A case built from it reflects a transcription of this repository taken at one commit, not
-the repository as it stands. Its anchors name the
-fixture and no declared repository, and every affirmation or generation over it
-therefore takes an explicit revision.
-
 **Limits to read carefully.**
 
 - **Coverage is the marked span.** A change behind an unmarked helper moves no
@@ -377,27 +371,14 @@ therefore takes an explicit revision.
   binds them yet, and the root does not cover them.
 - **A package carries no trace of who affirmed.** The root says which edges
   were sealed, not that anyone stood behind them; that record is the case's own
-  commit history, which the package does not contain. For this reason there is
-  no verification command yet, and :doc:`../../tutorials/verify-a-proof` shows
-  the one check an outsider can make and the two they cannot.
+  commit history, which the package does not contain. :cmd:`proof verify` with
+  ``--affirmations`` reads it from the case, and
+  :doc:`../../tutorials/verify-a-proof` shows what the package alone can prove.
 - **A case's schema copy is seeded once.** The store writes the schemas into a
   fresh case and validates against that copy thereafter; it never writes over a
   schema the case already has; it is refreshed only on request, by
   :cmd:`case refresh`, which reports what differed, so replacing one is a
   deliberate act on the case.
-
-**The swap ahead.** When the extractors replace the would-be store, the records
-change in kind and the case must follow. Real spans replace the fixture's whole
-content files, so every content hash moves; every node hash and edge hash
-moves with them, so every affirmed edge goes suspect; and the operator
-re-affirms each at the new revision. That is the designed behaviour and not a
-defect: an affirmation was a judgement about specific content, and the content
-is different. The would-be store holds no test outcomes, and the case holds none either.
-Test evidence comes from run bundles, and each verb that judges evidence builds
-it again. An anchor's repository will name a configured
-repository rather than a path, which removes the need for an explicit revision
-wherever the configuration maps the name. Nothing else in the engine changes,
-because the input seam is the one place this swap touches.
 
 Where to go next
 ----------------

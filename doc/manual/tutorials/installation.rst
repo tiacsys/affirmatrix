@@ -1,152 +1,188 @@
 Installation
 ============
 
-The tutorials that follow tell one running story: affirmatrix proving
-itself. You act as the maintainer of this very repository, building its
-safety evidence graph out of its own requirements, code, and tests —
-affirming the edges, drifting the content, watching the suspicion, and
-sealing a proof that is meant, eventually, to be checkable by an outsider.
-Self-hosting is the project's long-term goal, so the tool's own case is
-the honest first example.
+This page installs affirmatrix, sets up the project of the water heater, and
+starts an empty case for it.
 
 Install the package
 -------------------
 
-.. code-block:: console
+.. code-block:: sh
 
-   $ git clone https://github.com/tiacsys/affirmatrix.git && cd affirmatrix
-   $ python -m venv .venv
-   $ .venv/bin/pip install -e .
-   $ .venv/bin/affirmatrix --version
-   affirmatrix 0.0.1.dev0
+   git clone https://github.com/tiacsys/affirmatrix.git
+   python3 -m venv affirmatrix/.venv
+   . affirmatrix/.venv/bin/activate
+   pip install -e affirmatrix
+   affirmatrix --version
 
-Nothing here needs a registry, a service, or a daemon. affirmatrix is a
-command-line tool over files in git repositories — the heavyweight
-machinery it relies on is machinery you already run.
+affirmatrix is a command-line tool over files in git repositories. It needs no
+server and no database.
 
-Mount the case
---------------
+Stay in the directory that holds ``affirmatrix/``. All commands of the tutorials
+start from here.
 
-The evidence graph — the *case* — is not part of the code branch. Its
-persisted state is an independent commit lineage
-(see :doc:`../explanation/architecture/case-store`), so a fresh clone has
-code but no evidence. The published repository carries the code branch
-only, so you start the lineage yourself and mount it:
+Set up the project
+------------------
+
+A script makes a workspace for the example, in the first of its three states:
 
 .. code-block:: console
 
-   $ git switch --orphan case
-   $ git commit --allow-empty -m "case: initialise the affirmation lineage"
-   $ git switch main
-   $ git worktree add case case
+   $ python3 affirmatrix/examples/water-heater/workspace.py water-heater 1-start
+   water-heater is in state 1-start; the project is at 7da908e00bce41dbce47e65995e864d57d9281b9
+   $ cd water-heater
+   $ ls
+   case
+   generated
+   runs
+   water-heater
 
-``case/`` is where the store lives: node and edge records, acts of
-affirmation, proofs. Everything the tool writes lands here as plain files; everything
-that makes those files *count* is a git commit you make yourself. That
-division is the deepest rule in the design — the tool computes, a human
-affirms — and you will feel it in every tutorial that follows.
+The workspace has the parts that a real project has too:
 
-The case records the full hash of the commits that hold your content. Do not
-squash or rebase a branch after the case has recorded one of its commits. See
-the how-to :doc:`../howto/merge-without-losing-recorded-commits`.
+- ``water-heater/`` is the git repository of the project, with the
+  requirements, the C code and the tests.
+- ``generated/`` is the documentation build. affirmatrix reads the requirements
+  and the code from it.
+- ``runs/`` holds the results of the test runs.
+- ``case/`` becomes the *case*: the records of what belongs together, and of who
+  reviewed it.
 
-Starting from nothing
----------------------
+Make the case a repository
+--------------------------
 
-The same four commands start a case for your own project. The bootstrap
-is deliberately git-native rather than hidden behind the tool.
+The case is a git repository of its own. affirmatrix writes files into it, and
+you make every commit. This is the most important rule of the tool: affirmatrix
+calculates, and a person affirms.
 
-The tool never runs git (ADR-0008, ADR-0009): there is no ``affirmatrix
-init`` that would do this invisibly. What the tool does once a worktree
-exists to write into is the subject of the next sections.
+.. code-block:: console
+
+   $ git -C case init -q
+
+.. note::
+
+   The case can also be a branch in the repository of the project, with a history
+   of its own. The page :doc:`../explanation/architecture/case-store` shows how.
+
+See what the case reads
+-----------------------
+
+A configuration waits in the case already. It has two files, because some facts
+belong to the project and others to one machine:
+
+.. code-block:: console
+
+   $ ls -A case
+   .git
+   affirmatrix.local.yaml
+   affirmatrix.yaml
+   $ cat case/affirmatrix.yaml
+   # What the case of the water heater reads. This file is part of the case: a change
+   # here is an act on the case, so commit it there.
+
+   # The version of the schema of this file and of affirmatrix.local.yaml.
+   schema-version: 1
+
+   # Every identifier in the case starts with this address.
+   namespace: https://example.org/water-heater/
+
+   roles:
+     - requirements engineer
+     - software maintainer
+     - test engineer
+
+   # The inputs, by name and kind. Each machine says in affirmatrix.local.yaml where
+   # they lie.
+   inputs:
+     water-heater: { kind: repository }
+     docs-build: { kind: docs-build, built-from: [water-heater] }
+     test-run: { kind: verification-run, tested: water-heater }
+
+   # Which records come from which input. "types" says what a need type of the
+   # documentation becomes in the case. A path lies inside the input, or inside the
+   # repository that the documentation was built from.
+   records:
+     - input: docs-build
+       reader: sphinx-needs
+       types:
+         userneed: Requirement
+         requirement: Requirement
+         impl: Implementation
+         test_case: TestSpecification
+       reader-options:
+         export: needs.json
+         source-folder: doc
+         doxygen: xml
+     - input: test-run
+       reader: twister
+
+This file belongs to the project, and you commit it. The most important keys:
+
+- ``schema-version`` says which version of affirmatrix can read this file.
+- ``namespace`` is an address that belongs to the project. Every identifier in
+  the case starts with it.
+- ``roles`` are the capacities in which a person can affirm.
+- ``inputs`` names what affirmatrix reads: here a repository, a documentation
+  build and a test run.
+- ``records`` says which records come from which input.
+
+The second file, ``affirmatrix.local.yaml``, says where the inputs lie on your
+machine. You never commit it. The page :doc:`../reference/configuration` has all
+the keys of both files.
 
 Start the case
 --------------
 
-Every command reads the configuration of the case. It is the file
-``affirmatrix.yaml`` in the folder of the case, and :cmd:`case init` writes it.
-A new case needs one thing that only you can decide: its **namespace**, the
-address that every identifier in the case starts with
-(:need:`SEG-SREQ-401`):
-
 .. code-block:: console
 
-   $ affirmatrix case init --namespace https://affirmatrix.dev/case
+   $ affirmatrix case init
    case initialized at case
+   $ git -C case status --short
+   ?? .gitignore
+   ?? affirmatrix.yaml
+   ?? context.jsonld
+   ?? schema/
 
-For the case of your own project, use an address of your own, for example
-``https://example.org/water-heater/``.
+The command added the schemas of the records, and a ``.gitignore`` file for the
+local configuration. In a project of your own there is no configuration yet. Then
+you give the namespace, and the command writes the first one, with only these two keys:
 
-The command also lays the store's layout and schema set into the mounted
-worktree, and writes a ``.gitignore`` file (:need:`SEG-SREQ-070`). It is
-idempotent: run it again, and it changes nothing and prints the same line.
+.. code-block:: sh
 
-What the case reads
--------------------
-
-The new configuration holds the version of its schema and the namespace, and nothing else:
+   affirmatrix case init --namespace https://example.org/my-project/
 
 .. code-block:: yaml
 
    schema-version: 1
-   namespace: https://affirmatrix.dev/case
+   namespace: https://example.org/my-project/
 
-The case of a project also names its **inputs** in this file: a repository, a
-documentation build, a test run. Where these inputs lie on your machine stands
-in a second file, ``case/affirmatrix.local.yaml``, which git ignores. The page
-:doc:`../reference/configuration` has all the keys of both files and a full
-example.
-
-The tutorials need no inputs. They read stand-in records that this repository
-holds, and each command names them with ``--current``. The next page says what
-they are.
-
-Nothing in the configuration ever enters a hash. A change of the file changes
-what the tool reads, never what it proves (see
-:doc:`../explanation/architecture/command-line-interface`).
-
-The commands look for the case in ``./case``, so every command of these
-tutorials runs from the root of the repository. From any other directory, give
-the case with ``--case``.
+You can run :cmd:`case init` again at any time. It changes nothing that is
+there.
 
 Check the case
 --------------
 
 .. code-block:: console
 
-   $ affirmatrix case check --current tests/fixtures/would_be_store
+   $ affirmatrix case check
    layout: acts, edges, nodes, proofs, schema
    missing schemas: (none)
    record counts: nodes 0, edges 0, review events 0
    last act: (none)
-   configuration: case/affirmatrix.yaml
+   configuration: case/affirmatrix.yaml and case/affirmatrix.local.yaml
    producer readable: True
    $ echo $?
    0
 
-:cmd:`case check` reports six judgements about the case, not one verdict
-about its content: the layout it finds, its schema set — naming any
-schema missing rather than supplying one — its record counts, the last act of
-affirmation, the
-configuration files it read, and whether the source of the records is
-readable (:need:`SEG-SREQ-071`). It exits 0 only while every declared schema
-is present, the records are readable and the acts form one chain; every other
-outcome is 1.
+The report says that the case is complete and still empty, and that affirmatrix
+can read the inputs (``producer readable``). The exit status is 0 only if
+everything is in order, so a script can use the command too.
 
-Commit the layout
------------------
-
-What :cmd:`case init` laid down is a draft: the graph's real state is its
-committed state, and nothing in ``case/`` has been committed yet. The first
-store act commits it, made by you in the case's own lineage
-(:doc:`../explanation/decisions/0009-store-as-repository`):
+Commit
+------
 
 .. code-block:: console
 
    $ git -C case add -A
-   $ git -C case commit -m "<your message>"
+   $ git -C case commit -q -m "Start the case"
 
-The message is yours; the tool neither drafts nor runs it.
-
-Next: :doc:`build-the-graph` syncs this repository's own records into the
-case and runs the first consistency check.
+Next: :doc:`build-the-graph` reads the project into the case.

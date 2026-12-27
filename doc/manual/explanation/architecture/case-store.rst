@@ -19,7 +19,7 @@ affirmation.
 A fresh clone has no case. Building the tool and running its suite need none.
 The published repository carries the code branch only; the maintainer keeps
 the ``case`` lineage in a working repository of their own. A clone starts a
-lineage of its own and adds the worktree (see the installation tutorial):
+lineage of its own and adds the worktree. A project of your own can do the same:
 
 .. code-block:: console
 

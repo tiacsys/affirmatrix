@@ -8,8 +8,8 @@ specification name these personas
 (:external+srs:doc:`user-stories`, :external+srs:doc:`user-needs`).
 
 One person can hold more than one persona. In a small project, one person
-holds all of them. The tutorials show this: the reader acts as the
-maintainer of this repository, and then as an assessor.
+holds all of them. The tutorials show this: the reader takes the roles of
+all reviewers, and then acts as an assessor.
 
 A pipeline that runs affirmatrix is not a persona. A persona is a human,
 and a human can only see output, select an action, or input data. What a
