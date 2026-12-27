@@ -17,9 +17,8 @@ The verbs that inspect and affirm edges.
    The command-line interface shall have :cmd:`edge show` render, for every edge
    a selection includes, the per-hash comparison of its endpoints.
 
-An *affirmed edge* is an edge whose record in the case holds an affirmation
-now. A pending edge is not an affirmed edge, also when an old review event
-names it (see :need:`SEG-SREQ-016`).
+An *affirmed edge* is an edge that the case holds and that an act of the case
+affirms (see :need:`SEG-SREQ-461`).
 
 .. sreq:: edge show renders the line differences of a changed endpoint
    :id: SEG-SREQ-384
@@ -122,9 +121,7 @@ content out field by field, so that a reader sees the title and the text
 without JSON escapes. :cmd:`node show` prints the exact bytes.
 
 A link that vanished after its affirmation, that a sync removed and that came
-back is pending, but its old review event still exists. Such a link shows its
-current content, and still reports who made its last affirmation
-(:need:`SEG-SREQ-293`).
+back, is not pending. Its last act still counts (:need:`SEG-SREQ-469`).
 
 With the verbose rendering, the machine-readable report of an edge that is
 pending or has no last affirmation has an entry ``currentContent.<end>`` for
@@ -217,8 +214,15 @@ rendering, but it has no groups.
 
    The command-line interface shall, for each affirmable edge a selection
    includes, record an affirmation under the given role and reason,
-   writing the review event, the affirmed edge record, and both
-   endpoints' current node records.
+   writing the review event, the edge record, and both endpoints'
+   current node records.
+
+.. sreq:: edge affirm names its act
+   :id: SEG-SREQ-465
+   :refines: SEG-SREQ-086, SEG-SREQ-456
+
+   When :cmd:`edge affirm` has recorded an affirmation, the command-line
+   interface shall name the file of the act that holds it.
 
 .. sreq:: A mixed selection affirms its affirmable members
    :id: SEG-SREQ-087
@@ -240,17 +244,17 @@ rendering, but it has no groups.
 Who recorded an affirmation
 ---------------------------
 
-A review event holds the role, the reason, the revisions and the hashes of an
-affirmation. It holds no person and no time. The history of the case holds
-them: ADR-0009 makes the commit that adds a review event the act of affirming,
+An act holds the role, the reason, the revisions and the hashes of its
+affirmations. It holds no person and no time. The history of the case holds
+them: ADR-0009 makes the commit that adds an act the act of affirming,
 and ADR-0015 lets the command line read that history.
 
 The *recording commit* of an affirmation is the earliest commit of the history
-of the case whose tree holds the affirmation's review event. The commit that
-created the file of review events is not the answer, because every event sits
-in that one file. What the history records is text that the committer set. It
-is not an authenticated identity, unless the commit is signed and the
-signature is verified.
+of the case that added the file of its act. The author of this commit is the
+person who affirmed. The committer is the person who put the act into the chain.
+Both are the same person, unless someone else replayed the commit. What the
+history records is text that a person set. It is not an authenticated identity,
+unless the commit is signed and the signature is verified.
 
 .. sreq:: edge show reports who made the last affirmation and when
    :id: SEG-SREQ-293
@@ -261,20 +265,21 @@ signature is verified.
    who made that last affirmation and when, as the recording commit of that
    affirmation records it.
 
-.. sreq:: The committer and the commit date are the identity and the time
-   :id: SEG-SREQ-294
-   :refines: SEG-SREQ-293, SEG-UN-038
+.. sreq:: The author and the author date are the identity and the time
+   :id: SEG-SREQ-470
+   :refines: SEG-SREQ-293, SEG-UN-038, SEG-UN-099
 
-   The command-line interface shall report the committer of an affirmation's
-   recording commit as the identity, and the date of that commit as the time.
+   The command-line interface shall report the author of an affirmation's
+   recording commit as the identity, and the author date of that commit as
+   the time.
 
-.. sreq:: A different author is reported too
-   :id: SEG-SREQ-295
-   :refines: SEG-SREQ-293
+.. sreq:: Who put the act into the chain is reported too
+   :id: SEG-SREQ-471
+   :refines: SEG-SREQ-293, SEG-UN-099
 
-   Where the author (name and e-mail) of an affirmation's recording commit
-   differs from its committer, the command-line interface shall report the
-   author and the author date as well.
+   Where the committer (name, e-mail and date) of an affirmation's recording
+   commit differs from its author, the command-line interface shall report
+   the committer and the commit date as well.
 
 .. sreq:: Signed-off-by lines are reported as written
    :id: SEG-SREQ-296
@@ -310,8 +315,8 @@ signature is verified.
    :id: SEG-SREQ-300
    :refines: SEG-SREQ-293, SEG-UN-039
 
-   If no commit of the history of the case holds the review event of an edge's
-   last affirmation, then the command-line interface shall report that the
+   If no commit of the history of the case holds the act of an edge's last
+   affirmation, then the command-line interface shall report that the
    affirmation is not committed, and shall report no identity and no time for
    it.
 
@@ -434,7 +439,7 @@ least four characters.
    :refines: SEG-SREQ-086, SEG-SYS-011
 
    If the command-line interface refuses :cmd:`edge affirm`, then it shall write
-   no review event, no edge record and no node record.
+   no act, no edge record and no node record.
 
 .. sreq:: A configured role vocabulary is enforced
    :id: SEG-SREQ-113

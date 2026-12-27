@@ -129,3 +129,23 @@ needs of this table have no entry on any other page. Git holds their old text.
      - 2026-12-27
      - An entry always says what a need becomes. The kind of record alone stands for every need of the export.
      - SEG-SREQ-285, SEG-SREQ-341
+   * - SEG-SREQ-051
+     - Affirmed standing is never lost by omission
+     - 2026-12-27
+     - An edge record holds no affirmed hash, so a write of it cannot lose one. The acts hold the hashes.
+     - SEG-SREQ-461, SEG-SREQ-462
+   * - SEG-SREQ-073
+     - Syncing never requests a demotion
+     - 2026-12-27
+     - The store has no demotion any more.
+     - SEG-SREQ-383, SEG-SREQ-461
+   * - SEG-SREQ-294
+     - The committer and the commit date are the identity and the time
+     - 2026-12-27
+     - The author of a commit is the person who affirmed.
+     - SEG-SREQ-470, ADR-0009
+   * - SEG-SREQ-295
+     - A different author is reported too
+     - 2026-12-27
+     - The author is always reported. A different committer is reported too.
+     - SEG-SREQ-470, SEG-SREQ-471
