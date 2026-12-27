@@ -46,7 +46,7 @@ from affirmatrix.config import (
     SpecificationInputs,
 )
 from affirmatrix.records import ContentSource, EdgeRecord, NodeRecord, RecordSource
-from affirmatrix.sources import SourceError, builds
+from affirmatrix.sources import SourceError, _exports, builds
 from affirmatrix.sources.content import CSourceExtractor, Placement
 from affirmatrix.sources.outcomes import TwisterOutcomeExtractor, bundle_digest
 from affirmatrix.sources.reqs import RequirementsReader
@@ -124,6 +124,30 @@ def documentation_builds(config: Config) -> tuple[str, ...]:
 ReadAt = Callable[[Path, str, Path], bytes]
 
 
+def _refuse_repeated(documents: Sequence[RequirementsReader]) -> None:
+    """Refuse a requirement that two documents supply, naming each one and both exports.
+
+    The graph builder refuses a repeated identifier too, but it does not know the
+    documents.
+
+    :implements: SEG-SREQ-443
+    """
+    first: dict[str, Path] = {}
+    repeated = []
+    for document in documents:
+        for identifier in document.identifiers():
+            if identifier in first:
+                repeated.append(f"{identifier}: {first[identifier]} and {document.export}")
+            else:
+                first[identifier] = document.export
+    if repeated:
+        raise SourceError(
+            _exports.itemized(
+                f"{len(repeated)} requirement(s) come from two requirement exports", repeated
+            )
+        )
+
+
 def from_config(
     config: Config, *, runs: Sequence[str] = (), read_at: ReadAt | None = None
 ) -> RecordSource:
@@ -140,7 +164,8 @@ def from_config(
     Raises :class:`~affirmatrix.sources.SourceError` when the configuration has no
     locator, when an input that is needed has no location, when runs are named
     without a locator of test specifications, when the runs tested more than
-    one repository, and (from the readers) when an input cannot be read.
+    one repository, when two requirement exports supply one requirement, and (from the
+    readers) when an input cannot be read.
     """
     locators = config.locators
     if runs and not locators.test_specifications:
@@ -153,9 +178,9 @@ def from_config(
             "the configuration has no entry in 'records', so it names no source: give "
             f"--current, or add 'inputs' and 'records' to the {config.case} configuration"
         )
-    members: list[RecordSource] = [
-        _requirements_reader(config, locator) for locator in locators.requirements
-    ]
+    documents = [_requirements_reader(config, locator) for locator in locators.requirements]
+    _refuse_repeated(documents)
+    members: list[RecordSource] = [*documents]
     implementations = [
         (
             _located_content(config, locator, ImplementationInputs),

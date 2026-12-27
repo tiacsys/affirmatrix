@@ -14,6 +14,11 @@ build timestamp (``created``) at the top level or in the version entry, the one
 mark of a non-reproducible build a reader can see. The null timestamp fields
 inside needs are not that.
 
+A need of another document is no record of this export. sphinx-needs leaves such an
+external need out of the export, but a project can set its filter to keep them. Then
+they stand there with ``is_external``, and they are passed over: the document that
+declares a need supplies it.
+
 Every function raises the ``error`` type it is given, with a message that names
 the export and, where one need is at fault, that need. No function opens
 anything but the export itself.
@@ -27,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 _TIMESTAMP_KEY = "created"
+_EXTERNAL_KEY = "is_external"
 
 
 def itemized(header: str, items: Sequence[str]) -> str:
@@ -50,7 +56,10 @@ def refuse_timestamps(
 
 
 def read_needs(export: Path, label: str, error: type[Exception]) -> Mapping[str, Any]:
-    """The ``needs`` mapping of the one version an export holds.
+    """The ``needs`` mapping of the one version an export holds, without external needs.
+
+    :implements: SEG-SREQ-441
+    :implements: SEG-SREQ-442
 
     Each need is checked to be an object; what a need must carry is the
     caller's to say, through :func:`check_need`.
@@ -81,7 +90,7 @@ def read_needs(export: Path, label: str, error: type[Exception]) -> Mapping[str,
     for key, need in needs.items():
         if not isinstance(need, dict):
             raise error(f"{label} {export}: need {key!r} is not an object")
-    return needs
+    return {key: need for key, need in needs.items() if need.get(_EXTERNAL_KEY) is not True}
 
 
 def need_fault(

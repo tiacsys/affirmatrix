@@ -178,6 +178,10 @@ class RequirementsReader:
             if need.get("type") in self.types:
                 yield need
 
+    def identifiers(self) -> tuple[str, ...]:
+        """The identifiers of the Requirements this reader supplies, in export order."""
+        return tuple(self._identifier(need) for need in self._configured())
+
     @staticmethod
     def _identifier(need: Mapping[str, Any]) -> str:
         """The need's identifier, verbatim: never prefixed, re-cased or normalised.

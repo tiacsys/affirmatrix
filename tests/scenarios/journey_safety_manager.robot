@@ -36,7 +36,7 @@ A safety manager brings requirements from two documents into the case
     ...
     ...    :test-id: SEG-SC-012
     ...    :verifies: SEG-US-002
-    [Tags]    SEG-SC-012    SEG-US-002    target
+    [Tags]    SEG-SC-012    SEG-US-002
     Given the needs of the water heater in one document, and its requirements in another
     When the safety manager brings both documents into the case
     Then affirmatrix shows the links from the requirements to the needs

@@ -1,0 +1,20 @@
+# The case of the water heater, with the needs and the requirements in two documents of
+# one documentation build.
+namespace: https://example.org/water-heater/
+
+roles:
+  - requirements engineer
+
+inputs:
+  water-heater: { kind: repository }
+  docs-build: { kind: docs-build, built-from: [water-heater] }
+
+records:
+  - input: docs-build
+    reader: sphinx-needs
+    types: { userneed: Requirement }
+    reader-options: { export: needs/needs.json, source-folder: doc/needs }
+  - input: docs-build
+    reader: sphinx-needs
+    types: { requirement: Requirement }
+    reader-options: { export: requirements/needs.json, source-folder: doc/requirements }
