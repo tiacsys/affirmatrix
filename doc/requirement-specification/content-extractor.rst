@@ -242,6 +242,13 @@ remainder, after it removes the prefix.
    the file holding the test function's body, with the locator
    symbol:<symbol>#impl.
 
+.. sreq:: An anchor gives the lines of the hashed span
+   :id: SEG-SREQ-451
+   :refines: SEG-SREQ-143, SEG-US-023
+
+   The content extractor shall give, in the anchor of each content hash,
+   the first and the last line of the span that the hash covers.
+
 .. sreq:: A location that does not name its symbol is an error
    :id: SEG-SREQ-175
    :refines: SEG-SREQ-159, SEG-UN-062

@@ -47,6 +47,14 @@ holds and the other does not reaches its report.
    content hash, the extraction revision the case records for the repository
    that the hash's recorded anchor names, or report that none is recorded.
 
+.. sreq:: node show reports where the recorded content lies
+   :id: SEG-SREQ-454
+   :refines: SEG-SREQ-313, SEG-US-023
+
+   The command-line interface shall have node show report, with each named
+   content hash that the case records, the repository, the path and the
+   lines that its recorded anchor gives.
+
 .. sreq:: node show reports the checkout's revision
    :id: SEG-SREQ-318
    :refines: SEG-SREQ-313, SEG-UN-017

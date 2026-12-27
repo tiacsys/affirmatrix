@@ -330,14 +330,19 @@ can be read, and holds the committed content at every path the node's content
 anchors name in it. A revision the operator gives is an assertion. The command
 line never records it as an extraction revision.
 
+The *anchored places* of a node are the repository, the path and the locator of each of
+its content hashes, without the lines. So a function that moves inside its file keeps its
+record.
+
 .. sreq:: A written node record carries the extraction revisions of its repositories
    :id: SEG-SREQ-306
    :refines: SEG-SYS-007, SEG-UN-005
 
    When the command-line interface writes a node record whose content hashes
-   are not those the case holds for that node, or holds none, it shall record
-   with the node record, for each repository the node's content anchors name
-   whose revision can be discovered, that revision as the extraction revision.
+   or anchored places are not those the case holds for that node, or holds
+   none, it shall record with the node record, for each repository the node's
+   content anchors name whose revision can be discovered, that revision as the
+   extraction revision.
 
 .. sreq:: A missing extraction revision is added when the hashes are unchanged
    :id: SEG-SREQ-307
@@ -353,16 +358,34 @@ line never records it as an extraction revision.
    :refines: SEG-SREQ-306
 
    When the command-line interface writes a node record whose content hashes
-   equal those the case holds for that node, it shall keep the extraction
-   revision the case holds for each repository the node's content anchors
-   name, and keep none for another repository.
+   and anchored places equal those the case holds for that node, it shall
+   keep the extraction revision the case holds for each repository the
+   node's content anchors name, and keep none for another repository.
+
+.. sreq:: The lines of a node record fit its extraction revision
+   :id: SEG-SREQ-453
+   :refines: SEG-SREQ-308, SEG-US-023
+
+   When the command-line interface keeps the extraction revision that the
+   case holds for a repository, it shall also keep the lines that the case
+   holds for the node's content hashes in that repository.
+
+.. sreq:: Missing lines are added with a new extraction revision
+   :id: SEG-SREQ-455
+   :refines: SEG-SREQ-453
+
+   If the case holds a node record without lines for a content hash, and
+   the current anchor of that hash gives lines and the revision of its
+   repository can be discovered, then the command-line interface shall
+   write the current lines and the discovered revision.
 
 .. sreq:: A stale extraction revision is dropped
    :id: SEG-SREQ-309
    :refines: SEG-SREQ-306
 
-   If a node record's content hashes are not those the case holds for it, and
-   the revision of a repository its content anchors name cannot be discovered,
+   If a node record's content hashes or anchored places are not those the case
+   holds for it, and the revision of a repository its content anchors name cannot
+   be discovered,
    then the command-line interface shall write the node record with no
    extraction revision for that repository, and shall not keep the one the case
    holds.
