@@ -91,6 +91,28 @@ reads, never what the tool proves. The loader opens no input.
    shall resolve that path against the directory that holds the local
    layer.
 
+The version of the schema
+-------------------------
+
+The project layer states the version of the schema that it and the local layer
+have. A later release can then tell from which version it has to migrate a file.
+
+.. sreq:: The project layer states the version of its schema
+   :id: SEG-SREQ-495
+   :refines: SEG-SREQ-117, SEG-UN-101
+
+   If the project layer gives no schema version, then the configuration
+   loader shall refuse the configuration, naming the key and the version
+   that it reads.
+
+.. sreq:: Another version of the schema is refused
+   :id: SEG-SREQ-496
+   :refines: SEG-SREQ-495
+
+   If the project layer gives another schema version than the one that the
+   configuration loader reads, then the configuration loader shall refuse
+   the configuration, naming both versions, whatever else the file holds.
+
 The namespace
 -------------
 

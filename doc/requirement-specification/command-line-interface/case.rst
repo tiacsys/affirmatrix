@@ -33,6 +33,13 @@ migration step, and its verdicts do not depend on them.
    is given, refuse and exit with status 2, a request it could not
    judge.
 
+.. sreq:: case init writes the version of the schema
+   :id: SEG-SREQ-497
+   :refines: SEG-SREQ-070, SEG-SREQ-495
+
+   When case init creates a project layer, the command-line interface shall
+   write the schema version that the configuration loader reads into it.
+
 .. sreq:: case init never changes the namespace of a case
    :id: SEG-SREQ-414
    :refines: SEG-SREQ-070, SEG-UN-010
