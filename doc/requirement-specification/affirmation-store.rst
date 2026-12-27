@@ -206,9 +206,37 @@ from the first to the last one. ADR-0009 gives the reasons for it.
    :id: SEG-SREQ-464
    :refines: SEG-SREQ-053
 
-   If a case holds the one document of all review events that an earlier
-   version wrote, then the affirmation store shall refuse to read the case
-   and to write to it, naming the document.
+   If a case holds the one document of all review events or the schema of a
+   review event, which only an earlier version wrote, then the affirmation
+   store shall refuse to read the case and to write to it, also without a
+   configuration, naming the file and the command that upgrades the case.
+
+.. sreq:: A commit of the earlier format is supplied in the present one
+   :id: SEG-SREQ-486
+   :refines: SEG-SREQ-053, SEG-UN-101
+
+   When a commit of a case of the earlier format is upgraded, the
+   affirmation store shall supply its files with the present schemas and
+   context, with every record under the namespace of the upgraded case, and
+   with edge records that hold neither a state nor an affirmed hash.
+
+.. sreq:: The review events of a commit become acts
+   :id: SEG-SREQ-487
+   :refines: SEG-SREQ-456, SEG-SREQ-457, SEG-UN-101
+
+   When a commit of a case of the earlier format is upgraded, the
+   affirmation store shall supply one act for each unbroken run of review
+   events that the commit added with the same role and the same reason, in
+   the order of the events, with the affirmed hash that the content hashes
+   of each event give.
+
+.. sreq:: A review event never moves to another commit
+   :id: SEG-SREQ-489
+   :refines: SEG-SREQ-487, SEG-SYS-011
+
+   If a commit of a case of the earlier format removed a review event and
+   kept another one of the same act or of a later act, then the affirmation
+   store shall refuse the upgrade.
 
 Extraction revisions
 --------------------

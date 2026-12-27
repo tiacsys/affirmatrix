@@ -835,6 +835,13 @@ Refines :need:`SEG-US-041`.
 
    A user needs to select the upgrade of the schema copy of a case.
 
+.. un:: The upgrade of a case of an earlier format
+   :id: SEG-UN-101
+   :refines: SEG-US-041
+
+   A user needs to select the upgrade of a case of an earlier format, with
+   the person and the date of each affirmation.
+
 The case to hold no copy of the sources
 ---------------------------------------
 
