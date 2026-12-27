@@ -248,7 +248,8 @@ affirmation, it also names the commit of the case history that recorded it, its
 author and its committer. ``edge affirm`` resolves the
 judgement's inputs (role, reason, and each endpoint's revision, either given
 or discovered and checked), has the recorder compose the review events, and has the
-store write them as one act. Each act names the act before it. After a review by two
+store write them as one act. Each act names the act before it. ``edge withdraw`` takes an
+affirmation back with an act of its own. After a review by two
 people at the same time, ``case rechain`` puts the acts into one chain again. Walked
 through in :doc:`../../tutorials/affirm-an-edge` and
 :doc:`../../howto/review-at-the-same-time`.

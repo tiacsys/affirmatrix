@@ -8,6 +8,7 @@ Task-oriented recipes. (Diátaxis: how-to.)
 
    upgrade-an-existing-case
    review-at-the-same-time
+   take-an-affirmation-back
    merge-without-losing-recorded-commits
    narrow-an-implementation-export
    read-requirements-from-several-documents
