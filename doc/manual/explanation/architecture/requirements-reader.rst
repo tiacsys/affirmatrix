@@ -61,6 +61,15 @@ graph over one stale link. The consequence: with only some requirement types
 configured, every edge to a parent of another type is broken, and the reader
 does not say so.
 
+One reader reads one export. A project with several documents has one reader for each,
+and the graph is built over all of them. So a link to a requirement of another
+document resolves like a link inside one document (:need:`SEG-SREQ-444`). An external
+need in an export is a copy that belongs to another document, and the reader passes
+over it (:need:`SEG-SREQ-441`). A requirement that two exports supply is refused
+before the graph is built, because only there both exports are known
+(:need:`SEG-SREQ-443`). How to set this up is in
+:doc:`../../howto/read-requirements-from-several-documents`.
+
 The canonical form
 ------------------
 

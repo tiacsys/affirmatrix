@@ -9,6 +9,7 @@ Task-oriented recipes. (Diátaxis: how-to.)
    upgrade-an-existing-case
    merge-without-losing-recorded-commits
    narrow-an-implementation-export
+   read-requirements-from-several-documents
 
 .. contents::
    :local:
