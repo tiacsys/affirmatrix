@@ -14,6 +14,7 @@ write stays a draft until the operator commits it.
    :maxdepth: 1
 
    case
+   config
    graph
    node
    edge

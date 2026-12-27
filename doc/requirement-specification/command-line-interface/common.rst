@@ -149,9 +149,10 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 Judgement inputs
 ----------------
 
-:cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` take a run
-bundle as the option ``--bundle``, which may be given more than once. A relative
-path is taken from the working directory.
+The configuration of the case declares the inputs, and its local layer gives
+their locations. The option ``--input NAME=PATH`` gives the location of one input
+for one command and may be given more than once. A relative path is taken from the
+working directory.
 
 .. sreq:: A judgement's inputs are explicit, discovered, or refused
    :id: SEG-SREQ-105
@@ -165,16 +166,41 @@ path is taken from the working directory.
    a value it discovers under one checked rule, or as a refusal when
    neither is available.
 
+.. sreq:: The operator gives the location of an input at invocation
+   :id: SEG-SREQ-413
+   :refines: SEG-SREQ-105, SEG-UN-088
+
+   Where an invocation gives the locations of inputs by name, the
+   command-line interface shall use those locations for that invocation,
+   and refuse an entry that has no name or no path and a name that is
+   given twice.
+
+.. sreq:: An input that is needed and has no location cannot be judged
+   :id: SEG-SREQ-418
+   :refines: SEG-SREQ-105, SEG-UN-010, SEG-UN-089
+
+   If a verb needs an input that has no location, then the command-line
+   interface shall exit with status 2, a request it could not judge,
+   naming the input and the ways to give its location.
+
+.. sreq:: Anchors name the repository of the documentation build
+   :id: SEG-SREQ-420
+   :refines: SEG-SREQ-105, SEG-UN-002
+
+   The command-line interface shall resolve the anchors and paths of the
+   records read from a documentation build against the repository that
+   the build was built from.
+
 .. sreq:: The implementation revision is given, or discovered from a clean repository
    :id: SEG-SREQ-112
    :refines: SEG-SREQ-105, SEG-UN-067
 
-   The command-line interface shall obtain the implementation repository's
-   revision for :cmd:`proof check`, :cmd:`proof generate` and, where the current
-   stream holds a test outcome, :cmd:`graph status` as given when given, and
-   otherwise by discovery, refused when the repository's content differs from
-   its committed content, an untracked file included, naming the differing
-   paths.
+   The command-line interface shall obtain the revision of the repository that
+   the verification runs tested for :cmd:`proof check`, :cmd:`proof generate`
+   and, where the current stream holds a test outcome, :cmd:`graph status` as
+   given when given, and otherwise by discovery, refused when the repository's
+   content differs from its committed content, an untracked file included,
+   naming the differing paths.
 
 For :cmd:`edge affirm`, a full commit hash given with ``--revision`` is neither
 discovered nor checked against a repository. So an unreadable content repository
@@ -182,32 +208,32 @@ does not stop :cmd:`edge affirm` when a full hash is given. An abbreviated hash
 is resolved in the repository, so that repository must be readable. The rules
 for extraction revisions apply to the node records it writes.
 
-.. sreq:: The implementation repository that cannot be read is named
+.. sreq:: The tested repository that cannot be read is named
    :id: SEG-SREQ-367
    :refines: SEG-SREQ-208, SEG-UN-010
 
    If :cmd:`proof check`, :cmd:`proof generate` or, where the current stream
    holds a test outcome, :cmd:`graph status` needs the implementation revision
-   and the implementation repository cannot be read, then the command-line
-   interface shall report that it cannot be read, naming the repository and
-   giving the reason.
+   and the tested repository cannot be read, then the command-line interface
+   shall report that it cannot be read, naming the repository and giving the
+   reason.
 
-.. sreq:: A comparison needs a current stream or a configured producer
+.. sreq:: Runs of more than one repository cannot be judged together
+   :id: SEG-SREQ-421
+   :refines: SEG-SREQ-208
+
+   If the verification runs of one invocation tested more than one
+   repository, then the command-line interface shall exit with status 2,
+   a request it could not judge, naming the repositories.
+
+.. sreq:: A comparison needs a current stream or a locator
    :id: SEG-SREQ-142
    :refines: SEG-SREQ-105
 
-   If a verb that derives from, or compares, both record sources is given
-   no current stream and no producer is configured, then the command-line interface
-   shall exit with status 2, a request it could not judge.
-
-.. sreq:: The current stream comes from the first source that is present
-   :id: SEG-SREQ-202
-   :refines: SEG-SREQ-105
-
-   When a verb needs the current stream, the command-line interface shall
-   take it from the first of these that is present: the stream the operator
-   gives, the streams read from the producer's configured inputs, the
-   producer at its configured location.
+   If a verb that derives from, or compares, both record sources is
+   given no current stream and the configuration holds no locator, then
+   the command-line interface shall exit with status 2, a request it
+   could not judge.
 
 .. sreq:: No obtainable revision cannot be judged
    :id: SEG-SREQ-208
@@ -218,56 +244,64 @@ for extraction revisions apply to the node records it writes.
    a test outcome, :cmd:`graph status`, then it shall exit with status 2, a
    request it could not judge.
 
-.. sreq:: The verbs that judge evidence build it from the run bundles the invocation names
+.. sreq:: The verbs that judge evidence build it from the declared runs
    :id: SEG-SREQ-229
    :refines: SEG-SYS-013, SEG-UN-082
 
-   Where an invocation of :cmd:`graph status`, :cmd:`proof check` or
-   :cmd:`proof generate` names run bundles, the command-line interface shall
-   include the test evidence of exactly those run bundles in the current stream
-   of that invocation.
+   Where the configuration has locators of test outcomes and no current stream
+   is given, the command-line interface shall include the test evidence of
+   exactly those verification runs that have a location in the current stream of
+   :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate`.
 
-.. sreq:: The other verbs read no run bundle
+.. sreq:: A proof leaves out no declared run
+   :id: SEG-SREQ-419
+   :refines: SEG-SREQ-229, SEG-UN-082, SEG-UN-010
+
+   If a verification run that a locator of test outcomes names has no location
+   and no current stream is given, then the command-line interface shall have
+   :cmd:`proof check` and :cmd:`proof generate` exit with status 2, a request it
+   could not judge, naming the run.
+
+.. sreq:: graph status names each run that it leaves out
+   :id: SEG-SREQ-422
+   :refines: SEG-SREQ-229, SEG-UN-082, SEG-UN-089
+
+   If a verification run that a locator of test outcomes names has no
+   location, then the command-line interface shall have :cmd:`graph status`
+   name that run and state that its results are left out.
+
+.. sreq:: The other verbs read no verification run
    :id: SEG-SREQ-230
    :refines: SEG-SYS-013, SEG-UN-082
 
-   The command-line interface shall read no run bundle in :cmd:`case sync`,
-   :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`, :cmd:`edge show` and
-   :cmd:`edge affirm`.
+   The command-line interface shall read no verification run in
+   :cmd:`case sync`, :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`,
+   :cmd:`edge show` and :cmd:`edge affirm`.
 
-.. sreq:: A bundle named twice is read once
+.. sreq:: A bundle located twice is read once
    :id: SEG-SREQ-232
    :refines: SEG-SYS-013, SEG-UN-082
 
-   When an invocation of :cmd:`graph status`, :cmd:`proof check` or
-   :cmd:`proof generate` names one run bundle more than once, the command-line
-   interface shall read that run bundle once.
+   When two verification runs have the same location, the command-line
+   interface shall read the run bundle at that location once.
 
-.. sreq:: A named bundle and a given stream cannot be judged together
+.. sreq:: A located run and a given stream cannot be judged together
    :id: SEG-SREQ-233
    :refines: SEG-SYS-013, SEG-UN-082
 
    If an invocation of :cmd:`graph status`, :cmd:`proof check` or
-   :cmd:`proof generate` names a run bundle and gives a current stream, then the
-   command-line interface shall exit with status 2, a request it could not
-   judge.
+   :cmd:`proof generate` gives the location of a verification run and gives a
+   current stream, then the command-line interface shall exit with status 2, a
+   request it could not judge.
 
-.. sreq:: Named bundles need a test-case export
+.. sreq:: Runs need a test-case export
    :id: SEG-SREQ-235
    :refines: SEG-SYS-013
 
-   If an invocation of :cmd:`graph status`, :cmd:`proof check` or
-   :cmd:`proof generate` names a run bundle and the configuration gives no
-   test-case export, then the command-line interface shall exit with status 2, a
+   If :cmd:`graph status`, :cmd:`proof check` or :cmd:`proof generate` is to
+   read a verification run and the configuration has no locator of test
+   specifications, then the command-line interface shall exit with status 2, a
    request it could not judge.
-
-.. sreq:: A reader with no usable repository cannot be judged
-   :id: SEG-SREQ-292
-   :refines: SEG-SREQ-105, SEG-UN-002
-
-   If a configured reader has no repository, or the repository it names is
-   absent from the repository map, then the command-line interface shall
-   exit with status 2, a request it could not judge, naming the reader.
 
 Extraction revisions
 --------------------

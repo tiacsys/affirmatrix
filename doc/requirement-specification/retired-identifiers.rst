@@ -89,3 +89,38 @@ needs of this table have no entry on any other page. Git holds their old text.
      - 2026-10-01
      - No expected digest exists. The proof fixes the identity of a bundle.
      - ADR-0013
+   * - SEG-SREQ-119
+     - Every parameter defaults when the file is absent
+     - 2026-12-27
+     - The configuration belongs to a case and states a namespace, which has no default.
+     - SEG-SREQ-400, ADR-0019
+   * - SEG-SREQ-123
+     - The producer supplying the current stream is configured
+     - 2026-12-27
+     - The configuration names real inputs only. A stream of stand-in records is given at invocation.
+     - SEG-SREQ-191, ADR-0019
+   * - SEG-SREQ-192
+     - The default repository is named
+     - 2026-12-27
+     - The documentation build names the repository of its sources.
+     - SEG-SREQ-403, SEG-SREQ-420
+   * - SEG-SREQ-202
+     - The current stream comes from the first source that is present
+     - 2026-12-27
+     - The configuration has no location for a finished stream, so no order is left.
+     - SEG-SREQ-142
+   * - SEG-SREQ-234
+     - A configuration that names a run is refused
+     - 2026-12-27
+     - The project layer declares the runs by name, and the local layer locates them.
+     - SEG-SREQ-229, ADR-0019
+   * - SEG-SREQ-286
+     - A reader may name its own repository
+     - 2026-12-27
+     - The documentation build names the repository of its sources.
+     - SEG-SREQ-403, SEG-SREQ-420
+   * - SEG-SREQ-292
+     - A reader with no usable repository cannot be judged
+     - 2026-12-27
+     - The configuration is refused before a reader starts, and an input without a location has a rule of its own.
+     - SEG-SREQ-405, SEG-SREQ-418
