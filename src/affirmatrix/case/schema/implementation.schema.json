@@ -40,6 +40,7 @@
         "seg:sourceLocator"
       ],
       "additionalProperties": false,
+      "dependentRequired": { "seg:sourceLastLine": ["seg:sourceFirstLine"] },
       "properties": {
         "seg:sourceRepo": {
           "$ref": "#/$defs/sourceRepo"
@@ -51,6 +52,12 @@
           "type": "string",
           "pattern": "^(symbol:[^#]+#api|file)$",
           "description": "How the hashed span is found within the file. 'symbol:<path>#api' names the symbol whose api span the digest covers; the span boundary itself is the extractor's parser-independent rule, deliberately not recorded here, so unrelated edits above the symbol change nothing. 'file' says the digest covers the whole file."
+        },
+        "seg:sourceFirstLine": {
+          "$ref": "#/$defs/sourceFirstLine"
+        },
+        "seg:sourceLastLine": {
+          "$ref": "#/$defs/sourceLastLine"
         }
       }
     },
@@ -66,6 +73,7 @@
         "seg:sourceLocator"
       ],
       "additionalProperties": false,
+      "dependentRequired": { "seg:sourceLastLine": ["seg:sourceFirstLine"] },
       "properties": {
         "seg:sourceRepo": {
           "$ref": "#/$defs/sourceRepo"
@@ -77,6 +85,12 @@
           "type": "string",
           "pattern": "^(symbol:[^#]+#body|file)$",
           "description": "How the hashed span is found within the file. 'symbol:<path>#body' names the symbol whose body span the digest covers; the span boundary itself is the extractor's parser-independent rule, deliberately not recorded here. 'file' says the digest covers the whole file."
+        },
+        "seg:sourceFirstLine": {
+          "$ref": "#/$defs/sourceFirstLine"
+        },
+        "seg:sourceLastLine": {
+          "$ref": "#/$defs/sourceLastLine"
         }
       }
     },
@@ -104,6 +118,16 @@
       "type": "string",
       "minLength": 1,
       "description": "The path within the repository to the file holding the content."
+    },
+    "sourceFirstLine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The first line of the hashed span in the file, counted from 1, at the revision the node was extracted from. A reference, never integrity data: no line number enters a hash preimage."
+    },
+    "sourceLastLine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The last line of the hashed span in the file. The span holds this line and its line end."
     }
   }
 }

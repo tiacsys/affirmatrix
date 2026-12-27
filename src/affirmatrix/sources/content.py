@@ -376,6 +376,16 @@ class _Member:
 
 
 @dataclass(frozen=True, slots=True)
+class _Span:
+    """The lines behind one hash: the file inside the repository, both ends, the bytes."""
+
+    path: str
+    first: int
+    last: int
+    data: bytes
+
+
+@dataclass(frozen=True, slots=True)
 class _Stream:
     """One kind of node: the export it comes from and the tree that locates it."""
 
@@ -874,7 +884,7 @@ class CSourceExtractor:
                 return None
             symbol = need[stream.symbol_field]
             try:
-                return self._spans(stream, need, symbol, {})[hash_name][1]
+                return self._spans(stream, need, symbol, {})[hash_name].data
             except ExtractorError as error:
                 failure = NodeFailure(stream.label, local_id, symbol, " ".join(str(error).split()))
                 raise UnsuppliedNodesError([failure]) from error
@@ -901,11 +911,10 @@ class CSourceExtractor:
         need: Mapping[str, Any],
         symbol: str,
         files: dict[Path, list[bytes]],
-    ) -> dict[str, tuple[str, bytes]]:
+    ) -> dict[str, _Span]:
         """The two spans of one need, by hash name: locate, resolve, check, cut.
 
-        Each value is the path inside the repository that the span was read from,
-        and its bytes. Both :meth:`nodes` and :meth:`content` read through this
+        Both :meth:`nodes` and :meth:`content` read through this
         one function, so a hash and the bytes behind it cannot come from two rules.
         """
         member = self._locate(stream, need, symbol)
@@ -966,19 +975,24 @@ class CSourceExtractor:
 
         api_name, body_name = stream.hash_names
         return {
-            api_name: (inside[api_path], span(api_lines, api_first, api_last)),
-            body_name: (inside["bodyfile"], span(body_lines, body_first, body_last)),
+            api_name: _Span(
+                inside[api_path], api_first, api_last, span(api_lines, api_first, api_last)
+            ),
+            body_name: _Span(
+                inside["bodyfile"], body_first, body_last, span(body_lines, body_first, body_last)
+            ),
         }
 
     @staticmethod
     def _anchors(
-        stream: _Stream, symbol: str, spans: Mapping[str, tuple[str, bytes]]
+        stream: _Stream, symbol: str, spans: Mapping[str, _Span]
     ) -> dict[str, ContentAnchor]:
         """Each named hash, anchored at the file its span was read from.
 
         The repository is the configured name of the stream's repository; the
         path is the file's path inside that repository, as Doxygen names it with
         the prefix removed; the locator names the symbol and the hash, never a line.
+        The lines of the span stand beside it (ADR-0011).
 
         :implements: SEG-SREQ-171
         :implements: SEG-SREQ-172
@@ -986,13 +1000,16 @@ class CSourceExtractor:
         :implements: SEG-SREQ-174
         :implements: SEG-SREQ-134
         :implements: SEG-SREQ-281
+        :implements: SEG-SREQ-451
         """
         return {
             name: ContentAnchor(
-                digest=content_hash(data),
+                digest=content_hash(one.data),
                 repository=stream.placement.repository,
-                path=path,
+                path=one.path,
                 locator=f"symbol:{symbol}#{_LOCATOR_SUFFIX[name]}",
+                first_line=one.first,
+                last_line=one.last,
             )
-            for name, (path, data) in spans.items()
+            for name, one in spans.items()
         }

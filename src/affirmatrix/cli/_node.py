@@ -39,7 +39,7 @@ from affirmatrix import drift
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import _content, _extraction, _judgement, _outcome, _repository
 from affirmatrix.config import Config
-from affirmatrix.records import ContentSource, NodeRecord, RecordSource, hex_digest
+from affirmatrix.records import ContentAnchor, ContentSource, NodeRecord, RecordSource, hex_digest
 from affirmatrix.sources import SourceError
 
 
@@ -94,6 +94,7 @@ class _Shown:
             "recorded": _full(self.comparison.recorded),
             "current": _full(self.comparison.current),
             "recordedRevision": self.recorded_revision,
+            "recordedSource": _source(self.comparison.recorded),
             "checkout": None if self.checkout is None else self.checkout.document(),
             "content": None,
             "encoding": None,
@@ -132,6 +133,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-329
     :implements: SEG-SREQ-330
     :implements: SEG-SREQ-331
+    :implements: SEG-SREQ-454
 
     The checks and their order are in the module docstring. The library decides
     each hash's status (:func:`affirmatrix.drift.compare_node`); this function
@@ -234,6 +236,30 @@ def _full(anchor) -> str | None:
     return None if anchor is None else hex_digest(anchor.digest)
 
 
+def _source(anchor: ContentAnchor | None) -> dict[str, object] | None:
+    """Where the recorded content lies, as the JSON form gives it."""
+    if anchor is None:
+        return None
+    return {
+        "repository": anchor.repository,
+        "path": anchor.path,
+        "firstLine": anchor.first_line,
+        "lastLine": anchor.last_line,
+    }
+
+
+def _place(anchor: ContentAnchor) -> str:
+    """Where the recorded content lies, in words."""
+    where = f"{anchor.repository}, {anchor.path}"
+    if anchor.first_line is None:
+        return where
+    if anchor.last_line is None:
+        return f"{where}, from line {anchor.first_line}"
+    if anchor.last_line == anchor.first_line:
+        return f"{where}, line {anchor.first_line}"
+    return f"{where}, lines {anchor.first_line} to {anchor.last_line}"
+
+
 def _print(local_id: str, kind: str, shown: list[_Shown], *, verbose: bool) -> None:
     print(f"node {local_id} ({kind})")
     for one in shown:
@@ -242,6 +268,8 @@ def _print(local_id: str, kind: str, shown: list[_Shown], *, verbose: bool) -> N
         print(f"  recorded: {_digest(comparison.recorded, verbose)}")
         print(f"  current: {_digest(comparison.current, verbose)}")
         print(f"  extracted from: {one.recorded_revision or 'none recorded'}")
+        if comparison.recorded is not None:
+            print(f"  recorded in: {_place(comparison.recorded)}")
         if one.checkout is not None:
             for line in one.checkout.lines():
                 print(f"  {line}")

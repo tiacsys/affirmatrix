@@ -30,7 +30,7 @@ An assessor checks the hash of a function with git alone
     ...
     ...    :test-id: SEG-SC-017
     ...    :verifies: SEG-US-023
-    [Tags]    SEG-SC-017    SEG-US-023    target
+    [Tags]    SEG-SC-017    SEG-US-023
     Given an affirmed link from the function that switches the heater
     When the assessor takes the lines that the record names from git, without affirmatrix
     Then the hash of these lines is the hash that was affirmed

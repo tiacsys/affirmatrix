@@ -605,7 +605,15 @@ def test_no_record_type_offers_a_field_for_content() -> None:
     being added later "just for debugging"; the absence has to be checkable.
     """
     allowed = {
-        records.ContentAnchor: {"digest", "repository", "path", "locator"},
+        records.ContentAnchor: {
+            "digest",
+            "repository",
+            "path",
+            "locator",
+            # Part of the location (ADR-0011), so never a hash preimage member either.
+            "first_line",
+            "last_line",
+        },
         # SEG-SREQ-057/SEG-SREQ-058 added ``expiry`` and ``approver`` here,
         # and SEG-SREQ-062 added ``revision`` — the same move SEG-SREQ-055
         # made for ``result``: a producer-recorded claim, kind-guarded, never

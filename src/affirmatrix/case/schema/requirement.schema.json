@@ -49,6 +49,9 @@
           "type": "string",
           "pattern": "^(need:.+|file)$",
           "description": "How the hashed span is found within the file. 'need:<id>' names the requirement directive the statement is extracted from — the extraction key, not offsets that drift with unrelated edits. 'file' says the digest covers the whole file."
+        },
+        "seg:sourceFirstLine": {
+          "$ref": "#/$defs/sourceFirstLine"
         }
       }
     },
@@ -76,6 +79,11 @@
       "type": "string",
       "minLength": 1,
       "description": "The path within the repository to the file holding the content."
+    },
+    "sourceFirstLine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The line of the file on which the requirement starts, counted from 1, at the revision the node was extracted from. The digest covers the canonical form and not these lines, so there is no last line. A reference, never integrity data."
     }
   }
 }
