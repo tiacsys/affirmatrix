@@ -59,6 +59,22 @@ case's own copy of the schemas.
    The affirmation store shall persist, for each content hash a node record
    carries, the source location of the content that hash covers.
 
+.. sreq:: Persisted source locations keep their lines
+   :id: SEG-SREQ-449
+   :refines: SEG-SREQ-050, SEG-US-023
+
+   Where the anchor of a content hash gives a first or a last line, the
+   affirmation store shall persist these lines with the source location of
+   that hash.
+
+.. sreq:: Lines that are not a range are refused
+   :id: SEG-SREQ-450
+   :refines: SEG-SREQ-449, SEG-SREQ-053
+
+   If a persisted source location holds a line that is not a whole number
+   from 1, a last line without a first line, or a last line before the
+   first line, then the affirmation store shall refuse the read.
+
 .. sreq:: Unreadable records are never skipped
    :id: SEG-SREQ-053
    :refines: SEG-SYS-007, SEG-UN-008

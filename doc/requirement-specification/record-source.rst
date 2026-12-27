@@ -50,6 +50,10 @@ What the gate judges by
 Anchors
 -------
 
+An *anchor* says where the content behind a hash lies: the repository, the path, and a
+locator that names the symbol or the need. It can also give the first and the last line
+of the content. Lines are counted from 1, and the last line is part of the content.
+
 .. sreq:: An anchor names a repository by configured name
    :id: SEG-SREQ-134
    :refines: SEG-SYS-007, SEG-UN-002

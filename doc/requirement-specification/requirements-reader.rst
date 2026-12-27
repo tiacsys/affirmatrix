@@ -84,6 +84,14 @@ never from that file.
    need's docname and doctype name under the source directory, with the
    locator need:<need identifier>.
 
+.. sreq:: A Requirement's anchor gives the line where the requirement starts
+   :id: SEG-SREQ-452
+   :refines: SEG-SREQ-143
+
+   Where a source directory is configured and the requirement export gives
+   the line of a need, the requirements reader shall give this line in the
+   anchor of the need's content hash as the first line, and no last line.
+
 .. sreq:: Parent links come from the configured need field
    :id: SEG-SREQ-271
    :refines: SEG-SREQ-144, SEG-UN-046
