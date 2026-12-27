@@ -79,7 +79,8 @@ def _checked(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> dict:
     opened = session(tmp_path, [copy_bundle(tmp_path)], capsys, implementation_export=export)
 
     def narrow(project: dict, _: dict) -> None:
-        project["locators"]["implementations"][0][support.KEY_NEED_IDS] = listed
+        (entry,) = case_configuration.entries_of(project, "implementations")
+        entry["reader-options"][support.KEY_NEED_IDS] = listed
 
     case_configuration.edit(opened.case, narrow)
     assert run(capsys, "case", "sync", *opened.args())[0] == 0

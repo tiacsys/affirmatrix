@@ -14,17 +14,17 @@ order, and the first answer wins.
 
 :func:`from_config` builds the producer a configuration describes:
 
-* One requirements reader for each locator of ``requirements``, then the content
-  extractors for the locators of ``implementations`` and ``test-specifications``,
-  chained in that order. The records of a locator belong to the repository that
-  its documentation build was built from.
+* One requirements reader for each locator of requirements, then the content
+  extractors for the locators of implementations and test specifications,
+  chained in that order. The records of a locator belong to the repository
+  that holds its text or its code.
 * The verification runs the caller names (``runs``) are the evidence view. They
   go to one outcome extractor, chained last, which reads and checks every one of
   them (SEG-SREQ-229). With none named, no extractor is built, no run is read and
   the stream holds no test evidence. The extractor needs a locator of
-  ``test-specifications``, because a result maps to a test specification through
+  test specifications, because a result maps to a test specification through
   the test-case export; without one the composition is refused (SEG-SREQ-235). A
-  locator of ``implementations`` is optional: without it no Witnesses edge is
+  locator of implementations is optional: without it no Witnesses edge is
   supplied.
 * An input that a locator needs and that has no location is refused, naming the
   input (SEG-SREQ-418).
@@ -122,29 +122,35 @@ def from_config(config: Config, *, runs: Sequence[str] = ()) -> RecordSource:
 
     Raises :class:`~affirmatrix.sources.SourceError` when the configuration has no
     locator, when an input that is needed has no location, when runs are named
-    without a locator of ``test-specifications``, when the runs tested more than
+    without a locator of test specifications, when the runs tested more than
     one repository, and (from the readers) when an input cannot be read.
     """
     locators = config.locators
     if runs and not locators.test_specifications:
         raise SourceError(
-            "a verification run is to be read, but the configuration has no locator of "
-            "'test-specifications'; a result maps to a test specification through it"
+            "a verification run is to be read, but 'records' has no entry for "
+            "TestSpecification; a result maps to a test specification through it"
         )
     if not (locators.requirements or locators.implementations or locators.test_specifications):
         raise SourceError(
-            "the configuration has no locator, so it names no source of records: give "
-            f"--current, or add 'inputs' and 'locators' to the {config.case} configuration"
+            "the configuration has no entry in 'records', so it names no source: give "
+            f"--current, or add 'inputs' and 'records' to the {config.case} configuration"
         )
     members: list[RecordSource] = [
         _requirements_reader(config, locator) for locator in locators.requirements
     ]
     implementations = [
-        (_located_content(config, locator, ImplementationInputs), _placement(config, locator.input))
+        (
+            _located_content(config, locator, ImplementationInputs),
+            _placement(config, locator.repository),
+        )
         for locator in locators.implementations
     ]
     specifications = [
-        (_located_content(config, locator, SpecificationInputs), _placement(config, locator.input))
+        (
+            _located_content(config, locator, SpecificationInputs),
+            _placement(config, locator.repository),
+        )
         for locator in locators.test_specifications
     ]
     for implementation, specification in zip_longest(
@@ -192,7 +198,7 @@ def _requirements_reader(config: Config, locator: RequirementsLocator) -> Requir
     return RequirementsReader(
         export=_required_location(config, locator.input) / locator.export,
         types=locator.types,
-        repository=config.inputs[locator.input].repository,
+        repository=locator.repository,
         source_directory=None if locator.source_folder is None else Path(locator.source_folder),
         source_map=(
             None
@@ -219,12 +225,11 @@ def _located_content[InputsT: (ImplementationInputs, SpecificationInputs)](
     )
 
 
-def _placement(config: Config, build: str) -> Placement:
-    """The repository that a documentation build was built from, with its path.
+def _placement(config: Config, name: str) -> Placement:
+    """The repository that holds the code of a locator, with its path.
 
     :implements: SEG-SREQ-420
     """
-    name = config.inputs[build].repository
     return Placement(name, _required_location(config, name))
 
 

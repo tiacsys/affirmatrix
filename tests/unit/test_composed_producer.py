@@ -122,7 +122,7 @@ def test_composed_producer_lets_a_member_failure_while_streaming_propagate() -> 
 
 def test_from_config_without_a_locator_is_refused() -> None:
     """SEG-SREQ-142."""
-    with pytest.raises(SourceError, match="no locator"):
+    with pytest.raises(SourceError, match="no entry in 'records'"):
         from_config(config.Config(namespace="https://example.org/"))
 
 
@@ -139,7 +139,7 @@ def test_from_config_refuses_runs_of_two_repositories() -> None:
     run = config.InputKind.VERIFICATION_RUN
     two = config.Config(
         namespace="https://example.org/",
-        inputs={name: config.Input(name, run, f"repo-{name}") for name in ("a", "b")},
+        inputs={name: config.Input(name, run, (f"repo-{name}",)) for name in ("a", "b")},
     )
     with pytest.raises(SourceError, match="repo-a, repo-b"):
         one_tested(two, ["a", "b"])
@@ -286,7 +286,7 @@ def test_from_config_refuses_bundles_without_specifications(
     composed_config: ConfigWriter,
 ) -> None:
     """SEG-SREQ-235."""
-    with pytest.raises(SourceError, match="test-specifications"):
+    with pytest.raises(SourceError, match="TestSpecification"):
         _with_runs(composed_config, CLEAN, content=False)
 
 

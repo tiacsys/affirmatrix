@@ -251,7 +251,7 @@ def test_node_show_reads_no_verification_run(
         inputs = project.setdefault("inputs", {})
         inputs["tested-code"] = {"kind": "repository"}
         inputs["run"] = {"kind": "verification-run", "tested": "tested-code"}
-        project.setdefault("locators", {})["test-outcomes"] = [{"input": "run"}]
+        project.setdefault("records", []).append({"input": "run", "reader": "twister"})
         local["run"] = str(tmp_path / "no-such-run")
 
     case_configuration.edit(fixture.case, add_run)

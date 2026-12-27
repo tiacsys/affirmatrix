@@ -29,10 +29,14 @@ from affirmatrix.cli import main
 PROJECT, LOCAL = case_configuration.PROJECT, case_configuration.LOCAL
 NAMESPACE = "https://example.org/water-heater/"
 _SCRIPT = Path(__file__).resolve().parents[2] / "examples" / "water-heater" / "workspace.py"
-_BUILD = {"kind": "docs-build", "built-from": "code"}
+_BUILD = {"kind": "docs-build", "built-from": ["code"]}
 _RUN = {"kind": "verification-run", "tested": "code"}
-_REQUIREMENTS = {"input": "docs", "export": "needs.json", "types": ["req"], "source-folder": "doc"}
-_CONTENT = {"input": "docs", "export": "needs.json", "doxygen": "xml"}
+_NEEDS = {
+    "input": "docs",
+    "reader": "sphinx-needs",
+    "types": {"req": "Requirement", "impl": "Implementation", "test": "TestSpecification"},
+    "reader-options": {"export": "needs.json", "source-folder": "doc", "doxygen": "xml"},
+}
 
 
 def _project(**changes: Any) -> dict[str, Any]:
@@ -41,12 +45,7 @@ def _project(**changes: Any) -> dict[str, Any]:
         "schema-version": 1,
         "namespace": NAMESPACE,
         "inputs": {"code": {"kind": "repository"}, "docs": _BUILD, "run": _RUN},
-        "locators": {
-            "requirements": [_REQUIREMENTS],
-            "implementations": [_CONTENT],
-            "test-specifications": [_CONTENT],
-            "test-outcomes": [{"input": "run"}],
-        },
+        "records": [_NEEDS, {"input": "run", "reader": "twister"}],
         **changes,
     }
     return {key: value for key, value in values.items() if value is not None}
@@ -170,9 +169,9 @@ def test_the_loader_carries_each_declared_input(tmp_path: Path) -> None:
     """
     loaded = config.load(_write(tmp_path, _project()))
 
-    kinds = {name: (one.kind.value, one.repository) for name, one in loaded.inputs.items()}
-    assert kinds["docs"] == ("docs-build", "code")
-    assert kinds["run"] == ("verification-run", "code")
+    kinds = {name: (one.kind.value, one.repositories) for name, one in loaded.inputs.items()}
+    assert kinds["docs"] == ("docs-build", ("code",))
+    assert kinds["run"] == ("verification-run", ("code",))
     assert kinds["code"][0] == "repository"
     assert len(kinds) == 3
     assert not loaded.locations
@@ -222,7 +221,8 @@ def test_the_repository_behind_an_input_is_a_declared_repository(
     :test-id: SEG-TS-557
     """
     kind = "docs-build" if key == "built-from" else "verification-run"
-    entry = {"kind": kind, **({} if repository is None else {key: repository})}
+    named = [repository] if key == "built-from" else repository
+    entry = {"kind": kind, **({} if repository is None else {key: named})}
     inputs = {**_project()["inputs"], "odd-one": entry}
 
     assert "odd-one" in _refusal(_write(tmp_path, _project(inputs=inputs)))
@@ -230,20 +230,18 @@ def test_the_repository_behind_an_input_is_a_declared_repository(
 
 @pytest.mark.parametrize("given", ["nowhere", "code", "run"])
 def test_a_locator_names_a_declared_input_of_the_right_kind(tmp_path: Path, given: str) -> None:
-    """A locator of requirements that names no declared documentation build is refused.
+    """An entry for sphinx-needs that names no declared documentation build is refused.
 
-    The locator of requirements names, in turn, an input that is not declared, a
+    The entry names, in turn, an input that is not declared, a
     repository and a verification run. The loader refuses each configuration. The
     message names the locator and the input.
 
     :verifies: SEG-SREQ-406
     :test-id: SEG-TS-558
     """
-    locators = {"requirements": [{**_REQUIREMENTS, "input": given}]}
+    message = _refusal(_write(tmp_path, _project(records=[{**_NEEDS, "input": given}])))
 
-    message = _refusal(_write(tmp_path, _project(locators=locators)))
-
-    assert "locators.requirements[1]" in message
+    assert "records[1]" in message
     assert repr(given) in message
 
 
@@ -302,12 +300,155 @@ def test_a_path_of_a_locator_stays_inside_its_input(tmp_path: Path, path: str) -
     :verifies: SEG-SREQ-410
     :test-id: SEG-TS-561
     """
-    locators = {"requirements": [{**_REQUIREMENTS, "export": path}]}
+    options = {**_NEEDS["reader-options"], "export": path}
 
-    message = _refusal(_write(tmp_path, _project(locators=locators)))
+    message = _refusal(_write(tmp_path, _project(records=[{**_NEEDS, "reader-options": options}])))
 
-    assert "locators.requirements[1]" in message
+    assert "records[1]" in message
     assert path in message
+
+
+# --- the entries of records --------------------------------------------------
+
+
+def test_one_entry_gives_records_of_several_kinds(tmp_path: Path) -> None:
+    """One entry says for each need type which kind of record it becomes.
+
+    One entry over one export maps two need types to requirements, one to
+    implementations and one to test specifications. The loader carries one locator for
+    each of the three kinds. All of them name the same export, and each has its own
+    need types.
+
+    :verifies: SEG-SREQ-191
+    :verifies: SEG-SREQ-194
+    :verifies: SEG-SREQ-285
+    :test-id: SEG-TS-590
+    """
+    types = {**_NEEDS["types"], "userneed": "Requirement"}
+
+    carried = config.load(_write(tmp_path, _project(records=[{**_NEEDS, "types": types}]))).locators
+
+    assert [one.types for one in carried.requirements] == [{"req", "userneed"}]
+    assert [one.types for one in carried.implementations] == [{"impl"}]
+    assert [one.types for one in carried.test_specifications] == [{"test"}]
+    every = (*carried.requirements, *carried.implementations, *carried.test_specifications)
+    assert {one.export for one in every} == {"needs.json"}
+
+
+def test_a_build_names_every_repository_it_was_built_from(tmp_path: Path) -> None:
+    """A documentation build can come from several repositories, and names each one time.
+
+    A build names two repositories, and the loader carries both in this order. The
+    loader refuses a build that gives one name and no list, an empty list, or the same
+    repository two times. Each message names the build.
+
+    :verifies: SEG-SREQ-403
+    :verifies: SEG-SREQ-445
+    :test-id: SEG-TS-591
+    """
+
+    def project(built_from: Any) -> dict[str, Any]:
+        inputs = {
+            "code": {"kind": "repository"},
+            "text": {"kind": "repository"},
+            "docs": {"kind": "docs-build", "built-from": built_from},
+        }
+        return _project(inputs=inputs, records=None)
+
+    loaded = config.load(_write(tmp_path / "two", project(["text", "code"])))
+    assert loaded.inputs["docs"].repositories == ("text", "code")
+    for bad in ("code", [], ["code", "code"]):
+        assert "inputs.docs" in _refusal(_write(tmp_path / "bad", project(bad)))
+
+
+def test_a_reader_that_is_not_built_in_is_refused(tmp_path: Path) -> None:
+    """An entry names one of the built-in readers, and another name is refused.
+
+    An entry names the reader strictdoc, and another entry names no reader. The loader
+    refuses both. The first message holds the name and the names of the two built-in
+    readers. Both messages name the entry.
+
+    :verifies: SEG-SREQ-446
+    :test-id: SEG-TS-592
+    """
+    unknown = _refusal(_write(tmp_path, _project(records=[{**_NEEDS, "reader": "strictdoc"}])))
+    assert all(part in unknown for part in ("records[1]", "strictdoc", "sphinx-needs", "twister"))
+
+    without = {key: value for key, value in _NEEDS.items() if key != "reader"}
+    assert "records[1]" in _refusal(_write(tmp_path, _project(records=[without])))
+
+
+@pytest.mark.parametrize(
+    ("types", "option"),
+    [
+        ({"req": "Requirement"}, "doxygen"),
+        ({"impl": "Implementation"}, "source-folder"),
+        ({"test": "TestSpecification"}, "need-ids"),
+    ],
+    ids=["code-option", "text-option", "implementation-option"],
+)
+def test_an_option_that_no_kind_of_the_entry_uses_is_refused(
+    tmp_path: Path, types: dict[str, str], option: str
+) -> None:
+    """An option is refused when the entry gives no record that would use it.
+
+    An entry for requirements gives the Doxygen output, an entry for implementations
+    gives the source folder, and an entry for test specifications gives a list of need
+    identifiers. The loader refuses each one, and the message names the entry and the
+    option. The same entry without the option loads.
+
+    :verifies: SEG-SREQ-447
+    :test-id: SEG-TS-593
+    """
+    needed = {"export": "needs.json"}
+    needed.update({"source-folder": "doc"} if "req" in types else {"doxygen": "xml"})
+    entry = {**_NEEDS, "types": types, "reader-options": needed}
+    assert config.load(_write(tmp_path, _project(records=[entry])))
+
+    value = ["A-1"] if option == "need-ids" else "folder"
+    entry["reader-options"] = {**needed, option: value}
+    message = _refusal(_write(tmp_path, _project(records=[entry])))
+    assert "records[1]" in message and f"'{option}'" in message
+
+
+def test_an_entry_says_which_repository_holds_its_text_and_its_code(tmp_path: Path) -> None:
+    """With a build from two repositories, an entry names the one of its text and of its code.
+
+    A build comes from the repositories text and code. An entry gives requirements and
+    implementations. With text-in and code-in, the requirements belong to the one and
+    the implementations to the other. The loader refuses the entry without either key,
+    and with a repository that the build was not built from. It also refuses code-in
+    in an entry that gives only requirements. Each message names the entry and the key.
+
+    :verifies: SEG-SREQ-448
+    :test-id: SEG-TS-594
+    """
+    inputs = {
+        "code": {"kind": "repository"},
+        "text": {"kind": "repository"},
+        "other": {"kind": "repository"},
+        "docs": {"kind": "docs-build", "built-from": ["text", "code"]},
+    }
+    types = {"req": "Requirement", "impl": "Implementation"}
+    both = {"text-in": "text", "code-in": "code"}
+
+    def project(**keys: Any) -> Path:
+        return _write(
+            tmp_path, _project(inputs=inputs, records=[{**_NEEDS, "types": types, **keys}])
+        )
+
+    carried = config.load(project(**both)).locators
+    assert [one.repository for one in carried.requirements] == ["text"]
+    assert [one.repository for one in carried.implementations] == ["code"]
+
+    for key in both:
+        rest = {name: value for name, value in both.items() if name != key}
+        for bad in (rest, {**both, key: "other"}):
+            message = _refusal(project(**bad))
+            assert f"records[1].{key}" in message, bad
+    options = {"export": "needs.json", "source-folder": "doc"}
+    only = {"types": {"req": "Requirement"}, "reader-options": options}
+    assert "records[1].code-in" in _refusal(project(**both, **only))
 
 
 # --- the command line --------------------------------------------------------
@@ -637,7 +778,7 @@ def test_runs_of_two_repositories_are_refused(heater: Path, capsys) -> None:
     def change(project: dict[str, Any], local: dict[str, Any]) -> None:
         project["inputs"]["pump"] = {"kind": "repository"}
         project["inputs"]["pump-run"] = {"kind": "verification-run", "tested": "pump"}
-        project["locators"]["test-outcomes"].append({"input": "pump-run"})
+        project["records"].append({"input": "pump-run", "reader": "twister"})
         local.update({"test-run": "../runs/1-start", "pump-run": "../runs/1-start"})
 
     case_configuration.edit(heater / "case", change)
@@ -672,12 +813,13 @@ def test_config_show_reports_the_configuration(heater: Path, capsys) -> None:
         "docs-build": "docs-build",
         "test-run": "verification-run",
     }
-    assert inputs["docs-build"]["repository"] == inputs["test-run"]["repository"] == "water-heater"
+    behind = [inputs[name]["repositories"] for name in ("docs-build", "test-run")]
+    assert behind == [["water-heater"], ["water-heater"]]
     assert inputs["test-run"]["location"] is None
     assert Path(inputs["docs-build"]["location"]).resolve() == (heater / "generated").resolve()
     records = document["records"]
-    assert records["requirements"] == records["implementations"] == ["docs-build"]
-    assert records["test-outcomes"] == ["test-run"]
+    assert records["Requirement"] == records["Implementation"] == ["docs-build"]
+    assert records["TestOutcome"] == ["test-run"]
 
     status, text = _run(capsys, "config", "show")
     assert status == 0

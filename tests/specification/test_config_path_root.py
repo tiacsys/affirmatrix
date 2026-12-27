@@ -75,7 +75,7 @@ def test_a_path_root_that_is_not_text_is_refused_naming_the_locator(
         locators.load(tmp_path / "control", kind, **{support.KEY_PATH_ROOT: "include/"}) is not None
     )
 
-    with pytest.raises(config.ConfigError, match=re.escape(f"locators.{kind}[1]")):
+    with pytest.raises(config.ConfigError, match=re.escape("records[1]")):
         locators.load(tmp_path / "bad", kind, **{support.KEY_PATH_ROOT: value})
 
 
@@ -99,42 +99,38 @@ def test_a_need_type_that_is_empty_text_is_refused_naming_the_locator(
     control = locators.load(tmp_path / "control", kind, types=["impl"])
     assert control.types == {"impl"}
 
-    with pytest.raises(config.ConfigError, match=re.escape(f"locators.{kind}[1]")):
+    with pytest.raises(config.ConfigError, match=re.escape("records[1]")):
         locators.load(tmp_path / "bad", kind, types=types)
 
 
 @pytest.mark.parametrize("kind", locators.DOXYGEN_KINDS)
-def test_null_need_types_of_a_doxygen_locator_are_not_given(kind: str, tmp_path: Path) -> None:
-    """Null need types on a test-specifications or an implementations locator are not given.
+def test_a_kind_alone_takes_every_need_of_the_export(kind: str, tmp_path: Path) -> None:
+    """An entry can name one kind of code record alone, and then reads every need.
 
-    A file gives the key types of one locator, the test-specifications or the
-    implementations locator, with no value, so that it is null. Loading the file
-    succeeds, and the loaded inputs carry no need types: the same as the inputs
-    loaded from a file that does not give the key. A control that gives the list
-    impl carries the type impl.
+    A file gives the word Implementation or TestSpecification as the types of an
+    entry, and no need type. Loading the file succeeds, and the loaded inputs carry no
+    need types. A control that maps the need type impl carries the type impl.
 
-    :verifies: SEG-SREQ-369
+    :verifies: SEG-SREQ-285
     :test-id: SEG-TS-377
     """
-    null = locators.load(tmp_path / "null", kind, types=None)
-    absent = locators.load(tmp_path / "absent", kind)
-    assert null.types is None
-    assert absent.types is None
+    assert locators.load(tmp_path / "alone", kind).types is None
     assert locators.load(tmp_path / "control", kind, types=["impl"]).types == {"impl"}
 
 
-def test_null_need_types_of_the_requirements_locator_are_still_refused(tmp_path: Path) -> None:
-    """Null need types on the requirements locator are refused, naming the locator.
+@pytest.mark.parametrize("kind", sorted(locators.LOCATORS))
+def test_null_need_types_are_refused(kind: str, tmp_path: Path) -> None:
+    """Need types with no value are refused, naming the entry.
 
-    A file gives the key types of the requirements locator with no value, so that it
-    is null. Loading the file raises a configuration error that names the locator,
-    because the requirements locator needs its types. A control that gives the list
+    A file gives the key types of one entry with no value, so that it is null. This is
+    tried for requirements, test specifications and implementations. Loading the file
+    raises a configuration error that names the entry. A control that maps the need type
     req loads.
 
     :verifies: SEG-SREQ-341
     :test-id: SEG-TS-378
     """
-    assert locators.load(tmp_path / "control", "requirements", types=["req"])
+    assert locators.load(tmp_path / "control", kind, types=["req"])
 
-    with pytest.raises(config.ConfigError, match=re.escape("locators.requirements[1]")):
-        locators.load(tmp_path / "null", "requirements", types=None)
+    with pytest.raises(config.ConfigError, match=re.escape("records[1]")):
+        locators.load(tmp_path / "null", kind, types=None)

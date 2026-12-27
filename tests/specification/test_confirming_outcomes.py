@@ -168,7 +168,7 @@ def _gate_over_bundle(tmp_path: Path, capsys, *, implementations: bool) -> dict:
     if not implementations:
 
         def leave_out(project: dict, _: dict) -> None:
-            del project["locators"]["implementations"]
+            project["records"].remove(case_configuration.entries_of(project, "implementations")[0])
 
         case_configuration.edit(opened.case, leave_out)
     assert run(capsys, "case", "sync", *opened.args())[0] == 0

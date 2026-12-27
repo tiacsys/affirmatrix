@@ -28,7 +28,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         "inputs": {
             one.name: {
                 "kind": str(one.kind),
-                "repository": one.repository,
+                "repositories": list(one.repositories),
                 "location": _shown(config, one.name),
             }
             for one in config.inputs.values()
@@ -43,7 +43,9 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     print(f"roles: {'any' if config.roles is None else ', '.join(sorted(config.roles))}")
     print(f"inputs:{'' if config.inputs else ' none'}")
     for one in config.inputs.values():
-        behind = f", {_BEHIND[one.kind]} {one.repository}" if one.kind in _BEHIND else ""
+        behind = (
+            f", {_BEHIND[one.kind]} {', '.join(one.repositories)}" if one.kind in _BEHIND else ""
+        )
         print(f"  {one.name} ({one.kind}{behind}): {_shown(config, one.name) or 'no location'}")
     print("records:")
     for kind, names in config.locators.by_kind().items():

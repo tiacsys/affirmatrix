@@ -206,8 +206,10 @@ def _typed_session(tmp_path: Path, capsys: pytest.CaptureFixture[str], *, typed:
     if typed:
 
         def name_types(project: dict, _: dict) -> None:
-            project["locators"]["test-specifications"][0]["types"] = ["test_case"]
-            project["locators"]["implementations"][0]["types"] = ["impl"]
+            (specifications,) = case_configuration.entries_of(project, "specifications")
+            specifications["types"] = {"test_case": "TestSpecification"}
+            (implementations,) = case_configuration.entries_of(project, "implementations")
+            implementations["types"] = {"impl": "Implementation"}
 
         case_configuration.edit(opened.case, name_types)
     return opened
