@@ -176,6 +176,27 @@ published. The command line finds that out.
 is refused, unless the last act of the edge holds this hash (:need:`SEG-SREQ-462`). So no
 write can add or remove an affirmation without an act.
 
+An act can take affirmations back
+---------------------------------
+
+``withdraw()`` writes an act with *withdrawals* in the place of the affirmations
+(:need:`SEG-SREQ-476`). The act has a role and a reason too. For each link it holds the two
+ends, the kind and the affirmed hash that it takes back. No other file changes, and the
+earlier act stays as it is. So the chain still shows that somebody affirmed the link.
+
+The withdrawal names the hash and not the act, because :cmd:`case rechain` can give an act
+another name. It takes back every earlier affirmation of this link against this hash, and no
+other one (:need:`SEG-SREQ-477`):
+
+* The link is pending when its last affirmation is taken back. An older affirmation of
+  other content does not take its place.
+* A new affirmation counts, also with the same content, because it comes later in the chain.
+* Two people can work at the same time. One withdraws the affirmation of an old text, and
+  the other has already affirmed the new text. The new affirmation stands.
+
+A withdrawal of a hash that the link is not affirmed against is refused
+(:need:`SEG-SREQ-478`).
+
 Validation, and what it is against
 ----------------------------------
 

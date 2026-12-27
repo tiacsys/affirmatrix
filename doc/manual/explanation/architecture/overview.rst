@@ -247,11 +247,11 @@ line differences of each changed end since that event. For every edge with a las
 affirmation, it also names the commit of the case history that recorded it, its
 author and its committer. :cmd:`edge affirm` resolves the judgement's inputs (role,
 reason, and each endpoint's revision, either given or discovered and checked), has
-the recorder compose the review events, and has the store write them as one act.
-Each act names the act before it. After a review by two people at the same time,
-:cmd:`case rechain` puts the acts into one chain again. Walked through in
-:doc:`../../tutorials/affirm-an-edge` and
-:doc:`../../howto/review-at-the-same-time`.
+the recorder compose the review events, and has the store write them as one act. Each
+act names the act before it. :cmd:`edge withdraw` takes an affirmation back with an
+act of its own. After a review by two people at the same time, :cmd:`case rechain`
+puts the acts into one chain again. Walked through in
+:doc:`../../tutorials/affirm-an-edge` and :doc:`../../howto/review-at-the-same-time`.
 
 **Node content.** :cmd:`node show` compares one node's recorded hashes with the
 current stream's, and shows the current content and the revision the case

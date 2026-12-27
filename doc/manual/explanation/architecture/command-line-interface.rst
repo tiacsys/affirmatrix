@@ -14,7 +14,7 @@ requirement text does not spell out on its own: the hex-shaped revision, the
 repository-name lookup miss, and the two different scopes a cleanliness check
 can have.
 
-Seventeen commands, one dispatch entry
+Eighteen commands, one dispatch entry
 --------------------------------------
 
 ``affirmatrix <noun> <verb>``, parsed and dispatched by
@@ -51,6 +51,8 @@ Noun          Verb                Library call
                                    current content (``cli/_content.py``)
 ``edge``      ``affirm``          :func:`affirmatrix.affirmation.affirmable` /
                                    :func:`~affirmatrix.affirmation.compose`
+``edge``      ``withdraw``        :meth:`~affirmatrix.case.AffirmationStore.withdraw`, over
+                                   :meth:`~affirmatrix.case.AffirmationStore.affirmed_edges`
 ``proof``     ``check``           :func:`affirmatrix.proof.check_readiness`
 ``proof``     ``generate``        :func:`affirmatrix.proof.assemble` /
                                    :func:`~affirmatrix.proof.persist`
@@ -244,6 +246,19 @@ The write and the removals are not one atomic step. If a run stops between
 them, the case holds the new records and some or all of the vanished ones.
 The next sync over the same stream removes what is left. It does not name
 again what the stopped run removed; the working tree shows that.
+
+:cmd:`edge withdraw` and what it selects from
+---------------------------------------------
+
+:cmd:`edge withdraw` takes affirmations back (:need:`SEG-SREQ-479`; see
+:doc:`affirmation-store-write-face` for the act). It reads the case and no source
+(:need:`SEG-SREQ-483`). So it works when today's documentation build cannot be read. It
+selects from the edges that the case holds and from the affirmed edges that a sync has
+removed. An affirmation of such an edge would count again when the edge comes back.
+
+A selected edge without an affirmation is listed and does not stop the others. The exit
+status is 1 when no selected edge has one. An empty reason is refused
+(:need:`SEG-SREQ-480`): the next reviewer has to know what was wrong.
 
 :cmd:`case rechain` and the acts it may change
 ----------------------------------------------
@@ -460,14 +475,14 @@ holds the files of every end.
 With ``-v``, the row of an edge that is pending or has no last affirmation, of
 any kind, has ``currentContent`` with a list for ``from`` and one for ``to``
 (:need:`SEG-SREQ-392`). An edge has no last affirmation when no review event
-names it. No row has both ``beforeContent`` and ``currentContent``. A list has
-one item ``{name, content, encoding}`` for each named content hash of the
-endpoint, in the form of :cmd:`node show`: both verbs use ``cli/_content.py``.
-``content`` and ``encoding`` are null when the current stream supplies no
-content. When the source cannot read a content, the item also has ``error``, the
-reason. The list is empty for an endpoint that the current stream does not hold.
-The content of a node is read once, only for an edge that is shown, and only
-with ``-v``.
+names it. A pending edge can have one, which a later act has taken back. No row
+has both ``beforeContent`` and ``currentContent``. A list has one item
+``{name, content, encoding}`` for each named content hash of the endpoint, in
+the form of :cmd:`node show`: both verbs use ``cli/_content.py``. ``content``
+and ``encoding`` are null when the current stream supplies no content. When the
+source cannot read a content, the item also has ``error``, the reason. The list
+is empty for an endpoint that the current stream does not hold. The content of a
+node is read once, only for an edge that is shown, and only with ``-v``.
 
 The text report prints for each end the line ``<end>: <identifier>, not
 affirmed on this link`` and then the content, indented by four spaces. With
@@ -551,6 +566,13 @@ The keys describe the recording commit as the commit records it:
 The keys that describe the commit are ``null`` unless the status is
 ``found``. That includes ``signature`` and ``shallow``, and ``signedOffBy`` is
 then an empty list.
+
+When the last affirmation of an edge is withdrawn, the row also has the key
+``withdrawal`` with the keys ``act``, ``role``, ``reason`` and
+``recordedInCaseHistory`` (:need:`SEG-SREQ-482`). The last one has the form above and
+describes the commit that added the act of the withdrawal. One search of the history
+serves both. The text report prints ``withdrawn, as <role>: <reason>`` and the lines of
+that commit below the block of the affirmation.
 
 In the text report the block follows the edge line and comes before the
 comparison lines. A broken edge has no comparison, because an endpoint is

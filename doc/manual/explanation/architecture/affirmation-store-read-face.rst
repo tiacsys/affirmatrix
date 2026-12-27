@@ -27,7 +27,7 @@ content behind them.
 
 The stream it supplies is the *recorded* one: for each edge record the store reads the
 last act that affirms the edge, and gives the edge with the hash of that act. An edge
-that no act affirms is pending. The store never recomputes a hash, because what an edge
+that no act affirms is pending, and so is one whose last affirmation was taken back. The store never recomputes a hash, because what an edge
 was affirmed with is a fact about the past. Comparing that stream against a *current*
 one, which a producer derives from today's content, is the whole of drift detection.
 
@@ -43,6 +43,9 @@ Other queries read the acts too:
 * ``affirmed_edges()`` gives the affirmed edges for which the case holds no edge record,
   because the link has left the sources. If it comes back, it is compared with its last
   affirmation.
+* ``withdrawn_edges()`` gives the edges whose last affirmation a later act has taken back,
+  with this act. ``standing_review_events()`` gives the review events that no later act has
+  taken back. ``review_events()`` gives all of them.
 * ``acts()`` gives the acts in the order of the chain, and ``act_path(act)`` the name of
   the file of an act under the case root, in the form that a repository uses.
 

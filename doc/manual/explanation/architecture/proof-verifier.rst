@@ -52,7 +52,7 @@ Check                   Needs                       What it asks
 ``affirmations``        a case                      Does a review event bind each design edge?
                                                     Does the chain hold the act that the
                                                     package names? (:need:`SEG-SREQ-241`,
-                                                    :need:`SEG-SREQ-474`)
+                                                    :need:`SEG-SREQ-474`, :need:`SEG-SREQ-484`)
 ``build-digests``       documentation builds        Are the given builds the listed ones?
                                                     (:need:`SEG-SREQ-438`)
 ``bundle-digests``      run bundles                 Are the given bundles the listed ones?
@@ -140,6 +140,10 @@ the package was sealed. A strong edge that the readers supply and the package do
 not record keeps the state the readers give it. It shows as an unready edge, and
 the rebuilt report then differs from the recorded one. ``affirmations`` shows the
 affirmations separately, against the case.
+
+``affirmations`` judges the case as it is now. When somebody withdrew the affirmation of a
+design edge after the proof was made, the check fails and names the edge
+(:need:`SEG-SREQ-484`). The package itself does not change.
 
 A run bundle that the outcome extractor refuses ends the verb with exit status 2
 and no report.
