@@ -65,8 +65,14 @@ addopts = "-q"
 line-length = 100
 src = ["src", "tests", "doc"]
 # ruff also formats the Python examples in Markdown files. The agent skills are
-# copies of texts from elsewhere, so they stay as they are.
-extend-exclude = [".claude"]
+# copies of texts from elsewhere, so they stay as they are. The same holds for the
+# files from zdocs, see doc/_static/ORIGIN.md.
+extend-exclude = [
+    ".claude",
+    "doc/_extensions/link_preview.py",
+    "doc/_extensions/need_cards.py",
+    "doc/_extensions/need_layouts.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

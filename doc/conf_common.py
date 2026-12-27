@@ -17,6 +17,7 @@ DOC_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOC_ROOT / "_extensions"))
 
 import docrefs  # noqa: E402
+from need_layouts import need_layout  # noqa: E402
 
 
 def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) -> None:
@@ -41,6 +42,8 @@ def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) 
             "sphinx.ext.intersphinx",
             "sphinx_needs",
             "sphinx_rtd_dark_mode",  # RTD theme + light/dark switcher (firmhold)
+            "need_cards",  # colors of the need cards, and the preview of a link
+            "commands",  # commands in the text shown as code
         ],
         exclude_patterns=["_build"],
         # -- sphinx-needs: shared typed-needs configuration -------------------
@@ -48,12 +51,16 @@ def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) 
         needs_schema_definitions_from_json=str(DOC_ROOT / "schemas.json"),
         needs_build_json=True,
         needs_reproducible_json=True,
+        needs_layouts={"zdocs_card": need_layout()},
+        needs_default_layout="zdocs_card",
         # -- cross-document wiring, derived from the registry ------------------
         intersphinx_mapping=docrefs.intersphinx_for(registry, folder),
         needs_external_needs=docrefs.external_needs_for(registry, folder),
         html_context={"reference_groups": docrefs.nav_groups(registry, folder)},
         html_theme="sphinx_rtd_theme",
         html_theme_options={"logo_only": False, "navigation_depth": 2},
+        html_static_path=[str(DOC_ROOT / "_static")],
+        html_css_files=["zdocs-needs.css", "affirmatrix.css"],
         html_logo=str(DOC_ROOT / "images" / "affirmatrix-logo-small.png"),
         # sphinx_rtd_dark_mode: start light, toggle lives in the sidebar
         default_dark_mode=False,
