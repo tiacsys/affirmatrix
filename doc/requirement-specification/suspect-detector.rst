@@ -70,6 +70,14 @@ act is needed, and none is offered.
    The suspect detector shall leave recorded affirmations unchanged when it
    derives edge states.
 
+.. sreq:: An edge that comes back keeps its last affirmation
+   :id: SEG-SREQ-469
+   :refines: SEG-SYS-005, SEG-SREQ-461
+
+   Where the current stream has an edge that the case no longer holds and
+   that an act of the case affirms, the suspect detector shall derive the
+   state of this edge from the hash that its last act holds.
+
 .. sreq:: Per-hash endpoint comparison against the affirming review event
    :id: SEG-SREQ-128
    :refines: SEG-SYS-003, SEG-UN-057, SEG-UN-069

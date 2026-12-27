@@ -329,6 +329,14 @@ Refines :need:`SEG-US-013`.
 
    A user needs to see whether the history of the case is incomplete.
 
+.. un:: Affirmations by several people at the same time
+   :id: SEG-UN-099
+   :refines: SEG-US-013
+
+   A user needs to affirm links while another person affirms other links of
+   the same case, and to keep the maker, the time and the order of all
+   these affirmations.
+
 The case to read my requirements from my documentation
 ------------------------------------------------------
 

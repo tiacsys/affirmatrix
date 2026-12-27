@@ -7,13 +7,14 @@ A case written before ADR-0013 can hold test outcome nodes and evidence edges.
 The first case sync after the change removes them. The case needs no other
 migration step, and its verdicts do not depend on them.
 
-.. sreq:: A case is brought into being, inspected, synced, refreshed, and trimmed
+.. sreq:: A case is brought into being, inspected, synced, refreshed, trimmed and rechained
    :id: SEG-SREQ-069
    :refines: SEG-SYS-010
 
    The command-line interface shall let the operator bring a case into
    being, inspect it, mirror the current stream into it, refresh its
-   schema copy, and remove named records from it, each as its own verb.
+   schema copy, remove named records from it, and put its acts in one
+   line, each as its own verb.
 
 .. sreq:: case init creates a case
    :id: SEG-SREQ-070
@@ -57,6 +58,14 @@ migration step, and its verdicts do not depend on them.
    supplying one — its record counts, the files of its configuration, and
    whether its configured inputs are readable.
 
+.. sreq:: case check reports the chain of acts
+   :id: SEG-SREQ-466
+   :refines: SEG-SREQ-071, SEG-SREQ-460, SEG-UN-008
+
+   The command-line interface shall have case check report the last act of
+   the chain or, if the acts cannot be read as one chain, the reason, and
+   exit in this case with status 1, its negative verdict.
+
 .. sreq:: case sync writes the derived stream
    :id: SEG-SREQ-072
    :refines: SEG-SREQ-069, SEG-UN-005
@@ -64,13 +73,6 @@ migration step, and its verdicts do not depend on them.
    The command-line interface shall write, in response to case sync, the
    derived stream the suspect detector produces from both record sources,
    never the current stream a producer supplies unmodified.
-
-.. sreq:: Syncing never requests a demotion
-   :id: SEG-SREQ-073
-   :refines: SEG-SREQ-072
-
-   The command-line interface shall never request the demotion of an edge
-   when writing case sync's derived stream to the case.
 
 .. sreq:: An unbuildable current stream stops case sync without a write
    :id: SEG-SREQ-136
@@ -188,3 +190,43 @@ an affirmation be accepted for it.
    If the configured inputs cannot be read, then the command-line interface shall
    have case check report the reason the library gave, in the
    human-readable and in the machine-readable rendering.
+
+Several people affirm at the same time
+--------------------------------------
+
+Two people can start from the same case and each affirm links. Their acts then name
+the same act before them. The person who publishes second rebases their own commits,
+and git runs ``case rechain`` after each commit that it replays:
+
+.. code-block:: console
+
+   $ git fetch
+   $ git rebase '@{upstream}' --exec 'affirmatrix case rechain --case . && git add --all && git commit --amend --no-edit'
+
+An *unpublished act* is an act that no commit of the case holds. If there is none, it is
+an act that the last commit of the case added, unless a branch of another repository
+holds this commit.
+
+.. sreq:: case rechain puts unpublished acts behind the others
+   :id: SEG-SREQ-463
+   :refines: SEG-SREQ-069, SEG-SREQ-457, SEG-UN-099
+
+   The command-line interface shall have case rechain put the unpublished
+   acts of the case behind all other acts, in the order that they had, and
+   change nothing in an act but the name of the act before it.
+
+.. sreq:: case rechain never changes a published act
+   :id: SEG-SREQ-467
+   :refines: SEG-SREQ-463, SEG-SYS-011
+
+   If the acts of the case are not one chain without a change of a published
+   act, then the command-line interface shall change nothing in response to
+   case rechain and exit with status 2, a request it could not judge.
+
+.. sreq:: case rechain names each act that got a new name
+   :id: SEG-SREQ-468
+   :refines: SEG-SREQ-463
+
+   When case rechain has changed the acts of a case, the command-line
+   interface shall state the old and the new name of each changed act or, if
+   it changed none, that there was nothing to change.

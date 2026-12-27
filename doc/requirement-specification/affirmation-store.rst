@@ -90,14 +90,6 @@ case's own copy of the schemas.
    The affirmation store shall change a persisted affirmation record only when
    that change is requested.
 
-.. sreq:: Affirmed standing is never lost by omission
-   :id: SEG-SREQ-051
-   :refines: SEG-SYS-011, SEG-US-010
-
-   If a write would replace an edge record carrying the hash it was affirmed
-   against with a record carrying no such hash, and demotion of that edge was
-   not requested, then the affirmation store shall refuse the write.
-
 .. sreq:: A refused write changes nothing
    :id: SEG-SREQ-378
    :refines: SEG-SYS-011
@@ -126,6 +118,75 @@ case's own copy of the schemas.
 
    If a write names a test outcome node or an edge of kind Confirms, Witnesses
    or Excuses, then the affirmation store shall refuse the write.
+
+Acts of affirmation
+-------------------
+
+One run of a command that affirms is one *act*. An act holds a *review event* for
+each link that the run affirmed. The *chain* of a case is the line of its acts,
+from the first to the last one. ADR-0009 gives the reasons for it.
+
+.. sreq:: An act is a file named by its hash
+   :id: SEG-SREQ-456
+   :refines: SEG-SYS-007, SEG-UN-099
+
+   When a write holds review events, the affirmation store shall persist
+   them as one act in a file of its own, whose name is the SHA-256 of the
+   bytes of the file.
+
+.. sreq:: An act names the act before it
+   :id: SEG-SREQ-457
+   :refines: SEG-SREQ-456
+
+   The affirmation store shall persist with each act the name of the last
+   act that the chain held before it or, for the first act of a case, no
+   such name.
+
+.. sreq:: A changed act is refused
+   :id: SEG-SREQ-458
+   :refines: SEG-SREQ-456, SEG-SREQ-053
+
+   If the SHA-256 of the bytes of an act is not the name of its file, then
+   the affirmation store shall refuse the read, naming the file.
+
+.. sreq:: A missing act is refused
+   :id: SEG-SREQ-459
+   :refines: SEG-SREQ-457, SEG-SREQ-053
+
+   If an act names an act before it that the case does not hold, then the
+   affirmation store shall refuse the read, naming both acts.
+
+.. sreq:: A fork of the chain is refused
+   :id: SEG-SREQ-460
+   :refines: SEG-SREQ-457, SEG-SREQ-053, SEG-UN-099
+
+   If two acts of the case name the same act before them, or two acts name
+   none, then the affirmation store shall refuse the read, naming both acts
+   and the command that puts them in one line.
+
+.. sreq:: The last act of an edge gives its affirmed hash
+   :id: SEG-SREQ-461
+   :refines: SEG-SREQ-457, SEG-SREQ-020
+
+   The affirmation store shall supply each edge record with the hash that
+   the last act in the chain with a review event for this edge holds, and
+   as pending if no act has one.
+
+.. sreq:: An affirmed hash without an act is refused
+   :id: SEG-SREQ-462
+   :refines: SEG-SREQ-461, SEG-SYS-011
+
+   If a write holds an edge record with an affirmed hash that is not the
+   one of the last act for this edge, then the affirmation store shall
+   refuse the write.
+
+.. sreq:: A case of the earlier format is refused
+   :id: SEG-SREQ-464
+   :refines: SEG-SREQ-053
+
+   If a case holds the one document of all review events that an earlier
+   version wrote, then the affirmation store shall refuse to read the case
+   and to write to it, naming the document.
 
 Extraction revisions
 --------------------
