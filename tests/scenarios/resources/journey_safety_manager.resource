@@ -3,6 +3,7 @@ Documentation       The steps of the journey of the safety manager.
 Resource            journey.resource
 
 *** Variables ***
+${TWO DOCUMENTS}     ${REPOSITORY}${/}tests${/}scenarios${/}two-documents
 @{NEED_SCOPE}       --scope    WH-NEED-1    --input    test-run=runs/1-start
 # The six links below the need that the water never boils over.
 @{LINKS_BELOW}      ${REFINEMENT}
@@ -109,6 +110,53 @@ they see who made each change
     ...    Test Engineer: Affirm as test engineer
     ...    Safety Manager: Make the proof
     Lists Should Be Equal    ${changes}    ${expected}
+
+# ---- requirements from two documents -----------------------------------------------
+
+the needs of the water heater in one document, and its requirements in another
+    [Documentation]    Each document is a Sphinx project of its own. The one with the
+    ...    requirements gets the needs of the other one as external needs.
+    A new workspace in state 1-start
+    Remove Directory    ${HEATER}${/}doc    recursive=True
+    Remove Directory    ${WORKSPACE}${/}generated    recursive=True
+    FOR    ${document}    IN    needs    requirements
+        Copy Directory    ${TWO DOCUMENTS}${/}${document}    ${HEATER}${/}doc${/}${document}
+    END
+    Commit All    ${HEATER}    safety manager    Put needs and requirements in two documents
+    FOR    ${document}    IN    needs    requirements
+        Build the document    ${document}
+    END
+    ${revision}=    Git    ${HEATER}    safety manager    rev-parse    HEAD
+    Create File    ${WORKSPACE}${/}generated${/}water-heater.sha    ${revision}
+    Create File    ${WORKSPACE}${/}generated${/}water-heater.dirty
+    Copy Files    ${TWO DOCUMENTS}${/}affirmatrix.yaml
+    ...    ${TWO DOCUMENTS}${/}affirmatrix.local.yaml    ${CASE}
+
+Build the document
+    [Arguments]    ${document}
+    ${result}=    Run Process    ${{sys.executable}}    -m    sphinx    -q    -b    needs
+    ...    -d    ${WORKSPACE}${/}doctrees${/}${document}
+    ...    ${HEATER}${/}doc${/}${document}    ${WORKSPACE}${/}generated${/}${document}
+    ...    timeout=${COMMAND_LIMIT}
+    Should Be Equal As Integers    ${result.rc}    0    msg=${result.stderr}
+
+the safety manager brings both documents into the case
+    Start the case
+
+affirmatrix shows the links from the requirements to the needs
+    ${data}=    Ask for JSON    edge    show
+    Exit Status Should Be    0
+    ${links}=    Named links    ${data}[edges]
+    ${expected}=    Create List    ${REFINEMENT}    WH-REQ-2 Refines WH-NEED-1
+    ...    WH-REQ-3 Refines WH-NEED-2
+    Lists Should Be Equal    ${links}    ${expected}    ignore_order=True
+
+affirmatrix calls no link broken
+    ${states}=    Link states
+    Length Should Be    ${states}    3
+    FOR    ${state}    IN    @{states.values()}
+        Should Be Equal    ${state}    pending
+    END
 
 # ---- an old documentation build ----------------------------------------------------
 
