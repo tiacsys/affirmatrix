@@ -25,32 +25,35 @@ content behind them.
    edges = list(store.edges())
    events = list(store.review_events())
 
-The stream it supplies is the *recorded* one: edge records re-enter the engine
-carrying the link state and edge hash they were last left with, read from the
-record and never recomputed, because what an edge was affirmed with is a fact
-about the past. Comparing that stream against a *current* one — what a producer
-derives from today's content — is the whole of drift detection, and the graph
-builder never learns whether a hash came from disk or from a producer.
+The stream it supplies is the *recorded* one: for each edge record the store reads the
+last act that affirms the edge, and gives the edge with the hash of that act. An edge
+that no act affirms is pending. The store never recomputes a hash, because what an edge
+was affirmed with is a fact about the past. Comparing that stream against a *current*
+one, which a producer derives from today's content, is the whole of drift detection.
 
-``review_events()`` sits deliberately outside the protocol, which carries nodes
-and edges only. Review events are still records the store has written, so they
-are still covered by read-back; they return in the order they were appended,
-because position is a review event's identity and order is therefore the one
-thing the stream must preserve. The record type carries no ordinal field — that
-would be a second spelling of position.
+``review_events()`` is not part of the protocol, which carries nodes and edges only. It
+gives the review events of all acts in the order of the chain. The order is important:
+the last event of an edge decides what the edge is compared with.
 
-Read-face queries serve :cmd:`edge show` and :cmd:`graph status`.
-``latest_review_events()`` gives, for every edge that has an event, its last
-event and the identifier that the events document holds for that event. The
-identifier is the text as written. It is not minted again from the position of
-the event. A search of the history of the case needs the text that the document
-holds. The method reads the document once and validates each entry like every
-other read. A command calls it at most once, whatever the number of edges.
-``latest_review_event(edge)`` gives the last event of one edge, and
-``latest_review_event_identifiers()`` gives the identifiers alone. Each of
-these two reads the document at each call.
-``review_events_path()`` gives the name of the events document under the case
-root, in the form that a repository uses for a path. It reads nothing.
+Other queries read the acts too:
+
+* ``latest_review_events()`` gives the last event of every edge that has one, and the
+  act that holds it. :cmd:`edge show` needs the act to find the commit that added it.
+  ``latest_review_event(edge)`` gives the last event of one edge.
+* ``affirmed_edges()`` gives the affirmed edges for which the case holds no edge record,
+  because the link has left the sources. If it comes back, it is compared with its last
+  affirmation.
+* ``acts()`` gives the acts in the order of the chain, and ``act_path(act)`` the name of
+  the file of an act under the case root, in the form that a repository uses.
+
+Each query reads the files of the acts at the call. A command reads them a fixed number
+of times, whatever the number of edges.
+
+Before it gives anything, the store checks the chain
+(:doc:`affirmation-store-write-face`). It refuses a case in which the name of an act is
+not the hash of its file, or an act before another act is missing, or two acts name the
+same act before them. It also refuses a case that still has the file
+``events/review_events.jsonld`` of an earlier format (:need:`SEG-SREQ-464`).
 
 Every call re-reads the case and keeps nothing, so the stream reflects the case
 as it stands now, and a case edited between two reads is seen as edited. Kinds

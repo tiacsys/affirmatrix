@@ -115,5 +115,10 @@ the person who affirmed. This changes three points above.
   changes the commit identifier, the committer and the commit date. It keeps the
   author and the author date.
 
+The read has one more purpose. :cmd:`affirmatrix case rechain` puts acts that are not
+yet published behind the published ones. For this it reads which acts the last commit
+added, and which remote-tracking branches contain that commit. It asks no other
+repository.
+
 What the report claims does not change. Author and committer are text that a person
 set, so the report still says "recorded in the case history as".

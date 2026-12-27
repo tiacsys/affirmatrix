@@ -40,8 +40,8 @@ only, so you start the lineage yourself and mount it:
    $ git switch main
    $ git worktree add case case
 
-``case/`` is where the store lives: node and edge records, review events,
-proofs. Everything the tool writes lands here as plain files; everything
+``case/`` is where the store lives: node and edge records, acts of
+affirmation, proofs. Everything the tool writes lands here as plain files; everything
 that makes those files *count* is a git commit you make yourself. That
 division is the deepest rule in the design — the tool computes, a human
 affirms — and you will feel it in every tutorial that follows.
@@ -115,20 +115,23 @@ Check the case
 .. code-block:: console
 
    $ affirmatrix case check --current tests/fixtures/would_be_store
-   layout: edges, events, nodes, proofs, schema
+   layout: acts, edges, nodes, proofs, schema
    missing schemas: (none)
    record counts: nodes 0, edges 0, review events 0
+   last act: (none)
    configuration: case/affirmatrix.yaml
    producer readable: True
    $ echo $?
    0
 
-:cmd:`case check` reports five judgements about the case, not one verdict
+:cmd:`case check` reports six judgements about the case, not one verdict
 about its content: the layout it finds, its schema set — naming any
-schema missing rather than supplying one — its record counts, the
+schema missing rather than supplying one — its record counts, the last act of
+affirmation, the
 configuration files it read, and whether the source of the records is
 readable (:need:`SEG-SREQ-071`). It exits 0 only while every declared schema
-is present and the records are readable; every other outcome is 1.
+is present, the records are readable and the acts form one chain; every other
+outcome is 1.
 
 Commit the layout
 -----------------
