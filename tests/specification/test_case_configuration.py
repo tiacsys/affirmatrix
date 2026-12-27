@@ -11,9 +11,7 @@ command line, as an operator would, on a workspace of the water-heater example
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -24,11 +22,11 @@ import yaml
 import case_configuration
 from affirmatrix import case as store
 from affirmatrix import config
-from affirmatrix.cli import main
+
+from . import heater_support as support
 
 PROJECT, LOCAL = case_configuration.PROJECT, case_configuration.LOCAL
 NAMESPACE = "https://example.org/water-heater/"
-_SCRIPT = Path(__file__).resolve().parents[2] / "examples" / "water-heater" / "workspace.py"
 _BUILD = {"kind": "docs-build", "built-from": ["code"]}
 _RUN = {"kind": "verification-run", "tested": "code"}
 _NEEDS = {
@@ -64,10 +62,6 @@ def _refusal(root: Path, **given: Any) -> str:
     with pytest.raises(config.ConfigError) as refused:
         config.load(root, **given)
     return str(refused.value)
-
-
-def _files(root: Path) -> dict[str, bytes]:
-    return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
 # --- the loader --------------------------------------------------------------
@@ -457,27 +451,7 @@ def test_an_entry_says_which_repository_holds_its_text_and_its_code(tmp_path: Pa
 @pytest.fixture
 def heater(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> Path:
     """A workspace of the water-heater example in its first state, with the case synced."""
-    for name in [name for name in os.environ if name.startswith("GIT_")]:
-        monkeypatch.delenv(name)
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    spec = importlib.util.spec_from_file_location("water_heater_workspace", _SCRIPT)
-    assert spec is not None and spec.loader is not None
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
-    script.set_up(tmp_path, "1-start")
-    monkeypatch.chdir(tmp_path)
-    assert main(["case", "init"]) == 0
-    assert main(["case", "sync"]) == 0
-    capsys.readouterr()
-    return tmp_path
-
-
-def _run(capsys, *argv: str) -> tuple[int, str]:
-    capsys.readouterr()
-    status = main(list(argv))
-    captured = capsys.readouterr()
-    return status, captured.out + captured.err
+    return support.open_case(tmp_path, monkeypatch, capsys)
 
 
 def test_every_identifier_of_a_case_starts_with_its_namespace(heater: Path, capsys) -> None:
@@ -492,7 +466,7 @@ def test_every_identifier_of_a_case_starts_with_its_namespace(heater: Path, caps
     """
     link = ["--kind", "Refines", "--from", "WH-REQ-1", "--to", "WH-NEED-1"]
     role = ["--role", "requirements engineer", "--reason", "ok"]
-    assert _run(capsys, "edge", "affirm", *link, *role)[0] == 0
+    assert support.run(capsys, "edge", "affirm", *link, *role)[0] == 0
 
     seen = 0
     for document in (*heater.glob("case/nodes/*"), *heater.glob("case/edges/*")):
@@ -543,12 +517,12 @@ def test_case_init_needs_a_namespace_only_for_a_new_case(
     """
     monkeypatch.chdir(tmp_path)
 
-    status, text = _run(capsys, "case", "init")
+    status, text = support.run(capsys, "case", "init")
     assert status == 2 and "--namespace" in text
-    assert not _files(tmp_path)
+    assert not support.files(tmp_path)
 
-    assert _run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
-    before = _files(tmp_path)
+    assert support.run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
+    before = support.files(tmp_path)
     assert yaml.safe_load(before[f"case/{PROJECT}"])["namespace"] == NAMESPACE
 
     for arguments, expected in (
@@ -556,8 +530,8 @@ def test_case_init_needs_a_namespace_only_for_a_new_case(
         (["--namespace", NAMESPACE], 0),
         (["--namespace", "https://example.org/kettle/"], 2),
     ):
-        assert _run(capsys, "case", "init", *arguments)[0] == expected, arguments
-        assert _files(tmp_path) == before
+        assert support.run(capsys, "case", "init", *arguments)[0] == expected, arguments
+        assert support.files(tmp_path) == before
 
 
 def test_case_init_writes_the_schema_version(
@@ -570,7 +544,7 @@ def test_case_init_writes_the_schema_version(
     """
     monkeypatch.chdir(tmp_path)
 
-    assert _run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
+    assert support.run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
 
     layer = yaml.safe_load((tmp_path / "case" / PROJECT).read_text(encoding="utf-8"))
     assert layer == {"schema-version": 1, "namespace": NAMESPACE}
@@ -602,13 +576,13 @@ def test_git_ignores_the_local_layer_of_a_case(
         done = subprocess.run(["git", "-C", str(root), "check-ignore", "--quiet", name])
         return done.returncode == 0
 
-    assert _run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
+    assert support.run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
     assert ignored(LOCAL) and not ignored(PROJECT)
     if held is not None:
         assert ignored("a.swp") and ignored("build/a")
 
     (root / ".gitignore").unlink()
-    assert _run(capsys, "config", "locate")[0] == 0
+    assert support.run(capsys, "config", "locate")[0] == 0
     assert ignored(LOCAL)
 
 
@@ -629,7 +603,7 @@ def test_config_locate_adds_the_missing_entries_and_keeps_the_rest(heater: Path,
     path = heater / "case" / LOCAL
     path.unlink()
 
-    status, text = _run(capsys, "config", "locate")
+    status, text = support.run(capsys, "config", "locate")
     assert status == 0
     names = {"water-heater", "docs-build", "test-run"}
     assert yaml.safe_load(path.read_text(encoding="utf-8")) == dict.fromkeys(names)
@@ -637,7 +611,7 @@ def test_config_locate_adds_the_missing_entries_and_keeps_the_rest(heater: Path,
 
     mine = "# my machine\ndocs-build: ../generated   # the build of today\n"
     path.write_text(mine, encoding="utf-8")
-    status, text = _run(capsys, "config", "locate")
+    status, text = support.run(capsys, "config", "locate")
     assert status == 0
     written = path.read_text(encoding="utf-8")
     assert written.startswith(mine)
@@ -645,7 +619,7 @@ def test_config_locate_adds_the_missing_entries_and_keeps_the_rest(heater: Path,
     assert yaml.safe_load(written) == expected
     assert "test-run (" in text and "docs-build (" not in text
 
-    assert _run(capsys, "config", "locate")[0] == 0
+    assert support.run(capsys, "config", "locate")[0] == 0
     assert path.read_text(encoding="utf-8") == written
 
 
@@ -664,18 +638,15 @@ def test_the_input_option_locates_an_input_for_one_invocation(heater: Path, caps
     """
     path = heater / "case" / LOCAL
     path.write_text("water-heater: ../water-heater\ndocs-build: ../gone\n", encoding="utf-8")
-    assert _run(capsys, "graph", "status")[0] == 2
+    assert support.run(capsys, "graph", "status")[0] == 2
 
-    assert _run(capsys, "graph", "status", "--input", "docs-build=generated")[0] == 0
+    assert support.run(capsys, "graph", "status", "--input", "docs-build=generated")[0] == 0
     assert "../gone" in path.read_text(encoding="utf-8")
 
     twice = ("docs-build=generated", "docs-build=other")
     for entries in (("docs-build=",), ("=generated",), ("docs-build",), twice):
         options = [word for entry in entries for word in ("--input", entry)]
-        try:
-            status, text = _run(capsys, "graph", "status", *options)
-        except SystemExit as stopped:
-            status, text = stopped.code, capsys.readouterr().err
+        status, text = support.run(capsys, "graph", "status", *options)
         assert status == 2, entries
         assert "--input" in text or "docs-build" in text, entries
 
@@ -695,10 +666,10 @@ def test_an_input_that_is_needed_and_has_no_location_is_named(heater: Path, caps
     path.write_text("water-heater: ../water-heater\ndocs-build:\n", encoding="utf-8")
 
     for command in (["case", "sync"], ["graph", "status"], ["edge", "show"]):
-        status, text = _run(capsys, *command)
+        status, text = support.run(capsys, *command)
         assert status == 2, command
         assert all(part in text for part in ("'docs-build'", LOCAL, "--input")), text
-    assert _run(capsys, "graph", "check")[0] == 0
+    assert support.run(capsys, "graph", "check")[0] == 0
 
 
 def test_a_run_without_a_location_is_named_and_stops_a_proof(heater: Path, capsys) -> None:
@@ -714,20 +685,20 @@ def test_a_run_without_a_location_is_named_and_stops_a_proof(heater: Path, capsy
     :verifies: SEG-SREQ-422
     :test-id: SEG-TS-569
     """
-    status, text = _run(capsys, "graph", "status")
+    status, text = support.run(capsys, "graph", "status")
     assert status == 0
     assert "test-run" in text
-    document = json.loads(_run(capsys, "graph", "status", "--json")[1])
+    document = json.loads(support.run(capsys, "graph", "status", "--json")[1])
     assert document["runsWithoutLocation"] == ["test-run"]
 
     for verb in ("check", "generate"):
-        status, text = _run(capsys, "proof", verb, "--scope", "WH-NEED-1")
+        status, text = support.run(capsys, "proof", verb, "--scope", "WH-NEED-1")
         assert status == 2, verb
         assert "test-run" in text
     assert not list((heater / "case" / "proofs").iterdir())
 
     located = ["--input", "test-run=runs/1-start"]
-    document = json.loads(_run(capsys, "graph", "status", "--json", *located)[1])
+    document = json.loads(support.run(capsys, "graph", "status", "--json", *located)[1])
     assert document["runsWithoutLocation"] == []
 
 
@@ -784,7 +755,7 @@ def test_runs_of_two_repositories_are_refused(heater: Path, capsys) -> None:
     case_configuration.edit(heater / "case", change)
 
     for command in (["graph", "status"], ["proof", "check", "--scope", "WH-NEED-1"]):
-        status, text = _run(capsys, *command)
+        status, text = support.run(capsys, *command)
         assert status == 2, command
         assert "water-heater" in text and "pump" in text
 
@@ -801,7 +772,7 @@ def test_config_show_reports_the_configuration(heater: Path, capsys) -> None:
     :verifies: SEG-SREQ-423
     :test-id: SEG-TS-572
     """
-    status, text = _run(capsys, "config", "show", "--json")
+    status, text = support.run(capsys, "config", "show", "--json")
     assert status == 0
     document = json.loads(text)
 
@@ -821,6 +792,6 @@ def test_config_show_reports_the_configuration(heater: Path, capsys) -> None:
     assert records["Requirement"] == records["Implementation"] == ["docs-build"]
     assert records["TestOutcome"] == ["test-run"]
 
-    status, text = _run(capsys, "config", "show")
+    status, text = support.run(capsys, "config", "show")
     assert status == 0
     assert all(part in text for part in (NAMESPACE, *inputs, "no location"))

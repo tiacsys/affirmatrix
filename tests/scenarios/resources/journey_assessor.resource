@@ -4,7 +4,7 @@ Documentation       The steps of the journey of the assessor. The assessor works
 Resource            journey.resource
 
 *** Variables ***
-@{NEEDS_MORE}       affirmations    bundle-digests    design-guard    rebuilt-evidence    snapshot-id
+@{NEEDS_MORE}       affirmations    build-digests    bundle-digests    design-guard    rebuilt-evidence    snapshot-id
 
 *** Keywords ***
 a proof package that the safety manager has sent
@@ -33,7 +33,7 @@ affirmatrix confirms the package, and names the checks that need more than the p
     Should Be Equal As Integers    ${VERIFIED}    0
     The statuses of the checks should be    ${CHECKS}
     ...    root=passed    identity=passed    agreement=passed    unblocked=passed
-    ...    affirmations=not made    bundle-digests=not made    design-guard=not made
+    ...    affirmations=not made    build-digests=not made    bundle-digests=not made    design-guard=not made
     ...    rebuilt-evidence=not made    snapshot-id=not made    sibling-digests=not made
     ${needing}=    Evaluate    [n for n, c in $CHECKS.items() if c['detail'].startswith('the check needs')]
     Lists Should Be Equal    ${needing}    ${NEEDS_MORE}    ignore_order=True
@@ -45,7 +45,8 @@ the assessor also gets the project, the test runs and the case, and verifies aga
     Copy Directory    ${SENDER}    ${received}
     Set Test Variable    ${WORKSPACE}    ${received}
     Set Test Variable    ${PACKAGE}    ${DESK}${/}${SNAPSHOT}
-    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=runs/1-start    --affirmations
+    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=runs/1-start
+    ...    --input    docs-build=generated    --affirmations
     Set Test Variable    ${CHECKS}    ${checks}
     Set Test Variable    ${VERIFIED}    ${RESULT.rc}
 
@@ -54,6 +55,7 @@ affirmatrix confirms that every result comes from a recorded test run
     Should Be Equal    ${CHECKS}[bundle-digests][status]    passed
     Should Be Equal    ${CHECKS}[bundle-digests][detail]    all 1 listed run bundles are given
     Should Be Equal    ${CHECKS}[rebuilt-evidence][status]    passed
+    Should Be Equal    ${CHECKS}[build-digests][status]    passed
 
 affirmatrix confirms that a person affirmed every link in the package
     Should Be Equal    ${CHECKS}[affirmations][status]    passed

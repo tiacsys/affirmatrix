@@ -1,7 +1,8 @@
 """Generate the files of the water-heater example that are checked in.
 
 For each state: the sphinx-needs export and the Doxygen XML (``generated/``),
-and the run bundle of the C tests (``test-run/``). The script works in a
+and the run bundle of the C tests (``test-run/``). Both name the commit that they
+were made from. The script works in a
 temporary directory, then replaces those two directories::
 
     python generate.py          # write the files
@@ -68,7 +69,8 @@ def generate(out: Path, tools: dict[str, str]) -> None:
             _export_needs(project, build, out / state / "generated")
             _export_code(project, out / state / "generated", tools["doxygen"])
             _run_tests(project, build, out / state / "test-run", state, tools["C compiler"])
-            _record_checkout(project, out / state / "test-run", revision)
+            for part in ("generated", "test-run"):
+                _record_checkout(project, out / state / part, revision)
 
 
 def _export_needs(project: Path, build: Path, target: Path) -> None:
@@ -119,11 +121,11 @@ def _run_tests(project: Path, build: Path, bundle: Path, state: str, compiler: s
     _write(bundle / "command.txt", f"cc -Iinclude {' '.join(sources)} -o test_heater\n")
 
 
-def _record_checkout(project: Path, bundle: Path, revision: str) -> None:
-    """The revision of the project, and its status: empty when the run changed nothing."""
-    _write(bundle / f"{workspace.PROJECT}.sha", f"{revision}\n")
+def _record_checkout(project: Path, target: Path, revision: str) -> None:
+    """The revision of the project, and its status: empty when nothing in it changed."""
+    _write(target / f"{workspace.PROJECT}.sha", f"{revision}\n")
     changes = workspace.git(project, "status", "--porcelain")
-    _write(bundle / f"{workspace.PROJECT}.dirty", f"{changes}\n" if changes else "")
+    _write(target / f"{workspace.PROJECT}.dirty", f"{changes}\n" if changes else "")
 
 
 def differences(out: Path) -> list[str]:

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from affirmatrix import drift, graph, proof
 from affirmatrix.case import AffirmationStore
-from affirmatrix.cli import _judgement, _outcome
+from affirmatrix.cli import _builds, _judgement, _outcome
 from affirmatrix.config import Config
 from affirmatrix.sources import SourceError, composed
 
@@ -96,6 +96,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     :implements: SEG-SREQ-094
     :implements: SEG-SREQ-226
     :implements: SEG-SREQ-229
+    :implements: SEG-SREQ-437
     :implements: SEG-SREQ-231
     """
     built, current, error_status = _build(args, config, store)
@@ -112,13 +113,21 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
         else store
     )
     try:
+        documentation_builds = (
+            composed.documentation_builds(current.config) if current.builds else ()
+        )
+    except SourceError as error:
+        _outcome.render_refusal(str(error), as_json=args.json)
+        return _outcome.exit_for(_outcome.INDETERMINATE)
+    try:
         package = proof.assemble(
             built,
             args.scope,
             snapshot_timestamp=_judgement.resolve_timestamp(args.timestamp),
             evaluation_date=_judgement.resolve_evaluation_date(args.evaluation_date),
             current_revision=gate_revision,
-            evidence_bundles=composed.evidence_bundles(current),
+            evidence_bundles=composed.evidence_bundles(current.stream),
+            documentation_builds=documentation_builds,
         )
     except proof.ScopeError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
@@ -196,6 +205,7 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
             directory,
             config=config,
             runs=() if config is None else _judgement.runs_given(config),
+            builds=() if config is None else _judgement.builds_given(config),
             case=store if args.affirmations else None,
         )
     except (SourceError, graph.GraphError) as error:
@@ -253,6 +263,9 @@ def _print_summary(summary: proof.Summary) -> None:
     print(f"total: {'yes' if summary.total else 'no'}")
     bundles = ", ".join(summary.run_bundles) if summary.run_bundles else "not recorded"
     print(f"run bundles: {bundles}")
+    builds = summary.documentation_builds
+    listed = "not recorded" if builds is None else ", ".join(builds) or "none"
+    print(f"documentation builds: {listed}")
     print(f"findings: {len(summary.findings)}")
     for finding in summary.findings:
         print(f"  {finding['severity']}: {finding['condition']} ({finding['subject']})")
@@ -266,22 +279,38 @@ def _print_summary(summary: proof.Summary) -> None:
         print(f"    outcomes: {outcomes or 'none'}")
 
 
+def _refuse_uncommitted_case(store: AffirmationStore) -> None:
+    """Refuse a case whose records came from a build with uncommitted changes.
+
+    :implements: SEG-SREQ-434
+    """
+    held = store.uncommitted_builds()
+    if held:
+        raise _judgement.JudgementError(
+            f"the case at {store.root} holds records from a documentation build that was made "
+            f"with uncommitted changes ({', '.join(held)}); run case sync with a build that "
+            "was made without them"
+        )
+
+
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
     """The built graph and the current stream, or ``(None, None, exit_status)`` on refusal.
 
     Both proof verbs judge test evidence, so the current stream includes every
     declared verification run. A run without a location, and one that is refused,
-    ends the verb here.
+    ends the verb here. So does a documentation build that nobody can make again.
     """
     try:
         runs, missing = _judgement.split_runs(args.current, config)
         _judgement.require_runs(missing, config)
-        current = _judgement.resolve_current(args.current, config, runs=runs)
-    except _judgement.JudgementError as error:
+        current = _judgement.resolve_current(args, config, runs=runs)
+        _builds.refuse_uncommitted(current.builds)
+        _refuse_uncommitted_case(store)
+    except (_judgement.JudgementError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return None, None, _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        derivation = drift.derive(recorded=store, current=current)
+        derivation = drift.derive(recorded=store, current=current.stream)
         built = graph.build(derivation)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)

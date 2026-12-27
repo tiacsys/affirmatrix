@@ -449,4 +449,8 @@ def supply(monkeypatch: pytest.MonkeyPatch, source: ListedSource) -> None:
     """
     from affirmatrix.cli import _judgement
 
-    monkeypatch.setattr(_judgement, "resolve_current", lambda *args, **kwargs: source)
+    monkeypatch.setattr(
+        _judgement,
+        "resolve_current",
+        lambda args, config, **kwargs: _judgement.Current(source, config),
+    )

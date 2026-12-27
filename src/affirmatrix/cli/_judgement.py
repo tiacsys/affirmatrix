@@ -11,13 +11,15 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from affirmatrix.cli import _repository
+from affirmatrix.cli import _builds, _repository
 from affirmatrix.config import LOCAL_FILE, Config, InputKind
 from affirmatrix.records import NodeRecord, RecordSource
 from affirmatrix.sources import SourceError, composed
+from affirmatrix.sources.builds import BuildRecord
 from affirmatrix.sources.store import StoreLoader
 
 
@@ -53,6 +55,7 @@ def resolve_revision(node: NodeRecord, *, config: Config, given: str | None, lab
     :implements: SEG-SREQ-108
     :implements: SEG-SREQ-110
     :implements: SEG-SREQ-363
+    :implements: SEG-SREQ-429
 
     ``given`` overrides discovery entirely when present
     (:func:`_given_revision`). Otherwise, where the node's anchors name a
@@ -60,7 +63,9 @@ def resolve_revision(node: NodeRecord, *, config: Config, given: str | None, lab
     revision is discovered and the anchored paths checked clean before it is
     trusted (SEG-SREQ-108);
     lacking a mapped repository, a revision must be given explicitly
-    (SEG-SREQ-110). A repository that cannot be read is refused, naming the
+    (SEG-SREQ-110). Where the operator accepted an older documentation build, the
+    content was read at the commit of the build, so that commit is the revision. A
+    repository that cannot be read is refused, naming the
     repository as the configuration names it and giving the reason; the read
     comes before anything is written, so the refusal writes nothing.
     """
@@ -73,6 +78,8 @@ def resolve_revision(node: NodeRecord, *, config: Config, given: str | None, lab
             f"{label}: {_no_repository(repository_name, config)}; "
             "a revision must be given explicitly (--revision)"
         )
+    if repository_name in config.commits:
+        return config.commits[repository_name]
     anchored_paths = [Path(anchor.path) for anchor in node.content_anchors.values()]
     try:
         revision = _repository.discover_revision(repository_path)
@@ -238,11 +245,16 @@ def given_locations(entries: Sequence[str]) -> dict[str, Path]:
 
 def runs_given(config: Config) -> tuple[str, ...]:
     """The verification runs whose location this command line gives, in name order."""
-    return tuple(
-        name
-        for name in sorted(config.given)
-        if config.inputs[name].kind is InputKind.VERIFICATION_RUN
-    )
+    return _given(config, InputKind.VERIFICATION_RUN)
+
+
+def builds_given(config: Config) -> tuple[str, ...]:
+    """The documentation builds whose location this command line gives, in name order."""
+    return _given(config, InputKind.DOCS_BUILD)
+
+
+def _given(config: Config, kind: InputKind) -> tuple[str, ...]:
+    return tuple(name for name in sorted(config.given) if config.inputs[name].kind is kind)
 
 
 def split_runs(current: str | None, config: Config) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -279,28 +291,58 @@ def require_runs(missing: Sequence[str], config: Config) -> None:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class Current:
+    """The current stream of one command, and how its sources are read.
+
+    ``config`` is the configuration to resolve revisions with: it names the commit of
+    each repository that an accepted build describes. ``builds`` says from which
+    commit each documentation build is, and is empty for a given stream.
+    """
+
+    stream: RecordSource
+    config: Config
+    builds: tuple[BuildRecord, ...] = ()
+
+
 def resolve_current(
-    current: str | None, config: Config, *, runs: Sequence[str] = ()
-) -> RecordSource:
+    args: argparse.Namespace, config: Config, *, runs: Sequence[str] = ()
+) -> Current:
     """The producer supplying the current stream: given, configured, or refused.
 
     :implements: SEG-SREQ-142
     :implements: SEG-SREQ-229
 
-    ``current`` names a store of stand-in records explicitly and wins when given.
-    Otherwise the producer is composed from the locators of the configuration.
-    ``runs`` are the names of the verification runs to read, and a verb that names
-    none reads none. Absent all of them, or when a configured input cannot be
-    read, the request cannot be judged — every such failure is a source error,
-    folded into one exception here rather than asking each call site to catch
-    several.
+    ``--current`` names a store of stand-in records explicitly and wins when given.
+    Otherwise the producer is composed from the locators of the configuration, after
+    each documentation build is compared with the current commit of its repository
+    (:mod:`affirmatrix.cli._builds`). ``runs`` are the names of the verification runs
+    to read, and a verb that names none reads none. Absent all of them, or when a
+    configured input cannot be read, the request cannot be judged — every such
+    failure is a source error, folded into one exception here rather than asking
+    each call site to catch several.
     """
+    accepted = getattr(args, "accept_build", None)
     try:
-        if current is not None:
-            return StoreLoader(root=Path(current))
-        return composed.from_config(config, runs=runs)
+        if args.current is not None:
+            if accepted:
+                raise SourceError(
+                    "--accept-build and --current are both given; a given stream "
+                    "comes from no documentation build"
+                )
+            return Current(StoreLoader(root=Path(args.current)), config)
+        settled, records = _builds.settle(config, accepted)
+        return Current(composed.from_config(settled, runs=runs, read_at=_read_at), settled, records)
     except SourceError as error:
         raise JudgementError(str(error)) from error
+
+
+def _read_at(repository: Path, commit: str, path: Path) -> bytes:
+    """A file as a commit holds it, for the readers of the library, which run no git."""
+    try:
+        return _repository.read_before_content(repository, commit, path)
+    except _repository.RepositoryError as error:
+        raise SourceError(f"at {commit}: {error}") from error
 
 
 def resolve_evaluation_date(given: str | None) -> date:
@@ -317,8 +359,10 @@ def resolve_timestamp(given: str | None) -> datetime:
 
 
 __all__ = [
+    "Current",
     "JudgementError",
     "add_input_argument",
+    "builds_given",
     "check_role",
     "endpoint_repository_name",
     "given_locations",

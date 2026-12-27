@@ -144,15 +144,15 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         return _refuse(f"the case {problem} with the identifier {local_id!r}", args)
     recorded = held[0]
     try:
-        current = _judgement.resolve_current(args.current, config)
-        found = [node for node in current.nodes() if node.local_id == local_id]
+        current = _judgement.resolve_current(args, config)
+        found = [node for node in current.stream.nodes() if node.local_id == local_id]
         if len(found) > 1:
             return _refuse(
                 f"the current stream holds more than one node with the identifier {local_id!r}",
                 args,
             )
         now = found[0] if found else None
-        shown = _shown(recorded, now, current, config)
+        shown = _shown(recorded, now, current.stream, current.config)
     except (_judgement.JudgementError, SourceError) as error:
         return _refuse(str(error), args)
     if args.json:
@@ -218,7 +218,9 @@ def _checkouts(now: NodeRecord | None, config: Config) -> Mapping[str, _Checkout
             checkouts[name] = _Checkout(name, configured=False)
             continue
         try:
-            state = _extraction.read_repository(location, _extraction.anchored_paths(now, name))
+            state = _extraction.read_repository(
+                location, _extraction.anchored_paths(now, name), config.commits.get(name)
+            )
         except _repository.RepositoryError as error:
             checkouts[name] = _Checkout(name, configured=True, error=str(error))
         else:

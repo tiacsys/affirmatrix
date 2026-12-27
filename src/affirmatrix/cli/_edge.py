@@ -20,6 +20,7 @@ from collections.abc import Hashable, Mapping
 from affirmatrix import affirmation, drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import (
+    _builds,
     _changes,
     _content,
     _extraction,
@@ -102,6 +103,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     built, current, error_status = _build(args, config, store)
     if built is None:
         return error_status
+    config = current.config
     selector = _selector.selector_from_args(args)
     matched = _selector.select(built.edges, selector, built)
     if not matched:
@@ -120,7 +122,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         [latest[reference][0] for reference in references if reference in latest],
     )
     changes = _changes.ContentChanges(config)
-    contents = _content.CurrentContent(built, current)
+    contents = _content.CurrentContent(built, current.stream)
     rows = [
         _shown(built, edge, history, latest, changes, contents, verbose=args.verbose)
         for edge in matched
@@ -161,6 +163,9 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     After the affirmed lines, one line names each repository that has node
     records written without a revision.
 
+    A documentation build that was made with uncommitted changes gives no revision
+    either, so without ``--revision`` it refuses the request (SEG-SREQ-435).
+
     Node records, edge records and review events go to the store in one write.
     So a record that the store refuses keeps all of them out.
     """
@@ -168,9 +173,18 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
     if selector.is_empty():
         _outcome.render_refusal("edge affirm requires an explicit selector", as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
-    built, _, error_status = _build(args, config, store)
+    built, current, error_status = _build(args, config, store)
     if built is None:
         return error_status
+    config = current.config
+    if args.revision is None:
+        try:
+            _builds.refuse_uncommitted(current.builds)
+        except SourceError as error:
+            _outcome.render_refusal(
+                f"{error}; a revision must be given explicitly (--revision)", as_json=args.json
+            )
+            return _outcome.exit_for(_outcome.INDETERMINATE)
     matched = _selector.select(built.edges, selector, built)
     if not matched:
         _outcome.render_refusal("the selector matched no edge", as_json=args.json)
@@ -250,12 +264,12 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
     """The built graph and the current stream, or ``(None, None, exit_status)`` on refusal."""
     try:
-        current = _judgement.resolve_current(args.current, config)
+        current = _judgement.resolve_current(args, config)
     except _judgement.JudgementError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return None, None, _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        derivation = drift.derive(recorded=store, current=current)
+        derivation = drift.derive(recorded=store, current=current.stream)
         built = graph.build(derivation)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)

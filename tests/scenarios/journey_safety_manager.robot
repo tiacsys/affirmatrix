@@ -49,7 +49,7 @@ A safety manager does not mistake an old documentation build for the current one
     ...
     ...    :test-id: SEG-SC-013
     ...    :verifies: SEG-US-002
-    [Tags]    SEG-SC-013    SEG-US-002    target
+    [Tags]    SEG-SC-013    SEG-US-002
     Given the limit is lowered to 85 °C, and the documentation build is from before this change
     When the safety manager brings the documentation build into the case
     Then affirmatrix refuses it, and names the revision of the build and the current revision

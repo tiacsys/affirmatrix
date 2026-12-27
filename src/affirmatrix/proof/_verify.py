@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -58,6 +58,7 @@ CHECK_NAMES = (
     "agreement",
     "unblocked",
     "affirmations",
+    "build-digests",
     "bundle-digests",
     "design-guard",
     "rebuilt-evidence",
@@ -126,6 +127,7 @@ def verify(
     *,
     config: Config | None = None,
     runs: Sequence[str] = (),
+    builds: Sequence[str] = (),
     case: AffirmationStore | None = None,
 ) -> Verification:
     """Check the evidence package in a directory, and report every check by name.
@@ -134,7 +136,8 @@ def verify(
 
     ``package`` is the directory of a package. ``runs`` are the names of the
     verification runs the operator gives, located by ``config``; without any, the
-    four bundle checks are not made.
+    four bundle checks are not made. ``builds`` are the names of the documentation
+    builds the operator gives; without any, their digests are not checked.
     ``config`` supplies the readers for the design guard and the rebuild, and
     ``case`` supplies the review events for the affirmations check; a check
     that needs a missing one is not made, or not judged when it was asked for.
@@ -151,6 +154,7 @@ def verify(
         "agreement": _check_agreement(stored),
         "unblocked": _check_unblocked(stored),
         "affirmations": _check_affirmations(stored, case),
+        "build-digests": _build_digests(stored, config, builds),
         **_bundle_checks(stored, config, runs),
         "sibling-digests": Check(
             "sibling-digests",
@@ -421,6 +425,21 @@ def _bundle_checks(
     }
 
 
+def _build_digests(stored: StoredPackage, config: Config | None, builds: Sequence[str]) -> Check:
+    """The digests of the given documentation builds are the digests the package lists.
+
+    :implements: SEG-SREQ-438
+    """
+    name = "build-digests"
+    if config is None or not builds:
+        reason = "the check needs documentation builds, and none is given"
+        return Check(name, CheckStatus.NOT_MADE, reason)
+    located = [config.locations[build] for build in builds]
+    return _compare_digests(
+        name, "documentation builds", stored.manifest.get("documentationBuilds", ()), located
+    )
+
+
 def _check_bundle_digests(stored: StoredPackage, bundles: Sequence[Path]) -> Check:
     """The digests of the given run bundles are the digests the package lists.
 
@@ -430,27 +449,32 @@ def _check_bundle_digests(stored: StoredPackage, bundles: Sequence[Path]) -> Che
     A bundle the package does not list is a mismatch, and a mismatch outranks
     a listed bundle that is not given: a different bundle is a different claim.
     """
-    listed = set(stored.manifest.get("runBundles", ()))
-    given = {bundle_digest(bundle): bundle for bundle in bundles}
+    return _compare_digests(
+        "bundle-digests", "run bundles", stored.manifest.get("runBundles", ()), bundles
+    )
+
+
+def _compare_digests(
+    name: str, what: str, recorded: Iterable[str], directories: Sequence[Path]
+) -> Check:
+    """One check that the given directories are the ones whose digests the package lists."""
+    listed = set(recorded)
+    given = {bundle_digest(directory): directory for directory in directories}
     unlisted = sorted(set(given) - listed)
     if unlisted:
         names = [f"{digest} ({given[digest]})" for digest in unlisted]
         suffix = "" if listed else "; the package lists no digest"
         return Check(
-            "bundle-digests",
-            CheckStatus.FAILED,
-            f"the package does not list: {_listed(names)}{suffix}",
+            name, CheckStatus.FAILED, f"the package does not list: {_listed(names)}{suffix}"
         )
     missing = sorted(listed - set(given))
     if missing:
         return Check(
-            "bundle-digests",
+            name,
             CheckStatus.NOT_JUDGED,
-            f"the package lists run bundles that are not given: {_listed(missing)}",
+            f"the package lists {what} that are not given: {_listed(missing)}",
         )
-    return Check(
-        "bundle-digests", CheckStatus.PASSED, f"all {len(listed)} listed run bundles are given"
-    )
+    return Check(name, CheckStatus.PASSED, f"all {len(listed)} listed {what} are given")
 
 
 def _check_design_guard(stored: StoredPackage, config: Config) -> Check:

@@ -85,8 +85,16 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 
 from affirmatrix import taxonomy
-from affirmatrix.case import _atomic, _configuration, _documents, _layout, _validation
+from affirmatrix.case import (
+    _atomic,
+    _configuration,
+    _documents,
+    _layout,
+    _uncommitted,
+    _validation,
+)
 from affirmatrix.case._errors import AffirmationStoreError, DemotionNotRequestedError
+from affirmatrix.case._uncommitted import BuildReference
 from affirmatrix.config import LOCAL_FILE, PROJECT_FILE
 from affirmatrix.identity import BASE, Identifiers
 from affirmatrix.records import EdgeRecord, EdgeReference, NodeRecord, ReviewEvent
@@ -163,6 +171,21 @@ class AffirmationStore:
         if added or not path.exists():
             _atomic.replace_file(path, _configuration.with_open_entries(held, added))
         return added
+
+    def uncommitted_builds(self) -> tuple[str, ...]:
+        """The documentation builds with uncommitted changes that the records came from.
+
+        :implements: SEG-SREQ-432
+        """
+        return _uncommitted.read(self.root)
+
+    def record_uncommitted_builds(self, builds: Iterable[BuildReference]) -> None:
+        """Keep the names of these builds, or keep none when there is none.
+
+        :implements: SEG-SREQ-432
+        :implements: SEG-SREQ-433
+        """
+        _uncommitted.write(self.root, builds)
 
     def nodes(self) -> Iterator[NodeRecord]:
         """The node records the case holds, kind by kind, as they were written.

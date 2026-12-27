@@ -49,6 +49,7 @@ CHECK_NAMES = (
     "agreement",
     "unblocked",
     "affirmations",
+    "build-digests",
     "bundle-digests",
     "design-guard",
     "rebuilt-evidence",

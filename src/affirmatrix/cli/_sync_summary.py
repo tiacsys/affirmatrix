@@ -97,7 +97,8 @@ def listing_command(args: argparse.Namespace) -> str:
 
     :implements: SEG-SREQ-397
 
-    It repeats ``--case``, ``--current`` and every ``--input`` with the values the
+    It repeats ``--case``, ``--current``, every ``--input`` and every
+    ``--accept-build`` with the values the
     operator gave, quoted for a shell, and none that the operator did not give.
     """
     words = ["affirmatrix"]
@@ -106,6 +107,8 @@ def listing_command(args: argparse.Namespace) -> str:
     words += _option("--current", args.current)
     for location in args.input:
         words += _option("--input", location)
+    for build in args.accept_build:
+        words += _option("--accept-build", build)
     return " ".join(words)
 
 

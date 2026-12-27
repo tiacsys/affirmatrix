@@ -147,9 +147,22 @@ def build_stage(docs: list[str], builder: str, jobs: int, label: str) -> None:
         sys.exit(f"{label} failed for: {', '.join(failures)}")
 
 
+def _checkout_record() -> dict[str, str]:
+    """The two files that say which commit a build or a test run was made from.
+
+    ``affirmatrix.dirty`` is empty when the checkout has no uncommitted change.
+    """
+    return {
+        "affirmatrix.sha": _git("rev-parse", "HEAD"),
+        "affirmatrix.dirty": _git("status", "--porcelain"),
+    }
+
+
 def cmd_build(args: argparse.Namespace) -> None:
+    """Build the documents. Each output names the commit, taken before the build."""
     if args.test_run:
         os.environ[RUN_ENV] = str(Path(args.test_run).resolve())
+    commit = _checkout_record()
     reg = registry()
     everything = doc_ids(reg)
     selected = args.docs or everything
@@ -162,6 +175,9 @@ def cmd_build(args: argparse.Namespace) -> None:
             build_stage(layer, "html", args.jobs, "stage 1")
     print(f"== stage 2: {args.builder} for {', '.join(selected)}")
     build_stage(selected, args.builder, args.jobs, "stage 2")
+    for doc in selected:
+        for name, text in commit.items():
+            (DEPLOY / doc / args.builder / name).write_text(text, encoding="utf-8")
     print(f"done — output under {DEPLOY}")
 
 
@@ -184,8 +200,8 @@ def cmd_test_run(args: argparse.Namespace) -> None:
     """
     out = Path(args.output).resolve() if args.output else TEST_RUN
     out.mkdir(parents=True, exist_ok=True)
-    revision = _git("rev-parse", "HEAD")
-    dirty = _git("status", "--porcelain")
+    commit = _checkout_record()
+    revision = commit["affirmatrix.sha"]
     cmd = [
         sys.executable,
         "-m",
@@ -202,8 +218,8 @@ def cmd_test_run(args: argparse.Namespace) -> None:
         code = proc.returncode
     except subprocess.TimeoutExpired:
         sys.exit(f"the test run took longer than {RUN_TIMEOUT_SECONDS} s and was stopped")
-    (out / "affirmatrix.sha").write_text(revision, encoding="utf-8")
-    (out / "affirmatrix.dirty").write_text(dirty, encoding="utf-8")
+    for file, text in commit.items():
+        (out / file).write_text(text, encoding="utf-8")
     name = args.name or f"pytest-{revision.strip()[:12] or 'unknown'}"
     (out / "run.name").write_text(name + "\n", encoding="utf-8")
     (out / "command.txt").write_text(" ".join(cmd[1:]) + "\n", encoding="utf-8")

@@ -35,6 +35,7 @@ from pathlib import Path
 from affirmatrix import config as _config
 from affirmatrix.case import AffirmationStore, AffirmationStoreError
 from affirmatrix.cli import (
+    _builds,
     _case,
     _configuration,
     _edge,
@@ -142,11 +143,13 @@ def build_parser() -> argparse.ArgumentParser:
     _add_json(check_verb)
     _case.add_check_arguments(check_verb)
     _judgement.add_input_argument(check_verb)
+    _builds.add_accept_argument(check_verb)
     check_verb.set_defaults(handler=_case.handle_check, needs_configuration=False)
 
     sync_verb = case_verbs.add_parser("sync", parents=[globals_])
     _case.add_sync_arguments(sync_verb)
     _judgement.add_input_argument(sync_verb)
+    _builds.add_accept_argument(sync_verb)
     sync_verb.set_defaults(handler=_case.handle_sync, json=False)
 
     refresh_verb = case_verbs.add_parser("refresh", parents=[globals_])
@@ -175,12 +178,14 @@ def build_parser() -> argparse.ArgumentParser:
     _add_json(graph_check_verb)
     _graph.add_check_arguments(graph_check_verb)
     _judgement.add_input_argument(graph_check_verb)
+    _builds.add_accept_argument(graph_check_verb)
     graph_check_verb.set_defaults(handler=_graph.handle_check)
 
     graph_status_verb = graph_verbs.add_parser("status", parents=[globals_])
     _add_json(graph_status_verb, verbose="full hashes")
     _graph.add_status_arguments(graph_status_verb)
     _judgement.add_input_argument(graph_status_verb)
+    _builds.add_accept_argument(graph_status_verb)
     graph_status_verb.set_defaults(handler=_graph.handle_status)
 
     node_parser = nouns.add_parser("node", parents=[globals_])
@@ -190,6 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_json(node_show_verb, verbose="full hashes")
     _node.add_show_arguments(node_show_verb)
     _judgement.add_input_argument(node_show_verb)
+    _builds.add_accept_argument(node_show_verb)
     node_show_verb.set_defaults(handler=_node.handle_show)
 
     edge_parser = nouns.add_parser("edge", parents=[globals_])
@@ -204,11 +210,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _edge.add_show_arguments(edge_show_verb)
     _judgement.add_input_argument(edge_show_verb)
+    _builds.add_accept_argument(edge_show_verb)
     edge_show_verb.set_defaults(handler=_edge.handle_show)
 
     edge_affirm_verb = edge_verbs.add_parser("affirm", parents=[globals_])
     _edge.add_affirm_arguments(edge_affirm_verb)
     _judgement.add_input_argument(edge_affirm_verb)
+    _builds.add_accept_argument(edge_affirm_verb)
     edge_affirm_verb.set_defaults(handler=_edge.handle_affirm, json=False)
 
     proof_parser = nouns.add_parser("proof", parents=[globals_])

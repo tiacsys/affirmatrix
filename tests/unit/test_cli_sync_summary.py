@@ -73,7 +73,7 @@ def test_the_affirmable_edges_are_counted(state: LinkState, kind: str, affirmabl
 
 
 def _args(**given) -> argparse.Namespace:
-    return argparse.Namespace(**{"current": None, "input": [], **given})
+    return argparse.Namespace(**{"current": None, "input": [], "accept_build": [], **given})
 
 
 @pytest.mark.parametrize(

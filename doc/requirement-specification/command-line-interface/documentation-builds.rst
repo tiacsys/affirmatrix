@@ -2,13 +2,15 @@ Documentation builds
 ====================
 
 The records of requirements, implementations and test specifications come from
-documentation builds. A build is a picture of one commit. At its top, it holds two
-files that say which one: ``<repository>.sha`` with the commit, and
+documentation builds. A build is a picture of one commit, or of one commit of each
+repository that it was built from. At its top, it holds two files for each
+repository that say which one: ``<repository>.sha`` with the commit, and
 ``<repository>.dirty``, which is empty when the checkout had no uncommitted change.
-``<repository>`` is the name that the configuration gives to ``built-from``. A
+``<repository>`` is a name that the configuration gives in ``built-from``. A
 verification run says the same in the same way.
 
-A build *is current* when its commit is the one that its repository is at now. The
+A build *is current* when each of its commits is the one that the repository is at
+now. The
 operator can *accept* a build that is not current, by its name and for one
 invocation. No rule here asks which files changed between the two commits.
 
@@ -17,7 +19,7 @@ invocation. No rule here asks which files changed between the two commits.
    :refines: SEG-SREQ-105, SEG-UN-010
 
    If a documentation build that a verb needs does not hold the commit of
-   the repository that it was built from, or does not say whether that
+   each repository that it was built from, or does not say whether that
    checkout had uncommitted changes, then the command-line interface
    shall exit with status 2, a request it could not judge, naming the
    build and the file.
