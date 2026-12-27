@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
@@ -69,6 +71,25 @@ def change_affirmations(
         payload = json.dumps(document, indent=2).encode("utf-8")
         previous = hashlib.sha256(payload).hexdigest()
         (case_root / "acts" / f"{previous}.jsonld").write_bytes(payload)
+
+
+def commit_case(case_root: Path) -> None:
+    """Commit the case, in a repository of its own, as a person does before a proof.
+
+    A proof names the last act, so the proof verbs refuse an act that no commit holds. The
+    commit does not depend on the git settings of the person who runs the tests.
+    """
+    nothing = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    identity = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    first = () if (case_root / ".git").exists() else (["init", "-q"],)
+    for command in (*first, ["add", "--all"], ["commit", "-q", "--allow-empty", "-m", "case"]):
+        subprocess.run(
+            ["git", *identity, *command],
+            cwd=case_root,
+            check=True,
+            capture_output=True,
+            env={**os.environ, **nothing},
+        )
 
 
 def _event(edge: EdgeRecord) -> ReviewEvent:

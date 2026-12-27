@@ -248,14 +248,14 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
         assert sum(document["satisfaction"].values()) == 18
 
 
-def test_a_package_gains_two_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
-    """The documents of a package equal the golden's, and the manifest gains two fields.
+def test_a_package_gains_three_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
+    """The documents of a package equal the golden's, and the manifest gains three fields.
 
     For one run and for two runs, the coverage report and the execution
     coverage record are byte for byte the golden's, and the package has the
     golden's snapshot identifier. The evidence manifest has every field of the
-    golden's manifest with the same value, and exactly two more fields. One lists
-    the documentation builds. The other
+    golden's manifest with the same value, and exactly three more fields. One lists
+    the documentation builds, and one names the last act of affirmation. The third
     field holds the digest of each bundle used: one for one run, two for two
     runs.
 
@@ -279,8 +279,8 @@ def test_a_package_gains_two_fields_and_changes_nothing_else(tmp_path: Path, cap
             load_json(golden / "evidence_manifest.jsonld"),
         )
         assert {key: new[key] for key in old} == old
-        (extra,) = set(new) - set(old) - {"documentationBuilds"}
-        assert "documentationBuilds" in new
+        (extra,) = set(new) - set(old) - {"documentationBuilds", "lastAct"}
+        assert "documentationBuilds" in new and "lastAct" in new
         used = [work / "bundles" / "first"]
         if arm == "two_runs":
             used.append(work / "bundles" / "second")

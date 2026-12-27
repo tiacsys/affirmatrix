@@ -338,6 +338,10 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
     """The case holds a review event that binds each design edge to the recorded node hashes.
 
     :implements: SEG-SREQ-241
+    :implements: SEG-SREQ-474
+
+    When the package names the last act of the case, the chain of the case has to hold
+    this act. Later acts do not matter. The chain itself is checked by the store.
 
     A review event binds an edge when the node hash of each end, derived from
     the content hashes the event holds, equals the node hash the package
@@ -381,12 +385,18 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
             unbound.append(f"{label}: the case holds no review event")
         elif not any(binds(event, edge) for event in held):
             unbound.append(f"{label}: no review event binds the node hashes the package records")
+    problems = []
     if unbound:
-        return Check(
-            "affirmations",
-            CheckStatus.FAILED,
-            f"{len(unbound)} of {len(edges)} design edges are not bound: {_listed(unbound)}",
+        problems.append(
+            f"{len(unbound)} of {len(edges)} design edges are not bound: {_listed(unbound)}"
         )
+    last_act = stored.manifest.get("lastAct")
+    if last_act is not None and last_act not in case.acts():
+        problems.append(
+            f"the case does not hold the act {last_act}, which the package names as the last one"
+        )
+    if problems:
+        return Check("affirmations", CheckStatus.FAILED, "; ".join(problems))
     return Check(
         "affirmations",
         CheckStatus.PASSED,

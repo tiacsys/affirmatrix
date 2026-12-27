@@ -50,7 +50,9 @@ Check                   Needs                       What it asks
                                                     (:need:`SEG-SREQ-240`, :need:`SEG-SREQ-268`,
                                                     :need:`SEG-SREQ-269`)
 ``affirmations``        a case                      Does a review event bind each design edge?
-                                                    (:need:`SEG-SREQ-241`)
+                                                    Does the chain hold the act that the
+                                                    package names? (:need:`SEG-SREQ-241`,
+                                                    :need:`SEG-SREQ-474`)
 ``build-digests``       documentation builds        Are the given builds the listed ones?
                                                     (:need:`SEG-SREQ-438`)
 ``bundle-digests``      run bundles                 Are the given bundles the listed ones?

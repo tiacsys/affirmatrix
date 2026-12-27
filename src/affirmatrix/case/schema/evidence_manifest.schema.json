@@ -70,6 +70,11 @@
       "uniqueItems": true,
       "description": "The digest of every run bundle that supplied a test outcome in the package's scope, sorted. Optional, so that a package written before run bundles were recorded still reads."
     },
+    "lastAct": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The last act of affirmation in the chain of the case when the package was made. It stands for every act before it. Absent when the case held no act, and in a package written before acts formed a chain."
+    },
     "documentationBuilds": {
       "type": "array",
       "items": {

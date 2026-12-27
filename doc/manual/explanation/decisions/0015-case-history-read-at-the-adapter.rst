@@ -118,7 +118,8 @@ the person who affirmed. This changes three points above.
 The read has one more purpose. :cmd:`affirmatrix case rechain` puts acts that are not
 yet published behind the published ones. For this it reads which acts the last commit
 added, and which remote-tracking branches contain that commit. It asks no other
-repository.
+repository. The proof verbs read whether the last commit holds every act, because a
+proof names the last one.
 
 What the report claims does not change. Author and committer are text that a person
 set, so the report still says "recorded in the case history as".

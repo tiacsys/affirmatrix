@@ -21,6 +21,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+import affirmed_edges
 import case_configuration
 from affirmatrix import diagnostics, gates, graph, records, satisfaction
 from affirmatrix.records import LinkState, TestResult
@@ -180,6 +181,7 @@ def _gate_over_bundle(tmp_path: Path, capsys, *, implementations: bool) -> dict:
             "--role", "fixture-reviewer", "--reason", "synthetic", "--revision", REVISION,
         )  # fmt: skip
         assert affirmed == 0
+    affirmed_edges.commit_case(opened.case)
     status, out = run(
         capsys,
         "proof", "check", "--json", *opened.evidence_args(), *scope_args(), "--revision", REVISION,

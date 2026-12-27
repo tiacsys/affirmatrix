@@ -88,6 +88,7 @@ def _ready_case(case_root: Path, store_root: Path) -> None:
             for from_id, to_id, kind in design_edges
         ],
     )
+    affirmed_edges.commit_case(case_root)
 
 
 def test_proof_check_reports_the_gates_coverage_verdict(tmp_path: Path, capsys) -> None:

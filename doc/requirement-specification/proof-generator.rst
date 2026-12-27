@@ -126,3 +126,11 @@ the refusal arrives with the gate's report attached.
 
    The proof generator shall record in every evidence package the digest of
    every documentation build that the current stream was read from.
+
+.. sreq:: Packages name the last act of affirmation
+   :id: SEG-SREQ-472
+   :refines: SEG-SYS-005
+
+   Where the case holds an act of affirmation, the proof generator shall record in
+   every evidence package the identifier of the last act of the chain, outside the
+   design root.

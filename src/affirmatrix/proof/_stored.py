@@ -71,6 +71,7 @@ class Summary:
     design_root: str
     run_bundles: tuple[str, ...] | None
     documentation_builds: tuple[str, ...] | None
+    last_act: str | None
     findings: tuple[Mapping[str, object], ...]
     requirements: tuple[RequirementEntry, ...]
 
@@ -90,6 +91,7 @@ class Summary:
             "documentationBuilds": (
                 None if self.documentation_builds is None else list(self.documentation_builds)
             ),
+            "lastAct": self.last_act,
             "findings": [dict(finding) for finding in self.findings],
             "requirements": [
                 {
@@ -109,6 +111,7 @@ def summarize(stored: StoredPackage) -> Summary:
 
     :implements: SEG-SREQ-250
     :implements: SEG-SREQ-251
+    :implements: SEG-SREQ-475
 
     Reads the four documents and nothing else: no run bundle, no current
     stream, no case. It states what is recorded and does not judge it, so a
@@ -152,6 +155,7 @@ def summarize(stored: StoredPackage) -> Summary:
         design_root=design["root"],
         run_bundles=None if bundles is None else tuple(bundles),
         documentation_builds=None if builds is None else tuple(builds),
+        last_act=manifest.get("lastAct"),
         findings=tuple(stored.report["diagnostics"]),
         requirements=tuple(entries),
     )
