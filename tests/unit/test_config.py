@@ -1,6 +1,6 @@
 """The configuration loader: the two layers of a case (SEG-SREQ-117 and what refines it).
 
-The project layer names inputs and locators, and the local layer locates the
+The project layer names inputs and records, and the local layer locates the
 inputs. Each refusal names the key, the block or the input that is wrong. That no
 value of the configuration reaches a hash is shown at the command line, in
 ``test_cli_proof.py``.
@@ -19,21 +19,22 @@ namespace: https://example.org/water-heater/
 roles: [requirements engineer, test engineer]
 inputs:
   water-heater: { kind: repository }
-  docs: { kind: docs-build, built-from: water-heater }
+  docs: { kind: docs-build, built-from: [water-heater] }
   checks: { kind: verification-run, tested: water-heater }
-locators:
-  requirements:
-    - { input: docs, export: needs.json, types: [need, requirement], source-folder: doc }
-  implementations:
-    - { input: docs, export: needs.json, types: [impl], doxygen: xml }
-  test-specifications:
-    - { input: docs, export: tests/needs.json, doxygen: xml/tests }
-  test-outcomes:
-    - { input: checks }
+records:
+  - input: docs
+    reader: sphinx-needs
+    types: { userneed: Requirement, requirement: Requirement, impl: Implementation }
+    reader-options: { export: needs.json, source-folder: doc, doxygen: xml }
+  - input: docs
+    reader: sphinx-needs
+    types: TestSpecification
+    reader-options: { export: tests/needs.json, doxygen: xml/tests }
+  - { input: checks, reader: twister }
 """
 NAMESPACE = "namespace: https://example.org/x\n"
 INPUTS = NAMESPACE + (
-    "inputs:\n  code: {kind: repository}\n  docs: {kind: docs-build, built-from: code}\n"
+    "inputs:\n  code: {kind: repository}\n  docs: {kind: docs-build, built-from: [code]}\n"
 )
 
 
@@ -60,10 +61,10 @@ def test_both_layers_are_read_from_the_case_root(tmp_path: Path) -> None:
     loaded = config.load(make(tmp_path, local="docs: /builds/docs\n"))
     assert loaded.namespace == "https://example.org/water-heater/"
     assert loaded.roles == frozenset({"requirements engineer", "test engineer"})
-    assert {name: (one.kind, one.repository) for name, one in loaded.inputs.items()} == {
-        "water-heater": ("repository", "water-heater"),
-        "docs": ("docs-build", "water-heater"),
-        "checks": ("verification-run", "water-heater"),
+    assert {name: (one.kind, one.repositories) for name, one in loaded.inputs.items()} == {
+        "water-heater": ("repository", ("water-heater",)),
+        "docs": ("docs-build", ("water-heater",)),
+        "checks": ("verification-run", ("water-heater",)),
     }
     assert loaded.location("docs") == Path("/builds/docs")
 
@@ -203,8 +204,8 @@ def test_an_input_that_is_not_well_formed_is_refused(
     [
         ("{kind: docs-build}", "built-from"),
         ("{kind: verification-run}", "tested"),
-        ("{kind: docs-build, built-from: absent}", "built-from"),
-        ("{kind: docs-build, built-from: x}", "built-from"),
+        ("{kind: docs-build, built-from: [absent]}", "built-from"),
+        ("{kind: docs-build, built-from: [x]}", "built-from"),
     ],
 )
 def test_the_repository_behind_an_input_must_be_declared(
@@ -223,18 +224,28 @@ def test_the_locators_are_carried(tmp_path: Path) -> None:
     assert locators.requirements == (
         config.RequirementsLocator(
             input="docs",
+            repository="water-heater",
             export="needs.json",
-            types=frozenset({"need", "requirement"}),
+            types=frozenset({"userneed", "requirement"}),
             source_folder="doc",
         ),
     )
     assert locators.implementations == (
         config.ContentLocator(
-            input="docs", export="needs.json", doxygen="xml", types=frozenset({"impl"})
+            input="docs",
+            repository="water-heater",
+            export="needs.json",
+            doxygen="xml",
+            types=frozenset({"impl"}),
         ),
     )
     assert locators.test_specifications == (
-        config.ContentLocator(input="docs", export="tests/needs.json", doxygen="xml/tests"),
+        config.ContentLocator(
+            input="docs",
+            repository="water-heater",
+            export="tests/needs.json",
+            doxygen="xml/tests",
+        ),
     )
     assert locators.test_outcomes == ("checks",)
 
@@ -247,44 +258,56 @@ def test_a_configuration_without_locators_carries_none(tmp_path: Path) -> None:
 def test_several_locators_of_one_kind_keep_their_order(tmp_path: Path) -> None:
     """SEG-SREQ-191."""
     text = INPUTS + (
-        "locators:\n  implementations:\n"
-        "    - {input: docs, export: b.json, doxygen: x}\n"
-        "    - {input: docs, export: a.json, doxygen: x}\n"
+        "records:\n"
+        "  - {input: docs, reader: sphinx-needs, types: Implementation,"
+        " reader-options: {export: b.json, doxygen: x}}\n"
+        "  - {input: docs, reader: sphinx-needs, types: Implementation,"
+        " reader-options: {export: a.json, doxygen: x}}\n"
     )
     loaded = config.load(make(tmp_path, text))
     assert [one.export for one in loaded.locators.implementations] == ["b.json", "a.json"]
 
 
+_NEEDS = "input: docs, reader: sphinx-needs"
+_REQ = "types: {t: Requirement}"
+
+
 @pytest.mark.parametrize(
-    ("kind", "entry", "named"),
+    ("entry", "named"),
     [
-        ("requirements", "{input: absent}", "'absent'"),
-        ("requirements", "{input: code}", "kind 'repository'"),
-        ("test-outcomes", "{input: docs}", "kind 'docs-build'"),
-        ("implementations", "{export: a}", "locators.implementations[1].input"),
-        ("implementations", "text", "locators.implementations[1]"),
-        ("requirements", "{input: docs, export: a, types: [t]}", "source-folder"),
-        ("requirements", "{input: docs, export: a, types: [1], source-folder: d}", "[1].types"),
-        ("requirements", "{input: docs, export: a, source-folder: d}", "[1].types"),
-        ("implementations", "{input: docs, export: a, doxygen: 3}", "[1].doxygen"),
-        ("implementations", "{input: docs, export: a, repository: code}", "'repository'"),
+        ("{input: absent, reader: sphinx-needs}", "'absent'"),
+        ("{input: code, reader: sphinx-needs}", "kind 'repository'"),
+        ("{input: docs, reader: twister}", "kind 'docs-build'"),
+        ("{reader: sphinx-needs}", "records[1].input"),
+        ("{input: docs}", "records[1].reader"),
+        ("{input: docs, reader: strictdoc}", "'strictdoc'"),
+        ("text", "records[1]"),
+        (f"{{{_NEEDS}, {_REQ}}}", "records[1].reader-options"),
+        (f"{{{_NEEDS}, {_REQ}, reader-options: {{export: a}}}}", "source-folder"),
+        (f"{{{_NEEDS}, {_REQ}, reader-options: {{source-folder: d}}}}", "reader-options.export"),
+        (f"{{{_NEEDS}, types: {{1: Requirement}}, reader-options: {{export: a}}}}", "[1].types"),
+        (f"{{{_NEEDS}, types: {{t: requirement}}}}", "'requirement'"),
+        (f"{{{_NEEDS}, types: {{t: TestOutcome}}}}", "'TestOutcome'"),
+        (f"{{{_NEEDS}, types: Requirement}}", "[1].types"),
+        (f"{{{_NEEDS}, reader-options: {{export: a}}}}", "[1].types"),
+        (f"{{{_NEEDS}, types: Implementation, reader-options: {{export: a}}}}", "doxygen"),
+        (f"{{{_NEEDS}, types: Implementation, repository: code}}", "'repository'"),
     ],
 )
-def test_a_locator_that_is_not_well_formed_is_refused(
-    tmp_path: Path, kind: str, entry: str, named: str
+def test_an_entry_that_is_not_well_formed_is_refused(
+    tmp_path: Path, entry: str, named: str
 ) -> None:
-    """SEG-SREQ-406 and the shape of the entries."""
-    assert named in refusal(tmp_path, f"{INPUTS}locators:\n  {kind}:\n    - {entry}\n")
+    """SEG-SREQ-341, SEG-SREQ-406, SEG-SREQ-446 and the shape of the entries."""
+    assert named in refusal(tmp_path, f"{INPUTS}records:\n  - {entry}\n")
 
 
 @pytest.mark.parametrize("value", ["{}", "[]", "text"])
-def test_a_kind_of_record_takes_a_list_with_an_entry(tmp_path: Path, value: str) -> None:
-    text = f"{INPUTS}locators:\n  requirements: {value}\n"
-    assert "locators.requirements" in refusal(tmp_path, text)
+def test_records_takes_a_list_with_an_entry(tmp_path: Path, value: str) -> None:
+    assert "'records'" in refusal(tmp_path, f"{INPUTS}records: {value}\n")
 
 
 def test_a_run_named_twice_is_refused(tmp_path: Path) -> None:
-    text = PROJECT + "    - { input: checks }\n"
+    text = PROJECT + "  - { input: checks, reader: twister }\n"
     assert "a second time" in refusal(tmp_path, text)
 
 
@@ -297,9 +320,9 @@ def test_a_path_that_leaves_its_input_is_refused(tmp_path: Path, path: str, key:
         del keys["source-folder"]
         keys[key] = f"{{index: {path}}}"
     entry = ", ".join(f"{name}: {value}" for name, value in keys.items())
-    text = f"{INPUTS}locators:\n  requirements:\n    - {{input: docs, types: [t], {entry}}}\n"
+    text = f"{INPUTS}records:\n  - {{{_NEEDS}, {_REQ}, reader-options: {{{entry}}}}}\n"
     message = refusal(tmp_path, text)
-    assert path in message and f"requirements[1].{key}" in message
+    assert path in message and f"records[1].reader-options.{key}" in message
 
 
 # ── A file that cannot be made sense of ────────────────────────────────────
@@ -310,12 +333,12 @@ def test_a_file_that_is_no_mapping_is_refused(tmp_path: Path, text: str) -> None
     assert config.PROJECT_FILE in refusal(tmp_path, text)
 
 
-@pytest.mark.parametrize("key", ["roles", "inputs", "locators"])
+@pytest.mark.parametrize("key", ["roles", "inputs", "records"])
 def test_a_top_level_value_of_the_wrong_type_is_refused(tmp_path: Path, key: str) -> None:
     assert f"'{key}'" in refusal(tmp_path, f"{NAMESPACE}{key}: text\n")
 
 
-@pytest.mark.parametrize("key", ["case", "producer", "repositories", "implementation"])
+@pytest.mark.parametrize("key", ["case", "producer", "repositories", "implementation", "locators"])
 def test_a_key_of_the_former_configuration_is_refused(tmp_path: Path, key: str) -> None:
     """SEG-SREQ-376."""
     assert f"'{key}'" in refusal(tmp_path, f"{NAMESPACE}{key}: x\n")

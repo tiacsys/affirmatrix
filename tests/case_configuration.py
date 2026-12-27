@@ -21,12 +21,47 @@ PROJECT = "affirmatrix.yaml"
 LOCAL = "affirmatrix.local.yaml"
 NAMESPACE = "https://affirmatrix.dev/case"
 
-#: The locator list of each block a test describes.
-_LISTS = {
-    "requirements": "requirements",
-    "specifications": "test-specifications",
-    "implementations": "implementations",
+#: The kind of record that each block of a test describes.
+KINDS = {
+    "requirements": "Requirement",
+    "specifications": "TestSpecification",
+    "test-specifications": "TestSpecification",
+    "implementations": "Implementation",
 }
+
+#: The keys of an entry that mean the same for every reader. The others are its options.
+_COMMON = ("input", "text-in", "code-in")
+
+
+def entry(block: str, keys: Mapping[str, Any]) -> dict[str, Any]:
+    """The entry of ``records`` for one kind of record that comes from sphinx-needs.
+
+    ``types`` is a list of need types here, and all of them become the one kind.
+    Without it, every need of the export does. A value that is no such list goes into
+    the entry as it is, for the tests of a refusal.
+    """
+    kind = KINDS[block]
+    types = keys.get("types", kind)
+    if isinstance(types, list) and types:
+        types = dict.fromkeys(types, kind)
+    result = {"reader": "sphinx-needs", "types": types}
+    result.update({key: value for key, value in keys.items() if key in _COMMON})
+    result["reader-options"] = {
+        key: value for key, value in keys.items() if key not in (*_COMMON, "types")
+    }
+    return result
+
+
+def entries_of(project: Mapping[str, Any], block: str) -> list[dict[str, Any]]:
+    """The entries of a project layer that give only records of this block's kind."""
+    kind = KINDS[block]
+    found = []
+    for one in project["records"]:
+        types = one.get("types")
+        kinds = set(types.values()) if isinstance(types, Mapping) else {types}
+        if kinds == {kind}:
+            found.append(one)
+    return found
 
 
 def write(
@@ -44,7 +79,7 @@ def write(
 ) -> Path:
     """Write both layers into ``case`` and return the path of the project layer.
 
-    A block holds ``export``, ``doxygen`` and the other keys of its locator. Its
+    A block holds ``export``, ``doxygen`` and the other keys of its entry (see :func:`entry`). Its
     paths are absolute. Its own ``repository``, or the default one, is the
     repository that its documentation build was built from. The build is named
     ``<block>-docs``. ``runs`` maps the name of a run to its location, and
@@ -53,7 +88,7 @@ def write(
     """
     inputs: dict[str, Any] = {name: {"kind": "repository"} for name in repositories or {}}
     locations: dict[str, Path | str | None] = dict(repositories or {})
-    locators: dict[str, list[dict[str, Any]]] = {}
+    records: list[dict[str, Any]] = []
     for key, block in (
         ("requirements", requirements),
         ("specifications", specifications),
@@ -61,15 +96,18 @@ def write(
     ):
         if block is None:
             continue
-        entry = dict(block)
-        source = entry.pop("repository", repository)
+        keys = dict(block)
+        source = keys.pop("repository", repository)
         build = f"{key}-docs"
-        inputs[build] = {"kind": "docs-build", "built-from": source}
-        base = _common([entry[name] for name in ("export", "doxygen") if name in entry])
+        inputs[build] = {"kind": "docs-build", "built-from": [source]}
+        base = _common([keys[name] for name in ("export", "doxygen") if name in keys])
         if base is not None:
             locations[build] = base
-        locators[_LISTS[key]] = [{"input": build, **_inside(entry, base, locations.get(source))}]
-    project: dict[str, Any] = {"namespace": namespace, "inputs": inputs, "locators": locators}
+        keys = _inside(keys, base, locations.get(source))
+        records.append(entry(key, {"input": build, **keys}))
+    project: dict[str, Any] = {"namespace": namespace, "inputs": inputs}
+    if records:
+        project["records"] = records
     if roles is not None:
         project["roles"] = list(roles)
     case.mkdir(parents=True, exist_ok=True)
@@ -83,9 +121,9 @@ def write(
 
 def repositories(*, tested: str | None = None, **paths: Path) -> config.Config:
     """A configuration in memory of these repositories, and of one run that ``tested`` one."""
-    inputs = {name: config.Input(name, config.InputKind.REPOSITORY, name) for name in paths}
+    inputs = {name: config.Input(name, config.InputKind.REPOSITORY, (name,)) for name in paths}
     if tested is not None:
-        inputs["run"] = config.Input("run", config.InputKind.VERIFICATION_RUN, tested)
+        inputs["run"] = config.Input("run", config.InputKind.VERIFICATION_RUN, (tested,))
     return config.Config(
         namespace=NAMESPACE,
         inputs=inputs,
@@ -106,9 +144,11 @@ def declare_runs(case: Path, runs: Mapping[str, Path | str | None], *, tested: s
             inputs[name] = {"kind": "verification-run", "tested": tested}
             if path is not None:
                 local[name] = str(path)
-        project["locators"].pop("test-outcomes", None)
-        if runs:
-            project["locators"]["test-outcomes"] = [{"input": name} for name in runs]
+        records = [one for one in project.get("records", []) if one["reader"] != "twister"]
+        records += [{"input": name, "reader": "twister"} for name in runs]
+        project.pop("records", None)
+        if records:
+            project["records"] = records
 
     edit(case, change)
 

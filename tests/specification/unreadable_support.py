@@ -187,7 +187,8 @@ def change_two(shapes: base.Shapes, tmp_path: Path) -> None:
     copy.write_text(json.dumps(export), encoding="utf-8")
 
     def change(project: dict, local: dict) -> None:
-        project["locators"]["requirements"][0]["export"] = copy.name
+        (entry,) = case_configuration.entries_of(project, "requirements")
+        entry["reader-options"]["export"] = copy.name
         local["requirements-docs"] = str(tmp_path)
 
     case_configuration.edit(shapes.case, change)

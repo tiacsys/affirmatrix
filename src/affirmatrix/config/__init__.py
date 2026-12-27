@@ -3,7 +3,7 @@
 The configuration has two layers (ADR-0019). The **project layer** is the file
 ``affirmatrix.yaml`` in the case root. It holds the decisions of the project: the
 namespace, the roles, the inputs by name and kind, and the locators that say
-which input each kind of record comes from. The **local layer** is the file
+which records come from which input. The **local layer** is the file
 ``affirmatrix.local.yaml`` beside it. It gives the location of each input on one
 machine, and nothing else. The case ignores it.
 
@@ -13,17 +13,29 @@ machine, and nothing else. The case ignores it.
    roles: [requirements engineer, software maintainer, test engineer]
    inputs:
      water-heater: { kind: repository }
-     docs-build: { kind: docs-build, built-from: water-heater }
+     docs-build: { kind: docs-build, built-from: [water-heater] }
      checks: { kind: verification-run, tested: water-heater }
-   locators:
-     requirements:
-       - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
-     implementations:
-       - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
-     test-specifications:
-       - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
-     test-outcomes:
-       - { input: checks }
+   records:
+     - input: docs-build
+       reader: sphinx-needs
+       types:
+         userneed: Requirement
+         requirement: Requirement
+         impl: Implementation
+         test_case: TestSpecification
+       reader-options:
+         export: needs.json
+         source-folder: doc
+         doxygen: xml
+     - input: checks
+       reader: twister
+
+An entry of ``records`` is a *locator*. Its common keys mean the same for every
+reader: ``input``, ``reader``, ``types`` (what the source calls an item, and the kind of
+the record that it becomes), and ``text-in`` and ``code-in`` (the repository of the
+text and of the code, for a build from several repositories). ``reader-options``
+belongs to the reader. One entry can give records of several kinds, and the loader
+carries one locator for each kind.
 
 A path in the project layer (``export``, ``doxygen``, ``source-folder`` and the values of
 ``source-map``) lies inside an input: ``export`` and ``doxygen`` inside the
@@ -103,14 +115,15 @@ _SOURCE_KEY = {
 
 @dataclass(frozen=True, slots=True)
 class Input:
-    """One declared input. ``repository`` is what a build was built from or a run tested.
+    """One declared input. ``repositories`` is what a build was built from or a run tested.
 
-    For an input of the kind ``repository`` it is the input's own name.
+    A run tested one repository. For an input of the kind ``repository`` it is the
+    input's own name.
     """
 
     name: str
     kind: InputKind
-    repository: str
+    repositories: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,13 +131,14 @@ class RequirementsLocator:
     """Where Requirements come from: a need export inside a documentation build.
 
     ``types`` are the need types treated as Requirements. Exactly one of
-    ``source_folder`` and ``source_map`` is set, both inside the repository the build was
-    built from: ``source_folder`` is the directory against which a need's docname and
+    ``source_folder`` and ``source_map`` is set, both inside ``repository``, one that the
+    build was built from: ``source_folder`` is the directory against which a need's docname and
     doctype resolve to a source file, and ``source_map`` maps a docname to its
     source file. ``parent_field`` is the need field that holds the parent links.
     """
 
     input: str
+    repository: str
     export: str
     types: frozenset[str]
     source_folder: str | None = None
@@ -140,7 +154,8 @@ class RequirementsLocator:
 class ContentLocator:
     """Where Implementations or TestSpecifications come from: an export and Doxygen XML.
 
-    Both lie inside one documentation build. ``types`` are the need types read, or
+    Both lie inside one documentation build. ``repository`` holds the code.
+    ``types`` are the need types read, or
     ``None`` for every need. ``doxygen_prefix`` is the text that every path of the
     Doxygen output begins with, and ``path_root`` the path inside the repository
     that goes in front of what is left; both are text, kept as written. ``need_ids``
@@ -148,6 +163,7 @@ class ContentLocator:
     """
 
     input: str
+    repository: str
     export: str
     doxygen: str
     types: frozenset[str] | None = None
@@ -166,12 +182,12 @@ class Locators:
     test_outcomes: tuple[str, ...] = ()
 
     def by_kind(self) -> Mapping[str, tuple[str, ...]]:
-        """The input names behind each kind of record, under the spelling of the file."""
+        """The input names behind each kind of record."""
         return {
-            "requirements": tuple(one.input for one in self.requirements),
-            "implementations": tuple(one.input for one in self.implementations),
-            "test-specifications": tuple(one.input for one in self.test_specifications),
-            "test-outcomes": self.test_outcomes,
+            REQUIREMENT: tuple(one.input for one in self.requirements),
+            IMPLEMENTATION: tuple(one.input for one in self.implementations),
+            TEST_SPECIFICATION: tuple(one.input for one in self.test_specifications),
+            "TestOutcome": self.test_outcomes,
         }
 
 
@@ -271,15 +287,41 @@ class Config:
 
         :implements: SEG-SREQ-122
         """
-        return tuple(sorted({self.inputs[run].repository for run in runs}))
+        return tuple(sorted({self.inputs[run].repositories[0] for run in runs}))
 
 
-_TOP_KEYS = ("namespace", "roles", "inputs", "locators")
-_LOCATOR_KEYS = ("requirements", "implementations", "test-specifications", "test-outcomes")
-_REQUIREMENTS_KEYS = ("input", "export", "types", "source-folder", "source-map", "parent-field")
-_SPECIFICATIONS_KEYS = ("input", "export", "doxygen", "types", "doxygen-prefix", "path-root")
-_IMPLEMENTATIONS_KEYS = (*_SPECIFICATIONS_KEYS, "need-ids")
-_OUTCOMES_KEYS = ("input",)
+#: The kinds of record that a need can become, in the spelling of the case.
+REQUIREMENT, IMPLEMENTATION, TEST_SPECIFICATION = (
+    "Requirement",
+    "Implementation",
+    "TestSpecification",
+)
+_NEED_KINDS = (REQUIREMENT, IMPLEMENTATION, TEST_SPECIFICATION)
+_CODE_KINDS = (IMPLEMENTATION, TEST_SPECIFICATION)
+
+_TOP_KEYS = ("namespace", "roles", "inputs", "records")
+
+#: The built-in readers: the kind of input each one reads, and the keys of its entry.
+_SPHINX_NEEDS, _TWISTER = "sphinx-needs", "twister"
+_READERS = {
+    _SPHINX_NEEDS: (
+        InputKind.DOCS_BUILD,
+        ("input", "reader", "types", "text-in", "code-in", "reader-options"),
+    ),
+    _TWISTER: (InputKind.VERIFICATION_RUN, ("input", "reader")),
+}
+
+#: The options of the reader sphinx-needs, each with the kinds of record that use it.
+_NEEDS_OPTIONS = {
+    "export": _NEED_KINDS,
+    "source-folder": (REQUIREMENT,),
+    "source-map": (REQUIREMENT,),
+    "parent-field": (REQUIREMENT,),
+    "doxygen": _CODE_KINDS,
+    "doxygen-prefix": _CODE_KINDS,
+    "path-root": _CODE_KINDS,
+    "need-ids": (IMPLEMENTATION,),
+}
 
 
 def load(case: Path = DEFAULT_CASE, *, given: Mapping[str, Path] | None = None) -> Config:
@@ -392,12 +434,13 @@ def _inputs(values: Mapping[str, object]) -> dict[str, Input]:
             )
         inputs[name] = _input(name, entry)
     for one in inputs.values():
-        behind = inputs.get(one.repository)
-        if behind is None or behind.kind is not InputKind.REPOSITORY:
-            raise ConfigError(
-                f"'inputs.{one.name}.{_SOURCE_KEY[one.kind]}' names {one.repository!r}, "
-                "which is not a declared input of the kind 'repository'"
-            )
+        for repository in one.repositories:
+            behind = inputs.get(repository)
+            if behind is None or behind.kind is not InputKind.REPOSITORY:
+                raise ConfigError(
+                    f"'inputs.{one.name}.{_SOURCE_KEY[one.kind]}' names {repository!r}, "
+                    "which is not a declared input of the kind 'repository'"
+                )
     return inputs
 
 
@@ -416,68 +459,103 @@ def _input(name: str, entry: object) -> Input:
         ) from None
     source_key = _SOURCE_KEY[kind]
     _refuse_unknown(entry, f"'{where}'", ("kind", source_key) if source_key else ("kind",))
-    repository = name if source_key is None else _required_text(entry, where, source_key)
-    return Input(name=name, kind=kind, repository=repository)
+    if source_key is None:
+        repositories = (name,)
+    elif kind is InputKind.DOCS_BUILD:
+        repositories = _built_from(entry, where)
+    else:
+        repositories = (_required_text(entry, where, source_key),)
+    return Input(name=name, kind=kind, repositories=repositories)
+
+
+def _built_from(entry: Mapping[str, object], where: str) -> tuple[str, ...]:
+    """The repositories that a documentation build was built from: one or more, each once.
+
+    :implements: SEG-SREQ-445
+    """
+    value = entry.get("built-from")
+    if value is None:
+        raise ConfigError(f"'{where}.built-from' is required")
+    if not isinstance(value, list) or not value or not all(isinstance(i, str) and i for i in value):
+        raise ConfigError(
+            f"'{where}.built-from' must be a list of the repositories that the build was made "
+            f"from, not {value!r}"
+        )
+    if len(set(value)) != len(value):
+        raise ConfigError(f"'{where}.built-from' names a repository a second time: {value!r}")
+    return tuple(value)
 
 
 def _locators(values: Mapping[str, object], inputs: Mapping[str, Input]) -> Locators:
-    """The places of every kind of record.
+    """The places of every kind of record, from the entries of ``records``.
 
     :implements: SEG-SREQ-191
-    :implements: SEG-SREQ-406
     """
-    block = values.get("locators")
+    block = values.get("records")
     if block is None:
         return Locators()
-    if not isinstance(block, Mapping):
-        raise ConfigError("'locators' must be a mapping of a kind of record to a list")
-    _refuse_unknown(block, "'locators'", _LOCATOR_KEYS)
-    outcomes = []
-    for where, entry in _entries(block, "test-outcomes", _OUTCOMES_KEYS):
-        name = _located_in(entry, where, inputs, InputKind.VERIFICATION_RUN)
-        if name in outcomes:
-            raise ConfigError(f"'{where}' names the input {name!r} a second time")
-        outcomes.append(name)
+    if not isinstance(block, list) or not block:
+        raise ConfigError("'records' must be a non-empty list")
+    requirements: list[RequirementsLocator] = []
+    code: dict[str, list[ContentLocator]] = {kind: [] for kind in _CODE_KINDS}
+    outcomes: list[str] = []
+    for position, entry in enumerate(block, start=1):
+        where = f"records[{position}]"
+        if not isinstance(entry, Mapping):
+            raise ConfigError(f"'{where}' must be a mapping with an 'input' and a 'reader'")
+        reader = _reader(entry, where)
+        kind, known = _READERS[reader]
+        _refuse_unknown(entry, f"'{where}'", known)
+        name = _located_in(entry, where, inputs, kind)
+        if reader == _TWISTER:
+            if name in outcomes:
+                raise ConfigError(f"'{where}' names the input {name!r} a second time")
+            outcomes.append(name)
+            continue
+        types = _types(entry, where)
+        options = _needs_options(entry, where, types)
+        inside = f"{where}.reader-options"
+        text_in = _one_repository(entry, where, "text-in", inputs[name], REQUIREMENT in types)
+        code_in = _one_repository(
+            entry, where, "code-in", inputs[name], any(kind in types for kind in _CODE_KINDS)
+        )
+        for record, admitted in types.items():
+            if record == REQUIREMENT:
+                assert admitted is not None and text_in is not None
+                requirements.append(_requirements_locator(name, text_in, admitted, options, inside))
+            else:
+                assert code_in is not None
+                code[record].append(
+                    _content_locator(name, code_in, record, admitted, options, inside)
+                )
     return Locators(
-        requirements=tuple(
-            _requirements_locator(entry, where, inputs)
-            for where, entry in _entries(block, "requirements", _REQUIREMENTS_KEYS)
-        ),
-        implementations=tuple(
-            _content_locator(entry, where, inputs)
-            for where, entry in _entries(block, "implementations", _IMPLEMENTATIONS_KEYS)
-        ),
-        test_specifications=tuple(
-            _content_locator(entry, where, inputs)
-            for where, entry in _entries(block, "test-specifications", _SPECIFICATIONS_KEYS)
-        ),
+        requirements=tuple(requirements),
+        implementations=tuple(code[IMPLEMENTATION]),
+        test_specifications=tuple(code[TEST_SPECIFICATION]),
         test_outcomes=tuple(outcomes),
     )
 
 
-def _entries(
-    block: Mapping[str, object], key: str, known: tuple[str, ...]
-) -> list[tuple[str, Mapping[str, object]]]:
-    """The entries of one kind of record, each with the name a message gives it."""
-    entries = block.get(key)
-    if entries is None:
-        return []
-    if not isinstance(entries, list) or not entries:
-        raise ConfigError(f"'locators.{key}' must be a non-empty list")
-    result = []
-    for position, entry in enumerate(entries, start=1):
-        where = f"locators.{key}[{position}]"
-        if not isinstance(entry, Mapping):
-            raise ConfigError(f"'{where}' must be a mapping with an 'input'")
-        _refuse_unknown(entry, f"'{where}'", known)
-        result.append((where, entry))
-    return result
+def _reader(entry: Mapping[str, object], where: str) -> str:
+    """The reader an entry names, which must be a built-in one.
+
+    :implements: SEG-SREQ-446
+    """
+    name = _required_text(entry, where, "reader")
+    if name not in _READERS:
+        raise ConfigError(
+            f"'{where}.reader' {name!r} is not a reader (known: {', '.join(_READERS)})"
+        )
+    return name
 
 
 def _located_in(
     entry: Mapping[str, object], where: str, inputs: Mapping[str, Input], kind: InputKind
 ) -> str:
-    """The input a locator names, which must be declared and of the right kind."""
+    """The input a locator names, which must be declared and of the kind its reader reads.
+
+    :implements: SEG-SREQ-406
+    """
     name = _required_text(entry, where, "input")
     declared = inputs.get(name)
     if declared is None:
@@ -490,60 +568,149 @@ def _located_in(
     return name
 
 
+def _types(entry: Mapping[str, object], where: str) -> dict[str, frozenset[str] | None]:
+    """For each kind of record an entry gives, the need types that become it.
+
+    ``None`` stands for every need of the export: the entry then names one kind and no
+    type. Requirements always need the types, because every other need of the export
+    would become one too.
+
+    :implements: SEG-SREQ-194
+    :implements: SEG-SREQ-285
+    :implements: SEG-SREQ-341
+    """
+    value = entry.get("types")
+    if value is None:
+        raise ConfigError(f"'{where}.types' is required")
+    if isinstance(value, str) and value in _CODE_KINDS:
+        return {value: None}
+    if not isinstance(value, Mapping) or not value:
+        raise ConfigError(
+            f"'{where}.types' must be a map from a need type to a kind of record, or "
+            f"{' or '.join(_CODE_KINDS)} alone for every need of the export, not {value!r}"
+        )
+    kinds: dict[str, set[str]] = {}
+    for name, kind in value.items():
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"'{where}.types' holds the need type {name!r}, which is no text")
+        if kind not in _NEED_KINDS:
+            raise ConfigError(
+                f"'{where}.types.{name}' {kind!r} is not a kind of record that a need can "
+                f"become (known: {', '.join(_NEED_KINDS)})"
+            )
+        kinds.setdefault(kind, set()).add(name)
+    return {kind: frozenset(names) for kind, names in kinds.items()}
+
+
+def _needs_options(
+    entry: Mapping[str, object], where: str, kinds: Iterable[str]
+) -> Mapping[str, object]:
+    """The options of the reader sphinx-needs; one that no kind of the entry uses is refused.
+
+    :implements: SEG-SREQ-447
+    """
+    options = entry.get("reader-options")
+    if not isinstance(options, Mapping):
+        raise ConfigError(f"'{where}.reader-options' must be a map with an 'export'")
+    where = f"'{where}.reader-options'"
+    _refuse_unknown(options, where, tuple(_NEEDS_OPTIONS))
+    kinds = tuple(kinds)
+    for key, value in options.items():
+        users = _NEEDS_OPTIONS[key]
+        if value is not None and not any(kind in users for kind in kinds):
+            raise ConfigError(
+                f"{where} holds {key!r}, which is only for {' and '.join(users)}, "
+                "and 'types' names no such kind"
+            )
+    return options
+
+
+def _one_repository(
+    entry: Mapping[str, object], where: str, key: str, build: Input, used: bool
+) -> str | None:
+    """The repository that holds the text or the code of an entry.
+
+    The entry has to name it only when the build was built from several.
+
+    :implements: SEG-SREQ-448
+    """
+    name = _optional_text(entry, where, key)
+    if name is None:
+        if used and len(build.repositories) > 1:
+            raise ConfigError(
+                f"'{where}.{key}' is required: the build {build.name!r} was built from "
+                f"{', '.join(build.repositories)}"
+            )
+        return build.repositories[0]
+    if not used:
+        raise ConfigError(f"'{where}.{key}' has no use, because 'types' names no kind for it")
+    if name not in build.repositories:
+        raise ConfigError(
+            f"'{where}.{key}' names {name!r}, but the build {build.name!r} was built from "
+            f"{', '.join(build.repositories)}"
+        )
+    return name
+
+
 def _requirements_locator(
-    entry: Mapping[str, object], where: str, inputs: Mapping[str, Input]
+    name: str,
+    repository: str,
+    types: frozenset[str],
+    options: Mapping[str, object],
+    where: str,
 ) -> RequirementsLocator:
     """Where one set of Requirements comes from.
 
     :implements: SEG-SREQ-193
-    :implements: SEG-SREQ-194
     :implements: SEG-SREQ-198
     :implements: SEG-SREQ-284
     :implements: SEG-SREQ-288
     :implements: SEG-SREQ-289
 
-    The entry names the source directory or the source map, never both and never
+    The options name the source folder or the source map, never both and never
     neither: with both, two rules could place one need, and with neither, none could.
     """
-    name = _located_in(entry, where, inputs, InputKind.DOCS_BUILD)
-    types = _optional_types(entry, where)
-    if types is None:
-        raise ConfigError(f"'{where}.types' is required")
-    has_source = entry.get("source-folder") is not None
-    has_map = entry.get("source-map") is not None
+    has_source = options.get("source-folder") is not None
+    has_map = options.get("source-map") is not None
     if has_source == has_map:
         raise ConfigError(
             f"exactly one of '{where}.source-folder' and '{where}.source-map' is required"
         )
     return RequirementsLocator(
         input=name,
-        export=_inner_path(entry, where, "export"),
+        repository=repository,
+        export=_inner_path(options, where, "export"),
         types=types,
-        source_folder=_inner_path(entry, where, "source-folder") if has_source else None,
-        source_map=_source_map(entry, where) if has_map else None,
-        parent_field=_parent_field(entry, where),
+        source_folder=_inner_path(options, where, "source-folder") if has_source else None,
+        source_map=_source_map(options, where) if has_map else None,
+        parent_field=_parent_field(options, where),
     )
 
 
 def _content_locator(
-    entry: Mapping[str, object], where: str, inputs: Mapping[str, Input]
+    name: str,
+    repository: str,
+    kind: str,
+    types: frozenset[str] | None,
+    options: Mapping[str, object],
+    where: str,
 ) -> ContentLocator:
     """Where one set of Implementations or TestSpecifications comes from.
 
     :implements: SEG-SREQ-195
     :implements: SEG-SREQ-196
-    :implements: SEG-SREQ-285
     :implements: SEG-SREQ-287
     :implements: SEG-SREQ-348
     """
     return ContentLocator(
-        input=_located_in(entry, where, inputs, InputKind.DOCS_BUILD),
-        export=_inner_path(entry, where, "export"),
-        doxygen=_inner_path(entry, where, "doxygen"),
-        types=_optional_types(entry, where),
-        doxygen_prefix=_optional_text(entry, where, "doxygen-prefix"),
-        path_root=_optional_text(entry, where, "path-root"),
-        need_ids=_need_ids(entry, where),
+        input=name,
+        repository=repository,
+        export=_inner_path(options, where, "export"),
+        doxygen=_inner_path(options, where, "doxygen"),
+        types=types,
+        doxygen_prefix=_optional_text(options, where, "doxygen-prefix"),
+        path_root=_optional_text(options, where, "path-root"),
+        need_ids=_need_ids(options, where) if kind == IMPLEMENTATION else None,
     )
 
 
@@ -630,25 +797,6 @@ def _checked_inner(value: str, what: str) -> str:
     return value
 
 
-def _optional_types(block: Mapping[str, object], where: str) -> frozenset[str] | None:
-    """The need types the block names, ``None`` when it names none.
-
-    A value that is not a non-empty list of non-empty text is refused, naming the
-    block. A null value means the block names none.
-
-    :implements: SEG-SREQ-341
-    :implements: SEG-SREQ-369
-    """
-    value = block.get("types")
-    if value is None:
-        return None
-    if not value or not isinstance(value, list) or not all(isinstance(item, str) for item in value):
-        raise ConfigError(f"'{where}.types' must be a non-empty list of strings")
-    if "" in value:
-        raise ConfigError(f"'{where}.types' must not hold an empty text: {value!r}")
-    return frozenset(value)
-
-
 def _parent_field(block: Mapping[str, object], where: str) -> str:
     """The need field that holds parent links: the one named, else ``refines``."""
     name = _optional_text(block, where, "parent-field")
@@ -699,6 +847,7 @@ __all__ = [
     "ContentLocator",
     "DEFAULT_CASE",
     "DEFAULT_PARENT_FIELD",
+    "IMPLEMENTATION",
     "ImplementationInputs",
     "Input",
     "InputKind",
@@ -706,9 +855,11 @@ __all__ = [
     "Locators",
     "MissingConfiguration",
     "PROJECT_FILE",
+    "REQUIREMENT",
     "RequirementsInputs",
     "RequirementsLocator",
     "SpecificationInputs",
+    "TEST_SPECIFICATION",
     "checked_namespace",
     "load",
 ]

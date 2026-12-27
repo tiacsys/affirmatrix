@@ -13,16 +13,23 @@ roles:
 # they lie.
 inputs:
   water-heater: { kind: repository }
-  docs-build: { kind: docs-build, built-from: water-heater }
+  docs-build: { kind: docs-build, built-from: [water-heater] }
   test-run: { kind: verification-run, tested: water-heater }
 
-# Which input each kind of record comes from. A path lies inside the input.
-locators:
-  requirements:
-    - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
-  implementations:
-    - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
-  test-specifications:
-    - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
-  test-outcomes:
-    - { input: test-run }
+# Which records come from which input. "types" says what a need type of the
+# documentation becomes in the case. A path lies inside the input, or inside the
+# repository that the documentation was built from.
+records:
+  - input: docs-build
+    reader: sphinx-needs
+    types:
+      userneed: Requirement
+      requirement: Requirement
+      impl: Implementation
+      test_case: TestSpecification
+    reader-options:
+      export: needs.json
+      source-folder: doc
+      doxygen: xml
+  - input: test-run
+    reader: twister

@@ -414,7 +414,7 @@ def move_requirements_to(shapes: Shapes, name: str) -> None:
 
     def change(project: dict[str, Any], local: dict[str, Any]) -> None:
         project["inputs"][name] = {"kind": "repository"}
-        project["inputs"]["requirements-docs"]["built-from"] = name
+        project["inputs"]["requirements-docs"]["built-from"] = [name]
         local[name] = str(shapes.requirements)
 
     case_configuration.edit(shapes.case, change)

@@ -11,6 +11,7 @@ from typing import Any
 
 import yaml
 
+import case_configuration
 from affirmatrix import config
 
 NAMESPACE = "https://example.org/case/"
@@ -45,17 +46,32 @@ ATTRIBUTES = {
 }
 
 
-def document(**locators: list[dict[str, Any]]) -> dict[str, Any]:
-    """A project layer with one repository, a build of it, a run over it and these locators."""
-    return {
+def document(**blocks: list[Any]) -> dict[str, Any]:
+    """A project layer with one repository, a build of it, a run over it and these entries.
+
+    A block is a kind of :data:`LOCATORS`, or ``test-outcomes``, with its entries. An
+    entry that is no mapping goes into the file as it is.
+    """
+    records = []
+    for block, entries in blocks.items():
+        for one in entries:
+            if not isinstance(one, dict):
+                records.append(one)
+            elif block == "test-outcomes":
+                records.append({"reader": "twister", **one})
+            else:
+                records.append(case_configuration.entry(block, one))
+    project = {
         "namespace": NAMESPACE,
         "inputs": {
             "code": {"kind": "repository"},
-            "docs": {"kind": "docs-build", "built-from": "code"},
+            "docs": {"kind": "docs-build", "built-from": ["code"]},
             "checks": {"kind": "verification-run", "tested": "code"},
         },
-        "locators": locators,
     }
+    if records:
+        project["records"] = records
+    return project
 
 
 def write(case: Path, project: dict[str, Any], local: dict[str, Any] | None = None) -> Path:

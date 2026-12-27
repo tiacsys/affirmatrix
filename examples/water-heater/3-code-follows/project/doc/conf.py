@@ -7,7 +7,7 @@ def need_type(directive, title, prefix):
 
 
 needs_types = [
-    need_type("need", "Need", "WH-NEED-"),
+    need_type("userneed", "User Need", "WH-NEED-"),
     need_type("requirement", "Requirement", "WH-REQ-"),
     need_type("impl", "Implementation", "IMPL-"),
     need_type("test_case", "Test Case", "TC_"),

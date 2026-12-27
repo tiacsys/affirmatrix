@@ -138,7 +138,7 @@ def test_the_gates_revision_requires_an_explicit_value_when_unconfigured() -> No
 
 
 def test_resolve_current_requires_a_producer_when_neither_is_given() -> None:
-    with pytest.raises(_judgement.JudgementError, match="no locator"):
+    with pytest.raises(_judgement.JudgementError, match="no entry in 'records'"):
         _judgement.resolve_current(None, case_configuration.repositories())
 
 

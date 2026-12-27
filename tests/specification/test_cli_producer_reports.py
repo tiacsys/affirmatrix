@@ -188,7 +188,7 @@ def test_a_build_with_no_usable_repository_cannot_be_judged(
         )
 
         def rename(project: dict, _: dict, name: str | None = name) -> None:
-            project["inputs"]["implementations-docs"]["built-from"] = name
+            project["inputs"]["implementations-docs"]["built-from"] = [name]
 
         case_configuration.edit(root, rename)
         for verb in (["case", "sync"], ["graph", "status"]):

@@ -84,7 +84,7 @@ def test_need_identifiers_that_are_empty_or_not_text_are_refused_naming_the_loca
     as a list of one good identifier and the empty text, as a list of one good
     identifier and a number, as one text that is no list, as an object, as a
     number or as a boolean, one at a time. Loading each file raises a
-    configuration error that names the locator locators.implementations[1]. A control
+    configuration error that names the locator records[1]. A control
     that gives the list IMPL-ONE loads.
 
     :verifies: SEG-SREQ-362
@@ -92,7 +92,7 @@ def test_need_identifiers_that_are_empty_or_not_text_are_refused_naming_the_loca
     """
     assert _load(tmp_path / "control", **{support.KEY_NEED_IDS: ["IMPL-ONE"]}) is not None
 
-    with pytest.raises(config.ConfigError, match=re.escape("locators.implementations[1]")):
+    with pytest.raises(config.ConfigError, match=re.escape("records[1]")):
         _load(tmp_path / "bad", **{support.KEY_NEED_IDS: value})
 
 
@@ -136,5 +136,5 @@ def test_the_list_of_need_identifiers_is_refused_outside_the_implementations_blo
 
     with pytest.raises(config.ConfigError) as refused:
         _load(tmp_path / "bad", block, **{support.KEY_NEED_IDS: ["IMPL-ONE"]})
-    assert f"locators.{block}[1]" in str(refused.value)
+    assert "records[1]" in str(refused.value)
     assert support.KEY_NEED_IDS in str(refused.value)

@@ -58,16 +58,16 @@ def _refused_for(case: Path, key: str, block: str | None = None) -> None:
         assert block in message, (block, message)
 
 
-@pytest.mark.parametrize("key", ["role", "Inputs", "requirements", "case", "producer"])
+@pytest.mark.parametrize("key", ["role", "Inputs", "requirements", "case", "producer", "locators"])
 def test_a_key_at_the_top_of_the_file_that_is_not_known_is_refused(
     key: str, tmp_path: Path
 ) -> None:
     """A key at the top of the project layer that the loader does not know is refused.
 
-    A project layer holds the known top-level keys namespace, inputs and
-    locators, and one more key at the top: role, Inputs, requirements, case or
-    producer, one at a time. Of these, requirements is known only inside locators,
-    Inputs differs from inputs by its capital letter, and case and producer are
+    A project layer holds the known top-level keys namespace and
+    inputs, and one more key at the top: role, Inputs, requirements, case,
+    producer or locators, one at a time. Of these, requirements is no key,
+    Inputs differs from inputs by its capital letter, and case, producer and locators are
     keys of the former configuration. Loading each file raises a configuration
     error that names the key. A control without the extra key loads.
 
@@ -128,12 +128,12 @@ def test_a_key_of_a_locator_that_is_not_known_is_refused(
 ) -> None:
     """A key of a locator that the loader does not know is refused, naming locator and key.
 
-    A project layer holds one locator with the keys that it needs to load and one
+    A project layer holds one entry with the keys that it needs to load and one
     more key. The extra key is either a mistyped name, such as doxygen_prefix or
-    need_ids, or the name of a key that only another kind of locator knows, such
+    need_ids, or the name of a key that only another kind of record knows, such
     as need-ids for test specifications or doxygen-prefix for requirements.
-    Loading each file raises a configuration error that names the locator by its
-    kind and its position, and the key. A control without the extra key loads.
+    Loading each file raises a configuration error that names the entry by its
+    position, and the key. A control without the extra key loads.
 
     :verifies: SEG-SREQ-376
     :test-id: SEG-TS-421
@@ -143,16 +143,16 @@ def test_a_key_of_a_locator_that_is_not_known_is_refused(
     assert config.load(locators.write(tmp_path / "control", control))
 
     bad = locators.document(**{kind: [{**needed, key: "x"}]})
-    _refused_for(locators.write(tmp_path / "bad", bad), key, f"locators.{kind}[1]")
+    _refused_for(locators.write(tmp_path / "bad", bad), key, "records[1]")
 
 
 def test_a_file_that_holds_only_known_keys_loads(tmp_path: Path) -> None:
     """A project layer that holds only known keys loads, whatever locators it holds.
 
     A project layer holds every key that the loader knows: at the top, namespace,
-    roles, inputs and locators; an input of each kind; and a locator of each kind
-    of record with every key of that kind, with source-folder in the requirements
-    locator. The file loads. A second file that holds source-map in place of
+    roles, inputs and records; an input of each kind; and an entry for each kind
+    of record with every key of that kind, with source-folder in the entry of the
+    requirements. The file loads. A second file that holds source-map in place of
     source-folder loads too. Neither load raises a configuration error.
 
     :verifies: SEG-SREQ-376

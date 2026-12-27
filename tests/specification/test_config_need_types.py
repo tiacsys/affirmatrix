@@ -23,20 +23,18 @@ from . import locator_support as locators
 
 def _refused(tmp_path: Path, kind: str, types: Any) -> None:
     """Loading is refused with an error that names the locator."""
-    with pytest.raises(config.ConfigError, match=re.escape(f"locators.{kind}[1]")):
+    with pytest.raises(config.ConfigError, match=re.escape("records[1]")):
         locators.load(tmp_path / re.sub(r"\W", "_", repr(types)), kind, types=types)
 
 
 @pytest.mark.parametrize("kind", sorted(locators.LOCATORS))
-def test_an_empty_list_of_need_types_is_refused_naming_the_locator(
-    kind: str, tmp_path: Path
-) -> None:
-    """A configuration that names an empty list of need types is refused, naming the locator.
+def test_no_need_type_at_all_is_refused_naming_the_locator(kind: str, tmp_path: Path) -> None:
+    """An entry with no need type at all is refused, naming the entry.
 
-    A file gives the types of one locator as an empty list. This is tried for
+    A file gives the types of one entry as an empty map, and as an empty list. This is tried for
     the requirements, the test specifications and the implementations, one
     at a time. Loading the file raises a configuration error that names
-    the locator. A control that gives the list [kind] for the same kind loads, and
+    the entry. A control that maps the need type kind to the same kind of record loads, and
     the loaded inputs carry the type kind.
 
     :verifies: SEG-SREQ-341
@@ -44,25 +42,27 @@ def test_an_empty_list_of_need_types_is_refused_naming_the_locator(
     """
     assert locators.load(tmp_path / "control", kind, types=["kind"]).types == {"kind"}
 
+    _refused(tmp_path, kind, {})
     _refused(tmp_path, kind, [])
 
 
 @pytest.mark.parametrize("kind", sorted(locators.LOCATORS))
-def test_need_types_that_are_not_a_list_of_text_are_refused_naming_the_locator(
+def test_need_types_that_are_no_map_to_a_kind_are_refused_naming_the_locator(
     kind: str, tmp_path: Path
 ) -> None:
-    """A configuration whose need types are not a list of text is refused, naming the locator.
+    """Need types that are no map from text to a kind of record are refused, naming the entry.
 
-    A file gives the types of one locator as a list that holds a number, [1],
-    or as a text that is no list, test_case. This is tried for the requirements,
+    A file gives the types of one entry as a map from a number, as a map to a word
+    that is no kind of record, or as the text test_case. This is tried for the requirements,
     the test specifications and the implementations, one at a time.
     Loading each file raises a configuration error that names the locator. A
-    control that gives the list [kind] for the same kind loads.
+    control that maps the need type kind to the same kind of record loads.
 
     :verifies: SEG-SREQ-341
     :test-id: SEG-TS-326
     """
     assert locators.load(tmp_path / "control", kind, types=["kind"]).types == {"kind"}
 
-    _refused(tmp_path, kind, [1])
+    _refused(tmp_path, kind, {1: "Implementation"})
+    _refused(tmp_path, kind, {"req": "requirement"})
     _refused(tmp_path, kind, "test_case")
