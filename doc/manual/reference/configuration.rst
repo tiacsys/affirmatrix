@@ -276,7 +276,8 @@ record in ``types`` uses is refused (:need:`SEG-SREQ-447`).
        :doc:`../howto/narrow-an-implementation-export`
 
 If the code and the tests have separate exports or separate Doxygen folders, write one
-entry for each.
+entry for each. For requirements in more than one document, see
+:doc:`../howto/read-requirements-from-several-documents`.
 
 The entries of affirmatrix.local.yaml
 -------------------------------------
