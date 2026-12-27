@@ -223,7 +223,7 @@ def session(tmp_path: Path, bundles: list[Path], capsys, **options) -> Session:
 
 
 def affirm_design(opened: Session, capsys) -> None:
-    """Sync the case and affirm every strong edge, as the golden results were made."""
+    """Sync the case, affirm every strong edge and commit, as the golden results were made."""
     assert run(capsys, "case", "sync", *opened.args())[0] == 0
     for kind in ("Refines", "Verifies", "Implements"):
         status, _ = run(
@@ -241,6 +241,7 @@ def affirm_design(opened: Session, capsys) -> None:
             REVISION,
         )
         assert status == 0
+    affirmed_edges.commit_case(opened.case)
 
 
 def scope_args() -> list[str]:

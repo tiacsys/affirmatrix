@@ -16,7 +16,7 @@ from pathlib import Path
 
 from affirmatrix import drift, graph, proof
 from affirmatrix.case import AffirmationStore
-from affirmatrix.cli import _builds, _judgement, _outcome
+from affirmatrix.cli import _builds, _judgement, _outcome, _repository
 from affirmatrix.config import Config
 from affirmatrix.sources import SourceError, composed
 
@@ -97,6 +97,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     :implements: SEG-SREQ-226
     :implements: SEG-SREQ-229
     :implements: SEG-SREQ-437
+    :implements: SEG-SREQ-472
     :implements: SEG-SREQ-231
     """
     built, current, error_status = _build(args, config, store)
@@ -128,6 +129,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
             current_revision=gate_revision,
             evidence_bundles=composed.evidence_bundles(current.stream),
             documentation_builds=documentation_builds,
+            last_act=next(reversed(store.acts()), None),
         )
     except proof.ScopeError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
@@ -266,6 +268,7 @@ def _print_summary(summary: proof.Summary) -> None:
     builds = summary.documentation_builds
     listed = "not recorded" if builds is None else ", ".join(builds) or "none"
     print(f"documentation builds: {listed}")
+    print(f"last act: {summary.last_act or 'not recorded'}")
     print(f"findings: {len(summary.findings)}")
     for finding in summary.findings:
         print(f"  {finding['severity']}: {finding['condition']} ({finding['subject']})")
@@ -293,12 +296,41 @@ def _refuse_uncommitted_case(store: AffirmationStore) -> None:
         )
 
 
+def _refuse_uncommitted_acts(store: AffirmationStore) -> None:
+    """Refuse a case with an act that its last commit does not hold.
+
+    :implements: SEG-SREQ-473
+
+    Without a commit, nobody stands behind the act, and its name can still change. A
+    package that names it would then name an act that does not exist.
+    """
+    paths = {store.act_path(act).as_posix(): act for act in store.acts()}
+    if not paths:
+        return
+    try:
+        _repository.check_own_repository(store.root)
+        held: frozenset[str] = frozenset()
+        if _repository.has_commits(store.root):
+            held = _repository.committed_paths(store.root, "HEAD", [Path(p) for p in paths])
+    except _repository.RepositoryError as error:
+        raise _judgement.JudgementError(
+            f"the case holds acts of affirmation, and its history cannot be read: {error}"
+        ) from error
+    drafts = [path for path in paths if path not in held]
+    if drafts:
+        raise _judgement.JudgementError(
+            f"the last commit of the case does not hold {', '.join(drafts)}; commit the "
+            "affirmations first, and publish them before you make a proof"
+        )
+
+
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
     """The built graph and the current stream, or ``(None, None, exit_status)`` on refusal.
 
     Both proof verbs judge test evidence, so the current stream includes every
     declared verification run. A run without a location, and one that is refused,
-    ends the verb here. So does a documentation build that nobody can make again.
+    ends the verb here. So does a documentation build that nobody can make again, and
+    an act that no commit of the case holds.
     """
     try:
         runs, missing = _judgement.split_runs(args.current, config)
@@ -306,6 +338,7 @@ def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):
         current = _judgement.resolve_current(args, config, runs=runs)
         _builds.refuse_uncommitted(current.builds)
         _refuse_uncommitted_case(store)
+        _refuse_uncommitted_acts(store)
     except (_judgement.JudgementError, SourceError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return None, None, _outcome.exit_for(_outcome.INDETERMINATE)

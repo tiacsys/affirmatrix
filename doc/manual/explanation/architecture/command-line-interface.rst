@@ -606,7 +606,7 @@ no run bundle and no current stream, and it exits with status 0 whatever the
 package records (:need:`SEG-SREQ-252`, :need:`SEG-SREQ-253`). For a package
 that records no run bundle digest it says "not recorded". Its JSON report has
 the keys ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
-``total``, ``designRoot``, ``runBundles`` and ``documentationBuilds`` (each ``null``
+``total``, ``designRoot``, ``runBundles``, ``lastAct`` and ``documentationBuilds`` (each ``null``
 when the package has no such field), ``findings`` and ``requirements``. It holds no
 path, so the three ways to name a package give one report.
 
@@ -693,7 +693,8 @@ the whole package. Five reads, no writes. Four are in source repositories:
   gives (see ADR-0017)
 
 The fifth is in the repository of the case. For ``edge show``, it finds the commit that
-added an act (see "Showing an edge" above, and ADR-0015). For ``case rechain``, it finds
+added an act (see "Showing an edge" above, and ADR-0015). For the proof verbs, it finds
+out whether the last commit holds every act (:need:`SEG-SREQ-473`). For ``case rechain``, it finds
 the acts that the last commit added, and the remote-tracking branches that contain this
 commit.
 

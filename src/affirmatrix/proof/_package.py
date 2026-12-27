@@ -206,6 +206,7 @@ def assemble(
     current_revision: str,
     evidence_bundles: Mapping[str, str] | None = None,
     documentation_builds: Iterable[str] = (),
+    last_act: str | None = None,
 ) -> Package:
     """Collect a scope, judge it, and build its documents — or refuse.
 
@@ -213,6 +214,7 @@ def assemble(
     :implements: SEG-SREQ-046
     :implements: SEG-SREQ-048
     :implements: SEG-SREQ-226
+    :implements: SEG-SREQ-472
 
     ``evidence_bundles`` maps the identifier of a test outcome to the digest
     of the run bundle that supplied it. The manifest records the digest of
@@ -220,7 +222,9 @@ def assemble(
     set aside as stale included. Nothing here binds the digests to the design
     root. Without the mapping the manifest records no digest. ``documentation_builds``
     are the digests of the documentation builds that the graph was read from, and the
-    manifest records each of them.
+    manifest records each of them. ``last_act`` is the last act of the chain of the
+    case, which the manifest records beside the design root and not in it: an affirmation
+    outside the scope does not change the root.
 
     Composes :func:`check_readiness`. When the judgement is blocked, raises
     :class:`GenerationRefused` at this one point, before any document body
@@ -242,7 +246,7 @@ def assemble(
         EXECUTION_COVERAGE_RECORD: execution_coverage_record_document(scope, report),
         COVERAGE_REPORT: coverage_report_document(report),
         EVIDENCE_MANIFEST: _evidence_manifest_document(
-            scope, current_revision, evidence_bundles or {}, documentation_builds
+            scope, current_revision, evidence_bundles or {}, documentation_builds, last_act
         ),
     }
     return Package(scope=scope, coverage_report=report, documents=documents)
@@ -488,6 +492,7 @@ def _evidence_manifest_document(
     current_revision: str,
     evidence_bundles: Mapping[str, str],
     documentation_builds: Iterable[str],
+    last_act: str | None,
 ) -> Mapping[str, object]:
     """The evidence manifest: the package's scope, its totality, and its siblings.
 
@@ -519,6 +524,7 @@ def _evidence_manifest_document(
             }
         ),
         "documentationBuilds": sorted(set(documentation_builds)),
+        **({} if last_act is None else {"lastAct": last_act}),
     }
 
 

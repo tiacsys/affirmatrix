@@ -155,6 +155,15 @@ documentation build that the records were read from (:need:`SEG-SREQ-437`). The
 digest covers the whole folder of the build, with the two files that name its
 commit. This property is optional in the schema too.
 
+The property ``lastAct`` names the last act of affirmation in the chain of the case
+(:need:`SEG-SREQ-472`). Each act names the one before it, so this one hash stands for every
+affirmation up to the moment of the proof, and for their order. It stands beside the design
+root too: an affirmation of a link outside the scope does not change the root. The act has
+to be committed, because an act without a commit can still get another name
+(:need:`SEG-SREQ-473`). Publish the case before you make the proof. If you make the proof
+first and ``case rechain`` then puts the act behind the act of another person, the proof
+names an act that the case does not hold any more.
+
 A package is checkable only while its bundles can be fetched. Whoever keeps the
 bundles has to keep each one as long as a package cites it. That is a rule of
 operation, not of the tool.

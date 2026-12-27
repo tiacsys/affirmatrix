@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 import case_configuration
 from affirmatrix import gates
 
@@ -91,6 +92,7 @@ def _checked(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> dict:
             "--role", "fixture-reviewer", "--reason", "synthetic", "--revision", REVISION,
         )  # fmt: skip
         assert affirmed == 0
+    affirmed_edges.commit_case(opened.case)
     status, out = run(
         capsys,
         "proof", "check", "--json", *opened.evidence_args(), *scope_args(), "--revision", REVISION,

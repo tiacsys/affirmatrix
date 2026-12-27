@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 from affirmatrix.cli import main
 
 _EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "water-heater"
@@ -55,6 +56,7 @@ def _affirm_all(capsys) -> None:
     for edge in _to_affirm(capsys):
         selector = ("--kind", edge["kind"], "--from", edge["from"], "--to", edge["to"])
         _run(capsys, "edge", "affirm", *selector, "--role", "software maintainer", "--reason", "ok")
+    affirmed_edges.commit_case(Path("case"))
 
 
 def _prove(capsys, run: str) -> None:

@@ -34,6 +34,14 @@ The verbs that ask the gate, generate a package, and show or verify one.
    persist an evidence package for a requested scope when the gate finds
    it ready, and refuse with the gate's report otherwise.
 
+.. sreq:: A proof needs committed affirmations
+   :id: SEG-SREQ-473
+   :refines: SEG-SREQ-089, SEG-UN-095
+
+   If the last commit of the case does not hold every act of affirmation of the
+   case, then the command-line interface shall refuse proof check and proof
+   generate with status 2, naming the acts.
+
 .. sreq:: Generation defaults to the case
    :id: SEG-SREQ-093
    :refines: SEG-SREQ-092, SEG-UN-001, SEG-UN-027
@@ -88,6 +96,13 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
    The command-line interface shall have proof show report the digests of
    the documentation builds that an evidence package lists.
+
+.. sreq:: proof show reports the last act
+   :id: SEG-SREQ-475
+   :refines: SEG-SREQ-247, SEG-UN-095
+
+   The command-line interface shall have proof show report the last act of
+   affirmation that an evidence package names.
 
 .. sreq:: A legacy package says its digests are not recorded
    :id: SEG-SREQ-251

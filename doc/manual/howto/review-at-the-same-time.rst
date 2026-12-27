@@ -76,5 +76,8 @@ Undo the merge if you have not published it, and use the rebase.
    affirmation in a commit that a remote-tracking branch contains. It cannot see that
    someone took a commit directly from your copy.
 
+Publish your affirmations before you make a proof. A proof names the last affirmation of the
+chain, and a rebase gives your affirmations new names.
+
 If both of you affirmed the same link, there is no conflict. The later affirmation in the
 chain counts.

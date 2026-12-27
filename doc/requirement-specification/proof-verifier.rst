@@ -72,6 +72,14 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
    review event that binds the edge's endpoints to the node hashes the
    package records for them.
 
+.. sreq:: The case still holds the last act the package names
+   :id: SEG-SREQ-474
+   :refines: SEG-SREQ-236, SEG-UN-095
+
+   While it is given a case, if the chain of the case does not hold the last act
+   that the evidence package names, then the proof verifier shall report the check
+   of the affirmations as failed, naming the act.
+
 .. sreq:: A bundle the package does not list is a mismatch
    :id: SEG-SREQ-242
    :refines: SEG-SREQ-236, SEG-UN-094

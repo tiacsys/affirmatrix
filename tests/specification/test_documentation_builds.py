@@ -350,6 +350,7 @@ def test_a_proof_needs_a_build_without_uncommitted_changes(heater: Path, capsys)
     scope = ["--scope", "WH-NEED-1", "--input", RUN]
     for need in ("WH-NEED-1", "WH-NEED-2"):
         assert support.run(capsys, "edge", "affirm", "--below", need, *REVIEWER)[0] == 0
+    affirmed_edges.commit_case(heater / "case")
     assert support.run(capsys, "proof", "check", *scope)[0] == 0
 
     def refused() -> bool:
@@ -423,6 +424,7 @@ def test_a_package_names_its_documentation_build_and_the_verifier_checks_it(
     :test-id: SEG-TS-584
     """
     assert support.run(capsys, "edge", "affirm", "--below", "WH-NEED-1", *REVIEWER)[0] == 0
+    affirmed_edges.commit_case(heater / "case")
     scope = ["--scope", "WH-NEED-1", "--input", RUN]
     status, text = support.run(capsys, "proof", "generate", *scope)
     assert status == 0, text
