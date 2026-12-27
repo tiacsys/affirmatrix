@@ -45,7 +45,7 @@ def test_a_package_is_named_by_identifier_by_unique_prefix_or_by_path(
     A case holds one generated package. For each of the two verbs, naming the
     package by its snapshot identifier, by the first twelve characters of the
     identifier, and by the path of a copy of its directory outside the case
-    gives exit status 0. For proof show the three renderings are the same
+    gives exit status 0. For :cmd:`proof show` the three renderings are the same
     report, and its snapshot identifier is the identifier of the package.
 
     :verifies: SEG-SREQ-248
@@ -100,8 +100,8 @@ def test_a_prefix_that_names_two_packages_is_refused_with_both_names(
 def test_proof_show_reports_what_the_package_records_about_itself(tmp_path: Path, capsys) -> None:
     """Proof show reports the snapshot, scopes, revision, totality, root and findings.
 
-    For a generated package, the machine-readable report of proof show holds
-    the snapshot identifier, the requested scope, the member scope, the
+    For a generated package, the machine-readable report of :cmd:`proof show`
+    holds the snapshot identifier, the requested scope, the member scope, the
     revision, the totality flag, the design root and the digests of the run
     bundles, each equal to what the documents of the package record, and the
     findings of the coverage report in the order of the report. The
@@ -139,15 +139,15 @@ def test_proof_show_lists_the_specifications_outcomes_and_implementations_of_eac
 ) -> None:
     """Proof show reports, for each requirement of the scope, what the package records for it.
 
-    For a generated package, the machine-readable report of proof show holds
-    one entry for each requirement of the package's node manifest and no other
-    entry. Each entry holds the requirements that refine it, the
+    For a generated package, the machine-readable report of :cmd:`proof show`
+    holds one entry for each requirement of the package's node manifest and no
+    other entry. Each entry holds the requirements that refine it, the
     specifications that verify it, the implementations that implement it, and
     the outcomes (identifier and result) that confirm one of those
     specifications. The expected lists are read by hand from the design edges
-    and the execution coverage record. At least one entry holds a
-    skipped outcome, and at least one entry refines no requirement and holds
-    no specification.
+    and the execution coverage record. At least one entry holds a skipped
+    outcome, and at least one entry refines no requirement and holds no
+    specification.
 
     :verifies: SEG-SREQ-250
     :test-id: SEG-TS-136
@@ -177,8 +177,8 @@ def test_a_package_without_run_bundle_digests_says_that_none_is_recorded(
 ) -> None:
     """Proof show says that no run bundle digest is recorded for a package that lists none.
 
-    The golden package was sealed before packages listed run bundles. For
-    it, proof show exits with status 0, its human-readable report holds the
+    The golden package was sealed before packages listed run bundles. For it,
+    :cmd:`proof show` exits with status 0, its human-readable report holds the
     words "not recorded" on the line about the run bundle digests, and its
     machine-readable report holds no digest for them. A generated package that
     lists a digest shows the digest and not those words.
@@ -209,12 +209,12 @@ def test_proof_show_reads_no_run_bundle_and_no_current_stream(
 ) -> None:
     """Proof show gives the same report whatever the readers of the configuration supply.
 
-    A control call of proof show names the package with a working
-    configuration. Then the producer that reads the current stream is
-    replaced by one that records each call and fails, and proof show gives the
-    same report and exit status 0. The producer was not called. A second
-    call names a configuration whose requirement export does not exist: the
-    report is the same again.
+    A control call of :cmd:`proof show` names the package with a working
+    configuration. Then the producer that reads the current stream is replaced
+    by one that records each call and fails, and :cmd:`proof show` gives the
+    same report and exit status 0. The producer was not called. A second call
+    names a configuration whose requirement export does not exist: the report is
+    the same again.
 
     :verifies: SEG-SREQ-252
     :test-id: SEG-TS-138
@@ -258,8 +258,8 @@ def test_proof_show_exits_with_status_0_whatever_the_package_records(
     Four packages are read. A generated package that records no problem, a
     private copy whose coverage report records the scope as blocked with a
     finding of severity error, a private copy whose recorded root is not the
-    root of its design, and the golden package. For each of them proof show
-    exits with status 0 and reports the package.
+    root of its design, and the golden package. For each of them
+    :cmd:`proof show` exits with status 0 and reports the package.
 
     :verifies: SEG-SREQ-253
     :test-id: SEG-TS-139
@@ -347,10 +347,10 @@ def test_proof_show_reads_a_package_named_by_path_with_no_configuration_and_no_c
     """Proof show reads a package named by its directory path from an empty directory.
 
     A generated package is copied to a place outside its case. The working
-    directory is empty: it holds no configuration file and no case, and the
-    call names neither. Given only the path of the copy, proof show exits with
-    status 0 and reports the snapshot identifier of the package. The
-    directory is still empty afterwards.
+    directory is empty: it holds no configuration file and no case, and the call
+    names neither. Given only the path of the copy, :cmd:`proof show` exits with
+    status 0 and reports the snapshot identifier of the package. The directory
+    is still empty afterwards.
 
     :verifies: SEG-SREQ-270
     :test-id: SEG-TS-158

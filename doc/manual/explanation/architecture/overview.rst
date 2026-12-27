@@ -32,8 +32,8 @@ Three workflows sit on that mechanism:
   broken (an endpoint is missing).
 - **Evidence.** Build the test outcomes and the edges that tie them to
   specifications and implementations from the run bundles, when a verdict is
-  made. ``graph status`` reports them apart from the strong edges, and the gate
-  reads them.
+  made. :cmd:`graph status` reports them apart from the strong edges, and the
+  gate reads them.
 - **Evidence package.** For a chosen scope of requirements, check that the
   scope is ready, and if it is, seal it into four documents whose claims a
   reader can verify by recomputation.
@@ -71,16 +71,16 @@ Four things stand around the tool.
   between the two. The command-line adapter reads the history of the case, to
   say which commit recorded an affirmation (:doc:`command-line-interface`). It
   never writes to that history.
-- **The source repositories.** Where requirements, code and test results
-  live. The library never opens one. The command-line adapter reads them for
-  exactly four purposes: discovering the revision a working tree is at,
-  checking that the paths an endpoint's anchors name match their committed
-  content, recovering the bytes an anchor named at a past revision, and reading
-  the bytes the file of a present anchor holds now. The last two show a reviewer
-  what changed since a judgement. The first two also give the
-  extraction revision that ``case sync`` and ``edge affirm`` record with each
-  node record. The adapter never writes to a repository. It runs every git
-  call with optional locks off, so a read does not refresh the index either.
+- **The source repositories.** Where requirements, code and test results live.
+  The library never opens one. The command-line adapter reads them for exactly
+  four purposes: discovering the revision a working tree is at, checking that
+  the paths an endpoint's anchors name match their committed content, recovering
+  the bytes an anchor named at a past revision, and reading the bytes the file
+  of a present anchor holds now. The last two show a reviewer what changed since
+  a judgement. The first two also give the extraction revision that
+  :cmd:`case sync` and :cmd:`edge affirm` record with each node record. The
+  adapter never writes to a repository. It runs every git call with optional
+  locks off, so a read does not refresh the index either.
 - **The record producers.** Whatever turns sources into node and edge
   records. This repository's own case is still built from the would-be store,
   a hand-transcribed fixture under ``tests/fixtures/``. The requirements reader,
@@ -234,32 +234,32 @@ Each workflow is a short sequence of commands, each command a thin call into
 the components above. The tutorials walk every one of them against this
 repository's own records; the sequences here only name the parts.
 
-**Consistency and drift.** ``case init`` lays the store's layout and schemas
-into a case. ``case sync`` reads the current stream from the producer, derives
-edge states against the recorded stream and writes the result back through the
-affirmation store. ``graph check`` builds the graph and reports whether it is
-well formed; ``graph status`` derives every edge's state and names the
-suspect ones. Walked through in :doc:`../../tutorials/build-the-graph` and
-:doc:`../../tutorials/detect-drift`.
+**Consistency and drift.** :cmd:`case init` lays the store's layout and schemas
+into a case. :cmd:`case sync` reads the current stream from the producer,
+derives edge states against the recorded stream and writes the result back
+through the affirmation store. :cmd:`graph check` builds the graph and reports
+whether it is well formed; :cmd:`graph status` derives every edge's state and
+names the suspect ones. Walked through in :doc:`../../tutorials/build-the-graph`
+and :doc:`../../tutorials/detect-drift`.
 
-**Affirmation.** ``edge show`` compares an edge's endpoints with what its
+**Affirmation.** :cmd:`edge show` compares an edge's endpoints with what its
 affirming review event recorded, hash by hash. With ``--verbose`` it also shows
 the line differences of each changed end since that event. For every edge with a last
 affirmation, it also names the commit of the case history that recorded it, and
-who made that commit. ``edge affirm`` resolves the
+who made that commit. :cmd:`edge affirm` resolves the
 judgement's inputs (role, reason, and each endpoint's revision, either given
 or discovered and checked), has the recorder compose the review event and the
 affirmed edge record, and has the store persist both. Walked through in
 :doc:`../../tutorials/affirm-an-edge`.
 
-**Node content.** ``node show`` compares one node's recorded hashes with the
+**Node content.** :cmd:`node show` compares one node's recorded hashes with the
 current stream's, and shows the current content and the revision the case
 recorded. It reads the node records of both sides and builds no graph, so a hash
 that only one side holds reaches its report. Its exit status comes from the
 hashes alone. See :doc:`command-line-interface`.
 
-**Evidence package.** ``proof check`` collects a scope and asks the gate
-whether it is ready, changing nothing. ``proof generate`` does the same, and
+**Evidence package.** :cmd:`proof check` collects a scope and asks the gate
+whether it is ready, changing nothing. :cmd:`proof generate` does the same, and
 only if the scope is not blocked builds the four documents and writes them
 under a snapshot directory in the case. A blocked scope is refused before any
 document exists. Walked through in :doc:`../../tutorials/seal-and-prove`;
@@ -377,8 +377,9 @@ therefore takes an explicit revision.
   the one check an outsider can make and the two they cannot.
 - **A case's schema copy is seeded once.** The store writes the schemas into a
   fresh case and validates against that copy thereafter; it never writes over a
-  schema the case already has; it is refreshed only on request, by ``case refresh``,
-  which reports what differed, so replacing one is a deliberate act on the case.
+  schema the case already has; it is refreshed only on request, by
+  :cmd:`case refresh`, which reports what differed, so replacing one is a
+  deliberate act on the case.
 
 **The swap ahead.** When the extractors replace the would-be store, the records
 change in kind and the case must follow. Real spans replace the fixture's whole

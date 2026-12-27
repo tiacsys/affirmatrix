@@ -94,10 +94,10 @@ affirmatrix. The namespace enters no hash, as ADR-0007 says.
 - If the commit is not the current one of the repository, the command refuses the
   build and names both. An option on that one command accepts it. The case then
   records the commit of the build, and the source files are read at that commit. No
-  key of the configuration does this, and ``proof generate`` has no such option.
-- If the build was made with uncommitted changes, ``case sync`` warns, and the case
-  marks its records. ``proof generate`` refuses a case with this mark. The next sync
-  from a clean build removes it.
+  key of the configuration does this, and :cmd:`proof generate` has no such option.
+- If the build was made with uncommitted changes, :cmd:`case sync` warns, and the
+  case marks its records. :cmd:`proof generate` refuses a case with this mark. The
+  next sync from a clean build removes it.
 - A proof records the digest of each documentation build, as it does for a test run.
 
 **One new read.** To read a source file at the commit of a build, the command-line

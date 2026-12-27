@@ -218,11 +218,11 @@ def test_a_bundle_read_over_exports_with_other_types_gives_a_verdict(
 
     The test-case export of the toolbox fixture has a need of the type
     test_procedure added, with a suite and a test function that are null. The
-    implementation export has a need of the type design added, whose links are not a
-    list. The configuration names the types test_case and impl for the two
-    exports. Running graph status with the clean bundle and a given revision exits
-    with status 0. Its machine-readable report counts 76 outcomes at the current
-    revision and none at another.
+    implementation export has a need of the type design added, whose links are not
+    a list. The configuration names the types test_case and impl for the two
+    exports. Running :cmd:`graph status` with the clean bundle and a given
+    revision exits with status 0. Its machine-readable report counts 76 outcomes
+    at the current revision and none at another.
 
     :verifies: SEG-SREQ-338
     :test-id: SEG-TS-320
@@ -244,9 +244,10 @@ def test_a_bundle_read_over_a_procedure_need_with_no_configured_types_is_refused
 
     The test-case export of the toolbox fixture has a need of the type
     test_procedure added, with a suite and a test function that are null. The
-    configuration names no types. Running graph status with the clean bundle and a
-    given revision exits with status 2 and prints no report. The output names the
-    procedure need. A control, whose export lacks that need, gives exit status 0.
+    configuration names no types. Running :cmd:`graph status` with the clean
+    bundle and a given revision exits with status 2 and prints no report. The
+    output names the procedure need. A control, whose export lacks that need,
+    gives exit status 0.
 
     :verifies: SEG-SREQ-337
     :test-id: SEG-TS-321

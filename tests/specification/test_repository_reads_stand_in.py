@@ -38,7 +38,7 @@ def test_case_sync_runs_git_without_the_variables_that_name_a_repository(
     seven variables GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY,
     GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_COMMON_DIR and GIT_NAMESPACE are set, and
     each names the second repository. A stand-in git logs the environment of each
-    call. Running case sync exits with status 0. The log holds calls for the
+    call. Running :cmd:`case sync` exits with status 0. The log holds calls for the
     revision, the status and the tree. In no call is one of the seven variables
     present.
 
@@ -63,10 +63,10 @@ def test_edge_affirm_runs_git_without_the_variables_that_name_a_repository(
 
     A configuration maps a content repository. A second repository exists. All
     seven variables are set, and each names the second repository. A stand-in git
-    logs the environment of each call. Running edge affirm for the edge from REQ-B
-    to REQ-A, with no revision given, exits with status 0. The log holds calls for
-    the revision, the status and the tree. In no call is one of the seven variables
-    present.
+    logs the environment of each call. Running :cmd:`edge affirm` for the edge
+    from REQ-B to REQ-A, with no revision given, exits with status 0. The log
+    holds calls for the revision, the status and the tree. In no call is one of
+    the seven variables present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-303
@@ -88,10 +88,10 @@ def test_node_show_runs_git_without_the_variables_that_name_a_repository(
     """node show runs every call of git without the seven variables that name a repository.
 
     A case holds three requirements. A second repository exists. All seven
-    variables are set, and each names the second repository. A stand-in git logs the
-    environment of each call. Running node show for REQ-B exits with status 0. The
-    log holds calls for the revision, the status and the tree. In no call is one of
-    the seven variables present.
+    variables are set, and each names the second repository. A stand-in git logs
+    the environment of each call. Running :cmd:`node show` for REQ-B exits with
+    status 0. The log holds calls for the revision, the status and the tree. In no
+    call is one of the seven variables present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-304
@@ -116,9 +116,9 @@ def test_edge_show_runs_the_before_content_read_without_the_variables_that_name_
     An edge from REQ-B to REQ-A is affirmed, and then the text of both requirements
     changes and is committed. A second repository exists. All seven variables are
     set, and each names the second repository. A stand-in git logs the environment
-    of each call. Running edge show with the options for verbose JSON exits with
-    status 0. The log holds a call of the subcommand show. In no call is one of the
-    seven variables present.
+    of each call. Running :cmd:`edge show` with the options for verbose JSON exits
+    with status 0. The log holds a call of the subcommand show. In no call is one
+    of the seven variables present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-305
@@ -144,10 +144,10 @@ def test_edge_show_runs_the_case_history_reads_without_the_variables_that_name_a
 
     A case is a git repository, and one commit adds the review event of an edge. A
     second repository exists. All seven variables are set, and each names the second
-    repository. A stand-in git logs the environment of each call. Running edge show
-    exits with status 0, and the provenance of the edge is found. The log holds calls
-    of the subcommands rev-parse, log and show. In no call is one of the seven
-    variables present.
+    repository. A stand-in git logs the environment of each call. Running
+    :cmd:`edge show` exits with status 0, and the provenance of the edge is found.
+    The log holds calls of the subcommands rev-parse, log and show. In no call is
+    one of the seven variables present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-306
@@ -169,10 +169,10 @@ def test_a_repository_read_keeps_the_ceiling_and_the_config_variables(
 ) -> None:
     """A repository read keeps GIT_CEILING_DIRECTORIES and the GIT_CONFIG_COUNT settings.
 
-    GIT_CEILING_DIRECTORIES names a directory, and GIT_CONFIG_COUNT with its key and
-    value variables sets a git option. A stand-in git logs the environment of each
-    call. Running case sync exits with status 0. The log holds calls. In each call,
-    GIT_CEILING_DIRECTORIES and GIT_CONFIG_COUNT are still present.
+    GIT_CEILING_DIRECTORIES names a directory, and GIT_CONFIG_COUNT with its key
+    and value variables sets a git option. A stand-in git logs the environment of
+    each call. Running :cmd:`case sync` exits with status 0. The log holds calls.
+    In each call, GIT_CEILING_DIRECTORIES and GIT_CONFIG_COUNT are still present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-307
@@ -193,10 +193,10 @@ def test_proof_check_reads_the_gate_revision_without_the_variables_that_name_a_r
 
     A configuration maps the implementation repository, which is clean. A second
     repository exists. All seven variables are set, and each names the second
-    repository. A stand-in git logs the environment of each call. Running proof check
-    for the scope SREQ-1, with no revision given, does not refuse the run. The log holds
-    calls of the subcommands rev-parse and status. In no call is one of the seven
-    variables present.
+    repository. A stand-in git logs the environment of each call. Running
+    :cmd:`proof check` for the scope SREQ-1, with no revision given, does not refuse
+    the run. The log holds calls of the subcommands rev-parse and status. In no call
+    is one of the seven variables present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-315

@@ -61,7 +61,7 @@ that nothing verifies yet. Affirm what you have actually read.
 Review before affirming
 -----------------------
 
-``edge show`` is where the review starts. Narrowed to one edge — kind and
+:cmd:`edge show` is where the review starts. Narrowed to one edge — kind and
 both endpoints — it reports that edge's state:
 
 .. code-block:: console
@@ -235,7 +235,7 @@ Now ask about one edge again:
 The second line says that no commit of the case holds the review event yet.
 After the commit below, it names that commit, its committer and its date.
 Active, and each named hash of each endpoint shown recorded → current,
-matching. The digests are abbreviated; ``edge show -v`` prints them in
+matching. The digests are abbreviated; :cmd:`edge show -v` prints them in
 full. It also says for each end whether it changed since the affirmation,
 and shows the line differences of a changed end when the configuration
 maps its repository. The next tutorial is about the day one of those pairs stops
@@ -289,7 +289,7 @@ Check where the graph stands:
    $ affirmatrix graph status | tail -1
    evidence: 0 at the current revision, 0 at another revision, 0 dangling
 
-``graph status`` lists every strong edge with the state derived from the
+:cmd:`graph status` lists every strong edge with the state derived from the
 recorded and the current stream — 279 lines, of which the head is quoted
 here; fourteen are active, the other 265 remain pending. Pending edges do not
 fail the verdict, so it exits 0 (:need:`SEG-SREQ-082`). The last line is not

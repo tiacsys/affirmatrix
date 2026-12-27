@@ -10,7 +10,8 @@ A pass then never says more than the package supports (:need:`SEG-SREQ-236`).
 :func:`affirmatrix.proof.verify` reads one package directory and returns a
 :class:`~affirmatrix.proof.Verification` with ten
 :class:`~affirmatrix.proof.Check` values, always in the same order. The command
-line page shows how ``proof verify`` prints them (:doc:`command-line-interface`).
+line page shows how :cmd:`proof verify` prints them
+(:doc:`command-line-interface`).
 
 Four statuses
 --------------
@@ -133,8 +134,8 @@ Where it lives
 ---------------
 
 ``affirmatrix.proof._verify`` holds the checks. ``affirmatrix.proof._stored``
-holds the reader of a package directory and the summary for ``proof show``. The
-reader is :func:`affirmatrix.case.read_package_directory`. It validates each
+holds the reader of a package directory and the summary for :cmd:`proof show`.
+The reader is :func:`affirmatrix.case.read_package_directory`. It validates each
 document with the schemas that the tool carries, so a package outside any case
 reads the same way as one inside a case.
 

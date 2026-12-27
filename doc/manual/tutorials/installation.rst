@@ -108,8 +108,8 @@ inside ``case/``, where you will later go to commit, say — pass the file
 with ``--config``: ``affirmatrix --config <repository>/affirmatrix.yaml
 case check`` names the same case and the same producer from there.
 
-case init
----------
+:cmd:`case init`
+----------------
 
 With the worktree mounted but nothing laid into it yet, ask what the tool
 finds there:
@@ -125,7 +125,7 @@ finds there:
    $ echo $?
    1
 
-No layout, every schema missing: nothing is there yet. ``case init`` lays
+No layout, every schema missing: nothing is there yet. :cmd:`case init` lays
 the store's layout and schema set into the mounted worktree, and nothing
 else (:need:`SEG-SREQ-070`):
 
@@ -137,8 +137,8 @@ else (:need:`SEG-SREQ-070`):
 It is idempotent — run it again over a case that already carries the
 layout and schema set, and it changes neither, printing the same line.
 
-case check
-----------
+:cmd:`case check`
+-----------------
 
 Ask again:
 
@@ -153,7 +153,7 @@ Ask again:
    $ echo $?
    0
 
-``case check`` reports five judgements about the case, not one verdict
+:cmd:`case check` reports five judgements about the case, not one verdict
 about its content: the layout it finds, its schema set — naming any
 schema missing rather than supplying one — its record counts, whether a
 configuration file was found or defaults are in effect, and whether the
@@ -164,7 +164,7 @@ every other outcome is 1.
 Commit the layout
 -----------------
 
-What ``case init`` laid down is a draft: the graph's real state is its
+What :cmd:`case init` laid down is a draft: the graph's real state is its
 committed state, and nothing in ``case/`` has been committed yet. The first
 store act commits it, made by you in the case's own lineage
 (:doc:`../explanation/decisions/0009-store-as-repository`):

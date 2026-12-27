@@ -11,10 +11,10 @@ Context
 -------
 
 ADR-0010 admits a read of the content that was affirmed, so that "a reviewer sees
-what an affirmation bound beside what stands today". ``edge show --verbose`` now
-shows the line differences between the two (:need:`SEG-SREQ-384`), so it also
-needs the file as it stands today. The five reads that are admitted do not include
-it. ADR-0017 says that a sixth read is a new decision.
+what an affirmation bound beside what stands today". :cmd:`edge show --verbose`
+now shows the line differences between the two (:need:`SEG-SREQ-384`), so it also
+needs the file as it stands today. The five reads that are admitted do not
+include it. ADR-0017 says that a sixth read is a new decision.
 
 Decision
 --------

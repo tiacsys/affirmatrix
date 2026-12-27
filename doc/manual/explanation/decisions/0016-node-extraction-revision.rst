@@ -24,7 +24,7 @@ Three ways to hold that fact were compared.
 - B. One record of repository revisions per sync. The tool finds the case
   commit where the node's hash last changed, and reads the sync record there.
   This needs the history of the case. It is wrong for a node record that
-  ``edge affirm`` wrote, because no sync made that commit. It breaks under
+  :cmd:`edge affirm` wrote, because no sync made that commit. It breaks under
   rebase and squash. It cannot be checked from the record.
 - C. The commit subject. It is free text. It is not a record.
 
@@ -46,7 +46,7 @@ the hash comes from a build export. The check shows that the anchored source
 file was committed. It does not show that the export was built from it.
 
 **When the command-line adapter writes it.** The adapter writes node records at
-``case sync`` and at ``edge affirm``. For each repository:
+:cmd:`case sync` and at :cmd:`edge affirm`. For each repository:
 
 - It records the discovered revision when the node's hashes differ from the
   recorded ones, or when no revision is held.
@@ -74,7 +74,7 @@ Consequences
 - The first sync after the change writes the field into every node whose paths
   are clean. That is one large diff.
 - The schema copy in a case forbids unknown properties. The maintainer runs
-  ``case refresh`` and commits it before the first sync. Otherwise the sync
+  :cmd:`case refresh` and commits it before the first sync. Otherwise the sync
   refuses and writes nothing.
 - A sync with a dirty working tree is not refused. The affected nodes get no
   revision, and the sync names each repository and the number of nodes.

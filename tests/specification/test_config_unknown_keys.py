@@ -219,10 +219,10 @@ def test_a_mistyped_key_stops_the_command_line_with_exit_status_2(
 
     A configuration holds an implementations block over the fixture, with the
     types {impl}, the prefix of its Doxygen output and the list of need
-    identifiers I-LIB-MAX. Running the verb case sync with that file, with the
-    list spelled need-ids, exits with status 0. The same file with the key
-    spelled need_ids exits with status 2 and prints a message that names the key
-    need_ids. The case holds no record after the second run.
+    identifiers I-LIB-MAX. Running the verb :cmd:`case sync` with that file,
+    with the list spelled need-ids, exits with status 0. The same file with the
+    key spelled need_ids exits with status 2 and prints a message that names the
+    key need_ids. The case holds no record after the second run.
 
     :verifies: SEG-SREQ-376
     :test-id: SEG-TS-424

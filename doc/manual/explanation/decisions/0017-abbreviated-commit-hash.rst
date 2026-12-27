@@ -11,9 +11,9 @@ Context
 -------
 
 A review event holds the full commit hash of each endpoint. An operator can give
-that revision to ``edge affirm``. Git prints short hashes in most places, so the
-value at hand is often the first digits only. The tool refused such a value, and
-the operator had to find the full hash by hand.
+that revision to :cmd:`edge affirm`. Git prints short hashes in most places, so
+the value at hand is often the first digits only. The tool refused such a value,
+and the operator had to find the full hash by hand.
 
 The full hash can come only from the repository. ADR-0010 and ADR-0015 admit four
 reads, and neither includes this one. ADR-0015 says that a fifth read is a new

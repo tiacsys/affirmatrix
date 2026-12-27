@@ -34,14 +34,14 @@ def test_node_show_answers_what_changed_and_where_the_recorded_content_was_read(
 ) -> None:
     """node show gives the differing hash, the current bytes and the recorded extraction revision.
 
-    A case sync records the revision of the repository. Then the content of one
-    requirement changes and the change is committed, so the repository is at a
-    new revision. node show for the changed requirement exits with status 1. It
-    names contentHash as differing. It shows the new content, in the text and in
-    the JSON, and the SHA-256 of the JSON content is the current digest. It gives
-    the first revision as the revision the case recorded, and the new revision as
-    the revision of the checkout. node show for a requirement that did not change
-    exits with status 0.
+    A :cmd:`case sync` records the revision of the repository. Then the content
+    of one requirement changes and the change is committed, so the repository is
+    at a new revision. :cmd:`node show` for the changed requirement exits with
+    status 1. It names contentHash as differing. It shows the new content, in the
+    text and in the JSON, and the SHA-256 of the JSON content is the current
+    digest. It gives the first revision as the revision the case recorded, and
+    the new revision as the revision of the checkout. :cmd:`node show` for a
+    requirement that did not change exits with status 0.
 
     :verifies: SEG-SREQ-313
     :test-id: SEG-TS-253
@@ -76,11 +76,11 @@ def test_node_show_gives_no_fallback_revision_for_a_node_record_with_none(
     The case holds a requirement record with no extraction revision. A review
     event of an edge of that requirement records another revision, given on the
     command line, for the same requirement. Then the content of the requirement
-    changes and the change is committed. node show for the requirement exits with
-    status 1. It names contentHash as differing and shows the new content. It says
-    that none is recorded as the extraction revision. The revision of the review
-    event appears nowhere in the text or in the JSON. The checkout line gives
-    the revision of the repository.
+    changes and the change is committed. :cmd:`node show` for the requirement
+    exits with status 1. It names contentHash as differing and shows the new
+    content. It says that none is recorded as the extraction revision. The
+    revision of the review event appears nowhere in the text or in the JSON. The
+    checkout line gives the revision of the repository.
 
     :verifies: SEG-SREQ-317
     :test-id: SEG-TS-254

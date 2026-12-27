@@ -40,14 +40,14 @@ The third row is the rule that changed. An edge that touches a node absent from
 the records is broken, whether or not it was ever affirmed
 (:need:`SEG-SREQ-017`). The detector reaches that verdict; the builder used to
 turn it back into pending when the edge had no hash. So a dangling strong edge
-that nobody had affirmed read as pending, and ``graph status`` listed it as
+that nobody had affirmed read as pending, and :cmd:`graph status` listed it as
 pending and exited with status 0. Now the builder keeps ``broken``. The
 consequences:
 
-* ``graph status`` lists such an edge as broken and exits with status 1;
+* :cmd:`graph status` lists such an edge as broken and exits with status 1;
 * the package gate lists it among the unready edges with the detail ``broken``;
-* ``case sync`` already stored such an edge as broken, and writes it as pending
-  again, without a hash, once the node returns.
+* :cmd:`case sync` already stored such an edge as broken, and writes it as
+  pending again, without a hash, once the node returns.
 
 What the builder does not do is decide that an endpoint is absent. That needs
 both streams, which the detector has and the builder does not.

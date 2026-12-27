@@ -207,10 +207,10 @@ def test_a_directory_that_is_not_a_version_control_repository_is_a_valid_path(
     """A plain directory that holds the files is a valid repository path.
 
     The three repositories are plain directories that hold the files the streams
-    read and no version-control data. Case sync over an initialized case exits with
-    status 0 and prints the sync line. It prints, for each of the three configured
-    names, a line that says that node records were written without an extraction
-    revision. The case holds nine nodes, three for each stream.
+    read and no version-control data. :cmd:`case sync` over an initialized case
+    exits with status 0 and prints the sync line. It prints, for each of the three
+    configured names, a line that says that node records were written without an
+    extraction revision. The case holds nine nodes, three for each stream.
 
     :verifies: SEG-SREQ-373
     :test-id: SEG-TS-408
@@ -232,11 +232,11 @@ def test_a_repository_that_only_the_requirements_reader_names_is_not_checked(
 ) -> None:
     """A repository path that only the requirements reader reads through is not refused.
 
-    The configuration maps the repository of the requirements reader to a path that
-    does not exist. The other two repositories are fine. Building the producer and
-    taking its records raises no error, and the producer supplies the three
-    requirements. Case sync over an initialized case exits with status 0 and its
-    output says nothing about a path that does not exist.
+    The configuration maps the repository of the requirements reader to a path
+    that does not exist. The other two repositories are fine. Building the
+    producer and taking its records raises no error, and the producer supplies the
+    three requirements. :cmd:`case sync` over an initialized case exits with
+    status 0 and its output says nothing about a path that does not exist.
 
     :verifies: SEG-SREQ-373
     :test-id: SEG-TS-409
@@ -260,11 +260,11 @@ def test_case_sync_over_a_missing_repository_exits_2_names_it_once_and_writes_no
     """Case sync over a repository path that does not exist exits with status 2 and writes nothing.
 
     The configuration maps the repository of the test stream to a path that does not
-    exist. Case sync over an initialized case exits with status 2. Its output has
-    exactly one line that holds the configured name of the repository, and that line
-    holds the path. No line holds the identifier or the symbol of a need. The files
-    of the case are the same after the command as before it. The output holds no
-    traceback.
+    exist. :cmd:`case sync` over an initialized case exits with status 2. Its output
+    has exactly one line that holds the configured name of the repository, and that
+    line holds the path. No line holds the identifier or the symbol of a need. The
+    files of the case are the same after the command as before it. The output holds
+    no traceback.
 
     :verifies: SEG-SREQ-373
     :test-id: SEG-TS-410

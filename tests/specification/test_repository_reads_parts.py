@@ -62,12 +62,12 @@ def test_a_read_of_more_paths_than_one_call_takes_gives_the_answer_of_one_call(
 
     A repository holds nine requirements, each in a file of its own. The change of
     two files is not committed, and a third file was never committed. One call of
-    git takes at most two paths. A stand-in git logs the calls. Running case sync
-    exits with status 0. Git status is called more than once. The six requirements
-    with clean, committed files carry the revision of the repository. The three
-    others carry none. One line names the repository and the count 3. A control
-    makes the same store with no limit, and gives the same records and the same
-    line.
+    git takes at most two paths. A stand-in git logs the calls. Running
+    :cmd:`case sync` exits with status 0. Git status is called more than once. The
+    six requirements with clean, committed files carry the revision of the
+    repository. The three others carry none. One line names the repository and the
+    count 3. A control makes the same store with no limit, and gives the same
+    records and the same line.
 
     :verifies: SEG-SREQ-334
     :test-id: SEG-TS-308
@@ -94,10 +94,11 @@ def test_a_read_in_parts_gives_every_path_to_exactly_one_call_and_no_call_too_ma
     """A read in parts names every path in exactly one call, and no call names too many.
 
     A repository holds nine requirements, each in a file of its own. One call of git
-    takes at most two paths. A stand-in git logs each call. Running case sync exits
-    with status 0. The calls of git status are more than one, and so are the calls of
-    git ls-tree. In each call, the paths number at most two. Taken together, the calls
-    of each subcommand name each of the nine paths once and name no other path.
+    takes at most two paths. A stand-in git logs each call. Running :cmd:`case sync`
+    exits with status 0. The calls of git status are more than one, and so are the
+    calls of git ls-tree. In each call, the paths number at most two. Taken together,
+    the calls of each subcommand name each of the nine paths once and name no other
+    path.
 
     :verifies: SEG-SREQ-334
     :test-id: SEG-TS-309
@@ -126,11 +127,11 @@ def test_node_show_reads_the_paths_of_one_node_in_parts_and_reports_the_same_dir
 ) -> None:
     """node show reads the paths of a node in parts and reports the dirty path one call reports.
 
-    A node, TS-1, hashes two files in one repository. The change of the second file
-    in the order of the names is not committed. One call of git takes at most one
-    path. Running node show for TS-1 exits with status 0. The checkout lists the
-    second file as its one dirty path, and names the revision of the repository. A
-    control, with no limit, gives the same checkout.
+    A node, TS-1, hashes two files in one repository. The change of the second
+    file in the order of the names is not committed. One call of git takes at most
+    one path. Running :cmd:`node show` for TS-1 exits with status 0. The checkout
+    lists the second file as its one dirty path, and names the revision of the
+    repository. A control, with no limit, gives the same checkout.
 
     :verifies: SEG-SREQ-334
     :test-id: SEG-TS-310
@@ -162,9 +163,9 @@ def test_a_read_of_so_many_paths_that_the_system_refuses_the_call_still_gives_re
     file lies in directories deep in the tree, and each path is about 3.5 KB long, with
     no one name longer than 250 bytes. The paths together are larger than the limit of
     the operating system for the arguments of one program, so that the number of bytes
-    and not the number of paths decides where a read is cut in parts. Running case sync
-    exits with status 0. Each node record carries the revision of the repository. No line
-    reports a missing extraction revision.
+    and not the number of paths decides where a read is cut in parts. Running
+    :cmd:`case sync` exits with status 0. Each node record carries the revision of the
+    repository. No line reports a missing extraction revision.
 
     :verifies: SEG-SREQ-334
     :test-id: SEG-TS-311
@@ -222,9 +223,9 @@ def test_a_failing_call_fails_the_read_of_a_repository_that_one_call_reads(
 
     A repository holds six requirements. In one run, a stand-in git fails the first
     call of git status. In a second run, it fails the first call of git ls-tree. In
-    both runs, case sync exits with status 0. No node record carries a revision, and
-    one line names the repository and the count 6. The same run without a failure
-    gives all six records the revision.
+    both runs, :cmd:`case sync` exits with status 0. No node record carries a
+    revision, and one line names the repository and the count 6. The same run
+    without a failure gives all six records the revision.
 
     :verifies: SEG-SREQ-335
     :test-id: SEG-TS-312
@@ -254,9 +255,9 @@ def test_case_sync_counts_the_repository_as_unreadable_when_a_later_part_fails(
 
     A repository holds six requirements, all clean and committed. One call of git takes at
     most two paths. A stand-in git fails the second call of git status in one run, and the
-    second call of git ls-tree in the other. Running case sync exits with status 0. No node
-    record carries a revision, not even the records of the paths in the parts that were read.
-    One line names the repository and the count 6.
+    second call of git ls-tree in the other. Running :cmd:`case sync` exits with status 0.
+    No node record carries a revision, not even the records of the paths in the parts that
+    were read. One line names the repository and the count 6.
 
     :verifies: SEG-SREQ-335
     :test-id: SEG-TS-313
@@ -278,8 +279,9 @@ def test_node_show_reports_the_repository_as_unreadable_when_a_later_part_fails(
     """node show reports a repository that cannot be read when a later part fails.
 
     A node, TS-1, hashes two files in one repository. One call of git takes at most one
-    path. A stand-in git fails the second call of git status. Running node show for TS-1
-    exits with status 0. The checkout names no revision, and it gives an error.
+    path. A stand-in git fails the second call of git status. Running :cmd:`node show`
+    for TS-1 exits with status 0. The checkout names no revision, and it gives an
+    error.
 
     :verifies: SEG-SREQ-335
     :test-id: SEG-TS-314

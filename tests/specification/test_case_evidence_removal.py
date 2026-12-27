@@ -137,8 +137,8 @@ def test_case_sync_removes_the_stored_evidence_and_names_it(
     """Case sync removes every stored outcome and evidence edge, after it writes the derived stream.
 
     The legacy case holds 10 test outcome nodes, 10 Confirms edges and 12
-    Witnesses edges. Case sync runs from a stream of the design alone and exits
-    with status 0. Afterwards the case holds no test outcome node and no
+    Witnesses edges. :cmd:`case sync` runs from a stream of the design alone and
+    exits with status 0. Afterwards the case holds no test outcome node and no
     Confirms or Witnesses edge. The report names each of the 10 outcomes, and
     each of the 22 edges by its two ends and its kind. The documents of the
     strong edges, the review events, the stored package and the other node
@@ -220,9 +220,9 @@ def test_a_refused_sync_removes_nothing(tmp_path: Path, capsys, at_tmp: Path) ->
     The stream of the design holds one Refines edge that the case does not
     store, from FX-SREQ-2 to FX-SREQ-1. The legacy case's copy of the Refines
     schema does not allow an edge that ends at FX-SREQ-1, and every record the
-    case stores is still valid. Case sync exits with status 2. Every file of
-    the case is byte for byte as before, so the 10 outcomes and the 22 evidence
-    edges are still stored.
+    case stores is still valid. :cmd:`case sync` exits with status 2. Every file
+    of the case is byte for byte as before, so the 10 outcomes and the 22
+    evidence edges are still stored.
 
     :verifies: SEG-SREQ-212
     :test-id: SEG-TS-101
@@ -248,12 +248,12 @@ def test_a_vanished_strong_edge_is_removed_and_evidence_is_not_counted_as_vanish
 ) -> None:
     """Case sync removes a vanished strong edge and names it, and treats no evidence edge so.
 
-    The stream of the design lacks the Refines edge from FX-SREQ-2 to
-    FX-SYS-1, which the legacy case stores as pending. Case sync exits with
-    status 0 and the case no longer holds that edge. The report names it and
-    says that it was never affirmed. It says this of no other record, although
-    the stream holds none of the 22 evidence edges the case stored, and it
-    names each of those edges once.
+    The stream of the design lacks the Refines edge from FX-SREQ-2 to FX-SYS-1,
+    which the legacy case stores as pending. :cmd:`case sync` exits with status
+    0 and the case no longer holds that edge. The report names it and says that
+    it was never affirmed. It says this of no other record, although the stream
+    holds none of the 22 evidence edges the case stored, and it names each of
+    those edges once.
 
     :verifies: SEG-SREQ-074
     :test-id: SEG-TS-102

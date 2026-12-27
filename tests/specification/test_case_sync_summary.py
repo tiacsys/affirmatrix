@@ -49,8 +49,8 @@ def _synced(capsys, tmp_path: Path, monkeypatch, **graph) -> diff.World:
 def test_a_first_sync_counts_every_node_as_new(tmp_path: Path, capsys, monkeypatch) -> None:
     """A first case sync states that every node it wrote is new.
 
-    A case holds nothing and the stream has four nodes. Case sync states 4 new,
-    0 changed and 0 removed nodes, and 4 nodes in the case.
+    A case holds nothing and the stream has four nodes. :cmd:`case sync` states
+    4 new, 0 changed and 0 removed nodes, and 4 nodes in the case.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-528
@@ -68,8 +68,8 @@ def test_a_second_sync_counts_no_node_as_new_changed_or_removed(
 ) -> None:
     """A case sync of a stream that has not changed prints its zeros.
 
-    The case is synced and the stream stays as it is. A second case sync states
-    0 new, 0 changed and 0 removed nodes, and 4 nodes in the case.
+    The case is synced and the stream stays as it is. A second :cmd:`case sync`
+    states 0 new, 0 changed and 0 removed nodes, and 4 nodes in the case.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-529
@@ -98,8 +98,8 @@ def test_a_node_with_a_changed_content_hash_counts_once_as_changed(
     """A node counts as changed when a content hash differs from the recorded one.
 
     The case is synced. The text of the files of one or two content hashes of
-    one node changes. Case sync states 1 changed node, 0 new and 0 removed
-    nodes, and 4 nodes in the case.
+    one node changes. :cmd:`case sync` states 1 changed node, 0 new and 0
+    removed nodes, and 4 nodes in the case.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-530
@@ -116,8 +116,8 @@ def test_a_node_with_a_changed_content_hash_counts_once_as_changed(
 def test_a_new_node_is_not_counted_as_changed(tmp_path: Path, capsys, monkeypatch) -> None:
     """A node that the case did not hold counts as new only.
 
-    The case is synced. The stream gets one more requirement. Case sync states
-    1 new, 0 changed and 0 removed nodes, and 5 nodes in the case.
+    The case is synced. The stream gets one more requirement. :cmd:`case sync`
+    states 1 new, 0 changed and 0 removed nodes, and 5 nodes in the case.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-531
@@ -137,7 +137,7 @@ def test_a_node_with_a_new_anchor_and_the_same_hash_is_not_changed(
 
     The case is synced. The file of one requirement moves, and the stream names
     the new path. The record of the node in the case changes, and its content
-    hash does not. Case sync states 0 new, 0 changed and 0 removed nodes.
+    hash does not. :cmd:`case sync` states 0 new, 0 changed and 0 removed nodes.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-532
@@ -163,8 +163,8 @@ def test_a_node_that_only_gets_an_extraction_revision_is_not_changed(
 
     The case is synced with a configuration that maps no repository, so no node
     record has an extraction revision. The configuration then maps the
-    repository, and the files stay as they are. Case sync writes the revision
-    into the records, and states 0 new, 0 changed and 0 removed nodes.
+    repository, and the files stay as they are. :cmd:`case sync` writes the
+    revision into the records, and states 0 new, 0 changed and 0 removed nodes.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-533
@@ -186,8 +186,8 @@ def test_a_removed_node_is_counted_and_is_not_held(tmp_path: Path, capsys, monke
     """The number of nodes in the case is the number after the removals.
 
     The case is synced. One test specification and its edge leave the stream.
-    Case sync states 0 new, 0 changed and 1 removed node, and 3 nodes in the
-    case, which is the number of node records that the case then holds.
+    :cmd:`case sync` states 0 new, 0 changed and 1 removed node, and 3 nodes in
+    the case, which is the number of node records that the case then holds.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-534
@@ -208,10 +208,10 @@ def test_the_removed_counts_include_the_stored_evidence(
     """The counts of removed records include test outcome nodes and evidence edges.
 
     A case of an earlier version holds 10 test outcome nodes and 22 evidence
-    edges, and there is no configuration file. Case sync from a stream of the
-    design alone removes them. The stated numbers of removed nodes and edges are
-    the numbers of records that the case held before and does not hold now, and
-    the stated numbers in the case are the numbers of records that it holds.
+    edges, and there is no configuration file. :cmd:`case sync` from a stream of
+    the design alone removes them. The stated numbers of removed nodes and edges
+    are the numbers of records that the case held before and does not hold now,
+    and the stated numbers in the case are the numbers of records that it holds.
 
     :verifies: SEG-SREQ-395
     :verifies: SEG-SREQ-396
@@ -239,7 +239,8 @@ def test_a_kept_waiver_node_is_held_and_not_removed(tmp_path: Path, capsys, monk
     """A waiver node that is not in the stream counts as held.
 
     The case is synced and then holds one waiver node, which the stream does not
-    have. Case sync keeps it. It states 0 removed nodes and 5 nodes in the case.
+    have. :cmd:`case sync` keeps it. It states 0 removed nodes and 5 nodes in
+    the case.
 
     :verifies: SEG-SREQ-395
     :test-id: SEG-TS-536
@@ -263,8 +264,8 @@ def test_a_kept_waiver_node_is_held_and_not_removed(tmp_path: Path, capsys, monk
 def test_a_first_sync_counts_every_edge_as_new(tmp_path: Path, capsys, monkeypatch) -> None:
     """A first case sync states that every edge it wrote is new.
 
-    A case holds nothing and the stream has three edges. Case sync states 3 new,
-    0 removed, 0 edges with a new state and 3 edges in the case.
+    A case holds nothing and the stream has three edges. :cmd:`case sync` states
+    3 new, 0 removed, 0 edges with a new state and 3 edges in the case.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-537
@@ -284,9 +285,9 @@ def test_a_sync_of_a_stream_already_synced_counts_no_edge(
     """A case sync of a stream that the case has already taken prints its zeros.
 
     The case is synced and one edge is affirmed. In one case the stream stays as
-    it is, and in the other case one file changes. Case sync runs once. The
-    next case sync states 0 new, 0 removed and 0 edges with a new state, and 3
-    edges in the case.
+    it is, and in the other case one file changes. :cmd:`case sync` runs once.
+    The next :cmd:`case sync` states 0 new, 0 removed and 0 edges with a new
+    state, and 3 edges in the case.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-538
@@ -308,8 +309,8 @@ def test_a_new_edge_counts_only_as_new(tmp_path: Path, capsys, monkeypatch) -> N
 
     The case is synced. The stream gets a requirement with an edge to the top
     requirement, and an edge to a node that does not exist, which is broken.
-    Case sync states 2 new, 0 removed and 0 edges with a new state, and 5 edges
-    in the case.
+    :cmd:`case sync` states 2 new, 0 removed and 0 edges with a new state, and 5
+    edges in the case.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-539
@@ -333,8 +334,9 @@ def test_a_removed_edge_is_counted_and_is_not_held(
     """A vanished strong edge that the sync removes counts as removed.
 
     The case is synced, and the edge of the test specification is affirmed or
-    not. The edge leaves the stream and both of its ends stay. Case sync states
-    0 new, 1 removed and 0 edges with a new state, and 2 edges in the case.
+    not. The edge leaves the stream and both of its ends stay. :cmd:`case sync`
+    states 0 new, 1 removed and 0 edges with a new state, and 2 edges in the
+    case.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-540
@@ -353,9 +355,9 @@ def test_a_removed_edge_is_counted_and_is_not_held(
 def test_a_kept_vanished_edge_is_held_and_not_removed(tmp_path: Path, capsys, monkeypatch) -> None:
     """A vanished edge of a kind that is not strong counts as held.
 
-    The case is synced with a Calls edge. The edge leaves the stream. Case sync
-    keeps it. It states 0 new, 0 removed and 0 edges with a new state, and 4
-    edges in the case.
+    The case is synced with a Calls edge. The edge leaves the stream.
+    :cmd:`case sync` keeps it. It states 0 new, 0 removed and 0 edges with a new
+    state, and 4 edges in the case.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-541
@@ -377,9 +379,9 @@ def test_an_edge_whose_stored_state_differs_counts_as_a_new_state(
 
     The case is synced, and the edges of the requirement and the implementation
     are affirmed. In one case the text of the top requirement changes. In the
-    other case the top requirement leaves the stream and its edge stays. Case
-    sync states as many edges with a new state as the case holds with another
-    state than before, and 0 new and 0 removed edges.
+    other case the top requirement leaves the stream and its edge stays.
+    :cmd:`case sync` states as many edges with a new state as the case holds
+    with another state than before, and 0 new and 0 removed edges.
 
     :verifies: SEG-SREQ-396
     :test-id: SEG-TS-542
@@ -410,8 +412,8 @@ def test_case_sync_states_how_many_edges_need_an_affirmation(
     """Case sync states how many affirmable edges the case holds, changed or not.
 
     A case holds edges in every state (see ``needs_affirmation_support``). Eight
-    of them are affirmable. Case sync runs twice, and the second run changes
-    nothing. Each run states that 8 links need an affirmation.
+    of them are affirmable. :cmd:`case sync` runs twice, and the second run
+    changes nothing. Each run states that 8 links need an affirmation.
 
     :verifies: SEG-SREQ-397
     :test-id: SEG-TS-543
@@ -430,8 +432,8 @@ def test_one_affirmable_edge_is_stated_in_the_singular(tmp_path: Path, capsys, m
     """One affirmable edge gives ``1 link needs an affirmation``.
 
     The case holds three strong edges, two of them affirmed, a broken edge and a
-    Calls edge. Case sync states that 1 link needs an affirmation, and prints a
-    command.
+    Calls edge. :cmd:`case sync` states that 1 link needs an affirmation, and
+    prints a command.
 
     :verifies: SEG-SREQ-397
     :test-id: SEG-TS-544
@@ -464,12 +466,12 @@ def test_the_printed_command_lists_the_stated_edges(
 ) -> None:
     """The printed command, run from the same directory, lists the edges that were counted.
 
-    The operator gives case sync the configuration, the case and the current
-    stream as relative paths, as absolute paths, as paths with a space, not at
-    all, or in part. What is given is not the default, and what is not given
-    comes from the default file and the configuration. The printed command
+    The operator gives :cmd:`case sync` the configuration, the case and the
+    current stream as relative paths, as absolute paths, as paths with a space,
+    not at all, or in part. What is given is not the default, and what is not
+    given comes from the default file and the configuration. The printed command
     names every option that the operator gave, with the same file or directory.
-    The command lists exactly as many edges as case sync states.
+    The command lists exactly as many edges as :cmd:`case sync` states.
 
     :verifies: SEG-SREQ-397
     :test-id: SEG-TS-545
@@ -519,8 +521,8 @@ def test_no_command_is_printed_when_no_edge_needs_an_affirmation(
     """Without an affirmable edge, case sync says so and prints no command.
 
     Every strong edge of the case is affirmed, or the case holds only a broken
-    edge and a Calls edge, or it holds no edge. Case sync states that no link
-    needs an affirmation, and prints no command.
+    edge and a Calls edge, or it holds no edge. :cmd:`case sync` states that no
+    link needs an affirmation, and prints no command.
 
     :verifies: SEG-SREQ-397
     :test-id: SEG-TS-546
@@ -551,9 +553,9 @@ def test_the_counts_come_after_the_last_removal(
 
     The case is synced. A test specification and its edge leave the stream. In
     one case the other strong edges are not affirmed, and in the other case they
-    are. Case sync names the removed records. The counts of the nodes and of the
-    edges, the statement about affirmations and the command, if there is one,
-    all stand after the last such line.
+    are. :cmd:`case sync` names the removed records. The counts of the nodes and
+    of the edges, the statement about affirmations and the command, if there is
+    one, all stand after the last such line.
 
     :verifies: SEG-SREQ-398
     :test-id: SEG-TS-547
@@ -661,8 +663,8 @@ def test_a_refused_sync_states_no_count(tmp_path: Path, capsys, monkeypatch, why
 
     The case is synced. In one case the named current stream does not exist. In
     the other case the stream gets an edge that the schema of the case refuses.
-    Case sync exits with status 2. Its output states no count of nodes or edges,
-    nothing about affirmations and no command.
+    :cmd:`case sync` exits with status 2. Its output states no count of nodes or
+    edges, nothing about affirmations and no command.
 
     :verifies: SEG-SREQ-395
     :verifies: SEG-SREQ-396

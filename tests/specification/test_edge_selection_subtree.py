@@ -43,14 +43,13 @@ def test_the_subtree_is_the_requirement_and_every_requirement_that_refines_it(
     """A subtree selection reaches the requirement and every requirement that refines it.
 
     A store holds a chain of refinement, a requirement with a parent, and a
-    requirement with two parents, one of them outside. Running edge show with
-    a subtree selection for the top of the chain exits with status 0. The
+    requirement with two parents, one of them outside. Running :cmd:`edge show`
+    with a subtree selection for the top of the chain exits with status 0. The
     requirements that the listed edges name are the top, the requirement that
     refines it, the requirement that refines that one in turn, and the
-    requirement with two parents. They are no others: not the parent of the
-    top, not the second parent. The same holds for a subtree selection for
-    the middle of the chain, which names the middle and the requirement below
-    it.
+    requirement with two parents. They are no others: not the parent of the top,
+    not the second parent. The same holds for a subtree selection for the middle
+    of the chain, which names the middle and the requirement below it.
 
     :verifies: SEG-SREQ-345
     :test-id: SEG-TS-335
@@ -70,9 +69,9 @@ def test_a_requirement_outside_the_subtree_adds_no_edge(
     A store holds a sibling of the top, which refines the parent of the top, and
     a requirement that refines only a requirement outside the subtree. A test
     specification and an implementation relate to that requirement alone.
-    Running edge show with a subtree selection for the top exits with status 0.
-    No listed edge has the sibling, the requirement that refines only a
-    requirement outside, or the test specification or implementation that
+    Running :cmd:`edge show` with a subtree selection for the top exits with
+    status 0. No listed edge has the sibling, the requirement that refines only
+    a requirement outside, or the test specification or implementation that
     relate to that requirement alone, as an endpoint.
 
     :verifies: SEG-SREQ-345
@@ -93,12 +92,12 @@ def test_edge_show_lists_a_refines_edge_only_when_both_ends_are_in_the_subtree(
 
     A store holds a top with a parent, a chain of refinement below the top, and
     a requirement that refines the top and a second requirement outside the
-    subtree. Running edge show with a subtree selection for the top exits with
-    status 0. The listed Refines edges are the three between two members: the
-    middle refines the top, the leaf refines the middle, and the requirement
-    with two parents refines the top. The edge from the top to its parent is
-    not listed. The edge from the requirement with two parents to its second
-    parent is not listed.
+    subtree. Running :cmd:`edge show` with a subtree selection for the top exits
+    with status 0. The listed Refines edges are the three between two members:
+    the middle refines the top, the leaf refines the middle, and the requirement
+    with two parents refines the top. The edge from the top to its parent is not
+    listed. The edge from the requirement with two parents to its second parent
+    is not listed.
 
     :verifies: SEG-SREQ-346
     :test-id: SEG-TS-337
@@ -115,7 +114,7 @@ def test_edge_affirm_affirms_only_the_edges_inside_the_subtree(
     """Edge affirm with a subtree selection affirms only the edges inside the subtree.
 
     A store holds the shape of the earlier specifications, and the case is
-    empty. Running edge affirm with a subtree selection for the top, a
+    empty. Running :cmd:`edge affirm` with a subtree selection for the top, a
     revision and a role exits with status 0. The case then holds a review
     event for each of the seven edges inside the subtree, and for no other
     edge. It holds no review event for the edge from the top to its parent,
@@ -136,9 +135,9 @@ def test_case_remove_removes_only_the_edges_inside_the_subtree(
     """Case remove with a subtree selection removes only the edges inside the subtree.
 
     A case holds the records of the shape of the earlier specifications, written
-    by case sync. Running case remove with a subtree selection for the top
-    exits with status 0. The edge records that the case holds afterwards are
-    all the edges of the store, less the seven edges inside the subtree. The
+    by :cmd:`case sync`. Running :cmd:`case remove` with a subtree selection for
+    the top exits with status 0. The edge records that the case holds afterwards
+    are all the edges of the store, less the seven edges inside the subtree. The
     edge from the top to its parent is still held, and so is the edge from a
     member to a second parent outside.
 
@@ -160,13 +159,13 @@ def test_a_verifies_or_implements_edge_is_in_the_subtree_by_the_requirement_it_n
 
     One test specification verifies a requirement inside the subtree and one
     outside, and one implementation implements a requirement inside and one
-    outside. A selection by subtree for the top, with edge show, edge affirm
-    and case remove in turn, takes the Verifies and Implements edges that name
-    a requirement inside, and no other Verifies or Implements edge. The test
-    specification and the implementation that relate to both sides give one
-    selected edge and one edge that is not selected. A test specification and
-    an implementation of the subtree that name a requirement outside are not
-    selected either.
+    outside. A selection by subtree for the top, with :cmd:`edge show`,
+    :cmd:`edge affirm` and :cmd:`case remove` in turn, takes the Verifies and
+    Implements edges that name a requirement inside, and no other Verifies or
+    Implements edge. The test specification and the implementation that relate
+    to both sides give one selected edge and one edge that is not selected. A
+    test specification and an implementation of the subtree that name a
+    requirement outside are not selected either.
 
     :verifies: SEG-SREQ-347
     :test-id: SEG-TS-340
@@ -197,10 +196,10 @@ def test_a_leaf_requirement_selects_its_verifies_and_implements_edges_and_no_ref
     """A leaf requirement selects the Verifies and Implements edges it names, and no Refines edge.
 
     A leaf requirement refines one requirement, has one test specification that
-    verifies it and one implementation that implements it. Running edge show
-    with a subtree selection for the leaf exits with status 0. The listed edges
-    are the Verifies edge and the Implements edge of the leaf. The Refines edge
-    from the leaf to its parent is not listed.
+    verifies it and one implementation that implements it. Running
+    :cmd:`edge show` with a subtree selection for the leaf exits with status 0.
+    The listed edges are the Verifies edge and the Implements edge of the leaf.
+    The Refines edge from the leaf to its parent is not listed.
 
     :verifies: SEG-SREQ-347
     :test-id: SEG-TS-341
@@ -220,11 +219,11 @@ def test_a_subtree_below_a_requirement_that_is_not_a_top_leaves_out_its_own_refi
     """A subtree selection for a requirement that has a parent leaves out its edge to the parent.
 
     The middle requirement of a chain refines the top, and the leaf refines the
-    middle. In turn, edge show, edge affirm and case remove run with a
-    subtree selection for the middle requirement, each over its own store.
-    Each exits with status 0. Each takes four edges: the edge from the leaf to
-    the middle, the Verifies edge and the Implements edge of the leaf, and the
-    Implements edge of the middle. None takes the edge from the middle
+    middle. In turn, :cmd:`edge show`, :cmd:`edge affirm` and :cmd:`case remove`
+    run with a subtree selection for the middle requirement, each over its own
+    store. Each exits with status 0. Each takes four edges: the edge from the
+    leaf to the middle, the Verifies edge and the Implements edge of the leaf,
+    and the Implements edge of the middle. None takes the edge from the middle
     requirement to the top. The edge from the middle to the top is the one the
     selection leaves out, whichever verb runs.
 
@@ -254,10 +253,11 @@ def test_a_subtree_selection_for_an_unknown_requirement_matches_nothing(
 ) -> None:
     """A subtree selection for a requirement the store does not hold matches no edge.
 
-    The same store, and a requirement name that no node carries. Running edge
-    show, edge affirm and case remove in turn with a subtree selection for
-    that name each exit with status 2, a request that could not be judged. Edge
-    affirm records no review event. Case remove removes no edge record.
+    The same store, and a requirement name that no node carries. Running
+    :cmd:`edge show`, :cmd:`edge affirm` and :cmd:`case remove` in turn with a
+    subtree selection for that name each exit with status 2, a request that
+    could not be judged. :cmd:`edge affirm` records no review event.
+    :cmd:`case remove` removes no edge record.
 
     :verifies: SEG-SREQ-103
     :test-id: SEG-TS-343
@@ -279,14 +279,14 @@ def test_the_edges_of_a_subtree_selection_are_the_edges_that_the_proof_scope_cut
 ) -> None:
     """The edges of a subtree selection are the edges that a proof scope of that requirement holds.
 
-    The store holds only strong edges, and the nodes that they join. Edge show
-    runs with a subtree selection for the top, and again for the middle of the
-    chain. The proof generator collects the scope of the same requirement over
-    the graph of the same store, and it holds the edges that join two members
-    of the scope. For each of the two requirements, the edges that edge show
-    lists are the edges of that scope, no more and no fewer. This is the
-    reason a selection takes only the edges inside: it answers what a proof of
-    the requirement would hold.
+    The store holds only strong edges, and the nodes that they join.
+    :cmd:`edge show` runs with a subtree selection for the top, and again for
+    the middle of the chain. The proof generator collects the scope of the same
+    requirement over the graph of the same store, and it holds the edges that
+    join two members of the scope. For each of the two requirements, the edges
+    that :cmd:`edge show` lists are the edges of that scope, no more and no
+    fewer. This is the reason a selection takes only the edges inside: it
+    answers what a proof of the requirement would hold.
 
     :verifies: SEG-SREQ-346
     :test-id: SEG-TS-344

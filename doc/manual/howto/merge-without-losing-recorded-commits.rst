@@ -2,7 +2,7 @@ Merge without losing recorded commits
 =====================================
 
 A review event and a node record name the commit that held the content.
-``edge show`` reads that commit to show what has changed since the
+:cmd:`edge show` reads that commit to show what has changed since the
 affirmation. A squash or a rebase replaces the commit by a new one. The case
 then names a commit that your main branch does not contain. Git can delete it
 later, and then nobody can see any more what was affirmed.

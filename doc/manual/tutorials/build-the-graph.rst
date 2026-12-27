@@ -20,7 +20,7 @@ from.
 Sync the records
 ----------------
 
-There is no separate extraction command; ``case sync`` writes the derived
+There is no separate extraction command; :cmd:`case sync` writes the derived
 stream straight into the case (:need:`SEG-SREQ-072`):
 
 .. code-block:: console
@@ -76,7 +76,7 @@ Three things worth noticing before the next command:
   what the graph should contain; the would-be store carries 139
   requirements because that is how many the specification's export held
   at the commit it was transcribed from.
-- The files under ``case/`` are **drafts**. ``case sync`` wrote them, but
+- The files under ``case/`` are **drafts**. :cmd:`case sync` wrote them, but
   the graph's real state is its committed state: the layout was committed
   on the previous page, and the records are drafts until the commit below.
 
@@ -93,7 +93,7 @@ Check the graph
    $ echo $?
    0
 
-``graph check`` answers one question: *can this record set be a graph at
+:cmd:`graph check` answers one question: *can this record set be a graph at
 all?* It reports node and edge counts by kind and the count of pending
 strong edges (refines, verifies, implements) — never a count of dangling
 endpoints (:need:`SEG-SREQ-077`). The case holds no test evidence, so there
@@ -101,7 +101,7 @@ is no other kind of edge to count. A kind
 the vocabulary does not declare, a duplicate identifier, a cycle in the
 refines relation — each of these is refused loudly, because the
 alternative is a graph that looks complete and is wrong. What
-``graph check`` does **not** judge is readiness: 279 pending edges is a
+:cmd:`graph check` does **not** judge is readiness: 279 pending edges is a
 perfectly consistent state. Pending is not a defect; it is the truthful
 description of a graph nobody has affirmed.
 
@@ -151,7 +151,7 @@ What a refusal looks like
 Take a copy of the would-be store and add one more ``Refines`` pair to the
 copy's ``edges/refines.toml``: ``["SEG-SYS-001", "SEG-SREQ-001"]``, closing
 a cycle against the ``["SEG-SREQ-001", "SEG-SYS-001"]`` pair already
-there. Point ``graph check`` at the copy directly:
+there. Point :cmd:`graph check` at the copy directly:
 
 .. code-block:: console
 

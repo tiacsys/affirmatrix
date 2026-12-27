@@ -33,11 +33,11 @@ def test_node_show_changes_no_file_of_the_case(
     """node show changes no file of the case, for each exit status it gives.
 
     The case holds three requirements. The test takes the SHA-256 of every file of
-    the case. Then node show runs for four nodes. A matching node exits with status
-    0. A differing node exits with status 1. A node that the current stream no
-    longer holds exits with status 1. An identifier that the case does not hold
-    exits with status 2. After each command, the files of the case are the same.
-    No file is added or removed.
+    the case. Then :cmd:`node show` runs for four nodes. A matching node exits
+    with status 0. A differing node exits with status 1. A node that the current
+    stream no longer holds exits with status 1. An identifier that the case does
+    not hold exits with status 2. After each command, the files of the case are
+    the same. No file is added or removed.
 
     :verifies: SEG-SREQ-324
     :test-id: SEG-TS-251
@@ -60,10 +60,11 @@ def test_node_show_writes_nothing_in_the_content_repository(
     """node show performs no write in the content repository, not even to its index.
 
     A content repository has an out-of-date index and a change that is not
-    committed. The change is in a file that one node anchors. Running node show
-    for that node and for a node that anchors another file exits with status 1
-    and with status 0. Every file under the .git directory of the repository is
-    the same after the commands. The same holds for every file of the working tree.
+    committed. The change is in a file that one node anchors. Running
+    :cmd:`node show` for that node and for a node that anchors another file
+    exits with status 1 and with status 0. Every file under the .git directory
+    of the repository is the same after the commands. The same holds for every
+    file of the working tree.
 
     :verifies: SEG-SREQ-324
     :test-id: SEG-TS-252

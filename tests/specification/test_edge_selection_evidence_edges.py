@@ -53,11 +53,12 @@ def test_a_subtree_selection_shows_only_refines_verifies_and_implements_edges(
     Witnesses edge from it to an implementation, and a Calls edge between two
     implementations. It holds three more edges of those kinds that have a
     requirement of the subtree at one end: a Confirms edge to the leaf, a
-    Witnesses edge to the middle requirement and a Calls edge to the leaf. Edge
-    show with a subtree selection for the top, for the middle requirement and for
-    the leaf each exits with status 0. The listed edges are the Refines,
-    Verifies and Implements edges inside the subtree, as for the store without
-    the additions, and no listed edge has the kind Confirms, Witnesses or Calls.
+    Witnesses edge to the middle requirement and a Calls edge to the leaf.
+    :cmd:`edge show` with a subtree selection for the top, for the middle
+    requirement and for the leaf each exits with status 0. The listed edges are
+    the Refines, Verifies and Implements edges inside the subtree, as for the
+    store without the additions, and no listed edge has the kind Confirms,
+    Witnesses or Calls.
 
     :verifies: SEG-SREQ-371
     :test-id: SEG-TS-366
@@ -80,11 +81,11 @@ def test_case_remove_with_a_subtree_selection_removes_only_the_three_kinds_of_a_
     """Case remove with a subtree selection for a requirement leaves an edge of another kind.
 
     The case holds the records of the store of the earlier specifications,
-    written by case sync, and so holds the Calls edge that has the leaf at one
-    end and the Calls edge between two implementations. Case remove with a
-    subtree selection for the top exits with status 0. The edge records that the
-    case holds afterwards are those held before, less the seven edges inside the
-    subtree. Both Calls edges are still held.
+    written by :cmd:`case sync`, and so holds the Calls edge that has the leaf
+    at one end and the Calls edge between two implementations.
+    :cmd:`case remove` with a subtree selection for the top exits with status 0.
+    The edge records that the case holds afterwards are those held before, less
+    the seven edges inside the subtree. Both Calls edges are still held.
 
     :verifies: SEG-SREQ-371
     :test-id: SEG-TS-367
@@ -180,10 +181,10 @@ def test_edge_show_below_a_node_that_is_not_a_requirement_matches_nothing(
 
     The store holds a test specification, an implementation and an outcome, each
     with edges of an evidence kind, and a requirement that is the far end of a
-    refinement edge only, which no node of the store carries. Edge show with a
-    subtree selection for the test specification, for the implementation, for
-    the outcome, for a name that no node carries, and for the name that is the
-    far end of the broken refinement edge each lists no edge and exits with
+    refinement edge only, which no node of the store carries. :cmd:`edge show`
+    with a subtree selection for the test specification, for the implementation,
+    for the outcome, for a name that no node carries, and for the name that is
+    the far end of the broken refinement edge each lists no edge and exits with
     status 2.
 
     :verifies: SEG-SREQ-372
@@ -200,11 +201,11 @@ def test_edge_affirm_below_a_node_that_is_not_a_requirement_affirms_nothing(
 ) -> None:
     """Edge affirm with a subtree selection for a node that is not a requirement fails.
 
-    The same store, and an empty case. Edge affirm with a revision, a synthetic
-    role and a subtree selection for the test specification, for the
-    implementation, for the outcome and for the far end of the broken
-    refinement edge each exits with status 2. The case holds no review event
-    after any of them.
+    The same store, and an empty case. :cmd:`edge affirm` with a revision, a
+    synthetic role and a subtree selection for the test specification, for the
+    implementation, for the outcome and for the far end of the broken refinement
+    edge each exits with status 2. The case holds no review event after any of
+    them.
 
     :verifies: SEG-SREQ-372
     :test-id: SEG-TS-370
@@ -221,12 +222,12 @@ def test_case_remove_below_a_node_that_is_not_a_requirement_removes_nothing(
 ) -> None:
     """Case remove with a subtree selection for a node that is not a requirement fails.
 
-    The case holds the records of the store, written by case sync. It holds a
-    Calls edge between two implementations, and the broken refinement edge. Case
-    remove with a subtree selection for the implementation, for the test
-    specification, for the outcome and for the far end of the broken refinement
-    edge each exits with status 2. The case holds the same edge records after
-    each of them.
+    The case holds the records of the store, written by :cmd:`case sync`. It
+    holds a Calls edge between two implementations, and the broken refinement
+    edge. :cmd:`case remove` with a subtree selection for the implementation,
+    for the test specification, for the outcome and for the far end of the
+    broken refinement edge each exits with status 2. The case holds the same
+    edge records after each of them.
 
     :verifies: SEG-SREQ-372
     :test-id: SEG-TS-371
@@ -274,10 +275,10 @@ def test_a_requirement_with_no_refiner_selects_its_verifies_and_implements_edges
     The store holds a requirement that no requirement refines and that refines
     no requirement, one test specification that verifies it and one
     implementation that implements it, beside the outcome and the edges of the
-    evidence kinds. Edge show with a subtree selection for that requirement exits
-    with status 0 and lists the Verifies edge and the Implements edge. Case
-    remove with the same selection exits with status 0 and removes those two
-    edges and no other.
+    evidence kinds. :cmd:`edge show` with a subtree selection for that
+    requirement exits with status 0 and lists the Verifies edge and the
+    Implements edge. :cmd:`case remove` with the same selection exits with
+    status 0 and removes those two edges and no other.
 
     :verifies: SEG-SREQ-347
     :verifies: SEG-SREQ-372

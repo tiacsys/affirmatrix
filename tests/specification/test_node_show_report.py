@@ -42,10 +42,10 @@ def test_node_show_resolves_a_node_by_its_identifier(
     """node show shows the node that has the identifier it is given, as its own verb.
 
     The case holds three requirements. The help of the noun node lists the verb
-    show. Running node show with the identifier REQ-B exits with status 0. Its
-    text report names REQ-B and the kind Requirement. Its JSON report has the
-    identifier REQ-B, the kind Requirement and one entry for contentHash. Running
-    it with REQ-C names REQ-C and not REQ-B.
+    show. Running :cmd:`node show` with the identifier REQ-B exits with status
+    0. Its text report names REQ-B and the kind Requirement. Its JSON report has
+    the identifier REQ-B, the kind Requirement and one entry for contentHash.
+    Running it with REQ-C names REQ-C and not REQ-B.
 
     :verifies: SEG-SREQ-313
     :test-id: SEG-TS-233
@@ -143,9 +143,9 @@ def test_node_show_says_when_the_source_supplies_no_content(
 
     The case holds a waiver and a requirement. The current stream is a record
     source that reads no content and supplies the same two records. For each of
-    the two nodes, node show exits with status 0, because the hash matches. The
-    block of the hash says that no content is supplied. The JSON content is
-    null. The report does not show any content.
+    the two nodes, :cmd:`node show` exits with status 0, because the hash
+    matches. The block of the hash says that no content is supplied. The JSON
+    content is null. The report does not show any content.
 
     :verifies: SEG-SREQ-316
     :test-id: SEG-TS-236
@@ -176,11 +176,11 @@ def test_node_show_reports_the_recorded_revision_of_the_recorded_anchors_reposit
     """node show reports the extraction revision the case records for the anchor's repository.
 
     A case is synced over two repositories that are at different revisions. A
-    requirement anchors in the first and an implementation in the second. For the
-    requirement, node show gives the revision of the first repository as the
-    extraction revision, in the text and in the JSON. It does not give the
-    revision of the second. For the implementation, in both of its
-    hashes, it gives the revision of the second repository and not the first.
+    requirement anchors in the first and an implementation in the second. For
+    the requirement, :cmd:`node show` gives the revision of the first repository
+    as the extraction revision, in the text and in the JSON. It does not give
+    the revision of the second. For the implementation, in both of its hashes,
+    it gives the revision of the second repository and not the first.
 
     :verifies: SEG-SREQ-317
     :test-id: SEG-TS-237
@@ -208,11 +208,12 @@ def test_node_show_says_when_the_case_records_no_extraction_revision(
 ) -> None:
     """node show reports that none is recorded for a node record that has no extraction revision.
 
-    The case holds three requirement records written with no extraction revision,
-    as a case written by an older version holds them. The content has not
-    changed. node show exits with status 0. The text says that none is recorded,
-    and the JSON revision is null. After a case sync adds the revision, the text
-    gives the revision and no longer says that none is recorded.
+    The case holds three requirement records written with no extraction
+    revision, as a case written by an older version holds them. The content has
+    not changed. :cmd:`node show` exits with status 0. The text says that none
+    is recorded, and the JSON revision is null. After a :cmd:`case sync` adds
+    the revision, the text gives the revision and no longer says that none is
+    recorded.
 
     :verifies: SEG-SREQ-317
     :test-id: SEG-TS-238
@@ -239,11 +240,11 @@ def test_node_show_reports_the_revision_the_current_anchors_repository_is_at(
 ) -> None:
     """node show reports the revision of the repository the current anchor names.
 
-    A case sync records the revision of the repository. Then a commit changes a
-    file that no node anchors, so the repository is at a new revision. node show
-    for a requirement gives the new revision as the revision of the checkout,
-    in the text and in the JSON. It gives the first revision, and only that
-    one, as the revision the node was extracted from.
+    A :cmd:`case sync` records the revision of the repository. Then a commit
+    changes a file that no node anchors, so the repository is at a new revision.
+    :cmd:`node show` for a requirement gives the new revision as the revision of
+    the checkout, in the text and in the JSON. It gives the first revision, and
+    only that one, as the revision the node was extracted from.
 
     :verifies: SEG-SREQ-318
     :test-id: SEG-TS-239
@@ -269,11 +270,12 @@ def test_node_show_says_when_no_repository_is_configured_for_the_current_anchor(
 ) -> None:
     """node show reports that no repository is configured for a current anchor that names none.
 
-    A case sync records the revision of the repository. Then the configuration
-    maps no repository for the name that the anchors carry. node show exits with
-    status 0 and the hash matches. The checkout line says that no repository is
-    configured. It gives no revision, and the JSON checkout has no revision.
-    The extraction revision is still the one the case records.
+    A :cmd:`case sync` records the revision of the repository. Then the
+    configuration maps no repository for the name that the anchors carry.
+    :cmd:`node show` exits with status 0 and the hash matches. The checkout line
+    says that no repository is configured. It gives no revision, and the JSON
+    checkout has no revision. The extraction revision is still the one the case
+    records.
 
     :verifies: SEG-SREQ-318
     :test-id: SEG-TS-240

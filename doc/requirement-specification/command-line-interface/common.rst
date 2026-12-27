@@ -149,9 +149,9 @@ edge that leaves the subtree is reached with ``--from`` and ``--to``.
 Judgement inputs
 ----------------
 
-``graph status``, ``proof check`` and ``proof generate`` take a run bundle as the
-option ``--bundle``, which may be given more than once. A relative path is taken
-from the working directory.
+:cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` take a run
+bundle as the option ``--bundle``, which may be given more than once. A relative
+path is taken from the working directory.
 
 .. sreq:: A judgement's inputs are explicit, discovered, or refused
    :id: SEG-SREQ-105
@@ -170,27 +170,27 @@ from the working directory.
    :refines: SEG-SREQ-105, SEG-UN-067
 
    The command-line interface shall obtain the implementation repository's
-   revision for proof check, proof generate and, where the current stream
-   holds a test outcome, graph status as given when given, and otherwise by
-   discovery, refused when the repository's content differs from its
-   committed content, an untracked file included, naming the differing
+   revision for :cmd:`proof check`, :cmd:`proof generate` and, where the current
+   stream holds a test outcome, :cmd:`graph status` as given when given, and
+   otherwise by discovery, refused when the repository's content differs from
+   its committed content, an untracked file included, naming the differing
    paths.
 
-For edge affirm, a full commit hash given with ``--revision`` is neither
-discovered nor checked against a repository. So an unreadable content
-repository does not stop edge affirm when a full hash is given. An abbreviated
-hash is resolved in the repository, so that repository must be readable. The
-rules for extraction revisions apply to the node records it writes.
+For :cmd:`edge affirm`, a full commit hash given with ``--revision`` is neither
+discovered nor checked against a repository. So an unreadable content repository
+does not stop :cmd:`edge affirm` when a full hash is given. An abbreviated hash
+is resolved in the repository, so that repository must be readable. The rules
+for extraction revisions apply to the node records it writes.
 
 .. sreq:: The implementation repository that cannot be read is named
    :id: SEG-SREQ-367
    :refines: SEG-SREQ-208, SEG-UN-010
 
-   If proof check, proof generate or, where the current stream holds a test
-   outcome, graph status needs the implementation revision and the
-   implementation repository cannot be read, then the command-line interface
-   shall report that it cannot be read, naming the repository and giving the
-   reason.
+   If :cmd:`proof check`, :cmd:`proof generate` or, where the current stream
+   holds a test outcome, :cmd:`graph status` needs the implementation revision
+   and the implementation repository cannot be read, then the command-line
+   interface shall report that it cannot be read, naming the repository and
+   giving the reason.
 
 .. sreq:: A comparison needs a current stream or a configured producer
    :id: SEG-SREQ-142
@@ -214,49 +214,52 @@ rules for extraction revisions apply to the node records it writes.
    :refines: SEG-SREQ-105
 
    If the command-line interface can obtain no implementation revision for
-   proof check, proof generate or, where the current stream holds a test
-   outcome, graph status, then it shall exit with status 2, a request it
-   could not judge.
+   :cmd:`proof check`, :cmd:`proof generate` or, where the current stream holds
+   a test outcome, :cmd:`graph status`, then it shall exit with status 2, a
+   request it could not judge.
 
 .. sreq:: The verbs that judge evidence build it from the run bundles the invocation names
    :id: SEG-SREQ-229
    :refines: SEG-SYS-013, SEG-UN-082
 
-   Where an invocation of graph status, proof check or proof generate names
-   run bundles, the command-line interface shall include the test evidence of
-   exactly those run bundles in the current stream of that invocation.
+   Where an invocation of :cmd:`graph status`, :cmd:`proof check` or
+   :cmd:`proof generate` names run bundles, the command-line interface shall
+   include the test evidence of exactly those run bundles in the current stream
+   of that invocation.
 
 .. sreq:: The other verbs read no run bundle
    :id: SEG-SREQ-230
    :refines: SEG-SYS-013, SEG-UN-082
 
-   The command-line interface shall read no run bundle in case sync, case
-   check, graph check, node show, edge show and edge affirm.
+   The command-line interface shall read no run bundle in :cmd:`case sync`,
+   :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`, :cmd:`edge show` and
+   :cmd:`edge affirm`.
 
 .. sreq:: A bundle named twice is read once
    :id: SEG-SREQ-232
    :refines: SEG-SYS-013, SEG-UN-082
 
-   When an invocation of graph status, proof check or proof generate names
-   one run bundle more than once, the command-line interface shall read that
-   run bundle once.
+   When an invocation of :cmd:`graph status`, :cmd:`proof check` or
+   :cmd:`proof generate` names one run bundle more than once, the command-line
+   interface shall read that run bundle once.
 
 .. sreq:: A named bundle and a given stream cannot be judged together
    :id: SEG-SREQ-233
    :refines: SEG-SYS-013, SEG-UN-082
 
-   If an invocation of graph status, proof check or proof generate names a
-   run bundle and gives a current stream, then the command-line interface
-   shall exit with status 2, a request it could not judge.
+   If an invocation of :cmd:`graph status`, :cmd:`proof check` or
+   :cmd:`proof generate` names a run bundle and gives a current stream, then the
+   command-line interface shall exit with status 2, a request it could not
+   judge.
 
 .. sreq:: Named bundles need a test-case export
    :id: SEG-SREQ-235
    :refines: SEG-SYS-013
 
-   If an invocation of graph status, proof check or proof generate names a
-   run bundle and the configuration gives no test-case export, then the
-   command-line interface shall exit with status 2, a request it could not
-   judge.
+   If an invocation of :cmd:`graph status`, :cmd:`proof check` or
+   :cmd:`proof generate` names a run bundle and the configuration gives no
+   test-case export, then the command-line interface shall exit with status 2, a
+   request it could not judge.
 
 .. sreq:: A reader with no usable repository cannot be judged
    :id: SEG-SREQ-292

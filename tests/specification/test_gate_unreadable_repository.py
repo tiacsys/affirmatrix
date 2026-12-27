@@ -75,11 +75,12 @@ def test_the_gate_names_an_implementation_repository_that_it_cannot_read(
     A configuration names the implementation repository, and the stream holds a
     test outcome. A control run of each of the three verbs, while the repository
     is healthy, ends with a status other than 2. Then the repository cannot be
-    read, in each of the five ways of the variants. Running proof check, proof
-    generate and graph status, with no revision given, each exits with status 2.
-    A line of the output names the repository as the configuration names it, and
-    gives a reason. For the path that does not exist, the reason says that it
-    does not exist. The output holds no traceback.
+    read, in each of the five ways of the variants. Running :cmd:`proof check`,
+    :cmd:`proof generate` and :cmd:`graph status`, with no revision given, each
+    exits with status 2. A line of the output names the repository as the
+    configuration names it, and gives a reason. For the path that does not
+    exist, the reason says that it does not exist. The output holds no
+    traceback.
 
     :verifies: SEG-SREQ-367
     :test-id: SEG-TS-357
@@ -116,9 +117,9 @@ def test_proof_generate_writes_no_package_when_it_cannot_read_the_repository(
 
     A configuration names the implementation repository, and the case has no
     package. The repository cannot be read, in each of the five ways of the
-    variants. Running proof generate with no revision given exits with status 2.
-    The proofs directory of the case holds no file afterwards, and every file of
-    the case has the same bytes as before the command.
+    variants. Running :cmd:`proof generate` with no revision given exits with
+    status 2. The proofs directory of the case holds no file afterwards, and
+    every file of the case has the same bytes as before the command.
 
     :verifies: SEG-SREQ-368
     :test-id: SEG-TS-358
@@ -136,11 +137,12 @@ def test_the_commands_that_need_no_implementation_revision_read_no_repository(
 ) -> None:
     """Commands that need no implementation revision read no repository.
 
-    A stand-in git logs each call. Graph status over a stream with no test
-    outcome exits with status 0, and the log holds no call. Graph status over a
-    stream with an outcome, with a revision given, exits with a status other
-    than 2, and the log holds no call. Proof verify over a package that the
-    generator wrote makes no call either. The log is empty after all three.
+    A stand-in git logs each call. :cmd:`graph status` over a stream with no
+    test outcome exits with status 0, and the log holds no call.
+    :cmd:`graph status` over a stream with an outcome, with a revision given,
+    exits with a status other than 2, and the log holds no call.
+    :cmd:`proof verify` over a package that the generator wrote makes no call
+    either. The log is empty after all three.
 
     :verifies: SEG-SREQ-112
     :test-id: SEG-TS-359
@@ -168,9 +170,9 @@ def test_the_gate_reads_the_implementation_repository_without_the_variables_that
     GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY,
     GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_COMMON_DIR and GIT_NAMESPACE are set,
     and each names the second repository. A stand-in git logs the environment of
-    each call. Running proof check, proof generate and graph status with no
-    revision given leaves a log with calls for the revision and the status. In no
-    call is one of the seven variables present.
+    each call. Running :cmd:`proof check`, :cmd:`proof generate` and
+    :cmd:`graph status` with no revision given leaves a log with calls for the
+    revision and the status. In no call is one of the seven variables present.
 
     :verifies: SEG-SREQ-333
     :test-id: SEG-TS-360

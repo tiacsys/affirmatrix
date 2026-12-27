@@ -154,9 +154,9 @@ def test_both_ends_of_a_transitively_suspect_link_are_unchanged(
 
     The edge from REQ-A to SYS-1 and the edge from pkg.fn to REQ-A are affirmed.
     Then the body of the implementation changes, so the edge from REQ-A to SYS-1
-    is transitively suspect and its own hashes match. Edge show for that edge
-    reports both endpoints as unchanged, with no files. The verbose text has one
-    unchanged statement for each endpoint and no line of their files.
+    is transitively suspect and its own hashes match. :cmd:`edge show` for that
+    edge reports both endpoints as unchanged, with no files. The verbose text
+    has one unchanged statement for each endpoint and no line of their files.
 
     :verifies: SEG-SREQ-385
     :test-id: SEG-TS-476
@@ -496,9 +496,9 @@ def test_without_the_verbose_rendering_no_content_is_read_or_shown(
 ) -> None:
     """Without --verbose, edge show reads no content and prints nothing of it.
 
-    The edge is affirmed and both files of the implementation change. A
-    stand-in git logs each call. Edge show without the verbose rendering calls
-    no subcommand show, and its text and JSON report have no before-content, no
+    The edge is affirmed and both files of the implementation change. A stand-in
+    git logs each call. :cmd:`edge show` without the verbose rendering calls no
+    subcommand show, and its text and JSON report have no before-content, no
     unchanged statement and no line of a file. Both reports are the same after a
     present file is removed from the checkout.
 

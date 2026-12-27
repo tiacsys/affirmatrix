@@ -65,11 +65,12 @@ def test_edge_affirm_refuses_when_the_repository_cannot_be_read(
     five ways, and each is a variant: its objects are removed, a stand-in git
     fails every call, the configuration maps it to a directory that holds no
     repository, the configuration maps it to a path that does not exist, and no
-    git is on the path. No revision is given, so edge affirm has to discover
-    one. Running edge affirm for the edge from REQ-C to REQ-A exits with status
-    2. A line of the output names the repository as the configuration names it,
-    and gives a reason. For the path that does not exist, the reason says that
-    it does not exist. The output holds no traceback.
+    git is on the path. No revision is given, so :cmd:`edge affirm` has to
+    discover one. Running :cmd:`edge affirm` for the edge from REQ-C to REQ-A
+    exits with status 2. A line of the output names the repository as the
+    configuration names it, and gives a reason. For the path that does not
+    exist, the reason says that it does not exist. The output holds no
+    traceback.
 
     :verifies: SEG-SREQ-363
     :test-id: SEG-TS-345
@@ -92,10 +93,10 @@ def test_a_refused_edge_affirm_writes_nothing(
     """A refused edge affirm writes no review event, no edge record and no node record.
 
     A case is empty, and the content repository cannot be read, in each of the
-    five ways of the variants. Running edge affirm for the edge from REQ-C to
-    REQ-A, with no revision given, exits with status 2. Every file of the case
-    has the same bytes after the command as before it, and the case holds no
-    review event, no edge record and no node record.
+    five ways of the variants. Running :cmd:`edge affirm` for the edge from
+    REQ-C to REQ-A, with no revision given, exits with status 2. Every file of
+    the case has the same bytes after the command as before it, and the case
+    holds no review event, no edge record and no node record.
 
     :verifies: SEG-SREQ-364
     :test-id: SEG-TS-346
@@ -125,7 +126,7 @@ def test_a_refused_edge_affirm_over_two_repositories_writes_nothing(
     the requirement is made unreadable, or the repository of the implementation
     is. The repository is made unreadable by the removal of its objects, or by a
     stand-in git that fails every call that runs in it and passes every other.
-    Running edge affirm for the second edge, with no revision given, exits with
+    Running :cmd:`edge affirm` for the second edge, with no revision given, exits with
     status 2 and names the repository that cannot be read. Every file of the case has the
     same bytes after the command as before it. The other repository, the
     readable one, is not named as the one that cannot be read.
@@ -162,11 +163,11 @@ def test_edge_affirm_with_a_given_revision_reads_nothing_and_affirms(
 
     The content repository cannot be read, in each of the five ways of the
     variants, and a case holds no extraction revision. A full commit hash is given
-    on the command line. Running edge affirm for the edge from REQ-C to REQ-A exits
-    with status 0 and prints the affirmed line for the edge. It writes the node
-    records of the two endpoints, and neither carries an extraction revision.
-    The output has a line that names the repository and gives the number 2, the
-    count of node records written without a revision. The output holds no
+    on the command line. Running :cmd:`edge affirm` for the edge from REQ-C to
+    REQ-A exits with status 0 and prints the affirmed line for the edge. It writes
+    the node records of the two endpoints, and neither carries an extraction
+    revision. The output has a line that names the repository and gives the number
+    2, the count of node records written without a revision. The output holds no
     traceback.
 
     :verifies: SEG-SREQ-109
@@ -193,13 +194,13 @@ def test_edge_affirm_with_a_given_revision_keeps_a_held_extraction_revision(
 ) -> None:
     """A held extraction revision stays when the repository cannot be read.
 
-    A case sync records the revision of the repository for every node. Then the
-    repository is made unreadable, in each of the five ways of the variants. The
-    content of the endpoints does not change. A revision is given on the command
-    line. Running edge affirm for the edge from REQ-C to REQ-A exits with status
-    0. The node record of each endpoint keeps the revision that case sync
-    recorded. The output has no line that reports node records without a
-    revision for the repository.
+    A :cmd:`case sync` records the revision of the repository for every node.
+    Then the repository is made unreadable, in each of the five ways of the
+    variants. The content of the endpoints does not change. A revision is given
+    on the command line. Running :cmd:`edge affirm` for the edge from REQ-C to
+    REQ-A exits with status 0. The node record of each endpoint keeps the
+    revision that :cmd:`case sync` recorded. The output has no line that reports
+    node records without a revision for the repository.
 
     :verifies: SEG-SREQ-308
     :test-id: SEG-TS-349

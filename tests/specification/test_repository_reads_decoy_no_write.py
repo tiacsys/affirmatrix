@@ -58,10 +58,11 @@ def test_case_sync_writes_nothing_in_either_repository_with_a_variable_set(
     """case sync writes nothing in the content repository or in the decoy, with a variable set.
 
     A content repository has an out-of-date index and a change that is not
-    committed. A second repository has an out-of-date index too. One variable of
-    the environment names it: GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE. Running case
-    sync exits with status 0. Every file under the .git directory of each repository
-    is the same after the command, and so is every file of each working tree.
+    committed. A second repository has an out-of-date index too. One variable of the
+    environment names it: GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE. Running
+    :cmd:`case sync` exits with status 0. Every file under the .git directory of
+    each repository is the same after the command, and so is every file of each
+    working tree.
 
     :verifies: SEG-SREQ-115
     :test-id: SEG-TS-299
@@ -89,10 +90,10 @@ def test_edge_affirm_and_node_show_write_nothing_in_either_repository_with_a_var
     A content repository has an out-of-date index and a change that is not
     committed, in a file that the edge does not anchor. A second repository has an
     out-of-date index too. One variable of the environment names it: GIT_DIR,
-    GIT_WORK_TREE or GIT_INDEX_FILE. The test runs node show for REQ-B. Then it runs
-    edge affirm for the edge from REQ-B to REQ-A. Every file under the .git
-    directory of each repository is the same after both commands. So is every file
-    of each working tree.
+    GIT_WORK_TREE or GIT_INDEX_FILE. The test runs :cmd:`node show` for REQ-B.
+    Then it runs :cmd:`edge affirm` for the edge from REQ-B to REQ-A. Every file
+    under the .git directory of each repository is the same after both commands.
+    So is every file of each working tree.
 
     :verifies: SEG-SREQ-115
     :test-id: SEG-TS-300
@@ -121,10 +122,10 @@ def test_edge_show_writes_nothing_under_the_git_directory_of_the_case_with_a_var
 
     A case is a git repository with an out-of-date index, and a commit holds the
     review event of an edge. A second repository holds a copy of the case, with an
-    out-of-date index too. GIT_DIR or GIT_WORK_TREE names it. Running edge show
-    exits with status 0. Every file under the .git directory of the case is the
-    same after the command. So is every file under the .git directory of the second
-    repository, and every file of both working trees.
+    out-of-date index too. GIT_DIR or GIT_WORK_TREE names it. Running
+    :cmd:`edge show` exits with status 0. Every file under the .git directory of
+    the case is the same after the command. So is every file under the .git
+    directory of the second repository, and every file of both working trees.
 
     :verifies: SEG-SREQ-116
     :test-id: SEG-TS-301

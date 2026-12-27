@@ -30,10 +30,10 @@ def test_edge_show_names_the_earliest_commit_that_holds_the_event_not_the_one_th
     """edge show names the earliest commit that holds the event, not the one that made the file.
 
     An early commit by Alice creates the file of review events, with the event of
-    a first edge. A later commit by Bob adds the event of a second edge to the file.
-    edge show for the second edge names the later commit and Bob, in text and in
-    JSON. It does not name the early commit or Alice. edge show for the first edge
-    names the early commit and Alice.
+    a first edge. A later commit by Bob adds the event of a second edge to the
+    file. :cmd:`edge show` for the second edge names the later commit and Bob, in
+    text and in JSON. It does not name the early commit or Alice. :cmd:`edge show`
+    for the first edge names the early commit and Alice.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-267
@@ -62,10 +62,10 @@ def test_edge_show_names_one_commit_for_every_event_that_the_commit_adds(
 ) -> None:
     """edge show names one commit as the recording commit of each event that the commit adds.
 
-    A commit by Carol starts the case. One run of edge affirm then records two
-    events, for two edges. One commit by Alice adds both. edge show for each edge
-    names that commit and Alice, in text and in JSON. It does not name the commit
-    by Carol.
+    A commit by Carol starts the case. One run of :cmd:`edge affirm` then records
+    two events, for two edges. One commit by Alice adds both. :cmd:`edge show`
+    for each edge names that commit and Alice, in text and in JSON. It does not
+    name the commit by Carol.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-268
@@ -91,12 +91,12 @@ def test_edge_show_matches_the_whole_identifier_of_an_event(
 
     The file of review events holds two events. The identifier of one ends with
     /event/1 and the identifier of the other ends with /event/10, so the first is
-    the beginning of the second. The store gives each event a number of six digits,
-    so the test writes both identifiers into the file as text. An early commit by
-    Alice adds the event /event/10, of the first edge. A later commit by Bob adds
-    the event /event/1, of the second edge. edge show for the second edge names
-    the later commit and Bob. edge show for the first edge names the early commit
-    and Alice.
+    the beginning of the second. The store gives each event a number of six
+    digits, so the test writes both identifiers into the file as text. An early
+    commit by Alice adds the event /event/10, of the first edge. A later commit
+    by Bob adds the event /event/1, of the second edge. :cmd:`edge show` for the
+    second edge names the later commit and Bob. :cmd:`edge show` for the first
+    edge names the early commit and Alice.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-269
@@ -131,10 +131,11 @@ def test_edge_show_does_not_take_a_reason_that_names_an_event_for_the_event(
 
     The reason of the first event is free text, and it ends with the identifier of
     the second event. The second event does not exist yet. An early commit by Alice
-    adds the first event. A later commit by Bob adds the second event. edge show
-    for the second edge names the later commit and Bob. In text and in JSON it does
-    not name the early commit. Only an event holds the identifier of the event as
-    its own identifier. A reason that quotes the identifier does not hold the event.
+    adds the first event. A later commit by Bob adds the second event.
+    :cmd:`edge show` for the second edge names the later commit and Bob. In text
+    and in JSON it does not name the early commit. Only an event holds the
+    identifier of the event as its own identifier. A reason that quotes the
+    identifier does not hold the event.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-270
@@ -166,9 +167,9 @@ def test_edge_show_names_the_earliest_commit_for_an_event_removed_and_added_agai
 
     A commit by Alice adds the event of an edge. A later commit by Bob removes the
     event from the file. A third commit by Dan puts the event back, with the same
-    text. The file is then the same as after the first commit. edge show names the
-    first commit and Alice, in text and in JSON. It does not name the commit by Bob
-    or the commit by Dan.
+    text. The file is then the same as after the first commit. :cmd:`edge show`
+    names the first commit and Alice, in text and in JSON. It does not name the
+    commit by Bob or the commit by Dan.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-287
@@ -199,9 +200,9 @@ def test_edge_show_names_the_commit_of_the_last_affirmation_of_an_edge(
 
     An edge is affirmed, and one commit by Alice adds its event. The text of the
     target requirement then changes in the content repository, and the change is
-    committed there. The edge is affirmed again, and a second commit by Bob adds the
-    second event. edge show names the second commit and Bob, in text and in JSON.
-    It does not name the first commit or Alice.
+    committed there. The edge is affirmed again, and a second commit by Bob adds
+    the second event. :cmd:`edge show` names the second commit and Bob, in text
+    and in JSON. It does not name the first commit or Alice.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-271
@@ -227,10 +228,11 @@ def test_edge_show_names_the_new_commit_after_an_amend(
 ) -> None:
     """edge show names the commit as it stands after an amend, with the new identifier.
 
-    One commit by Alice adds the event of an edge. edge show names that commit. Dan
-    then amends the commit with a later commit date. The identifier of the commit
-    changes. A second run of edge show names the new identifier and Dan as the
-    committer, in text and in JSON. It does not name the old identifier.
+    One commit by Alice adds the event of an edge. :cmd:`edge show` names that
+    commit. Dan then amends the commit with a later commit date. The identifier
+    of the commit changes. A second run of :cmd:`edge show` names the new
+    identifier and Dan as the committer, in text and in JSON. It does not name
+    the old identifier.
 
     :verifies: SEG-SREQ-299
     :test-id: SEG-TS-272

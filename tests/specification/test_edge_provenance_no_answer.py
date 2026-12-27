@@ -50,11 +50,11 @@ def test_edge_show_reports_a_draft_event_as_not_committed(
     """edge show reports an event that no commit holds as not committed, with no identity or time.
 
     A case is a git repository. Its only commit, by Carol, holds no review event.
-    Then edge affirm records an event, and nobody commits it. edge show exits with
-    status 0. The JSON status is notCommitted. The JSON commit, subject, committer
-    and author are null. The text line "recorded in the case history" says not
-    committed and holds no date. Neither the e-mail address of Carol nor her commit
-    is anywhere in the output.
+    Then :cmd:`edge affirm` records an event, and nobody commits it.
+    :cmd:`edge show` exits with status 0. The JSON status is notCommitted. The
+    JSON commit, subject, committer and author are null. The text line "recorded
+    in the case history" says not committed and holds no date. Neither the e-mail
+    address of Carol nor her commit is anywhere in the output.
 
     :verifies: SEG-SREQ-300
     :test-id: SEG-TS-276
@@ -79,9 +79,9 @@ def test_edge_show_does_not_fall_back_to_an_earlier_affirmation_of_a_draft_edge(
     An edge is affirmed, and a commit by Alice adds its event. The text of the
     target requirement then changes, and the change is committed in the content
     repository. The edge is affirmed again, and nobody commits the second event.
-    edge show exits with status 0. The JSON status is notCommitted, with no commit,
-    no committer and no author. The text says not committed. The commit and the
-    e-mail address of Alice are not in the output.
+    :cmd:`edge show` exits with status 0. The JSON status is notCommitted, with
+    no commit, no committer and no author. The text says not committed. The
+    commit and the e-mail address of Alice are not in the output.
 
     :verifies: SEG-SREQ-300
     :test-id: SEG-TS-277
@@ -106,7 +106,7 @@ def test_edge_show_reports_the_history_of_a_case_with_no_repository_as_not_avail
     """edge show reports the history as not available for a case that has no repository.
 
     A case with one committed event is copied to another directory with no .git
-    directory. edge show for the copy exits with status 0. The JSON status is
+    directory. :cmd:`edge show` for the copy exits with status 0. The JSON status is
     unavailable, with no commit, committer and author. The text line "recorded in
     the case history" says not available and holds no date. Alice, the committer of
     the original, is not in the output. A control run on the original case names her.
@@ -134,10 +134,10 @@ def test_edge_show_never_answers_from_the_repository_that_holds_the_case(
 
     The files of a case with one event are added, in one commit by Dan, to another
     repository. The case is a directory of that repository, and its root is not the
-    top level of the repository. edge show for the case exits with status 0. The JSON
-    status is unavailable, with no commit, committer and author. The text says not
-    available. The commit of the enclosing repository and the e-mail address of
-    Dan are not in the output.
+    top level of the repository. :cmd:`edge show` for the case exits with status 0.
+    The JSON status is unavailable, with no commit, committer and author. The text
+    says not available. The commit of the enclosing repository and the e-mail
+    address of Dan are not in the output.
 
     :verifies: SEG-SREQ-301
     :test-id: SEG-TS-279
@@ -158,10 +158,10 @@ def test_edge_show_reports_a_history_that_cannot_be_read_as_not_available(
     """edge show reports the history as not available when git cannot read the history.
 
     A case is a git repository, and a commit by Alice adds the event of an edge. The
-    test deletes the object file of that commit from the repository. edge show exits
-    with status 0, and it prints no traceback. The JSON status is unavailable, with
-    no commit, committer and author. The text says not available. The e-mail address
-    of Alice and the commit are not in the output.
+    test deletes the object file of that commit from the repository.
+    :cmd:`edge show` exits with status 0, and it prints no traceback. The JSON
+    status is unavailable, with no commit, committer and author. The text says not
+    available. The e-mail address of Alice and the commit are not in the output.
 
     :verifies: SEG-SREQ-301
     :test-id: SEG-TS-280
@@ -183,10 +183,10 @@ def test_edge_show_reads_the_history_of_a_case_that_is_a_worktree_of_another_rep
 
     A repository has one commit by Dan. A worktree of it, on a branch of its own, is
     the case. A commit by Carol starts the case. A commit by Alice adds the event of
-    an edge. The top level of the worktree is the root of the case. edge show exits
-    with status 0. The JSON status is found, with the commit of the worktree and
-    Alice as the committer. The commit of the first repository and Dan are not in
-    the output.
+    an edge. The top level of the worktree is the root of the case. :cmd:`edge show`
+    exits with status 0. The JSON status is found, with the commit of the worktree
+    and Alice as the committer. The commit of the first repository and Dan are not
+    in the output.
 
     :verifies: SEG-SREQ-301
     :test-id: SEG-TS-281
@@ -217,11 +217,11 @@ def test_edge_show_reports_a_shallow_history_with_the_identity(
 
     A case has three commits. Carol starts it. Alice adds the event of the first edge.
     Bob adds the event of the second edge. A clone of depth one holds only the commit
-    by Bob. edge show on the clone exits with status 0. For each edge, the JSON status
-    is found, with the commit by Bob and Bob as the committer, and the JSON shallow is
-    true. In the text, the block of each edge holds the word shallow. A control run on
-    the full history gives the commit by Alice for the first edge, with shallow
-    false, and no block holds the word shallow.
+    by Bob. :cmd:`edge show` on the clone exits with status 0. For each edge, the JSON
+    status is found, with the commit by Bob and Bob as the committer, and the JSON
+    shallow is true. In the text, the block of each edge holds the word shallow. A
+    control run on the full history gives the commit by Alice for the first edge, with
+    shallow false, and no block holds the word shallow.
 
     :verifies: SEG-SREQ-302
     :test-id: SEG-TS-282
@@ -250,10 +250,10 @@ def test_edge_show_reports_the_provenance_of_an_edge_that_is_no_longer_active(
     """edge show reports the provenance of the last affirmation of an edge that is not active.
 
     An edge is affirmed, and one commit by Alice adds its event. The text of the
-    target requirement then changes, so the edge is no longer active. edge show
-    exits with status 0. The state of the edge in the report is not active. The JSON
-    status is found, with the commit and Alice as the committer, and the text names
-    the same commit and Alice.
+    target requirement then changes, so the edge is no longer active.
+    :cmd:`edge show` exits with status 0. The state of the edge in the report is
+    not active. The JSON status is found, with the commit and Alice as the
+    committer, and the text names the same commit and Alice.
 
     :verifies: SEG-SREQ-293
     :test-id: SEG-TS-288
@@ -275,10 +275,11 @@ def test_edge_show_reports_an_event_in_a_repository_with_no_commit_as_not_commit
 ) -> None:
     """edge show reports an event as not committed when the case repository has no commit.
 
-    The case is a git repository with no commit. Then edge affirm records an event.
-    edge show exits with status 0, and it prints no traceback. The JSON status is
-    notCommitted, with no commit, subject, committer and author. The text line
-    "recorded in the case history" says not committed and holds no date.
+    The case is a git repository with no commit. Then :cmd:`edge affirm` records
+    an event. :cmd:`edge show` exits with status 0, and it prints no traceback.
+    The JSON status is notCommitted, with no commit, subject, committer and
+    author. The text line "recorded in the case history" says not committed and
+    holds no date.
 
     :verifies: SEG-SREQ-300
     :test-id: SEG-TS-289
@@ -301,10 +302,10 @@ def test_edge_show_gives_no_signature_and_no_shallow_flag_without_a_commit(
     """edge show gives a null signature and a null shallow flag when no commit is reported.
 
     Two cases are built. In the first, the event is in the working tree and in no
-    commit. In the second, the case was copied with no history. For each, edge show
-    exits with status 0. The JSON status is notCommitted in the first case and
-    unavailable in the second. In both, the JSON signature is null, and the JSON
-    shallow flag is null. Both keys are present.
+    commit. In the second, the case was copied with no history. For each,
+    :cmd:`edge show` exits with status 0. The JSON status is notCommitted in the
+    first case and unavailable in the second. In both, the JSON signature is
+    null, and the JSON shallow flag is null. Both keys are present.
 
     :verifies: SEG-SREQ-300
     :verifies: SEG-SREQ-301

@@ -15,7 +15,7 @@ gives before the first edit.
 Where the graph stands
 ----------------------
 
-Start from the state your last act left. ``graph status`` derives every
+Start from the state your last act left. :cmd:`graph status` derives every
 edge's state from the two streams it compares — what the case recorded,
 what the producer supplies now (:need:`SEG-SREQ-080`) — and lists all of
 them, one line per edge:
@@ -33,7 +33,7 @@ them, one line per edge:
    $ affirmatrix graph status > /dev/null; echo $?
    0
 
-The line shape is the one ``edge show`` prints: source, the kind between
+The line shape is the one :cmd:`edge show` prints: source, the kind between
 ``--[`` and ``]-->``, target, and the derived state in parentheses. That
 is 279 lines and a last line of evidence counts, and this page never prints
 them all; where it needs the interesting ones it filters, and says so. The graph you have affirmed is
@@ -108,7 +108,7 @@ Read the two states apart, because they make different claims:
   wrong; the graph refuses to let it stand as evidence while its
   foundation is in question.
 
-``edge show`` says which is which, hash by hash. The directly outdated
+:cmd:`edge show` says which is which, hash by hash. The directly outdated
 edge:
 
 .. code-block:: console
@@ -139,8 +139,8 @@ transitively suspect one:
      to contentHash: 21c4…90a7 → 21c4…90a7 (matching)
 
 Every hash matches, and the state is still suspect: the edge inherited
-it. ``-v`` prints the digests in full, on ``edge show`` and on
-``graph status`` alike. On ``edge show`` it also says for each end of an
+it. ``-v`` prints the digests in full, on :cmd:`edge show` and on
+:cmd:`graph status` alike. On :cmd:`edge show` it also says for each end of an
 affirmed edge whether it changed since the affirmation.
 
 Affirm the cause again
@@ -243,7 +243,7 @@ clean.
 Review what needs an affirmation
 --------------------------------
 
-In your own case, a ``case sync`` after a change of the sources can leave
+In your own case, a :cmd:`case sync` after a change of the sources can leave
 many links to review among hundreds that need nothing. This is the way
 through them. It works here on the same two copies, before any new
 affirmation.
@@ -339,7 +339,7 @@ names — from its coverage manifest:
    $ sed -i '/^    \["SEG-TS-003", "SEG-SREQ-032"\],$/d' store-copy/edges/coverage.toml
 
 A vanished edge is one that the case holds and the current stream no longer
-supplies. ``graph status`` lists it without a state, because the current
+supplies. :cmd:`graph status` lists it without a state, because the current
 stream holds nothing to derive a state from (:need:`SEG-SREQ-137`). The line
 also says whether the edge was affirmed (:need:`SEG-SREQ-381`):
 
@@ -362,10 +362,10 @@ The 280 lines are the 278 edges that the current stream supplies, the one
 that it does not, and the line of evidence counts. One active edge is
 missing. Someone affirmed that edge, so the verdict is negative
 (:need:`SEG-SREQ-138`). A vanished edge that was never affirmed does not
-change the verdict (:need:`SEG-SREQ-380`). ``edge show`` does not select a
+change the verdict (:need:`SEG-SREQ-380`). :cmd:`edge show` does not select a
 vanished edge, because it is not an edge of the current stream.
 
-If the removal is intended, run ``case sync``. It writes the derived stream
+If the removal is intended, run :cmd:`case sync`. It writes the derived stream
 into the case. Then it removes what has vanished and names each record that
 it removes (:need:`SEG-SREQ-074`, :need:`SEG-SREQ-382`):
 
@@ -417,7 +417,7 @@ Now the case and the current stream agree again:
    0
 
 The review event that affirmed the edge stays in the events file, because
-``case sync`` changes no review event (:need:`SEG-SREQ-383`). If the edge
+:cmd:`case sync` changes no review event (:need:`SEG-SREQ-383`). If the edge
 comes back, it is ``pending``, and someone must affirm it again.
 
 What status will not catch
@@ -429,7 +429,7 @@ tree that the store does not carry moves nothing that is hashed, and the
 graph stays green while the code has changed. The same holds one level
 further in, when the extractors exist: a change to an unmarked helper
 that a marked function calls moves nothing that is hashed, and the
-behaviour behind a marked surface has moved. A clean ``graph status``
+behaviour behind a marked surface has moved. A clean :cmd:`graph status`
 therefore means *every hashed span still holds the content it was
 affirmed against*, and exactly that. The boundary is stated in full in
 :doc:`../explanation/architecture/guarantee-boundary`; the test suite,

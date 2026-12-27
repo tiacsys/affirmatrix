@@ -2,15 +2,17 @@ Command line and configuration
 ================================
 
 The command line is the thin adapter over the three workflows: consistency
-(``graph check``), suspect detection (``graph status``), and evidence
-generation (``proof check``/``generate``, and ``proof show``/``verify`` for a package that exists), with ``case``, ``node`` and ``edge`` around
-them so an operator can drive all three on a real case without a Python
-script. Every verb's outcome is the library's alone (:mod:`affirmatrix.cli`);
-this page states what each verb calls, how an exit status is decided, the
-five repository reads the adapter alone may perform, the configuration
-loader's keys, and a few facts an operator needs that the requirement text
-does not spell out on its own: the hex-shaped revision, the repository-name
-lookup miss, and the two different scopes a cleanliness check can have.
+(:cmd:`graph check`), suspect detection (:cmd:`graph status`), and evidence
+generation (:cmd:`proof check` and :cmd:`proof generate`, and :cmd:`proof show`
+and :cmd:`proof verify` for a package that exists), with ``case``, ``node`` and
+``edge`` around them so an operator can drive all three on a real case without a
+Python script. Every verb's outcome is the library's alone
+(:mod:`affirmatrix.cli`); this page states what each verb calls, how an exit
+status is decided, the five repository reads the adapter alone may perform, the
+configuration loader's keys, and a few facts an operator needs that the
+requirement text does not spell out on its own: the hex-shaped revision, the
+repository-name lookup miss, and the two different scopes a cleanliness check
+can have.
 
 Fourteen commands, one dispatch entry
 ---------------------------------------
@@ -53,9 +55,9 @@ Noun          Verb                Library call
 ``proof``     ``verify``          :func:`affirmatrix.proof.verify`
 ============  ==================  =============================================================
 
-A verb that needs the current stream (every one but ``case init``) resolves
-it in one order. Only ``graph status``, ``proof check`` and ``proof generate``
-read run bundles into it (see "Test evidence" below).
+A verb that needs the current stream (every one but :cmd:`case init`) resolves
+it in one order. Only :cmd:`graph status`, :cmd:`proof check` and
+:cmd:`proof generate` read run bundles into it (see "Test evidence" below).
 
 ``--current <path>`` names a would-be store explicitly and wins. Otherwise the
 producer is composed from the configuration: the requirements reader when
@@ -107,47 +109,47 @@ Test evidence is not stored in the case. A verb that judges evidence builds it
 from the run bundles that the operator names, every time it runs
 (:need:`SEG-SREQ-229`, :need:`SEG-SREQ-230`):
 
-* ``graph status``, ``proof check`` and ``proof generate`` take the option
-  ``--bundle PATH``, which may be given more than once. A relative path is taken
-  from the working directory, while every path in the configuration file is
+* :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` take the
+  option ``--bundle PATH``, which may be given more than once. A relative path is
+  taken from the working directory, while every path in the configuration file is
   taken from the file's directory. With no ``--bundle``, the stream holds no test
   evidence. Each named bundle is read and its digest is computed, whatever
   revision it records. The same directory named twice, also through a link, is
-  read once (:need:`SEG-SREQ-232`). A bundle that is refused (a path that is not a
-  directory, a dirty implementation checkout, no name, no run artifact, no
+  read once (:need:`SEG-SREQ-232`). A bundle that is refused (a path that is not
+  a directory, a dirty implementation checkout, no name, no run artifact, no
   revision) ends the verb with exit status 2 and no verdict
   (:need:`SEG-SREQ-231`).
 * ``--bundle`` together with ``--current`` is refused with exit status 2: a given
   stream holds its own evidence (:need:`SEG-SREQ-233`). ``--bundle`` with no
   test-case export in the configuration, or with a store at ``producer.root``,
   is refused with exit status 2 (:need:`SEG-SREQ-235`).
-* ``case sync``, ``case check``, ``graph check``, ``node show``, ``edge show``
-  and ``edge affirm`` take no ``--bundle``. The option is an argument error for them, with
-  exit status 2, and they read no bundle.
+* :cmd:`case sync`, :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`,
+  :cmd:`edge show` and :cmd:`edge affirm` take no ``--bundle``. The option is an
+  argument error for them, with exit status 2, and they read no bundle.
 
 The proof verbs always need the implementation revision (:need:`SEG-SREQ-112`).
-``graph status`` needs it only where the current stream holds a test outcome,
+:cmd:`graph status` needs it only where the current stream holds a test outcome,
 and without one it needs neither a revision nor a clean tree. Given as
 ``--revision`` it is used as it is. Otherwise it is discovered from the
 implementation repository, which must be clean, an untracked file included. If
 no revision can be obtained, including when git cannot read the configured
 repository, the verb exits with status 2 (:need:`SEG-SREQ-208`).
 
-``graph status`` reports the evidence apart from the strong edges. Its rows are
-the strong edges only. After them, the plain form ends with one line,
-``evidence: N at the current revision, N at another revision, N dangling``,
-and the JSON form has the section ``"evidence": {"current", "stale",
-"dangling"}`` (:need:`SEG-SREQ-210`). ``current`` and ``stale`` count test
-outcomes by whether their revision equals the one obtained; ``dangling`` counts
-evidence edges (Confirms, Witnesses, Excuses) that touch an absent node. An
-outcome at any revision never turns the verdict negative. A dangling evidence
-edge does, like a dangling strong edge (:need:`SEG-SREQ-083`).
+:cmd:`graph status` reports the evidence apart from the strong edges. Its rows
+are the strong edges only. After them, the plain form ends with one line,
+``evidence: N at the current revision, N at another revision, N dangling``, and
+the JSON form has the section ``"evidence": {"current", "stale", "dangling"}``
+(:need:`SEG-SREQ-210`). ``current`` and ``stale`` count test outcomes by whether
+their revision equals the one obtained; ``dangling`` counts evidence edges
+(Confirms, Witnesses, Excuses) that touch an absent node. An outcome at any
+revision never turns the verdict negative. A dangling evidence edge does, like a
+dangling strong edge (:need:`SEG-SREQ-083`).
 
 Records that have vanished
 --------------------------
 
 A record has vanished when the case holds it and the current stream does not.
-``graph status`` lists each vanished strong edge after the derived rows,
+:cmd:`graph status` lists each vanished strong edge after the derived rows,
 without a state (:need:`SEG-SREQ-137`). It says whether the edge was affirmed,
 which means that its record holds an edge hash, whatever state the record
 names (:need:`SEG-SREQ-381`). The plain line ends with
@@ -157,10 +159,10 @@ boolean ``affirmed``. An affirmed vanished edge gives exit status 1
 (:need:`SEG-SREQ-138`). A never-affirmed one does not change the verdict
 (:need:`SEG-SREQ-380`).
 
-What ``case sync`` says it did
-------------------------------
+What :cmd:`case sync` says it did
+---------------------------------
 
-The output of ``case sync`` ends with a summary, after every record that the
+The output of :cmd:`case sync` ends with a summary, after every record that the
 sync names as removed (:need:`SEG-SREQ-398`):
 
 .. code-block:: text
@@ -182,14 +184,14 @@ it.
 The sync counts from the records that it read before the write and the records
 that it writes, so it does not read the case again. Which edge needs an
 affirmation is the rule of :func:`~affirmatrix.affirmation.affirmable`, which
-``edge show --needs-affirmation`` also uses. The printed command repeats
+:cmd:`edge show --needs-affirmation` also uses. The printed command repeats
 ``--config``, ``--case`` and ``--current`` as given (:need:`SEG-SREQ-397`). The
 code is in ``cli/_sync_summary.py``. A refused sync prints no summary.
 
-``case sync`` and vanished records
-----------------------------------
+:cmd:`case sync` and vanished records
+-------------------------------------
 
-After it has written, ``case sync`` removes every vanished strong edge
+After it has written, :cmd:`case sync` removes every vanished strong edge
 (:need:`SEG-SREQ-074`) and every vanished node, waiver nodes excepted
 (:need:`SEG-SREQ-382`). No source supplies a waiver node, so its absence says
 nothing. It prints one ``removed:`` line for each record, and for a strong
@@ -209,39 +211,39 @@ them, the case holds the new records and some or all of the vanished ones.
 The next sync over the same stream removes what is left. It does not name
 again what the stopped run removed; the working tree shows that.
 
-``case sync`` and test evidence
--------------------------------
+:cmd:`case sync` and test evidence
+----------------------------------
 
-``case sync`` writes the derived stream with all or nothing: if a record of it
-does not validate against the case's schema copy, it writes nothing and exits
-with status 2 (:need:`SEG-SREQ-212`). It leaves test outcomes and evidence
-edges that the stream holds out of what it writes, because the case stores
-none. After it has written, it removes every test outcome node and every
-evidence edge that the case still holds, and prints one ``removed:`` line for
-each. The held records are read, and so checked, before the write, so every
-refusal comes before the first removal; an interrupted run is finished by the
-next sync. A second sync has nothing to remove. A vanished evidence edge has
-no line of its own, because this removal covers it. The case stores no
-evidence, so a commit of the implementation repository changes nothing in it.
+:cmd:`case sync` writes the derived stream with all or nothing: if a record of
+it does not validate against the case's schema copy, it writes nothing and exits
+with status 2 (:need:`SEG-SREQ-212`). It leaves test outcomes and evidence edges
+that the stream holds out of what it writes, because the case stores none. After
+it has written, it removes every test outcome node and every evidence edge that
+the case still holds, and prints one ``removed:`` line for each. The held
+records are read, and so checked, before the write, so every refusal comes
+before the first removal; an interrupted run is finished by the next sync. A
+second sync has nothing to remove. A vanished evidence edge has no line of its
+own, because this removal covers it. The case stores no evidence, so a commit of
+the implementation repository changes nothing in it.
 
-A refusal of the store to read a case (a record that fails its schema) is
-exit status 2, for every verb, and the JSON form of ``graph status`` then holds
-an ``error`` entry (:need:`SEG-SREQ-211`).
+A refusal of the store to read a case (a record that fails its schema) is exit
+status 2, for every verb, and the JSON form of :cmd:`graph status` then holds an
+``error`` entry (:need:`SEG-SREQ-211`).
 
 Showing a node
 --------------
 
-``node show ID`` compares the node record that the case holds with the node
+:cmd:`node show ID` compares the node record that the case holds with the node
 record that the current stream supplies (:need:`SEG-SREQ-313`). The identifier
 is the case-local identifier, verbatim. The verb takes ``--current``,
 ``--json`` and ``-v``. It takes no ``--bundle`` (:need:`SEG-SREQ-230`).
 
-The case's record is the node as it stood at the last ``case sync``. It is not
-the node as it stood at an affirmation. A match after a new sync therefore says
-nothing about an affirmed link. ``edge show`` answers that question, with the
-review event. The verb reads the node records of both sides and builds no graph.
-So a hash that only one side holds reaches the report. The graph builder
-refuses such a stream. The library call is
+The case's record is the node as it stood at the last :cmd:`case sync`. It is
+not the node as it stood at an affirmation. A match after a new sync therefore
+says nothing about an affirmed link. :cmd:`edge show` answers that question,
+with the review event. The verb reads the node records of both sides and builds
+no graph. So a hash that only one side holds reaches the report. The graph
+builder refuses such a stream. The library call is
 :func:`affirmatrix.drift.compare_node`, which gives one result for each hash
 name (:need:`SEG-SREQ-312`).
 
@@ -280,7 +282,7 @@ The report has one block for each hash name that either record carries:
 * ``worktree``: ``clean``, or the anchored paths of the node in that repository
   that differ from their commit (:need:`SEG-SREQ-319`). A path that the commit
   does not hold counts as a difference. One read serves each repository, with
-  the same function as ``case sync`` (``_extraction.read_repository``).
+  the same function as :cmd:`case sync` (``_extraction.read_repository``).
 * The content that the current stream supplies. The text report shows it as
   UTF-8. A hash with no supplied content says ``none supplied``
   (:need:`SEG-SREQ-316`).
@@ -310,7 +312,7 @@ its source files again for each question.
 Showing an edge
 ---------------
 
-``edge show`` reports each edge that the selection includes. It compares the
+:cmd:`edge show` reports each edge that the selection includes. It compares the
 hashes that the last affirmation recorded with the current ones. With ``-v`` it
 also shows what changed in each end of an affirmed edge, and the current content
 of both ends of an edge that is not affirmed. For every edge that has a
@@ -319,8 +321,8 @@ last affirmation, the row also says who recorded that affirmation and when
 and a broken edge have the block too. An edge that was never affirmed has none.
 There is no option for it.
 
-With ``--needs-affirmation``, ``edge show`` narrows the selection to the edges
-that ``edge affirm`` can affirm (:need:`SEG-SREQ-388`):
+With ``--needs-affirmation``, :cmd:`edge show` narrows the selection to the
+edges that :cmd:`edge affirm` can affirm (:need:`SEG-SREQ-388`):
 :func:`~affirmatrix.affirmation.affirmable` decides, so there is one rule. The
 option is not a field of the selection, so no other verb has it. The narrowing
 comes before the reads of the review events, the case history and the content,
@@ -403,8 +405,8 @@ names it. A pending edge can have one: it was affirmed, left the sources, was
 removed by a sync and came back. Its row also has ``recordedInCaseHistory``. No
 row has both ``beforeContent`` and ``currentContent``. A list has one item
 ``{name, content, encoding}`` for each named content hash of the endpoint, in
-the form of ``node show``: both verbs use ``cli/_content.py``. ``content`` and
-``encoding`` are null when the current stream supplies no content. When the
+the form of :cmd:`node show`: both verbs use ``cli/_content.py``. ``content``
+and ``encoding`` are null when the current stream supplies no content. When the
 source cannot read a content, the item also has ``error``, the reason. The list
 is empty for an endpoint that the current stream does not hold. The content of a
 node is read once, only for an edge that is shown, and only with ``-v``.
@@ -545,11 +547,11 @@ its history, its index or its working tree (:need:`SEG-SREQ-116`).
 Showing and verifying a package
 ---------------------------------
 
-``proof show`` and ``proof verify`` take one package. The name is a snapshot
-identifier, a unique prefix of one, or the path of the package directory
-(:need:`SEG-SREQ-248`). A name that is a directory is read as a path. Any other
-name is looked up among the packages of the case. A prefix that names two
-packages is refused with exit status 2, and the refusal lists both
+:cmd:`proof show` and :cmd:`proof verify` take one package. The name is a
+snapshot identifier, a unique prefix of one, or the path of the package
+directory (:need:`SEG-SREQ-248`). A name that is a directory is read as a path.
+Any other name is looked up among the packages of the case. A prefix that names
+two packages is refused with exit status 2, and the refusal lists both
 (:need:`SEG-SREQ-249`). A package that cannot be read, because a document is
 missing, is not JSON or fails its schema, is refused the same way
 (:need:`SEG-SREQ-254`).
@@ -559,7 +561,7 @@ A package named by path needs no case and no configuration file
 carries. A configuration file that exists but cannot be read still gives exit
 status 2, also for a path.
 
-``proof show`` reports what the package records and judges nothing. It reads
+:cmd:`proof show` reports what the package records and judges nothing. It reads
 no run bundle and no current stream, and it exits with status 0 whatever the
 package records (:need:`SEG-SREQ-252`, :need:`SEG-SREQ-253`). For a package
 that records no run bundle digest it says "not recorded". Its JSON report has
@@ -568,7 +570,7 @@ the keys ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
 ``findings`` and ``requirements``. It holds no path, so the three ways to name
 a package give one report.
 
-``proof verify`` runs the checks of the proof verifier
+:cmd:`proof verify` runs the checks of the proof verifier
 (:doc:`proof-verifier`) and prints each one with its status. ``--bundle PATH``
 (repeatable) gives the verifier the run bundles that the invocation names, and
 no others (:need:`SEG-SREQ-257`). ``--affirmations`` gives it the case of the
@@ -587,47 +589,46 @@ Every verb funnels its final decision through
 exactly these three values:
 
 * **0** — the command's positive verdict (a buildable graph, a clean
-  status, a ``node show`` whose hashes all match, an affirmation recorded, a
+  status, a :cmd:`node show` whose hashes all match, an affirmation recorded, a
   ready package generated).
 * **1** — the command's negative verdict, acted on (an unbuildable
-  ``graph check``, a ``graph status`` naming a suspect or broken edge or an
-  affirmed edge that has vanished, a
-  ``node show`` with a hash that differs, an
-  ``edge affirm`` selection with no affirmable member, a blocked
-  ``proof check``, a refused ``proof generate``, a ``proof verify`` with a
-  failed check, a ``case check`` naming a
-  missing schema or an unreadable producer).
-* **2** — the command could not judge the request at all (a package that
-  cannot be read, a ``node show`` for an identifier that the case does not hold, a prefix that names two packages, a ``proof verify`` with
-  no failed check and a check that was asked for and not judged, a run bundle
-  that is refused, an unbuildable
-  current stream for ``graph status``, a selector matching nothing, an
-  affirmation missing its selector, a revision that must be given
+  :cmd:`graph check`, a :cmd:`graph status` naming a suspect or broken edge or
+  an affirmed edge that has vanished, a :cmd:`node show` with a hash that
+  differs, an :cmd:`edge affirm` selection with no affirmable member, a blocked
+  :cmd:`proof check`, a refused :cmd:`proof generate`, a :cmd:`proof verify`
+  with a failed check, a :cmd:`case check` naming a missing schema or an
+  unreadable producer).
+* **2** — the command could not judge the request at all (a package that cannot
+  be read, a :cmd:`node show` for an identifier that the case does not hold, a
+  prefix that names two packages, a :cmd:`proof verify` with no failed check and
+  a check that was asked for and not judged, a run bundle that is refused, an
+  unbuildable current stream for :cmd:`graph status`, a selector matching
+  nothing, an affirmation missing its selector, a revision that must be given
   explicitly but was not, a content repository that cannot be read when a
   revision must be discovered, no producer available for a two-stream verb, a
   configuration file that exists but cannot be made sense of).
 
-``case check`` reports five judgements rather than one verdict about
+:cmd:`case check` reports five judgements rather than one verdict about
 content, so its own rule is simpler than the others': 0 while every
 declared schema is present and the producer is readable, 1 otherwise —
-never 2, since inspecting a case is always something ``case check`` can do.
-When the producer cannot be read, ``case check`` gives the reason the library
+never 2, since inspecting a case is always something :cmd:`case check` can do.
+When the producer cannot be read, :cmd:`case check` gives the reason the library
 gave (:need:`SEG-SREQ-290`): a line ``producer reason`` in the text, and the key
 ``producerReason`` in the structured rendering, which is ``null`` for a readable
 producer.
 
-A refusal always renders the library's own report — a ``GraphError``'s
-message, the affirmation recorder's reason per non-affirmable edge, a
-blocked package's coverage diagnostics — never a rewording of it. A refused
-``graph check`` prints no count of anything, the one place a refusal's
-rendering is *narrower* than a success's rather than merely present. A report
-that is not a refusal names what it checked by its location
-(:need:`SEG-SREQ-291`): the root of the case, or the path given to ``--current``.
-The first line of the text does so, and the structured rendering carries the
-key ``checked`` with the kind of the stream and its ``location``.
-``--json`` on every read-only verb (``case check``, ``graph check``,
-``graph status``, ``node show``, ``edge show``, ``proof check``) prints the same report as
-a structured document; for ``proof check`` this is exactly
+A refusal always renders the library's own report — a ``GraphError``'s message,
+the affirmation recorder's reason per non-affirmable edge, a blocked package's
+coverage diagnostics — never a rewording of it. A refused :cmd:`graph check`
+prints no count of anything, the one place a refusal's rendering is *narrower*
+than a success's rather than merely present. A report that is not a refusal names
+what it checked by its location (:need:`SEG-SREQ-291`): the root of the case, or
+the path given to ``--current``. The first line of the text does so, and the
+structured rendering carries the key ``checked`` with the kind of the stream and
+its ``location``. ``--json`` on every read-only verb (:cmd:`case check`,
+:cmd:`graph check`, :cmd:`graph status`, :cmd:`node show`, :cmd:`edge show`,
+:cmd:`proof check`) prints the same report as a structured document; for
+:cmd:`proof check` this is exactly
 :func:`affirmatrix.proof.coverage_report_document`, the same serialization a
 generated package's own ``coverage_report.jsonld`` uses.
 
@@ -645,12 +646,12 @@ the whole package. Five reads, no writes. Four are in source repositories:
 * finding the commits whose hashes start with the digits that an operator
   gives (see ADR-0017)
 
-The fifth is in the repository of the case. It finds the commit that recorded
-a review event, for ``edge show`` (see "Showing an edge" above, and ADR-0015).
+The fifth is in the repository of the case. It finds the commit that recorded a
+review event, for :cmd:`edge show` (see "Showing an edge" above, and ADR-0015).
 
-The module has one more read, which runs no git. ``edge show -v`` reads a file
-in the working tree of a source repository, to compare it with the affirmed one.
-It never reads a path that leads out of the repository (see ADR-0018).
+The module has one more read, which runs no git. :cmd:`edge show -v` reads a
+file in the working tree of a source repository, to compare it with the affirmed
+one. It never reads a path that leads out of the repository (see ADR-0018).
 
 Every git call runs with ``--no-optional-locks``. Without it, ``git status`` refreshes the index of
 the repository, and a read must not write.
@@ -689,26 +690,26 @@ path. A caller that must refuse does not use the text of
 git alone to name the repository. It names the repository as the configuration
 names it, and then gives the reason.
 
-``edge affirm`` reads before it writes anything. When it discovers or checks a
-revision and the repository cannot be read, it refuses the whole request, names
-the repository and gives the reason, and exits with status 2
+:cmd:`edge affirm` reads before it writes anything. When it discovers or checks
+a revision and the repository cannot be read, it refuses the whole request,
+names the repository and gives the reason, and exits with status 2
 (:need:`SEG-SREQ-363`). It writes no review event, no edge record and no node
 record (:need:`SEG-SREQ-364`). The same holds when the store refuses a record,
 because the node records, the edge records and the review events go to the store
 in one write (:need:`SEG-SREQ-378`). A full commit hash that the operator gives
 needs no repository, so a repository that cannot be read does not stop that
 request. The proof gate does the same for the implementation repository
-(:need:`SEG-SREQ-367`), and ``proof generate`` then writes no package
+(:need:`SEG-SREQ-367`), and :cmd:`proof generate` then writes no package
 (:need:`SEG-SREQ-368`).
 
-``node show`` uses the revision read and the cleanliness read too. It reports
+:cmd:`node show` uses the revision read and the cleanliness read too. It reports
 their results and never refuses on them. Discovery and the cleanliness check together are how
-``edge affirm`` and the proof gate's own revision fill a review event's
+:cmd:`edge affirm` and the proof gate's own revision fill a review event's
 source-revision fields without an operator typing a commit hash; the
 cleanliness check is what keeps a discovered revision honest — a dirty
 anchored path refuses rather than silently misdescribing what was hashed.
 
-A revision that the operator gives to ``edge affirm`` with ``--revision``
+A revision that the operator gives to :cmd:`edge affirm` with ``--revision``
 replaces discovery and the cleanliness check. The review event always holds a
 full commit hash, so the value decides what happens:
 
@@ -738,10 +739,10 @@ The proof gate takes ``--revision`` as given. It does no look-up.
 Extraction revisions
 --------------------
 
-``case sync`` and ``edge affirm`` write node records, and each writes them with
-the extraction revisions of ADR-0016: for each repository that a node's anchors
-name, the revision at which the content behind the node's hashes was read. One
-function decides the map, :mod:`affirmatrix.cli._extraction`
+:cmd:`case sync` and :cmd:`edge affirm` write node records, and each writes them
+with the extraction revisions of ADR-0016: for each repository that a node's
+anchors name, the revision at which the content behind the node's hashes was
+read. One function decides the map, :mod:`affirmatrix.cli._extraction`
 (:need:`SEG-SREQ-306` to :need:`SEG-SREQ-310`). It compares each node with the
 record the case holds, read before the write:
 
@@ -765,20 +766,20 @@ repository, is the same as a revision that cannot be discovered.
 When a revision cannot be discovered, the node is written with no revision for
 that repository and the verb does not fail. It prints one line for each such
 repository, ``no extraction revision: <repository>: <count> node records``,
-before the ``synced`` line of ``case sync`` and after the ``affirmed`` lines of
-``edge affirm``. A revision given with ``--revision`` goes into the review event
-only (:need:`SEG-SREQ-327`).
+before the ``synced`` line of :cmd:`case sync` and after the ``affirmed`` lines
+of :cmd:`edge affirm`. A revision given with ``--revision`` goes into the review
+event only (:need:`SEG-SREQ-327`).
 
 The store refuses a revision that is not 40 or 64 lowercase hexadecimal
 characters, at the write, through the schema of the case
 (:need:`SEG-SREQ-325`). A case with a schema copy from before this field refuses
 every write that records a revision, and writes nothing, so the maintainer runs
-``case refresh`` and commits it first (:need:`SEG-SREQ-212`).
+:cmd:`case refresh` and commits it first (:need:`SEG-SREQ-212`).
 
 The cleanliness check's scope differs by which revision it is guarding.
 An affirmation endpoint's cleanliness covers only the paths that endpoint's
 own anchors name — a change anywhere else in that repository never refuses
-an ``edge affirm`` whose selection does not touch it. The proof gate's own
+an :cmd:`edge affirm` whose selection does not touch it. The proof gate's own
 revision has no anchor set to bound it: its cleanliness check covers the
 whole implementation repository, since a package's implementation revision
 is a claim about the repository as a whole, not about any one endpoint.
@@ -819,7 +820,7 @@ A name absent from ``repositories`` — including every name the would-be
 store's own anchors carry, since those are literal paths, never configured
 names — resolves to *no repository*, the fallback that makes ``--revision``
 a requirement rather than a special case anywhere a revision is resolved
-(``edge affirm``'s two endpoints, the proof gate's implementation revision).
+(:cmd:`edge affirm`'s two endpoints, the proof gate's implementation revision).
 ``--case`` given on the command line overrides the file's own ``case``; no
 value this loader carries ever reaches a content hash, a node hash, an edge
 hash, or a design root. A file whose top level is not a mapping, or whose
@@ -832,6 +833,6 @@ See also
 -----------
 
 :doc:`affirmation-recorder` for what an affirmation binds, :doc:`drift-derivation`
-for the states ``graph status`` and ``edge show`` report, and
-:doc:`proof-scope` / :doc:`proof-package` for what ``proof check``/``generate``
+for the states :cmd:`graph status` and :cmd:`edge show` report, and
+:doc:`proof-scope` / :doc:`proof-package` for what :cmd:`proof check`/``generate``
 compute over.

@@ -14,8 +14,8 @@ The verbs that inspect and affirm edges.
    :id: SEG-SREQ-085
    :refines: SEG-SREQ-084, SEG-UN-050, SEG-UN-058, SEG-UN-065, SEG-UN-070, SEG-UN-074
 
-   The command-line interface shall have edge show render, for every edge a
-   selection includes, the per-hash comparison of its endpoints.
+   The command-line interface shall have :cmd:`edge show` render, for every edge
+   a selection includes, the per-hash comparison of its endpoints.
 
 An *affirmed edge* is an edge whose record in the case holds an affirmation
 now. A pending edge is not an affirmed edge, also when an old review event
@@ -25,9 +25,9 @@ names it (see :need:`SEG-SREQ-016`).
    :id: SEG-SREQ-384
    :refines: SEG-SREQ-085, SEG-UN-058, SEG-UN-070
 
-   Where the verbose rendering is asked for, when a content hash of an
-   endpoint of an affirmed edge differs from the one its last affirmation
-   recorded, the command-line interface shall have edge show render the line
+   Where the verbose rendering is asked for, when a content hash of an endpoint
+   of an affirmed edge differs from the one its last affirmation recorded, the
+   command-line interface shall have :cmd:`edge show` render the line
    differences between the file that held the content at that affirmation and
    the file that holds it now.
 
@@ -35,24 +35,25 @@ names it (see :need:`SEG-SREQ-016`).
    :id: SEG-SREQ-385
    :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
 
-   Where the verbose rendering is asked for, when no content hash of an
-   endpoint of an affirmed edge differs from the one its last affirmation
-   recorded, the command-line interface shall have edge show state that the
-   endpoint is unchanged since the revision of that affirmation, without
-   rendering its content.
+   Where the verbose rendering is asked for, when no content hash of an endpoint
+   of an affirmed edge differs from the one its last affirmation recorded, the
+   command-line interface shall have :cmd:`edge show` state that the endpoint is
+   unchanged since the revision of that affirmation, without rendering its
+   content.
 
 .. sreq:: edge show states that changed content has no line difference
    :id: SEG-SREQ-386
    :refines: SEG-SREQ-085
 
    If a content hash of an endpoint differs and the two files have no line
-   difference, then the command-line interface shall have edge show state that.
+   difference, then the command-line interface shall have :cmd:`edge show` state
+   that.
 
 .. sreq:: The same line differences are rendered once
    :id: SEG-SREQ-391
    :refines: SEG-SREQ-085
 
-   The command-line interface shall have the text rendering of edge show
+   The command-line interface shall have the text rendering of :cmd:`edge show`
    render the same line differences of the same files only once, and refer to
    them for every further endpoint that they apply to.
 
@@ -65,7 +66,7 @@ unchanged endpoint, ``files`` is empty. The report does not hold the whole old
 file.
 
 A diff covers the whole file, so it can show changes of neighboring items. To
-get the exact current text of one item, use ``node show``. A content hash can
+get the exact current text of one item, use :cmd:`node show`. A content hash can
 differ while the two files have no line difference, for example when the
 export is older than the source (:need:`SEG-SREQ-386`). The ``diff`` of such a
 pair is empty.
@@ -91,14 +92,14 @@ each edge keeps its own complete ``files``.
    :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
 
    Where the verbose rendering is asked for, when an edge is pending or has no
-   last affirmation, the command-line interface shall have edge show render
-   the current content of both of its endpoints.
+   last affirmation, the command-line interface shall have :cmd:`edge show`
+   render the current content of both of its endpoints.
 
 .. sreq:: The same current content is rendered once
    :id: SEG-SREQ-393
    :refines: SEG-SREQ-085, SEG-UN-050, SEG-UN-065, SEG-UN-074
 
-   The command-line interface shall have the text rendering of edge show
+   The command-line interface shall have the text rendering of :cmd:`edge show`
    render the same current content of an endpoint only once, and refer to it
    for every further edge that the endpoint belongs to.
 
@@ -107,18 +108,18 @@ each edge keeps its own complete ``files``.
    :refines: SEG-SREQ-392
 
    If the current stream supplies no content for a content hash of an endpoint
-   whose current content is asked for, or does not hold that endpoint, then
-   the command-line interface shall have edge show state that in the place of
+   whose current content is asked for, or does not hold that endpoint, then the
+   command-line interface shall have :cmd:`edge show` state that in the place of
    the content.
 
-The current content is what ``node show`` shows: for each named content hash
+The current content is what :cmd:`node show` shows: for each named content hash
 of the endpoint, the content that the record source of the current stream
 supplies (:need:`SEG-SREQ-315`). This applies to every edge that is pending or
 has no last affirmation, with and without ``--needs-affirmation``.
 
 A requirement's content is a JSON object. The text rendering lays such a
 content out field by field, so that a reader sees the title and the text
-without JSON escapes. ``node show`` prints the exact bytes.
+without JSON escapes. :cmd:`node show` prints the exact bytes.
 
 A link that vanished after its affirmation, that a sync removed and that came
 back is pending, but its old review event still exists. Such a link shows its
@@ -127,9 +128,9 @@ current content, and still reports who made its last affirmation
 
 With the verbose rendering, the machine-readable report of an edge that is
 pending or has no last affirmation has an entry ``currentContent.<end>`` for
-each endpoint. The entry is a list with one item for each named content hash.
-An item holds ``name``, ``content`` and ``encoding``, in the form that ``node
-show`` uses. ``content`` and ``encoding`` are null when no content is
+each endpoint. The entry is a list with one item for each named content hash. An
+item holds ``name``, ``content`` and ``encoding``, in the form that
+:cmd:`node show` uses. ``content`` and ``encoding`` are null when no content is
 supplied. The list of an endpoint that the current stream does not hold is
 empty. An edge has ``beforeContent`` or ``currentContent`` or neither, never
 both. The report repeats the content for each edge.
@@ -144,18 +145,18 @@ The exit status does not depend on missing or unreadable content.
    :id: SEG-SREQ-365
    :refines: SEG-SREQ-085
 
-   If the content repository that holds an endpoint's before-content cannot
-   be read, then the command-line interface shall have edge show report that
-   the before-content of that endpoint is not available, naming the
-   repository and giving the reason.
+   If the content repository that holds an endpoint's before-content cannot be
+   read, then the command-line interface shall have :cmd:`edge show` report that
+   the before-content of that endpoint is not available, naming the repository
+   and giving the reason.
 
 .. sreq:: edge show reports a current file it cannot read
    :id: SEG-SREQ-387
    :refines: SEG-SREQ-085
 
-   Where the verbose rendering is asked for, if the file that holds the
-   current content of a changed endpoint of an affirmed edge cannot be read,
-   then the command-line interface shall have edge show report that the line
+   Where the verbose rendering is asked for, if the file that holds the current
+   content of a changed endpoint of an affirmed edge cannot be read, then the
+   command-line interface shall have :cmd:`edge show` report that the line
    differences of that file are not available, naming the file and giving the
    reason.
 
@@ -164,19 +165,19 @@ The exit status does not depend on missing or unreadable content.
    :refines: SEG-SREQ-085
 
    If the before-content or the current content of an endpoint cannot be read,
-   then the command-line interface shall derive the exit status of edge show
-   without regard to it.
+   then the command-line interface shall derive the exit status of
+   :cmd:`edge show` without regard to it.
 
-With the option ``--needs-affirmation``, ``edge show`` narrows its selection
+With the option ``--needs-affirmation``, :cmd:`edge show` narrows its selection
 to the edges that are affirmable. :need:`SEG-SREQ-027` and
 :need:`SEG-SREQ-056` say which edges are affirmable: the strong edges that are
 pending, directly outdated, or doubly outdated. A transitively suspect edge is
 left out, because it needs no affirmation of its own.
 
-The option is not a field of the selection grammar. Only ``edge show`` has it,
-so ``edge affirm`` and ``case remove`` do not accept it. A selector that
-matches no edge still gives exit status 2 (:need:`SEG-SREQ-103`). A selector
-that matches edges of which none is affirmable gives exit status 0
+The option is not a field of the selection grammar. Only :cmd:`edge show` has
+it, so :cmd:`edge affirm` and :cmd:`case remove` do not accept it. A selector
+that matches no edge still gives exit status 2 (:need:`SEG-SREQ-103`). A
+selector that matches edges of which none is affirmable gives exit status 0
 (:need:`SEG-SREQ-389`).
 
 .. sreq:: edge show narrows to the edges that need an affirmation
@@ -184,7 +185,7 @@ that matches edges of which none is affirmable gives exit status 0
    :refines: SEG-SREQ-084, SEG-UN-098
 
    Where only the edges that need an affirmation are asked for, the
-   command-line interface shall narrow the selection of edge show to its
+   command-line interface shall narrow the selection of :cmd:`edge show` to its
    affirmable edges.
 
 .. sreq:: No edge needs an affirmation
@@ -193,17 +194,17 @@ that matches edges of which none is affirmable gives exit status 0
 
    Where only the edges that need an affirmation are asked for, if the edge
    selector matches at least one edge and no affirmable edge, then the
-   command-line interface shall have edge show state that no edge needs an
-   affirmation and exit with status 0.
+   command-line interface shall have :cmd:`edge show` state that no edge needs
+   an affirmation and exit with status 0.
 
 .. sreq:: Edges that need an affirmation are grouped by their source
    :id: SEG-SREQ-390
    :refines: SEG-SREQ-388, SEG-UN-054
 
-   Where only the edges that need an affirmation are asked for, the
-   command-line interface shall have the text rendering of edge show group the
-   edges by their source, and state for each group the number of its edges and
-   the given selection narrowed to that source.
+   Where only the edges that need an affirmation are asked for, the command-line
+   interface shall have the text rendering of :cmd:`edge show` group the edges
+   by their source, and state for each group the number of its edges and the
+   given selection narrowed to that source.
 
 A group states the selection that shows its edges. For example, with ``--below
 SEG-US-018``, the group of SEG-SREQ-085 states ``--below SEG-US-018 --from
@@ -255,10 +256,10 @@ signature is verified.
    :id: SEG-SREQ-293
    :refines: SEG-SYS-014
 
-   The command-line interface shall have edge show report, for every edge a
-   selection includes that has a last affirmation, whatever its current
-   state, who made that last affirmation and when, as the recording commit of
-   that affirmation records it.
+   The command-line interface shall have :cmd:`edge show` report, for every edge
+   a selection includes that has a last affirmation, whatever its current state,
+   who made that last affirmation and when, as the recording commit of that
+   affirmation records it.
 
 .. sreq:: The committer and the commit date are the identity and the time
    :id: SEG-SREQ-294
@@ -333,8 +334,8 @@ signature is verified.
    :id: SEG-SREQ-303
    :refines: SEG-SREQ-293, SEG-UN-041
 
-   The command-line interface shall derive edge show's exit status without
-   regard to what the history of the case records.
+   The command-line interface shall derive :cmd:`edge show`'s exit status
+   without regard to what the history of the case records.
 
 What an affirmation takes in
 ----------------------------
@@ -343,7 +344,7 @@ What an affirmation takes in
    :id: SEG-SREQ-104
    :refines: SEG-SREQ-099
 
-   If edge affirm is given no selector at all, then the command-line
+   If :cmd:`edge affirm` is given no selector at all, then the command-line
    interface shall exit with status 2, a request it could not judge.
 
 .. sreq:: A role and a reason, possibly empty, are required to affirm
@@ -398,7 +399,7 @@ least four characters.
    If a revision given for an endpoint is neither a full commit hash nor an
    abbreviated hash that identifies exactly one commit in the repository
    behind the endpoint's anchor, then the command-line interface shall
-   refuse edge affirm, naming the revision and the reason, and exit with
+   refuse :cmd:`edge affirm`, naming the revision and the reason, and exit with
    status 2, a request it could not judge.
 
 .. sreq:: An anchor with no repository needs an explicit revision
@@ -422,7 +423,7 @@ least four characters.
    :id: SEG-SREQ-363
    :refines: SEG-SREQ-105, SEG-UN-068
 
-   If edge affirm reads a content repository to discover or to check the
+   If :cmd:`edge affirm` reads a content repository to discover or to check the
    source revision of an endpoint, or to resolve an abbreviated commit hash,
    and that repository cannot be read, then the command-line interface shall
    refuse the request, naming the repository and giving the reason, and exit
@@ -432,8 +433,8 @@ least four characters.
    :id: SEG-SREQ-364
    :refines: SEG-SREQ-086, SEG-SYS-011
 
-   If the command-line interface refuses edge affirm, then it shall write no
-   review event, no edge record and no node record.
+   If the command-line interface refuses :cmd:`edge affirm`, then it shall write
+   no review event, no edge record and no node record.
 
 .. sreq:: A configured role vocabulary is enforced
    :id: SEG-SREQ-113

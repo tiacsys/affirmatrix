@@ -36,7 +36,10 @@ so they fail. The iteration has reached its goal when all of them pass.
    is its specification. Mark a test that cannot pass yet as a strict expected
    failure.
 3. The code follows and removes the marks. Unit tests are in `tests/unit/`.
-4. Sign off each commit (`git commit -s`).
+4. In a page, a requirement and the description of a test, write a command of affirmatrix
+   with the role `cmd`: ``:cmd:`edge show` ``. The title of a requirement or a test stays
+   plain text. The build of the documentation warns about a command that does not exist.
+5. Sign off each commit (`git commit -s`).
 
 ## Checks
 

@@ -279,7 +279,7 @@ Each outcome has one Confirms edge to the test-case need its result maps to
 satisfies a requirement that the test-case need verifies (:need:`SEG-SREQ-189`). A
 skipped outcome has the same edges as a passed one. All edges are pending. A
 target that an export does not hold is emitted all the same, and the graph
-reports it as a broken edge, and ``graph status`` exits with status 1 for it.
+reports it as a broken edge, and :cmd:`graph status` exits with status 1 for it.
 On the evidence fixture the four scenarios give 76
 outcomes and 152 edges.
 
@@ -325,26 +325,27 @@ extractor does not read the next bundle.
 How the command line composes it
 --------------------------------
 
-The command line chains the requirements reader, the content extractor and
-this extractor into the current stream, in that order, but it builds this
-extractor only for ``graph status``, ``proof check`` and ``proof generate``,
-and only when the operator names bundles with the option ``--bundle PATH``
+The command line chains the requirements reader, the content extractor and this
+extractor into the current stream, in that order, but it builds this extractor
+only for :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate`, and
+only when the operator names bundles with the option ``--bundle PATH``
 (:need:`SEG-SREQ-229`). The option may be given more than once. A relative path
 is taken from the working directory. With no ``--bundle``, the stream holds no
-test evidence. The same directory named twice, also through a link, is read
-once (:need:`SEG-SREQ-232`); two copies of one bundle give the same outcome
+test evidence. The same directory named twice, also through a link, is read once
+(:need:`SEG-SREQ-232`); two copies of one bundle give the same outcome
 identities and are refused.
 
-``case sync``, ``case check``, ``graph check``, ``node show``, ``edge show`` and
-``edge affirm`` take no ``--bundle`` (:need:`SEG-SREQ-230`): the option is an argument
-error for them, with exit status 2, and they never open a bundle. A bundle that
-the extractor refuses ends the verb with exit status 2 and no verdict
-(:need:`SEG-SREQ-231`). Naming bundles together with ``--current`` is refused
-with exit status 2, because a given stream holds its own evidence
-(:need:`SEG-SREQ-233`). Naming bundles with no test-case export in the
-configuration, or with a store at ``producer.root``, is refused with exit status
-2 (:need:`SEG-SREQ-235`): the extractor needs ``producer.specifications``. The
-implementation export is optional; without it, no Witnesses edge is supplied.
+:cmd:`case sync`, :cmd:`case check`, :cmd:`graph check`, :cmd:`node show`,
+:cmd:`edge show` and :cmd:`edge affirm` take no ``--bundle``
+(:need:`SEG-SREQ-230`): the option is an argument error for them, with exit
+status 2, and they never open a bundle. A bundle that the extractor refuses ends
+the verb with exit status 2 and no verdict (:need:`SEG-SREQ-231`). Naming
+bundles together with ``--current`` is refused with exit status 2, because a
+given stream holds its own evidence (:need:`SEG-SREQ-233`). Naming bundles with
+no test-case export in the configuration, or with a store at ``producer.root``,
+is refused with exit status 2 (:need:`SEG-SREQ-235`): the extractor needs
+``producer.specifications``. The implementation export is optional; without it,
+no Witnesses edge is supplied.
 
 This extractor supplies no content behind its hashes. Its hash covers a record
 that it builds from a run bundle, so it does not meet the protocol

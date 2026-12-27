@@ -1,0 +1,6 @@
+/* Small additions to the need cards from zdocs (see ORIGIN.md). */
+
+/* A long name without spaces, such as the node id of a test, breaks inside the card. */
+table.need.need.need[class*=" needs_layout_zdocs"] tr.meta .needs_data {
+    overflow-wrap: anywhere;
+}

@@ -164,7 +164,7 @@ human-in-the-loop, git-committed review, never headless.
 **Help by an agent** (added 2026-12-26). An agent, for example an AI
 assistant, may prepare an affirmation: it analyses the suspect links and drafts
 the reasons. Preparing is not affirming. A person reviews each link, runs
-``edge affirm``, and makes the commit.
+:cmd:`edge affirm`, and makes the commit.
 
 If an agent helped, the commit says so in a trailer that names the agent as a
 tool, and what it did:

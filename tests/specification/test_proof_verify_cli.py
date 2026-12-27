@@ -305,11 +305,11 @@ def test_proof_verify_obtains_no_implementation_revision(
 ) -> None:
     """Proof verify takes no revision option and never asks for the revision of a repository.
 
-    Naming an option --revision for proof verify is a usage error with exit
-    status 2. The function that resolves the revision for the other proof
-    verbs is replaced by one that records each call and fails. Proof verify,
-    named with the clean bundle, still gives exit status 0 and the function
-    was not called.
+    Naming an option --revision for :cmd:`proof verify` is a usage error with
+    exit status 2. The function that resolves the revision for the other proof
+    verbs is replaced by one that records each call and fails.
+    :cmd:`proof verify`, named with the clean bundle, still gives exit status 0
+    and the function was not called.
 
     :verifies: SEG-SREQ-262
     :test-id: SEG-TS-147
@@ -338,11 +338,12 @@ def test_proof_show_and_proof_verify_write_nothing(tmp_path: Path, capsys) -> No
     """Proof show and proof verify leave every file of the case, bundles and configuration alone.
 
     A case holds a generated package, and its bundles and configuration lie
-    beside it. Every file under the directory has its bytes recorded. Proof show,
-    and proof verify with the package alone, with the bundle, with the
-    request for the affirmations, and for a package that fails, each run
-    with the machine-readable and the human-readable rendering. Afterwards
-    the directory holds the same files with the same bytes, and no other.
+    beside it. Every file under the directory has its bytes recorded.
+    :cmd:`proof show`, and :cmd:`proof verify` with the package alone, with the
+    bundle, with the request for the affirmations, and for a package that fails,
+    each run with the machine-readable and the human-readable rendering.
+    Afterwards the directory holds the same files with the same bytes, and no
+    other.
 
     :verifies: SEG-SREQ-263
     :test-id: SEG-TS-148
@@ -370,10 +371,10 @@ def test_proof_verify_judges_a_package_named_by_path_with_no_configuration_and_n
     """Proof verify judges the package checks of a package named by path from an empty directory.
 
     A generated package is copied to a place outside its case. The working
-    directory is empty: it holds no configuration file and no case, and the
-    call names neither. Given only the path of the copy, proof verify exits
-    with status 0. The checks named root, identity, agreement and unblocked
-    are passed, and the other six are not made. The directory is still empty
+    directory is empty: it holds no configuration file and no case, and the call
+    names neither. Given only the path of the copy, :cmd:`proof verify` exits
+    with status 0. The checks named root, identity, agreement and unblocked are
+    passed, and the other six are not made. The directory is still empty
     afterwards.
 
     :verifies: SEG-SREQ-270

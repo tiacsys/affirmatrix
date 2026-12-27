@@ -12,22 +12,23 @@ the text above leaves out.
 
 - Only strong edges are counted as ``pending``. A report gives no evidence
   edge a link state.
-- A current or stale outcome never turns ``graph status`` negative. A dangling
-  edge of any kind does. An edge that touches an absent node is ``broken``, and
-  ``graph status`` exits with status 1 for it. Before this change the graph
-  builder reset a never-affirmed ``broken`` edge to ``pending``, so such an
-  edge gave exit status 0. The builder now keeps ``broken``.
-- ``case sync`` removes the stored test outcome nodes and evidence edges, after
-  it has written the derived stream. This is the one exception to "a sync never
-  removes a record". The removal needs no revision and no bundle, and a case
-  that still holds the records gives the same verdicts. The evidence schemas
-  stay in the case copy for now.
+- A current or stale outcome never turns :cmd:`graph status` negative. A
+  dangling edge of any kind does. An edge that touches an absent node is
+  ``broken``, and :cmd:`graph status` exits with status 1 for it. Before this
+  change the graph builder reset a never-affirmed ``broken`` edge to
+  ``pending``, so such an edge gave exit status 0. The builder now keeps
+  ``broken``.
+- :cmd:`case sync` removes the stored test outcome nodes and evidence edges,
+  after it has written the derived stream. This is the one exception to "a sync
+  never removes a record". The removal needs no revision and no bundle, and a
+  case that still holds the records gives the same verdicts. The evidence
+  schemas stay in the case copy for now.
 - The dirty check and the digest check apply to every configured bundle, not
   only to bundles recorded at the current revision. A bundle at another
   revision is still read, and the gate still lists its outcomes as set aside.
-- Like ``case sync``, ``graph check`` and the ``edge`` commands, ``case check``
-  reads no bundle.
-- ``graph status`` asks for the current revision only when the current stream
+- Like :cmd:`case sync`, :cmd:`graph check` and the ``edge`` commands,
+  :cmd:`case check` reads no bundle.
+- :cmd:`graph status` asks for the current revision only when the current stream
   holds a test outcome. The proof commands always ask for it.
 - A bundle is used when it supplied a test outcome in the scope of a package, a
   set-aside outcome included. A package written before this decision has no
@@ -35,8 +36,8 @@ the text above leaves out.
 - The change to the configuration is breaking. The keys
   ``producer.outcomes[].revision`` and ``.name`` go away. A run gives a bundle
   and its digest. An old configuration is refused with exit status 2. The
-  digest check reads every file of every bundle on each ``graph status``,
-  ``proof check`` and ``proof generate`` run.
+  digest check reads every file of every bundle on each :cmd:`graph status`,
+  :cmd:`proof check` and :cmd:`proof generate` run.
 
 The requirements are :need:`SEG-SYS-013` and :need:`SEG-SREQ-219` to
 :need:`SEG-SREQ-231`.
@@ -44,11 +45,11 @@ The requirements are :need:`SEG-SYS-013` and :need:`SEG-SREQ-219` to
 Amended again 2026-10-01: the run bundles a command reads are named when the
 command is invoked, and their identity is fixed by the proof.
 
-- ``graph status``, ``proof check`` and ``proof generate`` take each run
-  bundle as an option, ``--bundle PATH``, which may be given more than once.
-  The configuration names no run bundle and no digest. The other commands
-  read no bundle, as before. A configuration that names a run is refused with
-  exit status 2.
+- :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` take each
+  run bundle as an option, ``--bundle PATH``, which may be given more than once.
+  The configuration names no run bundle and no digest. The other commands read
+  no bundle, as before. A configuration that names a run is refused with exit
+  status 2.
 - No digest is expected before a proof. The tool computes the digest of each
   bundle it reads, by the rule above, and the proof records the digest of
   every bundle it used. Until a proof fixes it, the identity of a bundle does
@@ -83,7 +84,7 @@ Context
 Every edge carries a link state. The states come from affirmation:
 ``pending`` (never affirmed), ``active``, three suspect states, and
 ``broken``. Evidence edges carry a test outcome's evidence. Nobody affirms
-them (SEG-SREQ-056). Up to now ``case sync`` stored them with the other
+them (SEG-SREQ-056). Up to now :cmd:`case sync` stored them with the other
 edges, and they showed ``pending``. An operator saw evidence edges counted
 together with the edges that wait for a judgement. In one case this was
 152 of 214 pending edges, where only 62 could take a judgement.
@@ -155,13 +156,13 @@ that, a case holds no evidence record.
 Consequences
 ------------
 
-- ``graph status`` and ``graph check`` count ``pending`` for strong edges
+- :cmd:`graph status` and :cmd:`graph check` count ``pending`` for strong edges
   only. The evidence view shows its own counts and never turns
-  ``graph status`` negative.
-- Only ``graph status`` and the proof commands build the evidence view.
+  :cmd:`graph status` negative.
+- Only :cmd:`graph status` and the proof commands build the evidence view.
   They need the current revision and the run bundles, and they refuse a
-  dirty implementation tree. ``graph status`` during editing therefore
-  needs a given revision. ``case sync``, ``graph check`` and the ``edge``
+  dirty implementation tree. :cmd:`graph status` during editing therefore
+  needs a given revision. :cmd:`case sync`, :cmd:`graph check` and the ``edge``
   commands need neither a revision nor a bundle.
 - The case does not change after each new commit; only the evidence view
   does.

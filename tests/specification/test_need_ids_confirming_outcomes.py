@@ -105,8 +105,8 @@ def test_an_outcome_whose_only_witnessed_implementation_is_not_listed_is_set_asi
     copy of the need that implements SD-REQ-005 under another identifier, so that
     SD-REQ-005 has two implementation needs. The list holds every need of the
     fixture except the copy and except the need that alone implements SD-REQ-004,
-    SD-REQ-009 and SD-REQ-010. The producer reads the fixture and one run
-    bundle. Running proof check for the golden scope with the strong edges affirmed
+    SD-REQ-009 and SD-REQ-010. The producer reads the fixture and one run bundle.
+    Running :cmd:`proof check` for the golden scope with the strong edges affirmed
     gives these results. The outcomes of the tests that verify only those three
     requirements are listed as discarded outcomes, and each has one finding of the
     condition for a discarded outcome, with severity information and the outcome

@@ -48,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     Global options (``--case``, ``--config``) are read before the case is
     opened; a verb's own options are its module's to add.
     """
-    parser = _build_parser()
+    parser = build_parser()
     args = parser.parse_args(argv)
     if args.version:
         print(f"affirmatrix {_version()}")
@@ -101,7 +101,8 @@ def _global_options() -> argparse.ArgumentParser:
     return parent
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:
+    """The parser of the command line, with every noun and verb."""
     globals_ = _global_options()
     parser = argparse.ArgumentParser(prog="affirmatrix", parents=[globals_])
     parser.add_argument("--version", action="store_true", help="print the version and exit")
@@ -211,7 +212,7 @@ def _add_json(parser: argparse.ArgumentParser, *, verbose: str | None = None) ->
     """Register ``--json`` (SEG-SREQ-098), and ``-v`` where a verb renders hashes.
 
     Read-only verbs only: a write verb's own subparser never calls this, so
-    its namespace gets ``json=False`` from :func:`_build_parser`'s own
+    its namespace gets ``json=False`` from :func:`build_parser`'s own
     defaults instead of a flag nobody asked to see the shape of.
     """
     parser.add_argument("--json", action="store_true", help="a structured rendering of the report")

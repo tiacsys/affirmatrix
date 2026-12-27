@@ -105,8 +105,8 @@ The edges come from the current stream only. The case stores no evidence edge,
 so the recorded stream holds none (except in a case written before that rule,
 whose evidence edges the derivation treats like any recorded edge that the
 current stream does not supply: see the section on vanished edges below, and
-``case sync``, which removes them). A dangling evidence edge is counted by
-``graph status`` and gives it exit status 1.
+:cmd:`case sync`, which removes them). A dangling evidence edge is counted by
+:cmd:`graph status` and gives it exit status 1.
 
 Suspicion clears by recomputation
 ---------------------------------
@@ -127,8 +127,8 @@ vanished from source is not in it. It receives no state, because the current
 stream holds nothing to derive one from. It is carried untouched on the
 derivation's ``vanished`` field instead, so an affirmed edge that disappeared
 is visible and is not only an unexplained coverage gap. Derivation removes
-nothing. The verbs act on the field: ``graph status`` gives its negative
-verdict for an affirmed strong edge (:need:`SEG-SREQ-138`), and ``case sync``
+nothing. The verbs act on the field: :cmd:`graph status` gives its negative
+verdict for an affirmed strong edge (:need:`SEG-SREQ-138`), and :cmd:`case sync`
 removes vanished strong edges (:need:`SEG-SREQ-074`;
 :doc:`command-line-interface`).
 
@@ -143,9 +143,9 @@ gives one result for each hash name of either record, with the status from
 digests are compared. A moved anchor with an equal digest matches. A node that
 only one side holds has every hash on that side only.
 
-The case's record is the node as it stood at the last ``case sync``. It is not
+The case's record is the node as it stood at the last :cmd:`case sync`. It is not
 the node as it stood at an affirmation. So a match after a new sync does not mean
 that an affirmed link still holds. The question "did this endpoint change since
 the affirmation" stays with :func:`~affirmatrix.drift.compare` and the review
-event, which keeps the digests of that moment. ``node show`` uses
+event, which keeps the digests of that moment. :cmd:`node show` uses
 ``compare_node`` and nothing of the edge comparison.

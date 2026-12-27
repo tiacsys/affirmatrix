@@ -252,8 +252,9 @@ def test_a_configuration_that_names_a_run_is_refused(tmp_path: Path, capsys) -> 
     A configuration with no run loads. A configuration whose producer holds
     ``outcomes`` is refused with a configuration error: with a list of run
     entries that give a bundle and a digest, with a list of entries that give
-    the old keys, and with an empty list. Graph check and case check, which read
-    the configuration, exit with status 2 and print the refusal.
+    the old keys, and with an empty list. :cmd:`graph check` and
+    :cmd:`case check`, which read the configuration, exit with status 2 and
+    print the refusal.
 
     :verifies: SEG-SREQ-234
     :test-id: SEG-TS-115
@@ -285,7 +286,7 @@ def test_a_path_that_is_not_a_directory_is_refused(tmp_path: Path, capsys) -> No
 
     The clean bundle is accepted. A path that does not exist, a path that is a
     plain file, and an empty directory each make the extractor refuse the run.
-    Graph status exits with status 2 when it names the plain file.
+    :cmd:`graph status` exits with status 2 when it names the plain file.
 
     :verifies: SEG-SREQ-224
     :test-id: SEG-TS-117

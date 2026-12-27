@@ -68,7 +68,7 @@ the directory with ordinary tooling reach the same verdict by construction.
 
 A write never touches a schema file the case already has — it neither
 compares nor refreshes it. Replacing a case's schemas is a store act the tool
-takes only on request, through ``case refresh``, which reports what differed.
+takes only on request, through :cmd:`case refresh`, which reports what differed.
 Not writing over it also means a write touches nothing the write was not about,
 which matters because the review surface for the whole store is a maintainer
 reading the diff.
@@ -93,8 +93,8 @@ for that reason — one call rewrites one document per kind it touches:
 every batch and checks the demotions before it replaces the first document, so
 one refusal leaves every document as it was (:need:`SEG-SREQ-212` and
 :need:`SEG-SREQ-378`). Separate calls cannot promise that, because the first
-records are already written when a later call is refused. ``case sync`` and
-``edge affirm`` use ``write_records``.
+records are already written when a later call is refused. :cmd:`case sync` and
+:cmd:`edge affirm` use ``write_records``.
 
 The promise covers a refusal. It does not cover a crash or a full disk between
 two documents. The document of the review events is replaced first. So an
@@ -135,7 +135,7 @@ write method, and a batch that mixes an evidence record with others is refused
 whole: the other records are not written. Waiver nodes are not evidence in this
 sense and are written as before.
 
-The store can still remove such records. ``case sync`` reads what a case from
+The store can still remove such records. :cmd:`case sync` reads what a case from
 before this rule holds and removes it with the ordinary removal operations,
 after it has written the derived stream (:need:`SEG-SREQ-228`; see
 :doc:`command-line-interface`).

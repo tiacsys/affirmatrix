@@ -30,9 +30,9 @@ def test_edge_show_reports_an_unsigned_commit_as_signature_none(
 ) -> None:
     """edge show reports that the recording commit is not signed, with the status none.
 
-    One commit adds the review event of an edge, and it carries no signature. edge
-    show exits with status 0. The JSON signature is the word none. The text has one
-    line that starts with "signature:", and it says none.
+    One commit adds the review event of an edge, and it carries no signature.
+    :cmd:`edge show` exits with status 0. The JSON signature is the word none. The
+    text has one line that starts with "signature:", and it says none.
 
     :verifies: SEG-SREQ-297
     :test-id: SEG-TS-273
@@ -56,11 +56,11 @@ def test_edge_show_reports_each_signature_status_as_git_gives_it(
 
     A stand-in for the gpg program lets git make and check a signature of each
     kind. For each of seven letters of git, a case is built. One signed commit adds
-    the review event of an edge. The letters are G, B, U, X, Y, R and E. edge show
-    exits with status 0. The JSON signature and the text line that starts with
-    "signature:" give one word. G is good. B is bad. U is unknownValidity. X and Y are
-    expired. R is revoked. E is cannotCheck. The text gives that word, with or
-    without spaces, and no other word of the set.
+    the review event of an edge. The letters are G, B, U, X, Y, R and E.
+    :cmd:`edge show` exits with status 0. The JSON signature and the text line that
+    starts with "signature:" give one word. G is good. B is bad. U is
+    unknownValidity. X and Y are expired. R is revoked. E is cannotCheck. The text
+    gives that word, with or without spaces, and no other word of the set.
 
     :verifies: SEG-SREQ-297
     :test-id: SEG-TS-274
@@ -89,12 +89,13 @@ def test_edge_show_presents_the_identity_as_recorded_and_never_as_verified(
     """edge show presents the identity as what the case history records, and never as verified.
 
     Three cases are built. In the first, a commit with a good signature adds the
-    event. In the second, the event is in the working tree and in no commit. In the
-    third, the case has no history. For each, edge show exits with status 0. The
-    text has one line with the words "recorded in the case history". In the first
-    case, that line has the words "recorded in the case history as". The JSON has
-    the key recordedInCaseHistory. Nothing that edge show prints, in text or in
-    JSON, holds the words "affirmed by", "verified" or "authenticated".
+    event. In the second, the event is in the working tree and in no commit. In
+    the third, the case has no history. For each, :cmd:`edge show` exits with
+    status 0. The text has one line with the words "recorded in the case
+    history". In the first case, that line has the words "recorded in the case
+    history as". The JSON has the key recordedInCaseHistory. Nothing that
+    :cmd:`edge show` prints, in text or in JSON, holds the words "affirmed by",
+    "verified" or "authenticated".
 
     :verifies: SEG-SREQ-298
     :test-id: SEG-TS-275

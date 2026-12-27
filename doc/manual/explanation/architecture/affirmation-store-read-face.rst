@@ -39,7 +39,7 @@ because position is a review event's identity and order is therefore the one
 thing the stream must preserve. The record type carries no ordinal field — that
 would be a second spelling of position.
 
-Read-face queries serve ``edge show`` and ``graph status``.
+Read-face queries serve :cmd:`edge show` and :cmd:`graph status`.
 ``latest_review_events()`` gives, for every edge that has an event, its last
 event and the identifier that the events document holds for that event. The
 identifier is the text as written. It is not minted again from the position of

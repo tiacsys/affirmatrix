@@ -41,9 +41,9 @@ def test_edge_affirm_refused_for_its_revision_writes_nothing(
 
     A case is empty, or it holds one affirmed edge, from REQ-B to REQ-A. The
     revision given is ``HEAD``, digits that are the start of no commit, or 40
-    uppercase letters. Running edge affirm for the edge from REQ-C to REQ-A
-    exits with status 2. Every file of the case has the same bytes after the
-    command as before it, and no file is added.
+    uppercase letters. Running :cmd:`edge affirm` for the edge from REQ-C to
+    REQ-A exits with status 2. Every file of the case has the same bytes after
+    the command as before it, and no file is added.
 
     :verifies: SEG-SREQ-364
     :test-id: SEG-TS-452
@@ -70,9 +70,9 @@ def test_edge_affirm_refused_by_the_store_writes_nothing(
     A case holds one affirmed edge, from REQ-B to REQ-A. Its one review event
     then gets the number of the next event, as a wrong merge can leave it. So
     the store refuses the next review event, although the revision is good.
-    Running edge affirm for the edge from REQ-C to REQ-A, with no revision given,
-    exits with status 2. Every file of the case has the same bytes after the
-    command as before it, and no file is added.
+    Running :cmd:`edge affirm` for the edge from REQ-C to REQ-A, with no
+    revision given, exits with status 2. Every file of the case has the same
+    bytes after the command as before it, and no file is added.
 
     :verifies: SEG-SREQ-364
     :test-id: SEG-TS-453

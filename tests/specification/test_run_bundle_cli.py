@@ -103,14 +103,15 @@ def _naming(opened: Session, *bundles: Path) -> Session:
 def test_a_refused_bundle_gives_exit_status_2_and_no_verdict(tmp_path: Path, capsys) -> None:
     """A run bundle that the extractor refuses gives exit status 2 and no verdict.
 
-    Graph status, proof check and proof generate each name the clean bundle
-    with a revision given, and each gives a verdict: graph status prints its
-    edges, proof check prints its coverage report, and proof generate prints a
-    refusal of the gate or a snapshot. Five spoiled copies replace the bundle in
-    turn: a dirty implementation checkout, no run name, no run artifact, no
-    recorded revision, and a path that is a file and no directory. For each copy
-    and each verb the exit status is 2. The output holds a refusal and no edge
-    rows, no coverage report, no snapshot and no written document.
+    :cmd:`graph status`, :cmd:`proof check` and :cmd:`proof generate` each name
+    the clean bundle with a revision given, and each gives a verdict:
+    :cmd:`graph status` prints its edges, :cmd:`proof check` prints its coverage
+    report, and :cmd:`proof generate` prints a refusal of the gate or a
+    snapshot. Five spoiled copies replace the bundle in turn: a dirty
+    implementation checkout, no run name, no run artifact, no recorded revision,
+    and a path that is a file and no directory. For each copy and each verb the
+    exit status is 2. The output holds a refusal and no edge rows, no coverage
+    report, no snapshot and no written document.
 
     :verifies: SEG-SREQ-231
     :test-id: SEG-TS-078
@@ -152,8 +153,9 @@ def test_the_other_verbs_take_no_run_bundle(tmp_path: Path, capsys) -> None:
     other five verbs do not. Each of the five, given ``--bundle`` and a
     directory, ends with an argument error and exit status 2, and changes
     nothing. Without that option each of the five works and exits with status 0:
-    case sync, case check (which reports the producer as readable), graph check,
-    edge show over the Refines edges, and edge affirm over the Refines edges.
+    :cmd:`case sync`, :cmd:`case check` (which reports the producer as
+    readable), :cmd:`graph check`, :cmd:`edge show` over the Refines edges, and
+    :cmd:`edge affirm` over the Refines edges.
 
     :verifies: SEG-SREQ-230
     :test-id: SEG-TS-079
@@ -200,14 +202,14 @@ def test_the_verbs_that_judge_evidence_include_exactly_the_named_bundles(
 ) -> None:
     """Graph status and proof check include the test evidence of exactly the bundles named.
 
-    With no bundle named, graph status counts no outcome and proof check lists
-    no skipped and no stale outcome. Naming the clean bundle, proof check lists
-    three skipped outcomes of that bundle's run and no stale outcome. Naming it
-    and a second bundle, recorded at another revision under another run name,
-    proof check lists the same three skipped outcomes and 24 outcomes of the
-    second run as stale, and graph status counts the outcomes of both runs. A
-    third bundle that lies beside the others and is not named supplies no outcome
-    to any report.
+    With no bundle named, :cmd:`graph status` counts no outcome and
+    :cmd:`proof check` lists no skipped and no stale outcome. Naming the clean
+    bundle, :cmd:`proof check` lists three skipped outcomes of that bundle's run
+    and no stale outcome. Naming it and a second bundle, recorded at another
+    revision under another run name, :cmd:`proof check` lists the same three
+    skipped outcomes and 24 outcomes of the second run as stale, and
+    :cmd:`graph status` counts the outcomes of both runs. A third bundle that
+    lies beside the others and is not named supplies no outcome to any report.
 
     :verifies: SEG-SREQ-229
     :test-id: SEG-TS-080
@@ -247,9 +249,9 @@ def test_the_verbs_that_judge_evidence_include_exactly_the_named_bundles(
 def test_graph_status_reports_the_evidence_apart_with_its_counts(tmp_path: Path, capsys) -> None:
     """Graph status reports outcomes at the current revision and at another, and dangling edges.
 
-    Graph status names the clean bundle and a second bundle recorded at
-    another revision. Graph status runs with the revision of the first. Its
-    machine-readable report holds an evidence section. The section counts 76
+    :cmd:`graph status` names the clean bundle and a second bundle recorded at
+    another revision. :cmd:`graph status` runs with the revision of the first.
+    Its machine-readable report holds an evidence section. The section counts 76
     outcomes at the current revision, 76 at another revision, and no edge that
     touches an absent node. The rows of the report hold no edge of kind
     Confirms, Witnesses or Excuses.
@@ -271,9 +273,10 @@ def test_a_dangling_evidence_edge_gives_the_negative_status_verdict(tmp_path: Pa
 
     The current stream is a store that holds two outcomes, one recorded at the
     revision of the implementation repository and one at another, and one
-    Confirms edge to a test specification that the store does not hold. Graph
-    status runs with the revision of the repository. It exits with status 1,
-    its negative verdict. The same store without that edge gives exit status 0.
+    Confirms edge to a test specification that the store does not hold.
+    :cmd:`graph status` runs with the revision of the repository. It exits with
+    status 1, its negative verdict. The same store without that edge gives exit
+    status 0.
 
     :verifies: SEG-SREQ-083
     :test-id: SEG-TS-082
@@ -295,8 +298,8 @@ def test_graph_status_counts_the_dangling_evidence_edges(tmp_path: Path, capsys)
 
     The current stream is the store of the previous test: two outcomes, one at
     the revision of the repository and one at another, and one Confirms edge to
-    an absent test specification. Graph status runs with the revision of the
-    repository. The evidence section counts one outcome at the current
+    an absent test specification. :cmd:`graph status` runs with the revision of
+    the repository. The evidence section counts one outcome at the current
     revision, one at another revision and one dangling edge.
 
     :verifies: SEG-SREQ-210
@@ -314,9 +317,10 @@ def test_graph_status_lists_strong_edges_only(tmp_path: Path, capsys) -> None:
     """Graph status gives a state for every strong edge and for no evidence edge.
 
     The current stream is a store with two outcomes, each with a Confirms edge
-    and a Witnesses edge, and one Verifies and one Implements edge. Graph status
-    runs with the revision of the repository. Its rows are the two strong
-    edges, both pending. No row has the kind Confirms or Witnesses.
+    and a Witnesses edge, and one Verifies and one Implements edge.
+    :cmd:`graph status` runs with the revision of the repository. Its rows are
+    the two strong edges, both pending. No row has the kind Confirms or
+    Witnesses.
 
     :verifies: SEG-SREQ-080
     :test-id: SEG-TS-084
@@ -339,7 +343,7 @@ def test_pending_strong_edges_leave_the_status_verdict_positive(tmp_path: Path, 
     The current stream is a store with two outcomes, one at the revision of the
     implementation repository and one at another, and a clean repository that
     the configuration names. Its two strong edges are pending and nothing is
-    affirmed. Graph status runs and exits with status 0.
+    affirmed. :cmd:`graph status` runs and exits with status 0.
 
     :verifies: SEG-SREQ-082
     :test-id: SEG-TS-085
@@ -354,10 +358,10 @@ def test_pending_strong_edges_leave_the_status_verdict_positive(tmp_path: Path, 
 def test_graph_status_refuses_a_dirty_implementation_repository(tmp_path: Path, capsys) -> None:
     """Graph status refuses a discovered revision when the repository holds an untracked file.
 
-    The current stream holds an outcome. The implementation repository holds
-    one untracked file. Graph status runs with no revision given. It exits
+    The current stream holds an outcome. The implementation repository holds one
+    untracked file. :cmd:`graph status` runs with no revision given. It exits
     with status 2 and its report names the untracked path. With a revision
-    given, graph status exits with status 0.
+    given, :cmd:`graph status` exits with status 0.
 
     :verifies: SEG-SREQ-112
     :test-id: SEG-TS-086
@@ -376,10 +380,10 @@ def test_graph_status_refuses_a_dirty_implementation_repository(tmp_path: Path, 
 def test_proof_verbs_refuse_a_dirty_implementation_repository(tmp_path: Path, capsys) -> None:
     """Proof check and proof generate refuse a discovered revision when the repository is dirty.
 
-    The implementation repository holds one untracked file. Proof check and
-    proof generate run with no revision given. Each exits with status 2 and its
-    report names the untracked path. Run with a revision given, neither exits
-    with status 2.
+    The implementation repository holds one untracked file. :cmd:`proof check`
+    and :cmd:`proof generate` run with no revision given. Each exits with status
+    2 and its report names the untracked path. Run with a revision given,
+    neither exits with status 2.
 
     :verifies: SEG-SREQ-112
     :test-id: SEG-TS-087
@@ -406,8 +410,8 @@ def test_no_obtainable_revision_cannot_be_judged(
     """With an outcome in the stream and no obtainable revision, the verbs exit with status 2.
 
     The current stream holds an outcome. No revision is given and no
-    implementation repository is configured. Graph status, proof check and
-    proof generate each exit with status 2.
+    implementation repository is configured. :cmd:`graph status`,
+    :cmd:`proof check` and :cmd:`proof generate` each exit with status 2.
 
     :verifies: SEG-SREQ-208
     :test-id: SEG-TS-088
@@ -433,7 +437,7 @@ def test_a_stream_without_an_outcome_needs_no_revision(
 
     The current stream holds a requirement, a specification, an implementation
     and two strong edges, and no outcome. No revision is given and no
-    configuration is read. Graph status exits with status 0.
+    configuration is read. :cmd:`graph status` exits with status 0.
 
     :verifies: SEG-SREQ-112
     :test-id: SEG-TS-089
@@ -463,9 +467,10 @@ def test_a_refused_store_read_is_a_request_the_command_cannot_judge(tmp_path: Pa
     """A verb that reads a case whose record fails its schema exits with status 2.
 
     One edge record in the case holds a link state that the case's schema copy
-    does not allow. Graph status, edge show, graph check on the case itself,
-    and proof check each exit with status 2 and print the refusal with text.
-    The machine-readable form of graph status holds an error entry.
+    does not allow. :cmd:`graph status`, :cmd:`edge show`, :cmd:`graph check` on
+    the case itself, and :cmd:`proof check` each exit with status 2 and print
+    the refusal with text. The machine-readable form of :cmd:`graph status`
+    holds an error entry.
 
     :verifies: SEG-SREQ-211
     :test-id: SEG-TS-090
@@ -495,12 +500,12 @@ def test_graph_check_counts_pending_strong_edges_only(
     """Graph check counts the pending strong edges and counts evidence edges by kind only.
 
     The legacy case holds 32 edges: four strong edges are pending, six are
-    active, and 22 evidence edges are pending. Graph check on the case reports
-    a pending count of four, and counts of 10 Confirms and 12 Witnesses edges
-    by kind. A store with two outcomes, each with a Confirms and a Witnesses
-    edge, and two strong edges, none affirmed, gives a pending count of two
-    when it is the current stream. The report holds the node counts, the edge
-    counts and the pending count, and no count of dangling endpoints.
+    active, and 22 evidence edges are pending. :cmd:`graph check` on the case
+    reports a pending count of four, and counts of 10 Confirms and 12 Witnesses
+    edges by kind. A store with two outcomes, each with a Confirms and a
+    Witnesses edge, and two strong edges, none affirmed, gives a pending count
+    of two when it is the current stream. The report holds the node counts, the
+    edge counts and the pending count, and no count of dangling endpoints.
 
     :verifies: SEG-SREQ-077
     :test-id: SEG-TS-091
@@ -532,12 +537,12 @@ def test_graph_check_counts_pending_strong_edges_only(
 def test_a_bundle_named_twice_is_read_once(tmp_path: Path, capsys) -> None:
     """A bundle named more than once in one invocation is read once.
 
-    Graph status and proof check name the clean bundle twice, once as a path
-    and once as a path that goes through another directory and back. Each
-    gives the result of naming it once: graph status counts 76 outcomes at the
-    current revision, and proof check lists three skipped outcomes. Two copies
-    of the bundle named together are refused, because they supply the same
-    outcome identities twice.
+    :cmd:`graph status` and :cmd:`proof check` name the clean bundle twice, once
+    as a path and once as a path that goes through another directory and back.
+    Each gives the result of naming it once: :cmd:`graph status` counts 76
+    outcomes at the current revision, and :cmd:`proof check` lists three skipped
+    outcomes. Two copies of the bundle named together are refused, because they
+    supply the same outcome identities twice.
 
     :verifies: SEG-SREQ-232
     :test-id: SEG-TS-113
@@ -565,10 +570,10 @@ def test_a_named_bundle_and_a_given_stream_cannot_be_judged_together(
 ) -> None:
     """A run bundle and a current stream given in one invocation give exit status 2.
 
-    The current stream is a would-be store. Graph status, proof check and proof
-    generate each run with the stream alone and are not refused. Each run with
-    the stream and a named bundle exits with status 2, and the output holds a
-    refusal and no verdict.
+    The current stream is a would-be store. :cmd:`graph status`,
+    :cmd:`proof check` and :cmd:`proof generate` each run with the stream alone
+    and are not refused. Each run with the stream and a named bundle exits with
+    status 2, and the output holds a refusal and no verdict.
 
     :verifies: SEG-SREQ-233
     :test-id: SEG-TS-114
@@ -598,10 +603,10 @@ def test_a_named_bundle_and_a_given_stream_cannot_be_judged_together(
 def test_a_named_bundle_needs_a_test_case_export(tmp_path: Path, capsys) -> None:
     """A run bundle named with no test-case export in the configuration gives exit status 2.
 
-    A configuration that gives a test-case export lets graph status, proof
-    check and proof generate judge the clean bundle (none exits with status 2).
-    A configuration that gives none makes each of them exit with status 2 when
-    the bundle is named, with a refusal and no verdict.
+    A configuration that gives a test-case export lets :cmd:`graph status`,
+    :cmd:`proof check` and :cmd:`proof generate` judge the clean bundle (none
+    exits with status 2). A configuration that gives none makes each of them
+    exit with status 2 when the bundle is named, with a refusal and no verdict.
 
     :verifies: SEG-SREQ-235
     :test-id: SEG-TS-116

@@ -17,7 +17,7 @@ Sealing a proof
      edges active, the other 287 pending. Nothing from :doc:`detect-drift`
      carries over: that page worked on copies.
 
-A green ``graph status`` is a private comfort; a proof is a public
+A green :cmd:`graph status` is a private comfort; a proof is a public
 artifact. The proof workflow packages a scope of the graph — recomputable
 hashes, the run's outcomes, the gate's own report — into documents that
 can be checked without trusting whoever wrote them. Between the graph and
@@ -33,7 +33,7 @@ that seals, the scope that cannot, and what the package says about itself.
 Ask the gate
 ------------
 
-``proof check`` puts the gate's question — is there anything in this scope
+:cmd:`proof check` puts the gate's question — is there anything in this scope
 that should stop a package being generated? — and generates nothing
 (:need:`SEG-SREQ-090`). The scope is a requirement, and everything
 reachable from it through strong edges comes with it
@@ -165,7 +165,7 @@ read-only and cheap to repeat — it is how you find out before generating.
 Generate the package
 --------------------
 
-With a scope the gate passes, ``proof generate`` assembles the package
+With a scope the gate passes, :cmd:`proof generate` assembles the package
 and writes it (:need:`SEG-SREQ-092`). It takes the same scope and the same
 revision, and it writes under the case by default
 (:need:`SEG-SREQ-093`):
@@ -279,7 +279,7 @@ it to the lineage.
 Refusal is a feature
 --------------------
 
-Ask ``proof generate`` for the scope that cannot be sealed:
+Ask :cmd:`proof generate` for the scope that cannot be sealed:
 
 .. code-block:: console
 

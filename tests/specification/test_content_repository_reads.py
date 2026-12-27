@@ -41,9 +41,9 @@ def test_case_sync_writes_nothing_in_the_content_repository(
     """case sync performs no write in the content repository, not even to its index.
 
     A content repository has an out-of-date index and a change that is not
-    committed. Running case sync over it exits with status 0. Every file under
-    the .git directory of the repository is the same after the command. The same
-    holds for every file of the working tree.
+    committed. Running :cmd:`case sync` over it exits with status 0. Every file
+    under the .git directory of the repository is the same after the command.
+    The same holds for every file of the working tree.
 
     :verifies: SEG-SREQ-115
     :test-id: SEG-TS-216
@@ -65,9 +65,9 @@ def test_edge_affirm_writes_nothing_in_the_content_repository(
 
     A content repository has an out-of-date index and a change that is not
     committed. The change is in a file that the edge does not anchor. Running
-    edge affirm over it exits with status 0. Every file under the .git directory
-    of the repository is the same after the command. The same holds for every
-    file of the working tree.
+    :cmd:`edge affirm` over it exits with status 0. Every file under the .git
+    directory of the repository is the same after the command. The same holds
+    for every file of the working tree.
 
     :verifies: SEG-SREQ-115
     :test-id: SEG-TS-217

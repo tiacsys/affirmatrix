@@ -66,9 +66,9 @@ def test_case_sync_over_a_stream_that_cannot_be_built_writes_nothing(
     """case sync cannot judge a stream that cannot be built, or a graph that cannot be built.
 
     The case is initialized. A configured producer names a requirement export that
-    does not exist. Running case sync with it exits with status 2 and leaves every
-    file of the case as it was. Running case sync with a current stream that holds
-    a refines cycle does the same.
+    does not exist. Running :cmd:`case sync` with it exits with status 2 and
+    leaves every file of the case as it was. Running :cmd:`case sync` with a
+    current stream that holds a refines cycle does the same.
 
     :verifies: SEG-SREQ-136
     :test-id: SEG-TS-183
@@ -98,9 +98,9 @@ def test_case_check_says_why_the_producer_cannot_be_read(
 
     The configured producer names a requirement export that does not exist. The
     reason is the message the library gives when it builds that producer. The
-    output of case check holds that message in full. The output of case check with
-    the machine-readable rendering is a JSON object with that message in one of
-    its string values.
+    output of :cmd:`case check` holds that message in full. The output of
+    :cmd:`case check` with the machine-readable rendering is a JSON object with
+    that message in one of its string values.
 
     :verifies: SEG-SREQ-290
     :test-id: SEG-TS-180
@@ -126,11 +126,11 @@ def test_graph_check_says_which_stream_it_checked(
 
     A case is synced from a current stream. So the case and the stream hold the
     same graph, and every count in the two outputs is the same. The output of
-    graph check over the case holds the root of the case. The output of graph check
-    with the current stream holds the location given to --current. In the
-    machine-readable rendering, each location is in one of the string values of the
-    JSON object. The two outputs differ, and running either command twice gives the
-    same output twice.
+    :cmd:`graph check` over the case holds the root of the case. The output of
+    :cmd:`graph check` with the current stream holds the location given to
+    --current. In the machine-readable rendering, each location is in one of the
+    string values of the JSON object. The two outputs differ, and running either
+    command twice gives the same output twice.
 
     :verifies: SEG-SREQ-291
     :test-id: SEG-TS-181
@@ -165,11 +165,11 @@ def test_a_reader_with_no_usable_repository_cannot_be_judged(
     """A reader with no usable repository cannot be judged, and the reader is named.
 
     The requirements and test readers name usable repositories. In one file the
-    implementation reader names none and the file names no default repository. In
-    another file the implementation reader names the repository ghost, which the
-    repository map lacks. For each file, case sync and graph status exit with
-    status 2 and their output names the reader implementations. The case is
-    unchanged.
+    implementation reader names none and the file names no default repository.
+    In another file the implementation reader names the repository ghost, which
+    the repository map lacks. For each file, :cmd:`case sync` and
+    :cmd:`graph status` exit with status 2 and their output names the reader
+    implementations. The case is unchanged.
 
     :verifies: SEG-SREQ-292
     :test-id: SEG-TS-182

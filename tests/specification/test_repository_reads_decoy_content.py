@@ -51,7 +51,7 @@ def test_case_sync_records_the_revision_of_the_repository_at_the_path(
     A case is empty. A configuration maps the content repository, which holds the
     committed content of three requirements. A second repository has other
     commits. One variable of the environment names it: GIT_DIR, GIT_WORK_TREE,
-    GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running case sync
+    GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running :cmd:`case sync`
     exits with status 0 and prints no line about a missing extraction revision.
     Each node record carries the revision of the content repository, as git gives
     it with no such variable. It never carries a revision of the second
@@ -83,10 +83,10 @@ def test_case_sync_does_not_borrow_objects_from_a_repository_the_environment_nam
     """case sync gives no revision for a repository without objects, whatever the environment names.
 
     The content repository has lost every object file, so git cannot read a commit
-    in it. A second repository holds a copy of those objects. A first case sync,
+    in it. A second repository holds a copy of those objects. A first :cmd:`case sync`,
     without a variable, exits with status 0 and records no revision. It prints one
     line that names the repository and the count 3. Then GIT_ALTERNATE_OBJECT_DIRECTORIES
-    names the object store of the second repository, and case sync runs again. It
+    names the object store of the second repository, and :cmd:`case sync` runs again. It
     exits with status 0 and records no revision. It prints the same line. Git, called
     with the variable, can read the commit, so the variable changes the answer of git.
 
@@ -126,9 +126,9 @@ def test_edge_affirm_records_the_revision_of_the_repository_at_the_path(
     A configuration maps the content repository, which holds the committed content
     of three requirements. A second repository has other commits. One variable of
     the environment names it: GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE,
-    GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running edge affirm for the edge from
-    REQ-B to REQ-A, with no revision given, exits with status 0 and refuses nothing.
-    The review event holds the revision of the content repository for both
+    GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running :cmd:`edge affirm` for the edge
+    from REQ-B to REQ-A, with no revision given, exits with status 0 and refuses
+    nothing. The review event holds the revision of the content repository for both
     endpoints, and no other revision. Each of the two node records carries that
     revision. A control, without the variable, gives the same event revisions. Git,
     called with the variable, answers differently, so the decoy works.
@@ -161,13 +161,14 @@ def test_node_show_reports_the_state_of_the_repository_at_the_path(
 ) -> None:
     """node show reports the revision and the cleanliness of the repository at the path.
 
-    A case holds three requirements, written by a case sync. The content repository
-    is clean. A second repository has other commits. One variable of the environment
-    names it: GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or
-    GIT_COMMON_DIR. Running node show for REQ-B exits with status 0. The checkout
-    of its hash names the revision of the content repository, as git gives it with
-    no such variable. It lists no dirty path and reports no error. Git, called with
-    the variable, answers differently, so the decoy works.
+    A case holds three requirements, written by a :cmd:`case sync`. The content
+    repository is clean. A second repository has other commits. One variable of the
+    environment names it: GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE,
+    GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running :cmd:`node show` for REQ-B
+    exits with status 0. The checkout of its hash names the revision of the content
+    repository, as git gives it with no such variable. It lists no dirty path and
+    reports no error. Git, called with the variable, answers differently, so the
+    decoy works.
 
     :verifies: SEG-SREQ-332
     :test-id: SEG-TS-295
@@ -199,11 +200,12 @@ def test_edge_show_reads_the_before_content_from_the_repository_at_the_path(
     An edge from REQ-B to REQ-A is affirmed. Then the text of both requirements
     changes, and the change is committed in the content repository. A second
     repository has other commits. One variable of the environment names it:
-    GIT_DIR, GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running edge show with the
-    options for verbose JSON exits with status 0. The diff of each endpoint
-    removes the text that the content repository held when the edge was affirmed,
-    and adds the present text. A control, without the variable, gives the same.
-    Git, called with the variable, answers differently, so the decoy works.
+    GIT_DIR, GIT_OBJECT_DIRECTORY or GIT_COMMON_DIR. Running :cmd:`edge show`
+    with the options for verbose JSON exits with status 0. The diff of each
+    endpoint removes the text that the content repository held when the edge was
+    affirmed, and adds the present text. A control, without the variable, gives
+    the same. Git, called with the variable, answers differently, so the decoy
+    works.
 
     :verifies: SEG-SREQ-332
     :test-id: SEG-TS-296
@@ -251,7 +253,7 @@ def test_edge_affirm_still_refuses_a_dirty_repository_with_a_variable_set(
     The content repository holds an uncommitted change in the file of REQ-B. A second
     repository is made so that it hides the change from a read of the wrong
     repository. One variable of the environment names it: GIT_DIR, GIT_WORK_TREE or
-    GIT_INDEX_FILE. Running edge affirm for the edge from REQ-B to REQ-A, with no
+    GIT_INDEX_FILE. Running :cmd:`edge affirm` for the edge from REQ-B to REQ-A, with no
     revision given, exits with status 2 and names the file of REQ-B. It writes no review
     event. A control, without the variable, gives the same. Git, called with the variable,
     reports no change in that file for GIT_DIR and GIT_WORK_TREE, so the decoy works.

@@ -57,7 +57,7 @@ def test_the_report_holds_the_current_content_of_both_ends(
     and without --needs-affirmation, has for the edge from pkg.fn to REQ-A an
     entry ``currentContent.<end>`` for each endpoint. Each entry has one item
     for each named content hash, with ``name``, ``content`` and ``encoding``,
-    equal to what node show gives for that node. The row has no
+    equal to what :cmd:`node show` gives for that node. The row has no
     ``beforeContent``.
 
     :verifies: SEG-SREQ-392
@@ -80,9 +80,9 @@ def test_content_that_is_not_utf_8_is_given_as_node_show_gives_it(
 ) -> None:
     """Content that is not UTF-8 is in the report in its base64 form.
 
-    The body file of the implementation holds bytes that are not UTF-8. The
-    case is synced and no edge is affirmed. The item of the body hash has the
-    content and the encoding that node show gives, and the verbose text has no
+    The body file of the implementation holds bytes that are not UTF-8. The case
+    is synced and no edge is affirmed. The item of the body hash has the content
+    and the encoding that :cmd:`node show` gives, and the verbose text has no
     traceback.
 
     :verifies: SEG-SREQ-392
@@ -245,8 +245,8 @@ def test_without_the_verbose_rendering_there_is_no_content(
 ) -> None:
     """Without --verbose, edge show gives no content of a never-affirmed edge.
 
-    No edge is affirmed. Edge show without the verbose rendering, with and
-    without --needs-affirmation, has no line of a content file, and its JSON
+    No edge is affirmed. :cmd:`edge show` without the verbose rendering, with
+    and without --needs-affirmation, has no line of a content file, and its JSON
     report has no ``currentContent``.
 
     :verifies: SEG-SREQ-392
@@ -532,11 +532,12 @@ def test_the_report_of_an_edge_that_came_back_holds_the_current_content(
 ) -> None:
     """An affirmed edge that left the sources and came back has current content in JSON.
 
-    The edge from pkg.fn to REQ-A is affirmed. It leaves the sources and case
-    sync removes it. It then comes back, with or without a further sync, so it
-    is pending. The verbose JSON report, with and without --needs-affirmation,
-    has ``currentContent`` for both ends, no ``beforeContent``, and the block
-    ``recordedInCaseHistory`` of the last affirmation.
+    The edge from pkg.fn to REQ-A is affirmed. It leaves the sources and
+    :cmd:`case sync` removes it. It then comes back, with or without a further
+    sync, so it is pending. The verbose JSON report, with and without
+    --needs-affirmation, has ``currentContent`` for both ends, no
+    ``beforeContent``, and the block ``recordedInCaseHistory`` of the last
+    affirmation.
 
     :verifies: SEG-SREQ-392
     :test-id: SEG-TS-524
@@ -562,11 +563,11 @@ def test_the_text_of_an_edge_that_came_back_shows_the_current_content(
 ) -> None:
     """An affirmed edge that left the sources and came back shows current content in text.
 
-    The edge from pkg.fn to REQ-A is affirmed. It leaves the sources, case sync
-    removes it, and it comes back, with or without a further sync. The verbose
-    text for that edge, with and without --needs-affirmation, says what the case
-    history records, and shows the content of every hash of both ends. It has no
-    statement of a changed or an unchanged end.
+    The edge from pkg.fn to REQ-A is affirmed. It leaves the sources,
+    :cmd:`case sync` removes it, and it comes back, with or without a further
+    sync. The verbose text for that edge, with and without --needs-affirmation,
+    says what the case history records, and shows the content of every hash of
+    both ends. It has no statement of a changed or an unchanged end.
 
     :verifies: SEG-SREQ-392
     :test-id: SEG-TS-525
@@ -592,10 +593,10 @@ def test_a_new_affirmation_of_an_edge_that_came_back_ends_the_current_content(
 ) -> None:
     """After a new affirmation, an edge that came back has no current content.
 
-    The edge from pkg.fn to REQ-A is affirmed, leaves the sources, is removed
-    by case sync, comes back and is affirmed again. The verbose JSON report of
-    the edge has no ``currentContent``, has a ``beforeContent`` with both ends
-    unchanged, and the verbose text has no section of current content.
+    The edge from pkg.fn to REQ-A is affirmed, leaves the sources, is removed by
+    :cmd:`case sync`, comes back and is affirmed again. The verbose JSON report
+    of the edge has no ``currentContent``, has a ``beforeContent`` with both
+    ends unchanged, and the verbose text has no section of current content.
 
     :verifies: SEG-SREQ-392
     :test-id: SEG-TS-526

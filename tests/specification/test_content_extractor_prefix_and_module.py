@@ -141,14 +141,14 @@ def test_case_sync_names_every_node_whose_path_does_not_fit_the_prefix(
 ) -> None:
     """case sync names every node whose path does not fit its prefix, with the path and the prefix.
 
-    The configuration gives the test stream the prefix inc and the
-    implementation stream the prefix libsrc, each with no trailing separator. The
-    paths of the Doxygen trees are inc/tests/mod_a/src/main.c,
-    inc/tests/mod_b/src/main.c and libsrc/include/lib.h. Running case sync exits
-    with status 2. Its output names the four needs T-ALPHA, T-GAMMA, I-LIB-MAX and
-    I-LIB-MIN, each on a line of its own. The line of each holds the path of its
-    node and the prefix of its stream. A control with the prefixes inc/ and
-    libsrc/ exits with status 0.
+    The configuration gives the test stream the prefix inc and the implementation
+    stream the prefix libsrc, each with no trailing separator. The paths of the
+    Doxygen trees are inc/tests/mod_a/src/main.c, inc/tests/mod_b/src/main.c and
+    libsrc/include/lib.h. Running :cmd:`case sync` exits with status 2. Its
+    output names the four needs T-ALPHA, T-GAMMA, I-LIB-MAX and I-LIB-MIN, each
+    on a line of its own. The line of each holds the path of its node and the
+    prefix of its stream. A control with the prefixes inc/ and libsrc/ exits with
+    status 0.
 
     :verifies: SEG-SREQ-342
     :test-id: SEG-TS-328

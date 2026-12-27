@@ -61,12 +61,11 @@ rule the package gate uses (ADR-0010): a revision given on the command line
 wins; otherwise it is discovered from the configured implementation
 repository. The rule differs by what the command does:
 
-- ``case sync``, ``proof check`` and ``proof generate`` record or judge.
-  They refuse a dirty implementation tree, as ADR-0010 requires.
-- ``graph status``, ``edge show`` and ``edge affirm`` compare against the
-  discovered revision even when the tree is dirty. A change elsewhere in
-  the repository must not refuse an affirmation whose endpoints it does
-  not touch.
+- :cmd:`case sync`, :cmd:`proof check` and :cmd:`proof generate` record or
+  judge. They refuse a dirty implementation tree, as ADR-0010 requires.
+- :cmd:`graph status`, :cmd:`edge show` and :cmd:`edge affirm` compare against
+  the discovered revision even when the tree is dirty. A change elsewhere in the
+  repository must not refuse an affirmation whose endpoints it does not touch.
 - A revision that cannot be resolved — none given and no implementation
   repository configured — is a request the command cannot judge (exit
   status 2), for every command that derives states.
@@ -83,41 +82,40 @@ not read evidence edge states. It keeps leaving out stale outcomes by
 revision, so its input stays explicit. The satisfaction evaluator stays
 unaware of revisions. No gate verdict and no satisfaction result changes.
 
-**Existing cases.** The edge schemas narrow by kind: the strong kinds keep
-their six states, and the evidence kinds allow ``current``, ``stale`` and
-``broken`` only. A case written before this decision stores its evidence
-edges as ``pending``. ``case refresh`` migrates them. When it refreshes the
-schema copy, it rewrites every stored evidence edge in state ``pending`` to
-``stale``, the value that cannot claim too much. It reads the stored
-edges as they are, without the old copy, because a refresh must also
-repair a case whose copy is missing. It checks every record of the case,
-the rewritten edges included, against the new copy before it writes
-anything. If one record fails, it refuses and changes nothing. Its report
-gives the number of edges it migrated. It changes no strong edge and no
-edge with a stored hash. A refresh that stops part-way (a crash between
-files) is repaired by running it again. The next ``case sync`` then derives the true
-state. The path for an existing case is ``case refresh``, then
-``case sync``, then a commit of the case.
+**Existing cases.** The edge schemas narrow by kind: the strong kinds keep their
+six states, and the evidence kinds allow ``current``, ``stale`` and ``broken``
+only. A case written before this decision stores its evidence edges as
+``pending``. :cmd:`case refresh` migrates them. When it refreshes the schema
+copy, it rewrites every stored evidence edge in state ``pending`` to ``stale``,
+the value that cannot claim too much. It reads the stored edges as they are,
+without the old copy, because a refresh must also repair a case whose copy is
+missing. It checks every record of the case, the rewritten edges included,
+against the new copy before it writes anything. If one record fails, it refuses
+and changes nothing. Its report gives the number of edges it migrated. It
+changes no strong edge and no edge with a stored hash. A refresh that stops
+part-way (a crash between files) is repaired by running it again. The next
+:cmd:`case sync` then derives the true state. The path for an existing case is
+:cmd:`case refresh`, then :cmd:`case sync`, then a commit of the case.
 
 Consequences
 ------------
 
-- ``graph check`` and ``graph status`` count evidence edges apart from the
-  edges that can be affirmed. ``graph check`` has no revision, so it shows
+- :cmd:`graph check` and :cmd:`graph status` count evidence edges apart from the
+  edges that can be affirmed. :cmd:`graph check` has no revision, so it shows
   no evidence edge state. A stale evidence edge is information, not a
-  negative verdict of ``graph status``.
-- Every case needs ``case refresh`` and then ``case sync`` once.
+  negative verdict of :cmd:`graph status`.
+- Every case needs :cmd:`case refresh` and then :cmd:`case sync` once.
 - After each new implementation commit, a sync marks every evidence edge
   stale until the tests run again. The case history shows when evidence
   went stale.
-- ``graph status`` and the ``edge`` commands now need a resolvable revision
+- :cmd:`graph status` and the ``edge`` commands now need a resolvable revision
   when the case holds evidence edges.
 - Only the revision decides. A change to an implementation in a repository
   other than the implementation repository does not make its evidence
   stale. This is a known limit.
-- On a dirty tree, ``graph status`` and the ``edge`` commands compare
+- On a dirty tree, :cmd:`graph status` and the ``edge`` commands compare
   against the last commit, so evidence can show ``current`` for code with
-  uncommitted changes. Only ``case sync`` and the proof commands record or
+  uncommitted changes. Only :cmd:`case sync` and the proof commands record or
   judge, and they refuse a dirty tree.
 
 Alternatives considered
@@ -131,8 +129,8 @@ Alternatives considered
 - Staleness from content hashes. This needs a hash of the implementation
   recorded at run time. Outcomes do not record one.
 - Refuse a dirty tree for every command. This is one rule, but a stray
-  build directory would then block ``graph status`` and refuse an
+  build directory would then block :cmd:`graph status` and refuse an
   affirmation whose endpoints the change does not touch.
 - Keep ``pending`` as an allowed old value on evidence edges for one step,
   and remove it later. This leaves a state that the decision says never
-  occurs. Migration in ``case refresh`` removes it at once.
+  occurs. Migration in :cmd:`case refresh` removes it at once.
