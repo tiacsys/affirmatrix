@@ -336,12 +336,15 @@ Amendment, 2026-12-27: records name the lines of each span
 
 A locator names a symbol. To check a hash, a reader then needs Doxygen to find the
 lines. A record now also names the lines, so that git and ``sha256sum`` are enough.
+The sentence above, that line numbers never enter a record, no longer holds.
 
 - The record of a node gives the first and the last line of each span that a hash
   covers. An act of affirmation copies them for both ends of a link, beside the source
   revision.
 - A requirement gets its first line only. Its hash covers the export and not the lines
-  of the source file, so its lines cannot be hashed again.
+  of the source file, so its lines cannot be hashed again. The line comes from the
+  export. With ``source-map``, the export counts in another file, and the requirement
+  gets no line.
 - **Line numbers are never part of a hash.** A function that moves in its file keeps
   its hash, and its links need no new affirmation. The locator stays the name of the
   symbol.
