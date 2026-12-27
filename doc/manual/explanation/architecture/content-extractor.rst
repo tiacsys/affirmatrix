@@ -37,9 +37,9 @@ Three kinds of input, each for one purpose:
   and their links (:need:`SEG-SREQ-153`). Where need types are configured for an
   export, only the needs of those types supply a record, and a need of another
   type is never refused (:need:`SEG-SREQ-275`, :need:`SEG-SREQ-277`). The loader
-  refuses a list of types that holds an empty text (:need:`SEG-SREQ-341`), and a
-  null list means none are configured (:need:`SEG-SREQ-369`). Where none
-  are configured, every need in the implementation export is an Implementation
+  refuses need types that lead to no kind of record (:need:`SEG-SREQ-341`). An
+  entry can also name the kind of record alone (:need:`SEG-SREQ-285`). Then no types
+  are configured, and every need in the implementation export is an Implementation
   and every need in the test-case export a TestSpecification
   (:need:`SEG-SREQ-276`). The symbol a need names is its ``title`` on an
   implementation need and its ``test_function`` on a test-case need;

@@ -42,18 +42,23 @@ writes a run bundle.
 
    inputs:
      water-heater: { kind: repository }
-     docs-build: { kind: docs-build, built-from: water-heater }
+     docs-build: { kind: docs-build, built-from: [water-heater] }
      checks: { kind: verification-run, tested: water-heater }
 
-   locators:
-     requirements:
-       - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
-     implementations:
-       - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
-     test-specifications:
-       - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
-     test-outcomes:
-       - { input: checks }
+   records:
+     - input: docs-build
+       reader: sphinx-needs
+       types:
+         userneed: Requirement
+         requirement: Requirement
+         impl: Implementation
+         test_case: TestSpecification
+       reader-options:
+         export: needs.json
+         source-folder: doc
+         doxygen: xml
+     - input: checks
+       reader: twister
 
 .. code-block:: yaml
    :caption: case/affirmatrix.local.yaml
@@ -97,10 +102,10 @@ not there.
    * - ``inputs``
      - No
      - The inputs, by name. See `The inputs`_.
-   * - ``locators``
+   * - ``records``
      - No
-     - Which records come from which input. See `The locators`_. Without a
-       locator, a command that reads records needs ``--current``.
+     - Which records come from which input. See `The records`_. Without an
+       entry, a command that reads records needs ``--current``.
 
 The inputs
 ~~~~~~~~~~
@@ -120,8 +125,8 @@ full stops, underscores and hyphens.
      - The top folder of a git repository with source files
    * - ``docs-build``
      - ``built-from``, required
-     - A folder that a documentation build wrote. ``built-from`` names the
-       repository of its sources
+     - A folder that a documentation build wrote. ``built-from`` is the list of
+       the repositories of its sources (:need:`SEG-SREQ-445`)
    * - ``verification-run``
      - ``tested``, required
      - A run bundle. ``tested`` names the repository whose code the run tested
@@ -130,14 +135,11 @@ full stops, underscores and hyphens.
 (:need:`SEG-SREQ-405`). The name of the repository goes into the records of the
 case, so a new name for it is a change of the case.
 
-The locators
-~~~~~~~~~~~~
+The records
+~~~~~~~~~~~
 
-``locators`` has one list for each kind of record. Each entry of a list names one
-input. A path lies inside the input that the table names, so it is relative and
-does not lead out of it (:need:`SEG-SREQ-410`).
-
-``requirements``, from an input of the kind ``docs-build``:
+``records`` is a list. Each entry says that one reader reads one input. These keys mean
+the same for every reader:
 
 .. list-table::
    :header-rows: 1
@@ -148,47 +150,86 @@ does not lead out of it (:need:`SEG-SREQ-410`).
      - Meaning
    * - ``input``
      - Yes
-     - The name of the documentation build
+     - The name of the input
+   * - ``reader``
+     - Yes
+     - ``sphinx-needs`` reads an input of the kind ``docs-build``. ``twister`` reads an
+       input of the kind ``verification-run`` and gives test outcomes
+       (:need:`SEG-SREQ-446`)
+   * - ``types``
+     - For ``sphinx-needs``
+     - What the documentation calls an item, and which kind of record it becomes in
+       the case: ``Requirement``, ``Implementation`` or ``TestSpecification``
+   * - ``text-in``
+     - See below
+     - The repository that holds the text of the requirements
+   * - ``code-in``
+     - See below
+     - The repository that holds the code of the implementations and tests
+   * - ``reader-options``
+     - For ``sphinx-needs``
+     - The keys of the reader
+
+In ``types``, the left side is a word of your project. The right side is a kind of
+record, written as in the case. affirmatrix does not read a need whose type is not in
+the map. If an export holds only implementations or only test specifications, you can
+write the kind alone, for example ``types: Implementation``. Then affirmatrix reads
+every need of the export.
+
+``text-in`` and ``code-in`` are necessary only when ``built-from`` names more than one
+repository (:need:`SEG-SREQ-448`). For example, the documentation of one repository
+can describe the tests in another one:
+
+.. code-block:: yaml
+
+   schema-version: 1
+   namespace: https://example.org/pump/
+   inputs:
+     pump-docs: { kind: repository }
+     pump-code: { kind: repository }
+     docs-build: { kind: docs-build, built-from: [pump-docs, pump-code] }
+   records:
+     - input: docs-build
+       reader: sphinx-needs
+       types: { requirement: Requirement, test_case: TestSpecification }
+       text-in: pump-docs
+       code-in: pump-code
+       reader-options:
+         export: needs.json
+         source-folder: doc
+         doxygen: xml
+
+The options of the reader sphinx-needs
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A path lies inside the build, or inside the repository that holds the text. So it is
+relative and does not lead out of it (:need:`SEG-SREQ-410`). An option that no kind of
+record in ``types`` uses is refused (:need:`SEG-SREQ-447`).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 25 55
+
+   * - Option
+     - Required
+     - Meaning
    * - ``export``
      - Yes
      - The path of the sphinx-needs export (``needs.json``) in the build
-   * - ``types``
-     - Yes
-     - The need types that are requirements
    * - ``source-folder``
-     - One of the two
+     - For ``Requirement``, this or ``source-map``
      - The source folder of the documentation, as a path in the repository
    * - ``source-map``
-     - One of the two
+     - For ``Requirement``, this or ``source-folder``
      - A map from the name of a document to its source file, as a path in the
        repository. Use it when the documents do not lie in one folder
    * - ``parent-field``
-     - No
+     - No, only for ``Requirement``
      - The field of a need that holds the links to its parents. Without it,
        ``refines``
-
-``implementations`` and ``test-specifications``, from an input of the kind
-``docs-build``:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 20 15 65
-
-   * - Key
-     - Required
-     - Meaning
-   * - ``input``
-     - Yes
-     - The name of the documentation build
-   * - ``export``
-     - Yes
-     - The path of the sphinx-needs export in the build
    * - ``doxygen``
-     - Yes
+     - For ``Implementation`` and ``TestSpecification``
      - The path of the folder with the Doxygen XML in the build
-   * - ``types``
-     - No
-     - The need types to read. Without it, all types
    * - ``doxygen-prefix``
      - No
      - Text that affirmatrix removes from the start of each path that the
@@ -198,12 +239,12 @@ does not lead out of it (:need:`SEG-SREQ-410`).
      - A folder of the repository that affirmatrix puts in front of each path,
        after it removed the prefix
    * - ``need-ids``
-     - No
-     - The identifiers of the needs to read. Only for ``implementations``. See
+     - No, only for ``Implementation``
+     - The identifiers of the needs to read. See
        :doc:`../howto/narrow-an-implementation-export`
 
-``test-outcomes``, from an input of the kind ``verification-run``, has the key
-``input`` only.
+If the code and the tests have separate exports or separate Doxygen folders, write one
+entry for each.
 
 The entries of affirmatrix.local.yaml
 -------------------------------------
