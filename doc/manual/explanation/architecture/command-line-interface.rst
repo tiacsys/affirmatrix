@@ -8,14 +8,13 @@ and :cmd:`proof verify` for a package that exists), with ``case``, ``node`` and
 ``edge`` around them so an operator can drive all three on a real case without a
 Python script. Every verb's outcome is the library's alone
 (:mod:`affirmatrix.cli`); this page states what each verb calls, how an exit
-status is decided, the five repository reads the adapter alone may perform, how
-a command finds its inputs, and a few facts an operator needs that the
-requirement text does not spell out on its own: the hex-shaped revision, the
-repository-name lookup miss, and the two different scopes a cleanliness check
-can have.
+status is decided, the six repository reads the adapter alone may perform, how a
+command finds its inputs, and a few facts an operator needs that the requirement
+text does not spell out on its own: the hex-shaped revision, the repository-name
+lookup miss, and the two different scopes a cleanliness check can have.
 
-Eighteen commands, one dispatch entry
---------------------------------------
+Nineteen commands, one dispatch entry
+-------------------------------------
 
 ``affirmatrix <noun> <verb>``, parsed and dispatched by
 :func:`affirmatrix.cli.main`:
@@ -35,6 +34,8 @@ Noun          Verb                Library call
 ``case``      ``remove``          :meth:`~affirmatrix.case.AffirmationStore.remove_edges`
 ``case``      ``rechain``         :meth:`~affirmatrix.case.AffirmationStore.rechain`, with the
                                    acts that no published commit holds
+``case``      ``upgrade``         :mod:`affirmatrix.case._upgrade`, for each commit of the
+                                   history of the case (``cli/_upgrade.py``)
 ``config``    ``show``            :func:`affirmatrix.config.load`
 ``config``    ``locate``          :meth:`~affirmatrix.case.AffirmationStore.open_local_layer`
 ``graph``     ``check``           :func:`affirmatrix.graph.build`
@@ -62,12 +63,12 @@ Noun          Verb                Library call
 ============  ==================  =============================================================
 
 Every verb but :cmd:`case init`, :cmd:`case check`, :cmd:`case refresh`,
-:cmd:`proof show` and :cmd:`proof verify` needs the configuration of the case
-and refuses a case without one (:need:`SEG-SREQ-400`). A verb that needs the
-current stream (every one but :cmd:`case init` and the ``config`` verbs)
-resolves it in one order. Only :cmd:`graph status`, :cmd:`proof check` and
-:cmd:`proof generate` read verification runs into it (see "Test evidence"
-below).
+:cmd:`case upgrade`, :cmd:`proof show` and :cmd:`proof verify` needs the
+configuration of the case and refuses a case without one (:need:`SEG-SREQ-400`).
+A verb that needs the current stream (every one but :cmd:`case init` and the
+``config`` verbs) resolves it in one order. Only :cmd:`graph status`,
+:cmd:`proof check` and :cmd:`proof generate` read verification runs into it (see
+"Test evidence" below).
 
 ``--current <path>`` names a store of stand-in records and wins. It serves the
 tests of the tool and the tutorials. Otherwise the locators of the configuration
@@ -702,8 +703,8 @@ its ``location``. ``--json`` on every read-only verb (:cmd:`case check`,
 :func:`affirmatrix.proof.coverage_report_document`, the same serialization a
 generated package's own ``coverage_report.jsonld`` uses.
 
-The five repository reads
------------------------------
+The six repository reads
+----------------------------
 
 The adapter, and only the adapter, may read a repository —
 :mod:`affirmatrix.cli._repository`, the sole importer of ``subprocess`` in
@@ -722,6 +723,11 @@ that added an act (see "Showing an edge" above, and ADR-0015). For the proof ver
 finds out whether the last commit holds every act (:need:`SEG-SREQ-473`). For
 :cmd:`case rechain`, it finds the acts that the last commit added, and the
 remote-tracking branches that contain this commit.
+
+The sixth is in the repository of the case too. :cmd:`case upgrade` reads every
+commit that the last one descends from, with its author, its message and its files
+(:need:`SEG-SREQ-488`, ADR-0020). It also reads the present branch, the names of the
+branches and the person that git would name as the committer.
 
 The module has one more read, which runs no git. :cmd:`edge show -v` reads a
 file in the working tree of a source repository, to compare it with the affirmed
