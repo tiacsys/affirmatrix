@@ -7,14 +7,14 @@ A case written before ADR-0013 can hold test outcome nodes and evidence edges.
 The first :cmd:`case sync` after the change removes them. The case needs no
 other migration step, and its verdicts do not depend on them.
 
-.. sreq:: A case is brought into being, inspected, synced, refreshed, trimmed and rechained
+.. sreq:: A case is brought into being, inspected, synced, refreshed, trimmed, rechained and upgraded
    :id: SEG-SREQ-069
    :refines: SEG-SYS-010
 
    The command-line interface shall let the operator bring a case into
    being, inspect it, mirror the current stream into it, refresh its
-   schema copy, remove named records from it, and put its acts in one
-   line, each as its own verb.
+   schema copy, remove named records from it, put its acts in one line, and
+   upgrade it from the earlier format, each as its own verb.
 
 .. sreq:: case init creates a case
    :id: SEG-SREQ-070
@@ -239,3 +239,68 @@ holds this commit.
    When :cmd:`case rechain` has changed the acts of a case, the command-line
    interface shall state the old and the new name of each changed act or, if
    it changed none, that there was nothing to change.
+
+A case of the earlier format
+----------------------------
+
+An earlier version kept every review event in one document. :cmd:`case upgrade` writes
+the history of such a case again, commit by commit, in the present format. The
+*upgraded history* is a file that ``git fast-import`` turns into a new branch. The
+person runs git.
+
+.. sreq:: case upgrade writes the upgraded history
+   :id: SEG-SREQ-485
+   :refines: SEG-SREQ-069, SEG-UN-101
+
+   When the operator requests the upgrade of a case of the earlier format,
+   the command-line interface shall write one file from which git makes a new
+   branch with one upgraded commit for each commit of the case.
+
+.. sreq:: An upgraded commit keeps its person, date and message
+   :id: SEG-SREQ-488
+   :refines: SEG-SREQ-485, SEG-UN-101
+
+   The command-line interface shall give each upgraded commit the author, the
+   author date and the message of the commit that it replaces, and one more
+   line in the message that names the replaced commit.
+
+.. sreq:: An upgrade that would lose an affirmation is refused
+   :id: SEG-SREQ-490
+   :refines: SEG-SREQ-485, SEG-SYS-011
+
+   If the last commit of the case holds an edge whose affirmed hash is not the
+   one that the last review event of this edge gives, then the command-line
+   interface shall refuse the upgrade, naming the edge.
+
+.. sreq:: A case that cannot be upgraded is refused
+   :id: SEG-SREQ-491
+   :refines: SEG-SREQ-485
+
+   If the history of the case has a merge or is not complete, or if the case
+   has a change that no commit holds, then the command-line interface shall
+   refuse the upgrade with the reason, write no file and exit with status 2, a
+   request it could not judge.
+
+.. sreq:: A case of the present format needs no upgrade
+   :id: SEG-SREQ-492
+   :refines: SEG-SREQ-485
+
+   If the case has the present format, then the command-line interface shall
+   have :cmd:`case upgrade` state that there is nothing to upgrade, and write no
+   file.
+
+.. sreq:: case upgrade counts what it kept
+   :id: SEG-SREQ-493
+   :refines: SEG-SREQ-485, SEG-UN-101
+
+   When :cmd:`case upgrade` has written the upgraded history, the command-line
+   interface shall state the number of its commits, acts and affirmations, the
+   number of affirmations of each author, and the commands that make the
+   branch.
+
+.. sreq:: case upgrade leaves the case as it is
+   :id: SEG-SREQ-494
+   :refines: SEG-SREQ-485
+
+   The command-line interface shall change neither a file nor the repository
+   of the case in response to :cmd:`case upgrade`.

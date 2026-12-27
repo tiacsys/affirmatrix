@@ -99,7 +99,7 @@ have. A later release can then tell from which version it has to migrate a file.
 
 .. sreq:: The project layer states the version of its schema
    :id: SEG-SREQ-495
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-101
 
    If the project layer gives no schema version, then the configuration
    loader shall refuse the configuration, naming the key and the version
