@@ -124,3 +124,8 @@ needs of this table have no entry on any other page. Git holds their old text.
      - 2026-12-27
      - The configuration is refused before a reader starts, and an input without a location has a rule of its own.
      - SEG-SREQ-405, SEG-SREQ-418
+   * - SEG-SREQ-369
+     - Null need types are not given
+     - 2026-12-27
+     - An entry always says what a need becomes. The kind of record alone stands for every need of the export.
+     - SEG-SREQ-285, SEG-SREQ-341

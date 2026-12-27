@@ -116,8 +116,8 @@ The inputs
 ----------
 
 An input has a name and a kind. A ``repository`` holds the sources. A
-``docs-build`` is the output of a documentation build, and ``built-from`` names
-the repository of its sources. A ``verification-run`` is the output of a test
+``docs-build`` is the output of a documentation build, and ``built-from`` lists the
+repositories of its sources. A ``verification-run`` is the output of a test
 run, and ``tested`` names the repository whose code it ran. The kind
 ``safety-bom`` is reserved for the case of a supplier and cannot be read yet.
 
@@ -127,7 +127,7 @@ run, and ``tested`` names the repository whose code it ran. The kind
 
    The configuration loader shall carry the name and the kind of each
    input that the project layer declares and, for a documentation build
-   and a verification run, the name of the repository behind it.
+   and a verification run, the name of each repository behind it.
 
 .. sreq:: An input that is not well formed is refused
    :id: SEG-SREQ-404
@@ -137,6 +137,15 @@ run, and ``tested`` names the repository whose code it ran. The kind
    a name that holds a character other than a letter, a digit, a full
    stop, an underscore or a hyphen, then the configuration loader shall
    refuse the configuration, naming the input.
+
+.. sreq:: A documentation build lists its repositories
+   :id: SEG-SREQ-445
+   :refines: SEG-SREQ-403
+
+   If a documentation build gives the repositories that it was built from
+   as anything other than a non-empty list that names each repository one
+   time, then the configuration loader shall refuse the configuration,
+   naming the build.
 
 .. sreq:: The repository behind an input is a declared repository
    :id: SEG-SREQ-405
@@ -174,12 +183,20 @@ run, and ``tested`` names the repository whose code it ran. The kind
 The locators
 ------------
 
-The project layer has one list of locators for each kind of record:
-``requirements``, ``implementations``, ``test-specifications`` and
-``test-outcomes``. A path of a locator lies inside an input. ``export`` and
-``doxygen`` lie inside the documentation build. ``source-folder`` and the values of
-``source-map`` lie inside the repository that the build was built from. The
-Doxygen path prefix and the path root are text.
+An entry of the list ``records`` says that one reader reads one input. There are two
+built-in readers. ``sphinx-needs`` reads a documentation build, and ``twister`` reads
+a verification run. An entry for ``sphinx-needs`` maps each need type to the kind of
+record that it becomes: Requirement, Implementation or TestSpecification.
+
+A *locator* is one entry seen from one kind of record. So an entry that gives
+requirements and implementations is a locator of requirements and a locator of
+implementations. An entry for ``twister`` is a locator of test outcomes.
+
+The keys ``input``, ``reader``, ``types``, ``text-in`` and ``code-in`` mean the same for
+every reader. The keys below ``reader-options`` belong to the reader. A path of a
+locator lies inside an input. ``export`` and ``doxygen`` lie inside the documentation
+build. ``source-folder`` and the values of ``source-map`` lie inside the repository that
+holds the text. The Doxygen path prefix and the path root are text.
 
 .. sreq:: The configuration loader carries where each kind of record comes from
    :id: SEG-SREQ-191
@@ -197,6 +214,32 @@ Doxygen path prefix and the path root are text.
    or one whose kind cannot supply the records of that locator, then the
    configuration loader shall refuse the configuration, naming the
    locator and the input.
+
+.. sreq:: An entry names a built-in reader
+   :id: SEG-SREQ-446
+   :refines: SEG-SREQ-191
+
+   If an entry of the records names no reader, or a reader that is not
+   built in, then the configuration loader shall refuse the
+   configuration, naming the entry and the readers that it knows.
+
+.. sreq:: An option without a use is refused
+   :id: SEG-SREQ-447
+   :refines: SEG-SREQ-191, SEG-UN-003
+
+   If an entry gives an option of its reader that no kind of record of
+   this entry uses, then the configuration loader shall refuse the
+   configuration, naming the entry and the option.
+
+.. sreq:: An entry names the repository of its text and of its code
+   :id: SEG-SREQ-448
+   :refines: SEG-SREQ-191, SEG-UN-089
+
+   Where a documentation build was built from more than one repository,
+   the configuration loader shall refuse an entry that does not name,
+   from these repositories, the one that holds the text of its
+   requirements and the one that holds the code of its implementations
+   and test specifications.
 
 .. sreq:: A path of a locator stays inside its input
    :id: SEG-SREQ-410
@@ -257,7 +300,8 @@ Doxygen path prefix and the path root are text.
 
    The configuration loader shall carry, for the test-case export and for
    the implementation export, the need types the content extractor treats
-   as test cases and as implementations.
+   as test cases and as implementations, or, where the entry names the
+   kind of record alone, that every need of the export is of this kind.
 
 .. sreq:: The Doxygen path prefix is carried
    :id: SEG-SREQ-287
@@ -289,13 +333,14 @@ Doxygen path prefix and the path root are text.
    Where the configuration lists need identifiers for the implementation
    export, the configuration loader shall carry that list.
 
-.. sreq:: Need types that are empty or not text are refused
+.. sreq:: Need types that lead to no kind of record are refused
    :id: SEG-SREQ-341
    :refines: SEG-SREQ-191, SEG-UN-034
 
-   If the configuration gives the need types of an export as anything
-   other than a non-empty list of non-empty text values, then the
-   configuration loader shall refuse the configuration, naming the block.
+   If an entry gives its need types as anything other than a non-empty
+   map from a need type to a kind of record that a need can become, or
+   the kind Implementation or TestSpecification alone, then the
+   configuration loader shall refuse the configuration, naming the entry.
 
 .. sreq:: Implementation need identifiers that are empty or not text are refused
    :id: SEG-SREQ-362
@@ -305,14 +350,6 @@ Doxygen path prefix and the path root are text.
    export as anything other than a non-empty list of non-empty text
    values, then the configuration loader shall refuse the configuration,
    naming the block.
-
-.. sreq:: Null need types are not given
-   :id: SEG-SREQ-369
-   :refines: SEG-SREQ-191, SEG-UN-034
-
-   While the need types given for the test-case export or the
-   implementation export are null, the configuration loader shall treat
-   the need types as not given.
 
 .. sreq:: A null list of implementation need identifiers is not given
    :id: SEG-SREQ-370
@@ -339,18 +376,19 @@ The loader knows the keys below and refuses every other key. A mistyped key
 then stops the run instead of being dropped.
 
 * At the top of the project layer: ``namespace``, ``roles``, ``inputs`` and
-  ``locators``.
+  ``records``.
 * In an input: ``kind``, and ``built-from`` for a documentation build or
   ``tested`` for a verification run.
-* In a locator of ``requirements``: ``input``, ``export``, ``types``,
-  ``source-folder``, ``source-map`` and ``parent-field``.
-* In a locator of ``test-specifications`` or ``implementations``: ``input``,
-  ``export``, ``doxygen``, ``types``, ``doxygen-prefix`` and ``path-root``; and
-  ``need-ids`` for ``implementations`` only.
-* In a locator of ``test-outcomes``: ``input``.
+* In an entry of ``records`` with the reader ``sphinx-needs``: ``input``, ``reader``,
+  ``types``, ``text-in``, ``code-in`` and ``reader-options``.
+* In the ``reader-options`` of this entry: ``export``; ``source-folder``,
+  ``source-map`` and ``parent-field`` for requirements; ``doxygen``,
+  ``doxygen-prefix`` and ``path-root`` for implementations and test specifications;
+  and ``need-ids`` for implementations.
+* In an entry with the reader ``twister``: ``input`` and ``reader``.
 * In the local layer: the names of the declared inputs.
 
-A key whose value is empty (``types:`` with nothing after it) is the same as a
+A key whose value is empty (``roles:`` with nothing after it) is the same as a
 key that is not given. The loader refuses a key at the top of the file by the
 name of the key, because the top of the file is no block.
 

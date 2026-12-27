@@ -183,13 +183,13 @@ working directory.
    interface shall exit with status 2, a request it could not judge,
    naming the input and the ways to give its location.
 
-.. sreq:: Anchors name the repository of the documentation build
+.. sreq:: Anchors name the repository of the text or the code
    :id: SEG-SREQ-420
    :refines: SEG-SREQ-105, SEG-UN-002
 
    The command-line interface shall resolve the anchors and paths of the
    records read from a documentation build against the repository that
-   the build was built from.
+   holds their text or their code.
 
 .. sreq:: The implementation revision is given, or discovered from a clean repository
    :id: SEG-SREQ-112
