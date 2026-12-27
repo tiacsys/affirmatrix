@@ -150,6 +150,11 @@ nobody signs which bundles were used. The property is optional in the manifest
 schema, so a package written before run bundles were recorded still reads; the
 generator always writes it.
 
+In the same way, the property ``documentationBuilds`` lists the digest of every
+documentation build that the records were read from (:need:`SEG-SREQ-437`). The
+digest covers the whole folder of the build, with the two files that name its
+commit. This property is optional in the schema too.
+
 A package is checkable only while its bundles can be fetched. Whoever keeps the
 bundles has to keep each one as long as a package cites it. That is a rule of
 operation, not of the tool.
