@@ -80,6 +80,14 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
    that the evidence package names, then the proof verifier shall report the check
    of the affirmations as failed, naming the act.
 
+.. sreq:: A withdrawn affirmation does not stand behind a design edge
+   :id: SEG-SREQ-484
+   :refines: SEG-SREQ-241, SEG-UN-100
+
+   If every review event that binds a design edge is withdrawn, then the proof
+   verifier shall report the check of the affirmations as failed, naming the
+   edge.
+
 .. sreq:: A bundle the package does not list is a mismatch
    :id: SEG-SREQ-242
    :refines: SEG-SREQ-236, SEG-UN-094

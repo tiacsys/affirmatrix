@@ -337,6 +337,13 @@ Refines :need:`SEG-US-013`.
    the same case, and to keep the maker, the time and the order of all
    these affirmations.
 
+.. un:: Take back an affirmation that turns out to be wrong
+   :id: SEG-UN-100
+   :refines: SEG-US-013
+
+   A user needs to take back an affirmation that turns out to be wrong, and to
+   keep the affirmation, the person who took it back, the time and the reason.
+
 The case to read my requirements from my documentation
 ------------------------------------------------------
 

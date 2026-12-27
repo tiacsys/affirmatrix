@@ -170,7 +170,29 @@ from the first to the last one. ADR-0009 gives the reasons for it.
 
    The affirmation store shall supply each edge record with the hash that
    the last act in the chain with a review event for this edge holds, and
-   as pending if no act has one.
+   as pending if no act has one or if a later act withdraws this hash.
+
+.. sreq:: A withdrawal is an act of the chain
+   :id: SEG-SREQ-476
+   :refines: SEG-SREQ-456, SEG-UN-100
+
+   When a write withdraws affirmations, the affirmation store shall persist
+   one act that holds the role, the reason and, for each edge, the edge and
+   the affirmed hash that the act withdraws.
+
+.. sreq:: A withdrawal leaves the other affirmations
+   :id: SEG-SREQ-477
+   :refines: SEG-SREQ-461, SEG-UN-100
+
+   The affirmation store shall treat every earlier review event of the edge
+   with the withdrawn hash as withdrawn, and no other review event.
+
+.. sreq:: A withdrawal without an affirmation is refused
+   :id: SEG-SREQ-478
+   :refines: SEG-SREQ-476
+
+   If a withdrawal names a hash that is not the affirmed hash of its edge,
+   then the affirmation store shall refuse the write.
 
 .. sreq:: An affirmed hash without an act is refused
    :id: SEG-SREQ-462
