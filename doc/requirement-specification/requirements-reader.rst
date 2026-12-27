@@ -35,7 +35,7 @@ never from that file.
 
    The requirements reader shall supply a Requirement record for a need
    when, and only when, the need's type is one of the requirement types it
-   is configured with.
+   is configured with and the export does not mark the need as external.
 
 .. sreq:: A Requirement is identified by its need identifier
    :id: SEG-SREQ-146
@@ -123,3 +123,11 @@ never from that file.
    carry a parent-link field that is not a list of identifiers, then the
    requirements reader shall report every such need in one error, each
    with its reason.
+
+.. sreq:: A need of another document supplies no Requirement
+   :id: SEG-SREQ-441
+   :refines: SEG-SREQ-144, SEG-UN-045
+
+   If the requirement export marks a need as external, then the
+   requirements reader shall supply no record for that need and shall not
+   refuse the export because of it.
