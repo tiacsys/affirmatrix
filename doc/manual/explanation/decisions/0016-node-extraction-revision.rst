@@ -5,7 +5,9 @@ Status
 ------
 
 Accepted, 2026-10-02. Settles the question ADR-0010 left open: whether a
-content anchor carries the revision the content was read at.
+content anchor carries the revision the content was read at. Amended 2026-12-27: the
+held revision and the held lines stay together, see "When the command-line adapter
+writes it".
 
 Context
 -------
@@ -48,9 +50,13 @@ file was committed. It does not show that the export was built from it.
 **When the command-line adapter writes it.** The adapter writes node records at
 ``case sync`` and at ``edge affirm``. For each repository:
 
-- It records the discovered revision when the node's hashes differ from the
-  recorded ones, or when no revision is held.
-- It keeps the held revision while the hashes are equal.
+- It records the discovered revision when the node's hashes, or the files and symbols
+  of its anchors, differ from the recorded ones, or when no revision is held.
+- It keeps the held revision while they are equal. It keeps the held lines with it,
+  because the lines count in the file as it was at that revision (ADR-0011). So a
+  function that moves inside its file does not change its record.
+- If the held record has no lines and the current one has some, it records the current
+  lines and the discovered revision.
 - It records none when the revision cannot be discovered, and it drops the held
   revision if the hashes changed. A stale revision next to a new hash would be
   false.

@@ -301,6 +301,8 @@ The report has one block for each hash name that either record carries:
   repository the recorded anchor names, or ``none recorded``
   (:need:`SEG-SREQ-317`). No other revision stands in its place. A revision from
   a review event is never shown here.
+* ``recorded in``: the repository, the file and the lines that the case records for the
+  hash (:need:`SEG-SREQ-454`).
 * ``checkout``: the repository that the current anchor names, and the revision it
   is at. The line says ``no repository is configured`` when the configuration
   does not map the name (:need:`SEG-SREQ-318`). It says ``cannot be read``, with
@@ -320,7 +322,8 @@ current content`` and has no ``checkout`` and no ``worktree`` line
 
 The JSON report has the keys ``id``, ``kind`` and ``hashes``. Each entry of
 ``hashes`` has ``name``, ``status``, ``recorded``, ``current``,
-``recordedRevision``, ``checkout`` (``null`` without a current anchor, else
+``recordedRevision``, ``recordedSource`` (``repository``, ``path``, ``firstLine``
+and ``lastLine``), ``checkout`` (``null`` without a current anchor, else
 ``repository``, ``configured``, ``revision``, ``dirtyPaths`` and ``error``),
 ``content`` and ``encoding``. The JSON is lossless (:need:`SEG-SREQ-328`):
 ``content`` is the text and ``encoding`` is ``utf-8`` when the bytes are valid

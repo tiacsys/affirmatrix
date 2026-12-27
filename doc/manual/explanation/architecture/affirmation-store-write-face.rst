@@ -189,7 +189,8 @@ its source location — repository, path and span locator, per hash
 (:need:`SEG-SREQ-050`) — with the locator's format pinned per kind: a requirement is
 located by its need identifier, an implementation or test specification by
 symbol and span role, a test outcome by its identity within the run artifact,
-and any of them by ``file`` where the digest covers a whole file. A location is
+and any of them by ``file`` where the digest covers a whole file. The location can also
+give the first and the last line of the content (:need:`SEG-SREQ-449`). A location is
 a reference for transient fetch, never integrity data — no part of it enters a
 hash preimage, so moving content is a reviewable diff, not a suspicion event.
 The edge schemas compose from shared definitions and state, as the record types

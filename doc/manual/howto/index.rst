@@ -10,6 +10,7 @@ Task-oriented recipes. (Diátaxis: how-to.)
    merge-without-losing-recorded-commits
    narrow-an-implementation-export
    read-requirements-from-several-documents
+   check-a-hash-with-git
 
 .. contents::
    :local:
