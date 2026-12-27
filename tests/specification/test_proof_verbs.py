@@ -97,8 +97,8 @@ def test_the_design_root_of_a_package_is_recomputed_from_its_own_design_consiste
     """The root of a package is the root that the design consistency proof's own contents give.
 
     Two packages are generated, one over the clean bundle and one over the
-    clean bundle and a second bundle at another revision. For each, the recipe
-    of the tutorial gives the recorded root from the node hashes, the design
+    clean bundle and a second bundle at another revision. For each, the public
+    recipe gives the recorded root from the node hashes, the design
     edges, the scope and the revision of the design consistency proof, and from
     nothing else. The golden package gives the root of the golden file. A
     copy of a package with one digit of a node hash changed gives another

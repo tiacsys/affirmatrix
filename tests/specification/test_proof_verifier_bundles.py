@@ -10,7 +10,7 @@ A generated package lists the digest of each bundle that supplied an outcome
 in its scope. ``seal(second=True)`` makes a package that lists two digests: the
 clean bundle and a second bundle recorded at another revision. Tampers change
 one thing in a private copy of a package. Where a tamper changes the design,
-the root is sealed again with the recipe of the tutorial, so that only the
+the root is sealed again with the public recipe, so that only the
 design guard sees the change.
 """
 
