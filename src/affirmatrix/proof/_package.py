@@ -205,6 +205,7 @@ def assemble(
     evaluation_date: date,
     current_revision: str,
     evidence_bundles: Mapping[str, str] | None = None,
+    documentation_builds: Iterable[str] = (),
 ) -> Package:
     """Collect a scope, judge it, and build its documents — or refuse.
 
@@ -217,7 +218,9 @@ def assemble(
     of the run bundle that supplied it. The manifest records the digest of
     every bundle that supplied an outcome in the scope, an outcome the gate
     set aside as stale included. Nothing here binds the digests to the design
-    root. Without the mapping the manifest records no digest.
+    root. Without the mapping the manifest records no digest. ``documentation_builds``
+    are the digests of the documentation builds that the graph was read from, and the
+    manifest records each of them.
 
     Composes :func:`check_readiness`. When the judgement is blocked, raises
     :class:`GenerationRefused` at this one point, before any document body
@@ -239,7 +242,7 @@ def assemble(
         EXECUTION_COVERAGE_RECORD: execution_coverage_record_document(scope, report),
         COVERAGE_REPORT: coverage_report_document(report),
         EVIDENCE_MANIFEST: _evidence_manifest_document(
-            scope, current_revision, evidence_bundles or {}
+            scope, current_revision, evidence_bundles or {}, documentation_builds
         ),
     }
     return Package(scope=scope, coverage_report=report, documents=documents)
@@ -481,7 +484,10 @@ def coverage_report_document(report: gates.CoverageReport) -> Mapping[str, objec
 
 
 def _evidence_manifest_document(
-    scope: Scope, current_revision: str, evidence_bundles: Mapping[str, str]
+    scope: Scope,
+    current_revision: str,
+    evidence_bundles: Mapping[str, str],
+    documentation_builds: Iterable[str],
 ) -> Mapping[str, object]:
     """The evidence manifest: the package's scope, its totality, and its siblings.
 
@@ -512,6 +518,7 @@ def _evidence_manifest_document(
                 if outcome_id in scope.member_ids
             }
         ),
+        "documentationBuilds": sorted(set(documentation_builds)),
     }
 
 

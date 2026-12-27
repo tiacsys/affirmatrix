@@ -33,7 +33,7 @@ Each state has three directories:
 | Directory | Content |
 |---|---|
 | `project/` | What the project commits: the sphinx-needs sources, the C code and its tests. |
-| `generated/` | The sphinx-needs export (`needs.json`) and the Doxygen XML. |
+| `generated/` | The documentation build: the sphinx-needs export (`needs.json`), the Doxygen XML and the revision that they belong to. |
 | `test-run/` | The run bundle: the test results and the revision that they belong to. |
 
 `affirmatrix.yaml` is the configuration for all states: the inputs of the case

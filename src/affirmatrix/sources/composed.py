@@ -32,13 +32,13 @@ order, and the first answer wins.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+import functools
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
 from affirmatrix.config import (
-    LOCAL_FILE,
     Config,
     ContentLocator,
     ImplementationInputs,
@@ -46,9 +46,9 @@ from affirmatrix.config import (
     SpecificationInputs,
 )
 from affirmatrix.records import ContentSource, EdgeRecord, NodeRecord, RecordSource
-from affirmatrix.sources import SourceError
+from affirmatrix.sources import SourceError, builds
 from affirmatrix.sources.content import CSourceExtractor, Placement
-from affirmatrix.sources.outcomes import TwisterOutcomeExtractor
+from affirmatrix.sources.outcomes import TwisterOutcomeExtractor, bundle_digest
 from affirmatrix.sources.reqs import RequirementsReader
 
 
@@ -110,12 +110,29 @@ def evidence_bundles(source: RecordSource) -> Mapping[str, str]:
     return source.evidence_bundles() if isinstance(source, ComposedProducer) else {}
 
 
-def from_config(config: Config, *, runs: Sequence[str] = ()) -> RecordSource:
+def documentation_builds(config: Config) -> tuple[str, ...]:
+    """The digest of each documentation build that the locators read, sorted.
+
+    :implements: SEG-SREQ-437
+    """
+    return tuple(
+        sorted({bundle_digest(builds.location_of(config, name)) for name in builds.names(config)})
+    )
+
+
+#: Gives the bytes of a file at a commit: the repository's path, the commit, the file.
+ReadAt = Callable[[Path, str, Path], bytes]
+
+
+def from_config(
+    config: Config, *, runs: Sequence[str] = (), read_at: ReadAt | None = None
+) -> RecordSource:
     """The producer the configuration describes, or a refusal.
 
     ``runs`` are the names of the verification runs to read. With none, no run is
     read and the stream holds no test evidence. With some, one outcome extractor
-    over all of them is chained after the readers.
+    over all of them is chained after the readers. ``read_at`` reads the files of a
+    repository for which the configuration names a commit.
 
     :implements: SEG-SREQ-229
     :implements: SEG-SREQ-235
@@ -142,14 +159,14 @@ def from_config(config: Config, *, runs: Sequence[str] = ()) -> RecordSource:
     implementations = [
         (
             _located_content(config, locator, ImplementationInputs),
-            _placement(config, locator.repository),
+            _placement(config, locator.repository, read_at),
         )
         for locator in locators.implementations
     ]
     specifications = [
         (
             _located_content(config, locator, SpecificationInputs),
-            _placement(config, locator.repository),
+            _placement(config, locator.repository, read_at),
         )
         for locator in locators.test_specifications
     ]
@@ -167,7 +184,7 @@ def from_config(config: Config, *, runs: Sequence[str] = ()) -> RecordSource:
     if runs:
         members.append(
             TwisterOutcomeExtractor(
-                [_required_location(config, run) for run in runs],
+                [builds.location_of(config, run) for run in runs],
                 checkout=one_tested(config, runs),
                 specifications=[inputs for inputs, _ in specifications],
                 implementations=[inputs for inputs, _ in implementations],
@@ -196,7 +213,7 @@ def one_tested(config: Config, runs: Sequence[str]) -> str:
 def _requirements_reader(config: Config, locator: RequirementsLocator) -> RequirementsReader:
     source_map = locator.source_map
     return RequirementsReader(
-        export=_required_location(config, locator.input) / locator.export,
+        export=builds.location_of(config, locator.input) / locator.export,
         types=locator.types,
         repository=locator.repository,
         source_directory=None if locator.source_folder is None else Path(locator.source_folder),
@@ -213,7 +230,7 @@ def _located_content[InputsT: (ImplementationInputs, SpecificationInputs)](
     config: Config, locator: ContentLocator, build: type[InputsT]
 ) -> InputsT:
     """A content locator with its two paths on this machine."""
-    base = _required_location(config, locator.input)
+    base = builds.location_of(config, locator.input)
     narrowed = {"need_ids": locator.need_ids} if build is ImplementationInputs else {}
     return build(
         export=base / locator.export,
@@ -225,27 +242,24 @@ def _located_content[InputsT: (ImplementationInputs, SpecificationInputs)](
     )
 
 
-def _placement(config: Config, name: str) -> Placement:
+def _placement(config: Config, name: str, read_at: ReadAt | None) -> Placement:
     """The repository that holds the code of a locator, with its path.
 
     :implements: SEG-SREQ-420
     """
-    return Placement(name, _required_location(config, name))
+    root = builds.location_of(config, name)
+    commit = config.commits.get(name)
+    if commit is None:
+        return Placement(name, root)
+    if read_at is None:
+        raise SourceError(f"the repository {name} is to be read at {commit}, and nothing reads it")
+    return Placement(name, root, functools.partial(read_at, root, commit))
 
 
-def _required_location(config: Config, name: str) -> Path:
-    """Where an input lies, or a refusal that says how to give its location.
-
-    :implements: SEG-SREQ-418
-    """
-    location = config.location(name)
-    if location is None:
-        raise SourceError(
-            f"the input {name!r} has no location on this machine: give it in "
-            f"{config.case / LOCAL_FILE} ('affirmatrix config locate' writes that file) or "
-            f"with --input {name}=PATH"
-        )
-    return location
-
-
-__all__ = ["ComposedProducer", "evidence_bundles", "from_config", "one_tested"]
+__all__ = [
+    "ComposedProducer",
+    "documentation_builds",
+    "evidence_bundles",
+    "from_config",
+    "one_tested",
+]

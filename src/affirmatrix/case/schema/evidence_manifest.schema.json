@@ -69,6 +69,15 @@
       },
       "uniqueItems": true,
       "description": "The digest of every run bundle that supplied a test outcome in the package's scope, sorted. Optional, so that a package written before run bundles were recorded still reads."
+    },
+    "documentationBuilds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "uniqueItems": true,
+      "description": "The digest of every documentation build that the package's records were read from, sorted. Optional, so that a package written before documentation builds were recorded still reads."
     }
   }
 }

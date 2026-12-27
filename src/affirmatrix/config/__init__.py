@@ -244,7 +244,9 @@ class Config:
 
     ``inputs`` holds the declared inputs by name, and ``locations`` the path of
     each input that has one. ``given`` names the inputs whose location the caller
-    gave, which is how a command knows what the operator asked for.
+    gave, which is how a command knows what the operator asked for. ``commits`` holds
+    the commit that a repository is read at, where the caller accepted an older
+    documentation build; every other repository is read from its working tree.
     ``roles`` is the closed vocabulary an affirmation's role is checked against,
     ``None`` when none is configured, and then every role is accepted.
     """
@@ -256,8 +258,10 @@ class Config:
     locators: Locators = Locators()
     locations: Mapping[str, Path] = field(default_factory=dict)
     given: frozenset[str] = frozenset()
+    commits: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "commits", MappingProxyType(dict(self.commits)))
         object.__setattr__(self, "inputs", MappingProxyType(dict(self.inputs)))
         object.__setattr__(self, "locations", MappingProxyType(dict(self.locations)))
 

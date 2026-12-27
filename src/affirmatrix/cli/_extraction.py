@@ -78,17 +78,25 @@ def _repositories(node: NodeRecord) -> frozenset[str]:
     return frozenset(anchor.repository for anchor in node.content_anchors.values())
 
 
-def read_repository(location: Path, paths: Iterable[str]) -> RepositoryState:
+def read_repository(
+    location: Path, paths: Iterable[str], commit: str | None = None
+) -> RepositoryState:
     """Read one repository for ``paths``: its revision, and the paths that cannot back content.
 
     The three reads of :mod:`affirmatrix.cli._repository`, with optional locks
     off, once for all of ``paths``. A path is unusable in two cases. It differs
     from the commit (``git status``, an untracked path included). Or the commit
-    does not hold it (``git ls-tree``). Raises :class:`~affirmatrix.cli._repository.RepositoryError`
-    when any read fails; the caller says what that means for it.
+    does not hold it (``git ls-tree``). With ``commit``, the content was read at that
+    commit, so the working tree says nothing about it. Raises
+    :class:`~affirmatrix.cli._repository.RepositoryError` when any read fails; the
+    caller says what that means for it.
     """
     wanted = frozenset(paths)
     ordered = [Path(path) for path in sorted(wanted)]
+    if commit is not None:
+        return RepositoryState(
+            commit, wanted - _repository.committed_paths(location, commit, ordered)
+        )
     revision = str(_repository.discover_revision(location))
     dirty = _repository.check_clean(location, ordered).dirty_paths
     held = _repository.committed_paths(location, revision, ordered)
@@ -112,7 +120,7 @@ def read_repositories(nodes: Iterable[NodeRecord], config: Config) -> dict[str, 
         if location is None:
             continue
         try:
-            states[repository] = read_repository(location, paths)
+            states[repository] = read_repository(location, paths, config.commits.get(repository))
         except _repository.RepositoryError:
             continue
     return states
@@ -150,6 +158,7 @@ def stamp(nodes: Iterable[NodeRecord], held: Mapping[str, NodeRecord], config: C
     :implements: SEG-SREQ-308
     :implements: SEG-SREQ-309
     :implements: SEG-SREQ-327
+    :implements: SEG-SREQ-429
 
     ``held`` holds the node records the case holds, by local identifier. Read
     them before the write: the rule compares with what the case holds now.

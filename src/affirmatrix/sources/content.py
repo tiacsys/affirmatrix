@@ -69,7 +69,7 @@ from __future__ import annotations
 import io
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -123,11 +123,16 @@ class Placement:
     """Where a stream's sources are: the repository's configured name and its path.
 
     The name is what an anchor carries (never a path); the path is the directory
-    the source files of the stream are read from.
+    the source files of the stream are read from. ``read`` gives the bytes of a file,
+    named by its path inside the repository, when the files are not read from the
+    working tree but at a commit. The library runs no git, so the caller gives it.
+
+    :implements: SEG-SREQ-428
     """
 
     repository: str
     root: Path
+    read: Callable[[Path], bytes] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -832,12 +837,18 @@ class CSourceExtractor:
             raise ExtractorError(f"the Doxygen output defines {len(found)} members with this name")
         return found[0]
 
-    def _lines(self, files: dict[Path, list[bytes]], path: Path) -> list[bytes]:
+    def _lines(
+        self, files: dict[Path, list[bytes]], path: Path, placement: Placement
+    ) -> list[bytes]:
         """The lines of a file under the root, read once per pass."""
         if path not in files:
             try:
-                files[path] = split_lines(path.read_bytes())
-            except OSError as cause:
+                if placement.read is None:
+                    data = path.read_bytes()
+                else:
+                    data = placement.read(path.relative_to(placement.root.resolve()))
+                files[path] = split_lines(data)
+            except (OSError, SourceError) as cause:
                 raise ExtractorError(f"{path} cannot be read: {cause}") from cause
         return files[path]
 
@@ -917,7 +928,7 @@ class CSourceExtractor:
         }
         resolved = {name: _resolve(stream.placement.root, inside[name]) for name in paths}
         body_first, body_last = _body_span(location)
-        body_lines = self._lines(files, resolved["bodyfile"])
+        body_lines = self._lines(files, resolved["bodyfile"], stream.placement)
         _check_symbol(symbol, body_lines, body_first, "the body start")
 
         if stream.kind == _TEST_SPECIFICATION:
@@ -927,23 +938,23 @@ class CSourceExtractor:
                     f"the test is located at line {located} but its body starts at {body_first}"
                 )
             api_path = "file"
-            api_lines = self._lines(files, resolved["file"])
+            api_lines = self._lines(files, resolved["file"], stream.placement)
             _check_symbol(symbol, api_lines, located, "the located line")
             api_first, api_last = _spec_span(api_lines, located)
         elif kind == "define":
             located = _number(location, "line")
             api_path = "file"
-            api_lines = self._lines(files, resolved["file"])
+            api_lines = self._lines(files, resolved["file"], stream.placement)
             _check_symbol(symbol, api_lines, located, "the located line")
             api_first, api_last = _macro_api(api_lines, located)
         elif "declfile" in location:
             located = _number(location, "declline")
             api_path = "declfile"
-            api_lines = self._lines(files, resolved["declfile"])
+            api_lines = self._lines(files, resolved["declfile"], stream.placement)
             _check_symbol(symbol, api_lines, located, "the declaration line")
             _check_symbol(
                 symbol,
-                self._lines(files, resolved["file"]),
+                self._lines(files, resolved["file"], stream.placement),
                 _number(location, "line"),
                 "the located line",
             )

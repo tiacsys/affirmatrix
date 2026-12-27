@@ -70,6 +70,7 @@ class Summary:
     total: bool
     design_root: str
     run_bundles: tuple[str, ...] | None
+    documentation_builds: tuple[str, ...] | None
     findings: tuple[Mapping[str, object], ...]
     requirements: tuple[RequirementEntry, ...]
 
@@ -86,6 +87,9 @@ class Summary:
             "total": self.total,
             "designRoot": self.design_root,
             "runBundles": None if self.run_bundles is None else list(self.run_bundles),
+            "documentationBuilds": (
+                None if self.documentation_builds is None else list(self.documentation_builds)
+            ),
             "findings": [dict(finding) for finding in self.findings],
             "requirements": [
                 {
@@ -138,6 +142,7 @@ def summarize(stored: StoredPackage) -> Summary:
             )
         )
     bundles = manifest.get("runBundles")
+    builds = manifest.get("documentationBuilds")
     return Summary(
         snapshot_id=manifest["snapshotId"],
         requested_scope=tuple(manifest["requestedScope"]),
@@ -146,6 +151,7 @@ def summarize(stored: StoredPackage) -> Summary:
         total=manifest["total"],
         design_root=design["root"],
         run_bundles=None if bundles is None else tuple(bundles),
+        documentation_builds=None if builds is None else tuple(builds),
         findings=tuple(stored.report["diagnostics"]),
         requirements=tuple(entries),
     )

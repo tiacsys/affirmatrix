@@ -14,7 +14,14 @@ import argparse
 
 from affirmatrix import drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore, AffirmationStoreError
-from affirmatrix.cli import _extraction, _judgement, _outcome, _selector, _sync_summary
+from affirmatrix.cli import (
+    _builds,
+    _extraction,
+    _judgement,
+    _outcome,
+    _selector,
+    _sync_summary,
+)
 from affirmatrix.config import Config, ConfigError, checked_namespace
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.sources import SourceError
@@ -131,6 +138,8 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-382
     :implements: SEG-SREQ-383
     :implements: SEG-SREQ-398
+    :implements: SEG-SREQ-432
+    :implements: SEG-SREQ-433
 
     A current stream that cannot be built, and a record of it that the case
     refuses, stop the sync before any write, exit 2. The case stores no test
@@ -147,15 +156,20 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     case holds before this write. One line names each repository that has node
     records written without a revision.
 
+    When a documentation build was made with uncommitted changes, the sync warns and
+    the case keeps the name of the build. The name is written before the records and
+    taken away after a sync without such a build, so a stopped sync never leaves
+    records of such a build without the name.
+
     The output ends with the summary of :mod:`affirmatrix.cli._sync_summary`,
     after every record it names as removed. A refused sync prints none of it.
     """
     try:
-        current = _judgement.resolve_current(args.current, config)
+        current = _judgement.resolve_current(args, config)
     except _judgement.JudgementError as error:
         return _outcome.exit_for(_report_refusal(str(error), _outcome.INDETERMINATE))
     try:
-        derivation = drift.derive(recorded=store, current=current)
+        derivation = drift.derive(recorded=store, current=current.stream)
     except (graph.GraphError, drift.DriftError, SourceError) as error:
         return _outcome.exit_for(_report_refusal(str(error), _outcome.INDETERMINATE))
     evidence_nodes = taxonomy.evidence_node_kinds()
@@ -175,7 +189,9 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     doomed_edges = [edge for edge in recorded_edges if edge.kind in evidence_edges]
     doomed_edges += [edge for edge in vanished if edge.kind in strong]
     stamped = _extraction.stamp(
-        (node for node in derivation.nodes() if node.kind not in evidence_nodes), held, config
+        (node for node in derivation.nodes() if node.kind not in evidence_nodes),
+        held,
+        current.config,
     )
     written_edges = [edge for edge in derivation.edges() if edge.kind not in evidence_edges]
     summary = _sync_summary.summarize(
@@ -186,12 +202,22 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
         removed_nodes=doomed_nodes,
         removed_edges=doomed_edges,
     )
+    uncommitted = [build for build in current.builds if not build.clean]
+    if uncommitted:
+        store.record_uncommitted_builds(uncommitted)
     store.write_records(stamped.nodes, written_edges, demote=())
     _extraction.report(stamped.missing)
     for edge in vanished:
         if edge.kind not in strong | evidence_edges:
             print(f"vanished: {edge.from_id} -> {edge.to_id} ({edge.kind})")
     _remove_records(store, doomed_nodes, doomed_edges)
+    if not uncommitted:
+        store.record_uncommitted_builds(())
+    for build in uncommitted:
+        print(
+            f"warning: {_builds.uncommitted(build)}; proof generate refuses this case until a "
+            "sync from a build without uncommitted changes"
+        )
     for line in _sync_summary.text_lines(summary, args, store.root):
         print(line)
     return _outcome.exit_for(_outcome.POSITIVE)
@@ -295,8 +321,7 @@ def _producer_unreadable_reason(
     if config is None:
         return f"{store.root} has no configuration ('affirmatrix case init --namespace IRI')"
     try:
-        current = _judgement.resolve_current(args.current, config)
-        list(current.nodes())
+        list(_judgement.resolve_current(args, config).stream.nodes())
     except (_judgement.JudgementError, SourceError) as error:
         return str(error)
     return None

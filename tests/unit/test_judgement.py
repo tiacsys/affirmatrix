@@ -10,6 +10,7 @@ throughout and do not exercise discovery end to end.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import shutil
 import subprocess
@@ -137,9 +138,13 @@ def test_the_gates_revision_requires_an_explicit_value_when_unconfigured() -> No
         _judgement.resolve_gate_revision(case_configuration.repositories(), given=None)
 
 
+def _given(current: str | None) -> argparse.Namespace:
+    return argparse.Namespace(current=current)
+
+
 def test_resolve_current_requires_a_producer_when_neither_is_given() -> None:
     with pytest.raises(_judgement.JudgementError, match="no entry in 'records'"):
-        _judgement.resolve_current(None, case_configuration.repositories())
+        _judgement.resolve_current(_given(None), case_configuration.repositories())
 
 
 def test_resolve_current_with_a_directory_is_the_store_loader_despite_configured_readers(
@@ -148,7 +153,7 @@ def test_resolve_current_with_a_directory_is_the_store_loader_despite_configured
     from affirmatrix.sources.store import StoreLoader
 
     loaded = config.load(composed_config().parent)
-    source = _judgement.resolve_current(str(would_be_store_copy), loaded)
+    source = _judgement.resolve_current(_given(str(would_be_store_copy)), loaded).stream
     assert isinstance(source, StoreLoader)
     assert source.root == would_be_store_copy
 
@@ -159,7 +164,7 @@ def test_resolve_current_folds_a_missing_reader_export_into_a_judgement_error(
     path = composed_config(content=False)
     path.write_text(path.read_text(encoding="utf-8").replace("needs.json", "absent.json"))
     with pytest.raises(_judgement.JudgementError, match="cannot be read"):
-        _judgement.resolve_current(None, config.load(path.parent))
+        _judgement.resolve_current(_given(None), config.load(path.parent))
 
 
 def test_resolve_timestamp_defaults_to_now_and_is_timezone_aware() -> None:

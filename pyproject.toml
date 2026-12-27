@@ -60,6 +60,9 @@ packages = ["src/affirmatrix"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "build_records: compare every documentation build with the current commit, as in real life",
+]
 
 [tool.ruff]
 line-length = 100

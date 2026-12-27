@@ -115,7 +115,7 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     """
     try:
         runs, missing = _judgement.split_runs(args.current, config)
-        current = _judgement.resolve_current(args.current, config, runs=runs)
+        current = _judgement.resolve_current(args, config, runs=runs).stream
     except _judgement.JudgementError as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
@@ -192,7 +192,7 @@ def _current_or_case(
     args: argparse.Namespace, config: Config, store: AffirmationStore
 ) -> RecordSource:
     if args.current is not None:
-        return _judgement.resolve_current(args.current, config)
+        return _judgement.resolve_current(args, config).stream
     return store
 
 

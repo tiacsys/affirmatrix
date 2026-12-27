@@ -124,12 +124,19 @@ class ContentChanges:
         item = _Item(before=was.path, after=now.path)
         item.repositories = (was.repository, now.repository)
         try:
-            new = self._new(new_repository, Path(now.path))
+            new = self._present(now.repository, new_repository, Path(now.path))
         except _repository.RepositoryError as error:
             item.update(diff=None, error=f"{now.path}: {error}")
         else:
             item["diff"] = _difference(old, new, was.path, now.path, revision)
         return item
+
+    def _present(self, name: str, repository: Path, path: Path) -> bytes:
+        """The present file: at the commit of an accepted build, else in the working tree."""
+        commit = self._config.commits.get(name)
+        if commit is None:
+            return self._new(repository, path)
+        return self._old(repository, commit, path)
 
     def _location(self, repository: str) -> Path:
         location = self._config.repository(repository)

@@ -82,7 +82,8 @@ the safety manager makes the proof and verifies it
     ${snapshot}=    Evaluate    re.search(r'^snapshot: (\\S+)', $RESULT.stdout, re.M)[1]    modules=re
     Set Test Variable    ${PACKAGE}    ${snapshot}
     Commit All    ${CASE}    safety manager    Make the proof
-    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=runs/1-start    --affirmations
+    ${checks}=    Proof verification    ${PACKAGE}    --input    test-run=runs/1-start
+    ...    --input    docs-build=generated    --affirmations
     Set Test Variable    ${CHECKS}    ${checks}
     Set Test Variable    ${VERIFIED}    ${RESULT.rc}
 
@@ -90,7 +91,7 @@ affirmatrix confirms the proof
     Should Be Equal As Integers    ${VERIFIED}    0
     The statuses of the checks should be    ${CHECKS}
     ...    root=passed    identity=passed    agreement=passed    unblocked=passed
-    ...    affirmations=passed    bundle-digests=passed    design-guard=passed
+    ...    affirmations=passed    build-digests=passed    bundle-digests=passed    design-guard=passed
     ...    rebuilt-evidence=passed    snapshot-id=passed    sibling-digests=not made
 
 the safety manager looks at the history of the case
@@ -108,3 +109,46 @@ they see who made each change
     ...    Test Engineer: Affirm as test engineer
     ...    Safety Manager: Make the proof
     Lists Should Be Equal    ${changes}    ${expected}
+
+# ---- an old documentation build ----------------------------------------------------
+
+the limit is lowered to 85 °C, and the documentation build is from before this change
+    [Documentation]    The project has the commit that lowers the limit. The folder of the
+    ...    documentation build still holds the build from the commit before.
+    The case of the first state, with every link affirmed
+    ${old}=    Git    ${HEATER}    safety manager    rev-parse    HEAD
+    Copy Directory    ${WORKSPACE}${/}generated    ${WORKSPACE}${/}old-build
+    Bring the example to state 2-limit-lowered
+    Remove Directory    ${WORKSPACE}${/}generated    recursive=True
+    Move Directory    ${WORKSPACE}${/}old-build    ${WORKSPACE}${/}generated
+    ${new}=    Git    ${HEATER}    safety manager    rev-parse    HEAD
+    Should Not Be Equal    ${old}    ${new}
+    Set Test Variable    ${OF THE BUILD}    ${old}
+    Set Test Variable    ${OF THE PROJECT}    ${new}
+    ${before}=    Files below    ${CASE}
+    Set Test Variable    ${BEFORE}    ${before}
+
+the safety manager brings the documentation build into the case
+    Affirmatrix    case    sync
+    Show the output
+
+affirmatrix refuses it, and names the revision of the build and the current revision
+    Exit Status Should Be    2
+    Should Contain    ${RESULT.stdout}${RESULT.stderr}    ${OF THE BUILD}
+    Should Contain    ${RESULT.stdout}${RESULT.stderr}    ${OF THE PROJECT}
+
+affirmatrix leaves the case as it was
+    ${after}=    Files below    ${CASE}
+    Files should be the same    ${BEFORE}    ${after}
+
+the safety manager decides to use the old build all the same
+    Affirmatrix    case    sync    --accept-build    docs-build
+    Show the output
+    Exit Status Should Be    0
+
+affirmatrix records the old limit, and the revision of the build beside it
+    ${node}=    Ask for JSON    node    show    WH-REQ-1    --accept-build    docs-build
+    Exit Status Should Be    0
+    ${hash}=    Set Variable    ${node}[hashes][0]
+    Should Contain    ${hash}[content]    90
+    Should Be Equal    ${hash}[recordedRevision]    ${OF THE BUILD}
