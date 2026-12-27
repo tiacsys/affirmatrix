@@ -22,7 +22,7 @@ LOCATORS: dict[str, dict[str, Any]] = {
         "input": "docs",
         "export": "needs/requirements.json",
         "types": ["req"],
-        "source": "reqs",
+        "source-folder": "reqs",
     },
     "test-specifications": {
         "input": "docs",

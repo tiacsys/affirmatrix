@@ -65,7 +65,7 @@ def requirements_block(**keys: Any) -> dict[str, Any]:
     block: dict[str, Any] = {
         "export": str(REQUIREMENTS_EXPORT),
         KEY_TYPES: ["req"],
-        "source": str(REPOS / "docs" / "reqs"),
+        "source-folder": str(REPOS / "docs" / "reqs"),
     }
     block.update(keys)
     return block

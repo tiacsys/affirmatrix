@@ -193,7 +193,7 @@ def _requirements_reader(config: Config, locator: RequirementsLocator) -> Requir
         export=_required_location(config, locator.input) / locator.export,
         types=locator.types,
         repository=config.inputs[locator.input].repository,
-        source_directory=None if locator.source is None else Path(locator.source),
+        source_directory=None if locator.source_folder is None else Path(locator.source_folder),
         source_map=(
             None
             if source_map is None

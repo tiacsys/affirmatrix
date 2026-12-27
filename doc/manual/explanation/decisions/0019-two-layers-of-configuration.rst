@@ -58,15 +58,15 @@ replace ``producer`` and ``repositories``.
    roles: [requirements engineer, software maintainer, test engineer]
    inputs:
      water-heater: { kind: repository }
-     docs:         { kind: docs-build, built-from: water-heater }
+     docs-build:   { kind: docs-build, built-from: water-heater }
      checks:       { kind: verification-run, tested: water-heater }
    locators:
      requirements:
-       - { input: docs, export: needs.json, types: [need, requirement], source: doc }
+       - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
      implementations:
-       - { input: docs, export: needs.json, types: [impl], doxygen: xml }
+       - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
      test-specifications:
-       - { input: docs, export: needs.json, types: [test_case], doxygen: xml }
+       - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
      test-outcomes:
        - { input: checks }
 
@@ -80,7 +80,7 @@ command writes the file with one open entry for each declared input.
    :caption: case/affirmatrix.local.yaml
 
    water-heater: ../water-heater
-   docs: ../build/docs
+   docs-build: ../build/docs
    checks:
 
 **A missing location is an error only when a command needs that input.** A name that

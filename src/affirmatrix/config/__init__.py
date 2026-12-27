@@ -14,21 +14,21 @@ machine, and nothing else. The case ignores it.
    roles: [requirements engineer, software maintainer, test engineer]
    inputs:
      water-heater: { kind: repository }
-     docs: { kind: docs-build, built-from: water-heater }
+     docs-build: { kind: docs-build, built-from: water-heater }
      checks: { kind: verification-run, tested: water-heater }
    locators:
      requirements:
-       - { input: docs, export: needs.json, types: [need, requirement], source: doc }
+       - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
      implementations:
-       - { input: docs, export: needs.json, types: [impl], doxygen: xml }
+       - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
      test-specifications:
-       - { input: docs, export: needs.json, types: [test_case], doxygen: xml }
+       - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
      test-outcomes:
        - { input: checks }
 
-A path in the project layer (``export``, ``doxygen``, ``source`` and the values of
+A path in the project layer (``export``, ``doxygen``, ``source-folder`` and the values of
 ``source-map``) lies inside an input: ``export`` and ``doxygen`` inside the
-documentation build, ``source`` and ``source-map`` inside the repository that the
+documentation build, ``source-folder`` and ``source-map`` inside the repository that the
 build was built from. An absolute path there, or one that leaves the input, is
 refused. A path of the local layer starts at the folder of that file.
 
@@ -123,8 +123,8 @@ class RequirementsLocator:
     """Where Requirements come from: a need export inside a documentation build.
 
     ``types`` are the need types treated as Requirements. Exactly one of
-    ``source`` and ``source_map`` is set, both inside the repository the build was
-    built from: ``source`` is the directory against which a need's docname and
+    ``source_folder`` and ``source_map`` is set, both inside the repository the build was
+    built from: ``source_folder`` is the directory against which a need's docname and
     doctype resolve to a source file, and ``source_map`` maps a docname to its
     source file. ``parent_field`` is the need field that holds the parent links.
     """
@@ -132,7 +132,7 @@ class RequirementsLocator:
     input: str
     export: str
     types: frozenset[str]
-    source: str | None = None
+    source_folder: str | None = None
     source_map: Mapping[str, str] | None = None
     parent_field: str = DEFAULT_PARENT_FIELD
 
@@ -184,13 +184,13 @@ class Locators:
 class RequirementsInputs:
     """A :class:`RequirementsLocator` with its export located on this machine.
 
-    ``source`` and ``source_map`` stay relative to the repository, because an
+    ``source_folder`` and ``source_map`` stay relative to the repository, because an
     anchor's path is repository-relative.
     """
 
     export: Path
     types: frozenset[str]
-    source: Path | None = None
+    source_folder: Path | None = None
     parent_field: str = DEFAULT_PARENT_FIELD
     source_map: Mapping[str, Path] | None = None
 
@@ -281,7 +281,7 @@ class Config:
 
 _TOP_KEYS = ("schema-version", "namespace", "roles", "inputs", "locators")
 _LOCATOR_KEYS = ("requirements", "implementations", "test-specifications", "test-outcomes")
-_REQUIREMENTS_KEYS = ("input", "export", "types", "source", "source-map", "parent-field")
+_REQUIREMENTS_KEYS = ("input", "export", "types", "source-folder", "source-map", "parent-field")
 _SPECIFICATIONS_KEYS = ("input", "export", "doxygen", "types", "doxygen-prefix", "path-root")
 _IMPLEMENTATIONS_KEYS = (*_SPECIFICATIONS_KEYS, "need-ids")
 _OUTCOMES_KEYS = ("input",)
@@ -535,15 +535,17 @@ def _requirements_locator(
     types = _optional_types(entry, where)
     if types is None:
         raise ConfigError(f"'{where}.types' is required")
-    has_source = entry.get("source") is not None
+    has_source = entry.get("source-folder") is not None
     has_map = entry.get("source-map") is not None
     if has_source == has_map:
-        raise ConfigError(f"exactly one of '{where}.source' and '{where}.source-map' is required")
+        raise ConfigError(
+            f"exactly one of '{where}.source-folder' and '{where}.source-map' is required"
+        )
     return RequirementsLocator(
         input=name,
         export=_inner_path(entry, where, "export"),
         types=types,
-        source=_inner_path(entry, where, "source") if has_source else None,
+        source_folder=_inner_path(entry, where, "source-folder") if has_source else None,
         source_map=_source_map(entry, where) if has_map else None,
         parent_field=_parent_field(entry, where),
     )

@@ -380,7 +380,7 @@ def build_shapes(tmp_path: Path, *, held_paths: bool) -> Shapes:
             "docs/beta": str(requirements / "reqs" / "beta.sdoc"),
         }
     else:
-        block["source"] = str(requirements / "reqs")
+        block["source-folder"] = str(requirements / "reqs")
     case_root = tmp_path / "shapes-case"
     config_path = case_configuration.write(
         case_root,

@@ -42,16 +42,16 @@ writes a run bundle.
 
    inputs:
      water-heater: { kind: repository }
-     docs: { kind: docs-build, built-from: water-heater }
+     docs-build: { kind: docs-build, built-from: water-heater }
      checks: { kind: verification-run, tested: water-heater }
 
    locators:
      requirements:
-       - { input: docs, export: needs.json, types: [need, requirement], source: doc }
+       - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
      implementations:
-       - { input: docs, export: needs.json, types: [impl], doxygen: xml }
+       - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
      test-specifications:
-       - { input: docs, export: needs.json, types: [test_case], doxygen: xml }
+       - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
      test-outcomes:
        - { input: checks }
 
@@ -59,7 +59,7 @@ writes a run bundle.
    :caption: case/affirmatrix.local.yaml
 
    water-heater: ../water-heater
-   docs: ../build/docs
+   docs-build: ../build/docs
    checks:
 
 The run ``checks`` has no location in this file. The commands that need it get
@@ -155,7 +155,7 @@ does not lead out of it (:need:`SEG-SREQ-410`).
    * - ``types``
      - Yes
      - The need types that are requirements
-   * - ``source``
+   * - ``source-folder``
      - One of the two
      - The source folder of the documentation, as a path in the repository
    * - ``source-map``

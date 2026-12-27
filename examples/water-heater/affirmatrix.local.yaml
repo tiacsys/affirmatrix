@@ -1,7 +1,7 @@
 # Where the inputs of this case lie on this machine. Do not commit this file.
 # A relative path starts at the folder of this file.
 water-heater: ../water-heater
-docs: ../generated
+docs-build: ../generated
 # Each state has a run of its own. Name it on the command line:
 #   --input test-run=runs/1-start
 test-run:

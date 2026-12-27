@@ -443,8 +443,10 @@ class World:
             self.root,
             requirements=support.requirements_block(
                 export=str(self.requirement_export),
-                source=str(directories["requirements"] / "reqs"),
-                **{support.KEY_REPOSITORY: called["requirements"]},
+                **{
+                    "source-folder": str(directories["requirements"] / "reqs"),
+                    support.KEY_REPOSITORY: called["requirements"],
+                },
             ),
             specifications=support.specifications_block(
                 export=str(self.specification_export),

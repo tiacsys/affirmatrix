@@ -77,7 +77,7 @@ def test_the_source_map_is_carried(tmp_path: Path) -> None:
     """
     mapped = {"docs/alpha": "reqs/alpha.sdoc", "docs/beta": "reqs/beta.sdoc"}
     locator = locators.load(
-        tmp_path, "requirements", without=("source",), **{support.KEY_MAP: mapped}
+        tmp_path, "requirements", without=("source-folder",), **{support.KEY_MAP: mapped}
     )
     assert dict(support.attribute(locator, support.ATTR_MAP)) == mapped
 
@@ -95,8 +95,8 @@ def test_a_source_directory_and_a_source_map_exclude_each_other(tmp_path: Path) 
     """
     mapped = {support.KEY_MAP: {"docs/alpha": "reqs/alpha.sdoc"}}
     assert locators.load(tmp_path / "directory", "requirements")
-    assert locators.load(tmp_path / "map", "requirements", without=("source",), **mapped)
+    assert locators.load(tmp_path / "map", "requirements", without=("source-folder",), **mapped)
     with pytest.raises(config.ConfigError):
         locators.load(tmp_path / "both", "requirements", **mapped)
     with pytest.raises(config.ConfigError):
-        locators.load(tmp_path / "neither", "requirements", without=("source",))
+        locators.load(tmp_path / "neither", "requirements", without=("source-folder",))

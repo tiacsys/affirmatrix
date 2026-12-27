@@ -82,7 +82,7 @@ def test_a_requirement_is_anchored_at_its_mapped_source_file(tmp_path: Path) -> 
     :test-id: SEG-TS-162
     """
     base = support.requirements_block()
-    mapped = support.without(base, "source")
+    mapped = support.without(base, "source-folder")
     mapped[support.KEY_MAP] = support.SOURCE_MAP
     nodes, _ = support.records(
         support.configuration(
@@ -119,7 +119,7 @@ def test_a_docname_the_source_map_does_not_cover_is_refused(tmp_path: Path) -> N
         needs["R-3"]["docname"] = "docs/epsilon"
 
     export = support.variant(tmp_path, support.REQUIREMENTS_EXPORT, move, "uncovered")
-    block = support.without(support.requirements_block(export=str(export)), "source")
+    block = support.without(support.requirements_block(export=str(export)), "source-folder")
     block[support.KEY_MAP] = support.SOURCE_MAP
     path = support.configuration(tmp_path, requirements=block, default_repository="docs")
     with pytest.raises(SourceError) as caught:

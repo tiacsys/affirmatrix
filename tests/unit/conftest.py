@@ -58,7 +58,9 @@ def composed_config(tmp_path: Path) -> Callable[..., Path]:
             block["requirements"] = {
                 "export": str(evidence / "needs" / "requirement-specification" / "needs.json"),
                 "types": ["requirement", "top_requirement"],
-                "source": str(source or evidence / "sources" / "doc" / "requirement-specification"),
+                "source-folder": str(
+                    source or evidence / "sources" / "doc" / "requirement-specification"
+                ),
             }
         if content:
             block["specifications"] = {

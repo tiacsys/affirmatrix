@@ -199,7 +199,7 @@ The locators
 The project layer has one list of locators for each kind of record:
 ``requirements``, ``implementations``, ``test-specifications`` and
 ``test-outcomes``. A path of a locator lies inside an input. ``export`` and
-``doxygen`` lie inside the documentation build. ``source`` and the values of
+``doxygen`` lie inside the documentation build. ``source-folder`` and the values of
 ``source-map`` lie inside the repository that the build was built from. The
 Doxygen path prefix and the path root are text.
 
@@ -365,7 +365,7 @@ then stops the run instead of being dropped.
 * In an input: ``kind``, and ``built-from`` for a documentation build or
   ``tested`` for a verification run.
 * In a locator of ``requirements``: ``input``, ``export``, ``types``,
-  ``source``, ``source-map`` and ``parent-field``.
+  ``source-folder``, ``source-map`` and ``parent-field``.
 * In a locator of ``test-specifications`` or ``implementations``: ``input``,
   ``export``, ``doxygen``, ``types``, ``doxygen-prefix`` and ``path-root``; and
   ``need-ids`` for ``implementations`` only.
