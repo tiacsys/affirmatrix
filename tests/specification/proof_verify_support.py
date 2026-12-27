@@ -5,7 +5,7 @@ helpers: a package the generator writes over the frozen evidence, a private
 copy of it, the tampers that change one thing in a copy, an independent
 recomputation of the design root, and a reader of the report of ``proof verify``.
 
-The root recipe here is the one of the tutorial on verifying a proof, written a
+The root recipe here is the one of samples/generate_package.py, written a
 second time so that a test never asks the tool for the value it checks.
 
 The tests call the library as ``affirmatrix.proof.verify(package, config=...,
@@ -146,7 +146,7 @@ def edit(package: Path, document: str, change: Callable[[dict], None]) -> None:
 
 
 def independent_root(package: Path) -> str:
-    """The design root by the recipe of the tutorial: nothing but the design consistency proof."""
+    """The design root by the public recipe: nothing but the design consistency proof."""
     proof = read(package, "design_consistency_proof")
     metadata = json.dumps(
         {"scope": proof["scope"], "revision": proof["revision"]},
