@@ -19,9 +19,34 @@ migration step, and its verdicts do not depend on them.
    :id: SEG-SREQ-070
    :refines: SEG-SREQ-069
 
-   The command-line interface shall have case init create a case's layout
-   and schema set, succeeding without altering either when the case root
-   it is given already carries them.
+   The command-line interface shall have case init create a case's
+   layout, schema set and project layer, succeeding without altering any
+   of them when the case root it is given already carries them.
+
+.. sreq:: case init writes the namespace it is given
+   :id: SEG-SREQ-412
+   :refines: SEG-SREQ-070, SEG-UN-010
+
+   When case init creates a project layer, the command-line interface
+   shall write the namespace that the operator gives into it or, if none
+   is given, refuse and exit with status 2, a request it could not
+   judge.
+
+.. sreq:: case init never changes the namespace of a case
+   :id: SEG-SREQ-414
+   :refines: SEG-SREQ-070, SEG-UN-010
+
+   If case init is given a namespace other than the one that the project
+   layer states, then the command-line interface shall change nothing
+   and exit with status 2, a request it could not judge.
+
+.. sreq:: A new case does not record the local layer
+   :id: SEG-SREQ-415
+   :refines: SEG-SREQ-070, SEG-UN-088
+
+   The command-line interface shall have case init and config locate
+   make git ignore the local layer in the repository of the case, and
+   keep every other rule of the ignore file.
 
 .. sreq:: case check reports a case's five judgements
    :id: SEG-SREQ-071
@@ -29,8 +54,8 @@ migration step, and its verdicts do not depend on them.
 
    The command-line interface shall have case check report the case's
    layout, its schema set — naming any schema missing rather than
-   supplying one — its record counts, whether its configuration was found
-   or defaults were used, and whether its producer is readable.
+   supplying one — its record counts, the files of its configuration, and
+   whether its configured inputs are readable.
 
 .. sreq:: case sync writes the derived stream
    :id: SEG-SREQ-072
@@ -124,7 +149,7 @@ an affirmation be accepted for it.
    When case sync has written the derived stream, the command-line interface
    shall state how many affirmable edges the case holds and, if there is at
    least one, the command that lists them, with the options that select the
-   same configuration, case and producer.
+   same case and the same inputs.
 
 .. sreq:: case sync prints its counts after the removals
    :id: SEG-SREQ-398
@@ -137,9 +162,9 @@ an affirmation be accepted for it.
    :id: SEG-SREQ-399
    :refines: SEG-SREQ-072, SEG-UN-005
 
-   When case sync has written the derived stream, the command-line interface
-   shall name the configuration file it used, or state that it used the
-   defaults.
+   When case sync has written the derived stream, the command-line
+   interface shall name the project layer it used and, where it exists,
+   the local layer.
 
 .. sreq:: case remove takes only what its selector names
    :id: SEG-SREQ-075
@@ -156,10 +181,10 @@ an affirmation be accepted for it.
    a case's schema copy, rendering the differences the affirmation store
    reports.
 
-.. sreq:: case check says why a producer cannot be read
+.. sreq:: case check says why the inputs cannot be read
    :id: SEG-SREQ-290
    :refines: SEG-SREQ-069, SEG-UN-006, SEG-UN-010
 
-   If the producer cannot be read, then the command-line interface shall
+   If the configured inputs cannot be read, then the command-line interface shall
    have case check report the reason the library gave, in the
    human-readable and in the machine-readable rendering.

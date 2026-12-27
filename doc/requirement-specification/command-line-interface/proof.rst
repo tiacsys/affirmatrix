@@ -117,12 +117,13 @@ The verbs that ask the gate, generate a package, and show or verify one.
    The command-line interface shall have proof verify report each check by
    name as passed, failed or not judged, and name each check it did not make.
 
-.. sreq:: Bundles are named at invocation for verification
+.. sreq:: Runs are named at invocation for verification
    :id: SEG-SREQ-257
    :refines: SEG-SREQ-255, SEG-UN-093
 
-   Where an invocation of proof verify names run bundles, the command-line
-   interface shall give exactly those run bundles to the proof verifier.
+   Where an invocation of proof verify gives the locations of
+   verification runs, the command-line interface shall give exactly
+   those runs to the proof verifier.
 
 .. sreq:: Affirmations are checked on request
    :id: SEG-SREQ-258
@@ -175,7 +176,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
    Where an invocation of proof show or proof verify names an evidence
    package by the path of its directory, the command-line interface shall
-   read that package whether or not a configuration file or a case exists.
+   read that package whether or not a configuration or a case exists.
 
 .. sreq:: An unreadable package cannot be judged
    :id: SEG-SREQ-254

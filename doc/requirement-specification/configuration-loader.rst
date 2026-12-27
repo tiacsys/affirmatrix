@@ -2,39 +2,32 @@ Configuration Loader
 =====================
 
 The configuration loader is the one seam between where content lives and
-everything that reads it: the case root, the map from a repository name to its
-path, and which of those repositories carries the revision a package's
-readiness is judged against. It reads one file by default and needs none at
-all, because every parameter it carries has a default; a value given by its
-caller always wins over the file's own. Nothing it carries reaches a hash —
-source topology changes what the tool reads, never what the tool proves. A
-relative path in the file means the same thing from any working directory.
-What describes a case itself, rather than one run of the tool over it, is
-carried elsewhere and is no part of this component's own.
+everything that reads it. The configuration belongs to a case and has two
+layers, and each layer is one file in the case root. The **project layer**,
+``affirmatrix.yaml``, holds the decisions of the project: the namespace, the
+roles, the inputs by name and kind, and the locators. A locator says which
+input a kind of record comes from, and where in that input. The **local
+layer**, ``affirmatrix.local.yaml``, holds the location of each input on one
+machine, and nothing else. The case does not record it.
 
-.. sreq:: Configuration supplies the command line's source topology and defaults
+Nothing that the loader carries reaches a hash. It changes what the tool
+reads, never what the tool proves. The loader opens no input.
+
+.. sreq:: Configuration supplies the command line's source topology
    :id: SEG-SREQ-117
    :refines: SEG-SYS-010, SEG-UN-001, SEG-UN-002
 
    The configuration loader shall supply the command-line interface with
-   every value describing where source content and its history live and
-   how the command line's own defaults are drawn, so no such value must be
-   given on every invocation.
+   every value describing where source content and its history live, so
+   no such value must be given on every invocation.
 
-.. sreq:: Configuration is read from one file
+.. sreq:: Configuration is read from the case
    :id: SEG-SREQ-118
-   :refines: SEG-SREQ-117
+   :refines: SEG-SREQ-117, SEG-UN-001
 
-   The configuration loader shall read its configuration from a file given
-   by its caller, or from ./affirmatrix.yaml when none is given.
-
-.. sreq:: Every parameter defaults when the file is absent
-   :id: SEG-SREQ-119
-   :refines: SEG-SREQ-117
-
-   While the file it would read does not exist, the configuration loader
-   shall supply a default value for every parameter it carries rather than
-   refuse.
+   The configuration loader shall read the configuration of a case from
+   the file affirmatrix.yaml in the case root and, where it exists, from
+   the file affirmatrix.local.yaml in the case root.
 
 .. sreq:: The case root defaults to ./case
    :id: SEG-SREQ-120
@@ -43,28 +36,29 @@ carried elsewhere and is no part of this component's own.
    While the case root is not given, the configuration loader shall
    default it to ./case.
 
-.. sreq:: A name absent from the repository map resolves to no repository
+.. sreq:: A case without a project layer is refused
+   :id: SEG-SREQ-400
+   :refines: SEG-SREQ-117, SEG-UN-010
+
+   If the case root holds no project layer, then the configuration
+   loader shall refuse the case, naming the case root and the command
+   that creates the project layer.
+
+.. sreq:: A name that is no located repository resolves to no repository
    :id: SEG-SREQ-121
    :refines: SEG-SREQ-117
 
-   Where a content anchor names a repository absent from the configuration
-   loader's repository map, the configuration loader shall resolve that
-   anchor to no repository.
+   Where a content anchor names a repository that the project layer does
+   not declare or that has no location, the configuration loader shall
+   resolve that anchor to no repository.
 
-.. sreq:: One configured repository is the implementation repository
+.. sreq:: The repository that a run tested is carried
    :id: SEG-SREQ-122
    :refines: SEG-SREQ-117
 
-   The configuration loader shall carry the name of the repository whose
-   revision the proof gate compares every test outcome's recorded revision
-   against.
-
-.. sreq:: The producer supplying the current stream is configured
-   :id: SEG-SREQ-123
-   :refines: SEG-SREQ-117, SEG-UN-003
-
-   The configuration loader shall carry the location of the producer that
-   supplies the current stream.
+   The configuration loader shall carry, for each verification run, the
+   name of the repository whose revision the proof gate compares the
+   recorded revision of each of its test outcomes against.
 
 .. sreq:: An optional role vocabulary narrows accepted roles
    :id: SEG-SREQ-124
@@ -74,12 +68,12 @@ carried elsewhere and is no part of this component's own.
    carry it as the set of roles the command-line interface accepts for an
    affirmation.
 
-.. sreq:: A caller's value overrides the file's
+.. sreq:: A caller's location overrides the local layer's
    :id: SEG-SREQ-125
    :refines: SEG-SREQ-117, SEG-UN-088
 
-   The configuration loader shall prefer a value given by its caller over
-   the corresponding value in its file.
+   The configuration loader shall prefer a location given by its caller
+   over the location of the same input in the local layer.
 
 .. sreq:: No configured value enters a hash
    :id: SEG-SREQ-126
@@ -89,51 +83,135 @@ carried elsewhere and is no part of this component's own.
    computation of a content hash, a node hash, an edge hash, or a design
    root.
 
-.. sreq:: A relative path resolves against the file's directory
+.. sreq:: A relative location resolves against the case root
    :id: SEG-SREQ-135
    :refines: SEG-SREQ-117, SEG-UN-088
 
-   Where the configuration file gives a relative path, the configuration
-   loader shall resolve that path against the directory that holds the
-   file.
+   Where the local layer gives a relative path, the configuration loader
+   shall resolve that path against the directory that holds the local
+   layer.
 
-The producer
+The namespace
+-------------
+
+Each identifier in the records of a case starts with the namespace. A project
+states its own, so that the identifiers of two projects never meet.
+
+.. sreq:: The project layer states the namespace
+   :id: SEG-SREQ-401
+   :refines: SEG-SREQ-117
+
+   If the project layer gives no namespace, then the configuration
+   loader shall refuse the configuration, naming the key.
+
+.. sreq:: A namespace that no identifier can start with is refused
+   :id: SEG-SREQ-402
+   :refines: SEG-SREQ-401
+
+   If the namespace is not an absolute address with a scheme and a host,
+   or holds a query or a fragment, then the configuration loader shall
+   refuse the namespace, naming it.
+
+The inputs
+----------
+
+An input has a name and a kind. A ``repository`` holds the sources. A
+``docs-build`` is the output of a documentation build, and ``built-from`` names
+the repository of its sources. A ``verification-run`` is the output of a test
+run, and ``tested`` names the repository whose code it ran. The kind
+``safety-bom`` is reserved for the case of a supplier and cannot be read yet.
+
+.. sreq:: The declared inputs are carried
+   :id: SEG-SREQ-403
+   :refines: SEG-SREQ-117, SEG-UN-002, SEG-UN-089
+
+   The configuration loader shall carry the name and the kind of each
+   input that the project layer declares and, for a documentation build
+   and a verification run, the name of the repository behind it.
+
+.. sreq:: An input that is not well formed is refused
+   :id: SEG-SREQ-404
+   :refines: SEG-SREQ-403
+
+   If an input has a kind that the configuration loader cannot read, or
+   a name that holds a character other than a letter, a digit, a full
+   stop, an underscore or a hyphen, then the configuration loader shall
+   refuse the configuration, naming the input.
+
+.. sreq:: The repository behind an input is a declared repository
+   :id: SEG-SREQ-405
+   :refines: SEG-SREQ-403
+
+   If a documentation build or a verification run names no repository,
+   or names one that is not a declared input of the kind repository,
+   then the configuration loader shall refuse the configuration, naming
+   the input.
+
+.. sreq:: The local layer gives locations only
+   :id: SEG-SREQ-407
+   :refines: SEG-SREQ-403, SEG-UN-088
+
+   If the local layer, or the caller, gives a location for a name that
+   the project layer does not declare, then the configuration loader
+   shall refuse the configuration, naming that name and the declared
+   inputs.
+
+.. sreq:: An open entry of the local layer gives no location
+   :id: SEG-SREQ-408
+   :refines: SEG-SREQ-407, SEG-UN-088
+
+   While an entry of the local layer is null, the configuration loader
+   shall treat the location of that input as not given.
+
+.. sreq:: An input without a location is not an error of the configuration
+   :id: SEG-SREQ-409
+   :refines: SEG-SREQ-403, SEG-UN-089
+
+   Where a declared input has no location, the configuration loader
+   shall supply the configuration and carry that the input has no
+   location.
+
+The locators
 ------------
 
-The extraction adapters read a producer's exports and Doxygen output. The
-command line names the run bundles; the configuration names none. The
-configuration loader carries where each of those inputs lives and
-which repository their anchors name; every path is resolved as any other path
-in the file is.
+The project layer has one list of locators for each kind of record:
+``requirements``, ``implementations``, ``test-specifications`` and
+``test-outcomes``. A path of a locator lies inside an input. ``export`` and
+``doxygen`` lie inside the documentation build. ``source`` and the values of
+``source-map`` lie inside the repository that the build was built from. The
+Doxygen path prefix and the path root are text.
 
-A reader may name a repository of its own. A reader that names none uses the
-default repository. The Doxygen path prefix is text, not a path: the loader
-does not resolve it against the file's directory. The values of the source
-map follow the same rule as every other relative path in the file
-(SEG-SREQ-135).
-
-.. sreq:: The configuration loader carries where the producer's inputs are
+.. sreq:: The configuration loader carries where each kind of record comes from
    :id: SEG-SREQ-191
    :refines: SEG-SREQ-117, SEG-UN-003
 
-   The configuration loader shall carry, for each stream of records the
-   producer supplies other than test outcomes, the locations of the inputs
-   that stream is read from.
+   The configuration loader shall carry, for each kind of record, the
+   inputs that records of that kind are read from, in the order of the
+   project layer.
 
-.. sreq:: The default repository is named
-   :id: SEG-SREQ-192
+.. sreq:: A locator names a declared input of the right kind
+   :id: SEG-SREQ-406
    :refines: SEG-SREQ-191
 
-   The configuration loader shall carry the name of the repository against
-   which the anchors and paths of every reader without a repository of its
-   own are resolved.
+   If a locator names an input that the project layer does not declare,
+   or one whose kind cannot supply the records of that locator, then the
+   configuration loader shall refuse the configuration, naming the
+   locator and the input.
+
+.. sreq:: A path of a locator stays inside its input
+   :id: SEG-SREQ-410
+   :refines: SEG-SREQ-191, SEG-UN-088
+
+   If a path of a locator is absolute or leads out of its input, then
+   the configuration loader shall refuse the configuration, naming the
+   locator and the path.
 
 .. sreq:: The requirement export's location is carried
    :id: SEG-SREQ-193
    :refines: SEG-SREQ-191
 
-   The configuration loader shall carry the location of the requirement
-   export the requirements reader reads.
+   The configuration loader shall carry the path of the requirement export
+   inside the documentation build that the requirements reader reads.
 
 .. sreq:: The Requirement types are carried
    :id: SEG-SREQ-194
@@ -146,32 +224,25 @@ map follow the same rule as every other relative path in the file
    :id: SEG-SREQ-195
    :refines: SEG-SREQ-191
 
-   The configuration loader shall carry the location of the test-case
-   export and of the Doxygen output that the content extractor reads for
-   test specifications.
+   The configuration loader shall carry the paths of the test-case export
+   and of the Doxygen output inside the documentation build that the content
+   extractor reads for test specifications.
 
 .. sreq:: The implementation inputs are carried
    :id: SEG-SREQ-196
    :refines: SEG-SREQ-191
 
-   The configuration loader shall carry the location of the implementation
-   export and of the Doxygen output that the content extractor reads for
-   implementations.
+   The configuration loader shall carry the paths of the implementation
+   export and of the Doxygen output inside the documentation build that the
+   content extractor reads for implementations.
 
 .. sreq:: The requirement source directory is carried
    :id: SEG-SREQ-198
    :refines: SEG-SREQ-191
 
    Where the configuration names a source directory for the requirements
-   reader, the configuration loader shall carry its location, against
+   reader, the configuration loader shall carry its path, against
    which a need's docname and doctype resolve to the source file.
-
-.. sreq:: A configuration that names a run is refused
-   :id: SEG-SREQ-234
-   :refines: SEG-SREQ-191
-
-   If the configuration names a run, then the configuration loader shall
-   refuse the configuration.
 
 .. sreq:: The parent-link field is carried
    :id: SEG-SREQ-284
@@ -187,13 +258,6 @@ map follow the same rule as every other relative path in the file
    The configuration loader shall carry, for the test-case export and for
    the implementation export, the need types the content extractor treats
    as test cases and as implementations.
-
-.. sreq:: A reader may name its own repository
-   :id: SEG-SREQ-286
-   :refines: SEG-SREQ-191
-
-   Where the configuration names a repository for a reader, the
-   configuration loader shall carry that name for that reader.
 
 .. sreq:: The Doxygen path prefix is carried
    :id: SEG-SREQ-287
@@ -271,25 +335,24 @@ map follow the same rule as every other relative path in the file
 The names of the keys
 ---------------------
 
-A specification block or an implementation block may carry ``path-root``.
-It is the directory inside the repository that the content extractor puts
-in front of each Doxygen path after the prefix is removed. It is text and
-is not resolved against the directory of the file, like ``doxygen-prefix``.
-A trailing separator is optional. An implementation block may also carry
-``need-ids``, the list of need identifiers that narrows the implementation
-needs. A key whose value is empty (``types:`` with nothing after it) is the
-same as a key that is not given.
+The loader knows the keys below and refuses every other key. A mistyped key
+then stops the run instead of being dropped.
 
-The loader knows the keys below and refuses every other key. At the top of
-the file: ``case``, ``implementation``, ``repositories``, ``roles`` and
-``producer``. In ``producer``: ``root``, ``repository``, ``requirements``,
-``specifications`` and ``implementations``. In ``requirements``: ``export``,
-``types``, ``source``, ``source-map``, ``parent-field`` and ``repository``.
-In ``specifications`` and ``implementations``: ``export``, ``doxygen``,
-``types``, ``doxygen-prefix``, ``path-root`` and ``repository``; and
-``need-ids`` in ``implementations`` only. A mistyped key then stops the run
-instead of being dropped. A key at the top of the file is refused naming the
-key, because the top of the file is no block.
+* At the top of the project layer: ``namespace``, ``roles``, ``inputs`` and
+  ``locators``.
+* In an input: ``kind``, and ``built-from`` for a documentation build or
+  ``tested`` for a verification run.
+* In a locator of ``requirements``: ``input``, ``export``, ``types``,
+  ``source``, ``source-map`` and ``parent-field``.
+* In a locator of ``test-specifications`` or ``implementations``: ``input``,
+  ``export``, ``doxygen``, ``types``, ``doxygen-prefix`` and ``path-root``; and
+  ``need-ids`` for ``implementations`` only.
+* In a locator of ``test-outcomes``: ``input``.
+* In the local layer: the names of the declared inputs.
+
+A key whose value is empty (``types:`` with nothing after it) is the same as a
+key that is not given. The loader refuses a key at the top of the file by the
+name of the key, because the top of the file is no block.
 
 .. sreq:: A key the configuration loader does not know is refused
    :id: SEG-SREQ-376

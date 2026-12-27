@@ -149,3 +149,18 @@ It never enters a hash.
    The affirmation store shall persist a node record that carries no
    extraction revision with no extraction revision field, never with an empty
    map.
+
+.. sreq:: The identifiers of a case start with its namespace
+   :id: SEG-SREQ-411
+   :refines: SEG-SYS-010
+
+   The affirmation store shall start each identifier that it writes for
+   a node, an edge and a review event with the namespace of the case.
+
+.. sreq:: A record of another namespace is refused
+   :id: SEG-SREQ-424
+   :refines: SEG-SREQ-411
+
+   If a record of the case has an identifier that does not start with
+   the namespace of the case, then the affirmation store shall refuse
+   the read, naming the identifier and the namespace.

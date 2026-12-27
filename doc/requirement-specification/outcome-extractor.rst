@@ -11,7 +11,7 @@ format is the runner's own, a twister run, say.
 A run bundle is the unit of test evidence. It holds the run artifact (the
 runner's report), a revision and a dirty flag for each checkout the run used,
 the name of the run and the command. The bundle's identity is its digest. The
-command line names each bundle by its path. The extractor computes the digest
+configuration declares each run by a name, and its location is the bundle. The extractor computes the digest
 of every bundle it reads. No digest is expected beforehand. The proof records
 the digest of each bundle it used, and from then on the digest is the identity
 of the bundle. The extractor reads a run from its bundle and from no other
