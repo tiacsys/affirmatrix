@@ -13,17 +13,17 @@ machine, and nothing else. The case does not record it.
 Nothing that the loader carries reaches a hash. It changes what the tool
 reads, never what the tool proves. The loader opens no input.
 
-.. sreq:: Configuration supplies the command line's source topology
+.. sreq:: Configuration supplies the decisions of the project and the input locations
    :id: SEG-SREQ-117
-   :refines: SEG-SYS-010, SEG-UN-001, SEG-UN-002
+   :refines: SEG-SYS-010, SEG-UN-002
 
-   The configuration loader shall supply the command-line interface with
-   every value describing where source content and its history live, so
-   no such value must be given on every invocation.
+   The configuration loader shall supply the command-line interface with the
+   decisions of the project about its case and with the location of each
+   input, so that they need not be given on every invocation.
 
 .. sreq:: Configuration is read from the case
    :id: SEG-SREQ-118
-   :refines: SEG-SREQ-117, SEG-UN-001
+   :refines: SEG-SREQ-117
 
    The configuration loader shall read the configuration of a case from
    the file affirmatrix.yaml in the case root and, where it exists, from
@@ -31,7 +31,7 @@ reads, never what the tool proves. The loader opens no input.
 
 .. sreq:: The case root defaults to ./case
    :id: SEG-SREQ-120
-   :refines: SEG-SREQ-117
+   :refines: SEG-SYS-010, SEG-UN-001
 
    While the case root is not given, the configuration loader shall
    default it to ./case.
@@ -69,7 +69,7 @@ reads, never what the tool proves. The loader opens no input.
 
 .. sreq:: No configured value enters a hash
    :id: SEG-SREQ-126
-   :refines: SEG-SREQ-117
+   :refines: SEG-SYS-001
 
    The configuration loader shall supply no value it carries to the
    computation of a content hash, a node hash, an edge hash, or a design
@@ -247,7 +247,7 @@ holds the text. The Doxygen path prefix and the path root are text.
 
 .. sreq:: An entry names the repository of its text and of its code
    :id: SEG-SREQ-448
-   :refines: SEG-SREQ-191, SEG-UN-089
+   :refines: SEG-SREQ-191, SEG-UN-002
 
    Where a documentation build was built from more than one repository,
    the configuration loader shall refuse an entry that does not name,
@@ -257,7 +257,7 @@ holds the text. The Doxygen path prefix and the path root are text.
 
 .. sreq:: A path of a locator stays inside its input
    :id: SEG-SREQ-410
-   :refines: SEG-SREQ-191, SEG-UN-088
+   :refines: SEG-SREQ-191, SEG-UN-003
 
    If a path of a locator is absolute or leads out of its input, then
    the configuration loader shall refuse the configuration, naming the

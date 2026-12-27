@@ -65,14 +65,14 @@ act is needed, and none is offered.
 
 .. sreq:: Derivation leaves affirmations untouched
    :id: SEG-SREQ-034
-   :refines: SEG-SYS-011, SEG-US-010
+   :refines: SEG-SYS-011
 
    The suspect detector shall leave recorded affirmations unchanged when it
    derives edge states.
 
 .. sreq:: An edge that comes back keeps its last affirmation
    :id: SEG-SREQ-469
-   :refines: SEG-SYS-005, SEG-SREQ-461
+   :refines: SEG-SYS-003, SEG-SREQ-461
 
    Where the current stream has an edge that the case no longer holds and
    that an act of the case affirms, the suspect detector shall derive the

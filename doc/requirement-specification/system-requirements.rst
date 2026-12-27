@@ -81,7 +81,7 @@ time a verdict needs it.
 
 .. sys:: Operable from the command line
    :id: SEG-SYS-010
-   :refines: SEG-UN-004, SEG-UN-085, SEG-US-032
+   :refines: SEG-UN-085
 
    affirmatrix shall make every workflow it performs operable from its command
    line, with the outcome of each invocation distinguishable by its exit
@@ -89,7 +89,7 @@ time a verdict needs it.
 
 .. sys:: Affirmation state changes only by the operator's act
    :id: SEG-SYS-011
-   :refines: SEG-UN-031
+   :refines: SEG-US-010
 
    affirmatrix shall change the recorded affirmation state only as the direct
    result of an act the operator performs.

@@ -78,7 +78,7 @@ supplies no content: the record it hashes is built from a run bundle.
 
 .. sreq:: A record source supplies the bytes it hashed
    :id: SEG-SREQ-311
-   :refines: SEG-SYS-015, SEG-UN-044
+   :refines: SEG-SYS-015, SEG-UN-015
 
    Where a record source reads the content that a content hash it supplies
    covers, the record source shall supply, for a node and the name of one of

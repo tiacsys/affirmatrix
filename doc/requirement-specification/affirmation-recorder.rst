@@ -23,7 +23,7 @@ affirmation only for an edge where one can mean something.
 
 .. sreq:: The recorder originates nothing
    :id: SEG-SREQ-026
-   :refines: SEG-SYS-004, SEG-US-010
+   :refines: SEG-SYS-004, SEG-SYS-011
 
    The affirmation recorder shall originate no affirmation of its own.
 

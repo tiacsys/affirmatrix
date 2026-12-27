@@ -464,7 +464,7 @@ least four characters.
 
 .. sreq:: Before-content is recovered for display
    :id: SEG-SREQ-111
-   :refines: SEG-SREQ-105, SEG-UN-058, SEG-UN-070
+   :refines: SEG-SREQ-085, SEG-UN-044
 
    When an edge is rendered for a reviewer's judgement or for inspection,
    the command-line interface shall recover, for display only, the content that

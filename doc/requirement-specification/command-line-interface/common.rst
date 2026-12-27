@@ -256,7 +256,7 @@ for extraction revisions apply to the node records it writes.
 
 .. sreq:: A link can lead to a requirement of another document
    :id: SEG-SREQ-444
-   :refines: SEG-SREQ-105, SEG-SYS-001
+   :refines: SEG-SYS-001
 
    Where the configuration has more than one locator of requirements, the
    command-line interface shall build one current stream from all of them,
@@ -338,7 +338,7 @@ record.
 
 .. sreq:: A written node record carries the extraction revisions of its repositories
    :id: SEG-SREQ-306
-   :refines: SEG-SYS-007, SEG-UN-005
+   :refines: SEG-SYS-007, SEG-UN-016
 
    When the command-line interface writes a node record whose content hashes
    or anchored places are not those the case holds for that node, or holds
@@ -413,7 +413,7 @@ Draft posture
 
 .. sreq:: Every write is a draft the operator commits
    :id: SEG-SREQ-114
-   :refines: SEG-SYS-010, SEG-UN-031
+   :refines: SEG-SYS-010, SEG-UN-031, SEG-US-032
 
    The command-line interface shall leave every write it makes short of a
    repository or version-control act, so nothing it does becomes

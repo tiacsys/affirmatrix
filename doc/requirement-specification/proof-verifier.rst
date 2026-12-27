@@ -98,7 +98,7 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
 .. sreq:: A listed bundle that is not given leaves the evidence unjudged
    :id: SEG-SREQ-243
-   :refines: SEG-SREQ-236, SEG-UN-093
+   :refines: SEG-SREQ-236, SEG-UN-094
 
    If an evidence package lists the digest of a run bundle and the proof
    verifier is given run bundles but none with that digest, then the proof

@@ -85,7 +85,7 @@ case's own copy of the schemas.
 
 .. sreq:: Persisted affirmations change only on request
    :id: SEG-SREQ-033
-   :refines: SEG-SYS-011, SEG-US-010
+   :refines: SEG-SYS-011
 
    The affirmation store shall change a persisted affirmation record only when
    that change is requested.
@@ -213,7 +213,7 @@ from the first to the last one. ADR-0009 gives the reasons for it.
 
 .. sreq:: A commit of the earlier format is supplied in the present one
    :id: SEG-SREQ-486
-   :refines: SEG-SREQ-053, SEG-UN-101
+   :refines: SEG-SREQ-485, SEG-UN-101
 
    When a commit of a case of the earlier format is upgraded, the
    affirmation store shall supply its files with the present schemas and
@@ -272,7 +272,7 @@ It never enters a hash.
 
 .. sreq:: The identifiers of a case start with its namespace
    :id: SEG-SREQ-411
-   :refines: SEG-SYS-010
+   :refines: SEG-SYS-007
 
    The affirmation store shall start each identifier that it writes for
    a node, an edge and a review event with the namespace of the case.

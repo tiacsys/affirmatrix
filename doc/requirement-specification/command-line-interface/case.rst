@@ -26,7 +26,7 @@ other migration step, and its verdicts do not depend on them.
 
 .. sreq:: case init writes the namespace it is given
    :id: SEG-SREQ-412
-   :refines: SEG-SREQ-070, SEG-UN-010
+   :refines: SEG-SREQ-070
 
    When :cmd:`case init` creates a project layer, the command-line interface
    shall write the namespace that the operator gives into it or, if none
@@ -42,7 +42,7 @@ other migration step, and its verdicts do not depend on them.
 
 .. sreq:: case init never changes the namespace of a case
    :id: SEG-SREQ-414
-   :refines: SEG-SREQ-070, SEG-UN-010
+   :refines: SEG-SREQ-070
 
    If :cmd:`case init` is given a namespace other than the one that the project
    layer states, then the command-line interface shall change nothing
@@ -58,7 +58,7 @@ other migration step, and its verdicts do not depend on them.
 
 .. sreq:: case check reports a case's five judgements
    :id: SEG-SREQ-071
-   :refines: SEG-SREQ-069, SEG-UN-008
+   :refines: SEG-SREQ-069, SEG-UN-004, SEG-UN-008
 
    The command-line interface shall have :cmd:`case check` report the case's
    layout, its schema set — naming any schema missing rather than
@@ -67,7 +67,7 @@ other migration step, and its verdicts do not depend on them.
 
 .. sreq:: case check reports the chain of acts and records that it cannot read
    :id: SEG-SREQ-466
-   :refines: SEG-SREQ-071, SEG-SREQ-460, SEG-UN-008
+   :refines: SEG-SREQ-071
 
    The command-line interface shall have :cmd:`case check` report the last
    act of the chain or, if the acts or the records of the case cannot be
@@ -195,7 +195,7 @@ an affirmation be accepted for it.
 
 .. sreq:: case check says why the inputs cannot be read
    :id: SEG-SREQ-290
-   :refines: SEG-SREQ-069, SEG-UN-006, SEG-UN-010
+   :refines: SEG-SREQ-071, SEG-UN-006, SEG-UN-010
 
    If the configured inputs cannot be read, then the command-line interface shall
    have :cmd:`case check` report the reason the library gave, in the

@@ -82,7 +82,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
 .. sreq:: proof show reports what the package records
    :id: SEG-SREQ-250
-   :refines: SEG-SREQ-247
+   :refines: SEG-SREQ-247, SEG-UN-097
 
    The command-line interface shall have :cmd:`proof show` report an evidence
    package's snapshot, requested scope, member scope, revision, totality,
