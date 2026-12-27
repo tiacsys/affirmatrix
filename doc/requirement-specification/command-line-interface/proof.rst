@@ -215,10 +215,3 @@ The verbs that ask the gate, generate a package, and show or verify one.
    If the evidence package named to :cmd:`proof show` or :cmd:`proof verify`
    cannot be read, then the command-line interface shall exit with status 2, a
    request it could not judge.
-
-.. sreq:: A proof generate that cannot read the implementation repository writes nothing
-   :id: SEG-SREQ-368
-   :refines: SEG-SREQ-208, SEG-UN-024
-
-   If the implementation repository cannot be read, then the command-line
-   interface shall have :cmd:`proof generate` write no evidence package.

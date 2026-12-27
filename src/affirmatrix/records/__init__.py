@@ -349,7 +349,7 @@ class ReviewEvent:
     """One recorded human judgement about one edge.
 
     Carries the content hashes of both endpoints, so the judgement is bound to
-    exactly what was reviewed (SEG-SREQ-024), and the source revision each
+    exactly what was reviewed (SEG-SREQ-127), and the source revision each
     endpoint stood at when it was made (SEG-SREQ-025). That second pair cannot
     be reconstructed later — nothing else correlates a source revision to the
     moment someone accepted it — so it is captured here or lost.

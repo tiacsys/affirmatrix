@@ -137,7 +137,6 @@ class RequirementsReader:
     def __post_init__(self) -> None:
         """Read and check the export, refusing one that cannot serve a build.
 
-        :implements: SEG-SREQ-150
         :implements: SEG-SREQ-274
         """
         if (self.source_directory is None) == (self.source_map is None):

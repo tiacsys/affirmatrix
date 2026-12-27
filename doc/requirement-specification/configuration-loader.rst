@@ -52,14 +52,6 @@ reads, never what the tool proves. The loader opens no input.
    not declare or that has no location, the configuration loader shall
    resolve that anchor to no repository.
 
-.. sreq:: The repository that a run tested is carried
-   :id: SEG-SREQ-122
-   :refines: SEG-SREQ-117
-
-   The configuration loader shall carry, for each verification run, the
-   name of the repository whose revision the proof gate compares the
-   recorded revision of each of its test outcomes against.
-
 .. sreq:: An optional role vocabulary narrows accepted roles
    :id: SEG-SREQ-124
    :refines: SEG-SREQ-117, SEG-UN-049

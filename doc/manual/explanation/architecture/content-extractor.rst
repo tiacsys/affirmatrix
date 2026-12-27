@@ -228,7 +228,7 @@ Errors
 When the extractor is built it refuses what the exports and the Doxygen trees
 alone show, before any record is supplied: an export that cannot be read, that
 holds no or several versions or no ``needs``, or that carries a build timestamp
-(:need:`SEG-SREQ-158`); a need with no symbol, or an identifier other than its key; a
+(:need:`SEG-SREQ-150`); a need with no symbol, or an identifier other than its key; a
 Doxygen directory that is missing or a file of it that does not parse. The
 export checks are the requirements reader's, shared through one private helper.
 
@@ -236,7 +236,7 @@ The input of a stream of implementations may carry a list of need identifiers
 (:need:`SEG-SREQ-357`). When it does, a need is read when its key is in the list
 and, where types are configured, when its type is one of them
 (:need:`SEG-SREQ-358`). Both filters apply before any need is checked, so a need
-outside them is never refused for its shape (:need:`SEG-SREQ-374`); a need that
+outside them is never refused for its shape (:need:`SEG-SREQ-277`); a need that
 the list names keeps every check. Every listed identifier that no admitted need
 carries is named in one error, one line for each, when the extractor is built
 (:need:`SEG-SREQ-360`). A list that is null means no list. The same filters are

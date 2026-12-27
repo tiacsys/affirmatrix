@@ -121,7 +121,7 @@ def test_proof_generate_writes_no_package_when_it_cannot_read_the_repository(
     status 2. The proofs directory of the case holds no file afterwards, and
     every file of the case has the same bytes as before the command.
 
-    :verifies: SEG-SREQ-368
+    :verifies: SEG-SREQ-208
     :test-id: SEG-TS-358
     """
     world, verbs = _broken(variant, monkeypatch, tmp_path)

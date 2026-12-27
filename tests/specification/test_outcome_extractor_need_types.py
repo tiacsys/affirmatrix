@@ -145,7 +145,7 @@ def test_a_need_of_another_type_does_not_refuse_the_test_case_export(tmp_path: P
     record raises no error. The extractor supplies two outcomes, and each Confirms
     edge runs to a test case. No edge runs to a procedure need.
 
-    :verifies: SEG-SREQ-338
+    :verifies: SEG-SREQ-277
     :test-id: SEG-TS-319
     """
     specifications, implementations = support.exports(tmp_path, _cases())
@@ -228,7 +228,7 @@ def test_a_bundle_read_over_exports_with_other_types_gives_a_verdict(
     revision exits with status 0. Its machine-readable report counts 76 outcomes
     at the current revision and none at another.
 
-    :verifies: SEG-SREQ-338
+    :verifies: SEG-SREQ-277
     :test-id: SEG-TS-320
     """
     opened = _typed_session(tmp_path, capsys, typed=True)
@@ -286,7 +286,7 @@ def test_a_need_of_another_type_does_not_refuse_the_implementation_export(
     Witnesses edge runs from the outcome to IMPL-1. With no types configured, the
     extractor refuses the export with an error that names NOTE-1.
 
-    :verifies: SEG-SREQ-338
+    :verifies: SEG-SREQ-277
     :test-id: SEG-TS-322
     """
     specifications, _ = support.exports(
@@ -376,3 +376,38 @@ def test_without_configured_types_every_implementation_need_is_read(tmp_path: Pa
 
     outcome = f"{RUN}/TC-A"
     assert support.edge_pairs(extractor, "Witnesses") == [(outcome, "IMPL-1"), (outcome, "NOTE-1")]
+
+
+def test_the_outcome_extractor_passes_over_the_needs_of_another_document(tmp_path: Path) -> None:
+    """An external need gives no outcome and no Witnesses edge, and refuses nothing.
+
+    The test-case export holds TC-A, and TC-B marked as external, with a suite and a test
+    function that are null. The implementation export holds IMPL-1, and IMPL-2 marked as
+    external. Both implementations satisfy the requirement that TC-A verifies. No types
+    are configured, and a run bundle records one result, for TC-A. The extractor is built
+    without an error, and one Witnesses edge runs from the outcome to IMPL-1. A control
+    without the mark on TC-B is refused with an error that names TC-B.
+
+    :verifies: SEG-SREQ-442
+    :test-id: SEG-TS-649
+    """
+    bundle = _bundle(tmp_path, PUT_GET)
+    case_need = support.case_need("TC-A", SUITE, "test_put_get")
+    empty = {**support.case_need("TC-B", SUITE, "x"), "suite": None, "test_function": None}
+    external = {"is_external": True}
+    implementations = support.export_of(
+        tmp_path,
+        [
+            support.implementation_need("IMPL-1"),
+            {**support.implementation_need("IMPL-2"), **external},
+        ],
+        "impls-of-two-documents",
+    )
+
+    marked = support.export_of(tmp_path, [case_need, {**empty, **external}], "marked")
+    extractor = support.outcome_extractor(bundle, marked, implementations)
+    assert support.edge_pairs(extractor, "Witnesses") == [(f"{RUN}/TC-A", "IMPL-1")]
+
+    control = support.export_of(tmp_path, [case_need, empty], "control")
+    with pytest.raises(OutcomeError, match="TC-B"):
+        support.outcome_extractor(bundle, control, implementations)

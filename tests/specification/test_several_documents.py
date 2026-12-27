@@ -92,7 +92,7 @@ def test_a_need_of_another_document_supplies_no_requirement(heater: Path, capsys
     three requirements and without the needs. Together with the export of the needs, it
     gives all five, each one time, and :cmd:`case sync` exits with status 0 both times.
 
-    :verifies: SEG-SREQ-441
+    :verifies: SEG-SREQ-442
     :test-id: SEG-TS-585
     """
     _export(heater, "needs-only.json", lambda key: key in NEEDS)

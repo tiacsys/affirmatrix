@@ -533,7 +533,8 @@ def test_a_skipped_result_is_recorded_as_a_skipped_outcome() -> None:
     Extracting supplies 76 outcomes. The 11 outcomes with the result skipped are exactly
     those of the 11 skipped results.
 
-    :verifies: SEG-SREQ-185
+    :verifies: SEG-SREQ-176
+    :verifies: SEG-SREQ-183
     :test-id: SEG-TS-060
     """
     results = _expected()

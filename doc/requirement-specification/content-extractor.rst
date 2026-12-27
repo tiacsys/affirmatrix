@@ -92,14 +92,6 @@ remainder, after it removes the prefix.
    The content extractor shall derive a Verifies edge from each test-case
    need to each requirement the need's verifies links name.
 
-.. sreq:: An export with build timestamps is refused
-   :id: SEG-SREQ-158
-   :refines: SEG-SREQ-153, SEG-UN-063
-
-   If a need export the content extractor reads carries a build timestamp,
-   then the content extractor shall refuse the export instead of supplying
-   records from it.
-
 .. sreq:: Source is located through the Doxygen output
    :id: SEG-SREQ-159
    :refines: SEG-SREQ-152
@@ -282,14 +274,6 @@ remainder, after it removes the prefix.
    for an export, the content extractor shall supply a record for every
    need of that export.
 
-.. sreq:: A need of another type is not refused
-   :id: SEG-SREQ-277
-   :refines: SEG-SREQ-153, SEG-UN-034
-
-   Where need types are configured for an export, the content extractor
-   shall not refuse the export because of a need whose type is not one of
-   those types.
-
 .. sreq:: A listed identifier narrows the implementation records
    :id: SEG-SREQ-358
    :refines: SEG-SREQ-153, SEG-UN-035
@@ -308,14 +292,6 @@ remainder, after it removes the prefix.
    export names no need of that export that the configured need types
    admit, then the content extractor shall refuse the configuration when
    it reads the export, naming every such identifier.
-
-.. sreq:: A need outside the identifier list is not refused by the content extractor
-   :id: SEG-SREQ-374
-   :refines: SEG-SREQ-153, SEG-UN-035
-
-   Where a list of need identifiers is configured for the implementation
-   export, the content extractor shall not refuse the export because of a
-   need whose identifier is not in the list.
 
 .. sreq:: A symbol that several members share is narrowed by the test module
    :id: SEG-SREQ-278
@@ -421,20 +397,3 @@ in it.
    blank lines, plain comments and conditional lines between them, then
    the content extractor shall report an error for that node instead of
    hashing an empty comment.
-
-.. sreq:: Every misshapen need of an export is reported in one error
-   :id: SEG-SREQ-351
-   :refines: SEG-SREQ-152, SEG-UN-006, SEG-UN-063
-
-   If one or more needs of an export the content extractor reads lack a
-   text field it reads, declare an id other than their key, or carry a
-   link field that is not a list of identifiers, then the content
-   extractor shall report every such need in one error, each with its
-   reason.
-
-.. sreq:: A need of another document supplies no record
-   :id: SEG-SREQ-442
-   :refines: SEG-SREQ-152
-
-   If an export marks a need as external, then the content extractor shall
-   supply no record for that need.

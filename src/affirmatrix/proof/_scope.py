@@ -99,7 +99,7 @@ not only for its design shape.
 What this module leaves unmarked
 ------------------------------------
 
-SEG-SREQ-038 asks that a package *record* its scope; SEG-SREQ-041 asks that
+SEG-SREQ-037 asks that a package *record* its scope; SEG-SREQ-041 asks that
 *generating a package* change nothing. Both are stated over a package, and no
 package exists until a later slice assembles one — only the value this module
 builds, and the purity a test enforces below. Marking either requirement here

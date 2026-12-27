@@ -64,7 +64,7 @@ and an affirmation is the kind of store act that introduces review events.**
 The act and its record are two halves that mean nothing apart:
 
 * the **ReviewEvent record** states *what* was affirmed — the edge, the content
-  hashes of both endpoints (:need:`SEG-SREQ-024`), the source anchor per endpoint
+  hashes of both endpoints (:need:`SEG-SREQ-127`), the source anchor per endpoint
   (:need:`SEG-SREQ-025`), the role and the reasoning. This is affirmatrix's semantics
   and must be schema-valid and byte-stable on read-back (:need:`SEG-SREQ-019`, -020);
 * the **commit** supplies *who*, *when*, and *that this was deliberate* — the
@@ -74,7 +74,7 @@ The act and its record are two halves that mean nothing apart:
 Before the commit, the same bytes are a proposal. After it, they are an
 affirmation. Nothing about the record changes; its standing does.
 
-:need:`SEG-SREQ-024` **and -025 are satisfied by the serialized record, not by commit
+:need:`SEG-SREQ-127` **and -025 are satisfied by the serialized record, not by commit
 metadata.** Endpoint hashes and source anchors are hash-covered data that
 proof generation consumes; they must validate against a schema, survive
 read-back unchanged, and remain addressable as data. A commit message

@@ -254,13 +254,6 @@ It never enters a hash.
    record's content anchors name, the affirmation store shall persist that
    revision with the node record.
 
-.. sreq:: A node record without an extraction revision is read back as written
-   :id: SEG-SREQ-305
-   :refines: SEG-SYS-007, SEG-UN-016
-
-   The affirmation store shall read back a node record that carries no
-   extraction revision as written.
-
 .. sreq:: A malformed extraction revision is refused
    :id: SEG-SREQ-325
    :refines: SEG-SREQ-304

@@ -203,7 +203,7 @@ def test_a_need_outside_the_list_is_not_refused(tmp_path: Path) -> None:
     it raises an error that names that need, and does not name the other faulty
     need of the export: a need that is listed is still refused for its fault.
 
-    :verifies: SEG-SREQ-374
+    :verifies: SEG-SREQ-277
     :test-id: SEG-TS-432
     """
     shapes = ids.Library(tmp_path / "shape", extra=MISSHAPEN)

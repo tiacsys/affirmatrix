@@ -783,7 +783,7 @@ in one write (:need:`SEG-SREQ-378`). A full commit hash that the operator gives
 needs no repository, so a repository that cannot be read does not stop that
 request. The proof gate does the same for the implementation repository
 (:need:`SEG-SREQ-367`), and :cmd:`proof generate` then writes no package
-(:need:`SEG-SREQ-368`).
+(:need:`SEG-SREQ-208`).
 
 :cmd:`node show` uses the revision read and the cleanliness read too. It reports
 their results and never refuses on them. Discovery and the cleanliness check together are how

@@ -197,7 +197,7 @@ def test_edge_affirm_a_mixed_selection_affirms_its_affirmable_members(
 def test_edge_affirm_writes_the_edge_hash_into_the_act_and_not_into_the_edge(
     tmp_path: Path, would_be_store_copy: Path
 ) -> None:
-    """SEG-SREQ-024, SEG-SREQ-461: the act is the only place that holds the affirmed hash."""
+    """SEG-SREQ-127, SEG-SREQ-461: the act is the only place that holds the affirmed hash."""
     root = _init(tmp_path)
     status = main(
         [

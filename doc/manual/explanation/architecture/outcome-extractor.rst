@@ -99,7 +99,7 @@ Each of the two exports is filtered by the ``types`` of its input before any
 need is checked. Only a need of a configured type is a test-case need or an
 implementation need (:need:`SEG-SREQ-336`, :need:`SEG-SREQ-339`). A need of
 another type is not checked, not mapped and gives no edge, so a bad field in it
-cannot refuse a run (:need:`SEG-SREQ-338`). The extractor reads the types from
+cannot refuse a run (:need:`SEG-SREQ-277`). The extractor reads the types from
 the input classes it already holds, so it needs no argument of its own. With no
 types, every need is read (:need:`SEG-SREQ-337`, :need:`SEG-SREQ-340`).
 
@@ -107,7 +107,7 @@ The input of the implementation export may also carry a list of need
 identifiers. When it does, a need gives a Witnesses edge only when its key is in
 the list (:need:`SEG-SREQ-359`). A need that the list names and the types do
 not admit counts as unknown. Both filters apply before any need is checked, so a
-need outside them is never refused for its shape (:need:`SEG-SREQ-375`). Every
+need outside them is never refused for its shape (:need:`SEG-SREQ-277`). Every
 listed identifier that no admitted need carries is named in one error, one line
 for each, when the extractor is built (:need:`SEG-SREQ-361`). An outcome with no
 listed implementation among those that satisfy the requirement it verifies is
@@ -226,7 +226,7 @@ extractor checks the status of every result of an artifact first, before any
 result is mapped to a need. If any status has no counterpart, one error names
 every such result, each with its status, its board and its scenario, and no
 result is reported as unmapped in that error. A skipped result is recorded as an
-outcome with the result skipped; it is not dropped (:need:`SEG-SREQ-185`). The
+outcome with the result skipped; it is not dropped (:need:`SEG-SREQ-176`). The
 revision of each outcome is the text of the revision record, as it is
 (:need:`SEG-SREQ-186`). The extractor does not check its length.
 
@@ -304,7 +304,7 @@ refuses:
   ``testsuites`` list or holds a suite or a result without the fields it needs
   (:need:`SEG-SREQ-224`);
 * an export that cannot be read, holds no or several versions or carries a
-  build timestamp (:need:`SEG-SREQ-225`);
+  build timestamp (:need:`SEG-SREQ-150`);
 * a result with a status outside the table, named all at once with the count
   first (see "The status");
 * a result that maps to no need or to more than one need. One error names every
@@ -314,7 +314,7 @@ refuses:
   same unmapped test on two boards gives two lines;
 * a misshapen need in the test-case export or in the implementation export, named
   all at once for each export in the order of the export
-  (:need:`SEG-SREQ-353`);
+  (:need:`SEG-SREQ-351`);
 * two results, in one run or in two, that give the same outcome identity. The
   message names both bundles.
 

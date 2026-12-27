@@ -226,7 +226,7 @@ Every node schema also declares one optional property, ``seg:extractedFrom``
 lowercase hexadecimal characters. The store writes the property only when the
 record carries at least one revision. A record with none gets no property and
 never an empty object (:need:`SEG-SREQ-326`), so a record written before the
-property reads back as written (:need:`SEG-SREQ-305`). A value of another shape
+property reads back as written (:need:`SEG-SREQ-020`). A value of another shape
 fails validation, and so the whole write is refused (:need:`SEG-SREQ-325`).
 Nothing in the property enters a hash, and the store runs no git: it keeps the
 map as the caller gives it.

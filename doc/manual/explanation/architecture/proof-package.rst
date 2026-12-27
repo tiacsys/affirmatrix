@@ -129,7 +129,7 @@ The evidence manifest: scope, totality, and the siblings it binds
 The evidence manifest is the package's own binder: the requested scope and
 the member scope the expansion actually collected, whether that scope is
 total (:need:`SEG-SREQ-039`), the current revision, and a relative filename
-reference to each of the other three documents. Scope (:need:`SEG-SREQ-038`) and
+reference to each of the other three documents. Scope (:need:`SEG-SREQ-037`) and
 totality live here, on the package as a whole, rather than on the coverage
 report — the coverage report's eight typed findings are exactly, and only, the
 gate's own findings, and growing them to carry scope too would blur that.

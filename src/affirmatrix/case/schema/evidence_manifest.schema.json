@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://affirmatrix.dev/case/schema/evidence_manifest.schema.json",
   "title": "An evidence manifest document",
-  "description": "One evidence package's top-level binder (SEG-SREQ-035): the scope it was generated for and whether that scope is total (SEG-SREQ-038, SEG-SREQ-039), the current revision it was assembled against, and relative references to the three sibling documents it anchors. Carries no repository SHAs beyond the one this single-repository layout has (ADR-0002/ADR-0004), where a multi-repository layout would anchor one per repository.",
+  "description": "One evidence package's top-level binder (SEG-SREQ-035): the scope it was generated for and whether that scope is total (SEG-SREQ-037, SEG-SREQ-039), the current revision it was assembled against, and relative references to the three sibling documents it anchors. Carries no repository SHAs beyond the one this single-repository layout has (ADR-0002/ADR-0004), where a multi-repository layout would anchor one per repository.",
   "type": "object",
   "required": [
     "snapshotId",

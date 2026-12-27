@@ -60,7 +60,7 @@ What happens to a need you did not name
 
 The extractor does not read it, and it does not check it. A need that has no
 title, or a bad link, is not refused when it is not in the list
-(:need:`SEG-SREQ-374`). A need that is in the list keeps every check.
+(:need:`SEG-SREQ-277`). A need that is in the list keeps every check.
 
 An identifier that names no need
 --------------------------------

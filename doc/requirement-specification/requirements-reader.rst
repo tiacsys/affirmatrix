@@ -35,7 +35,7 @@ never from that file.
 
    The requirements reader shall supply a Requirement record for a need
    when, and only when, the need's type is one of the requirement types it
-   is configured with and the export does not mark the need as external.
+   is configured with.
 
 .. sreq:: A Requirement is identified by its need identifier
    :id: SEG-SREQ-146
@@ -65,14 +65,6 @@ never from that file.
 
    The requirements reader shall derive Refines edges from the parent
    links each need declares, and from no back-link field.
-
-.. sreq:: An export with build timestamps is refused
-   :id: SEG-SREQ-150
-   :refines: SEG-SREQ-144
-
-   If the requirement export carries a build timestamp, then the
-   requirements reader shall refuse the export instead of supplying
-   records from it.
 
 .. sreq:: A Requirement's anchor names its source file and its need
    :id: SEG-SREQ-151
@@ -121,21 +113,3 @@ never from that file.
    If a source map is configured and does not name a source file for the
    docname of a need of a configured type, then the requirements reader
    shall refuse the export, naming every such docname.
-
-.. sreq:: Every misshapen need of the requirement export is reported in one error
-   :id: SEG-SREQ-352
-   :refines: SEG-SREQ-144, SEG-UN-006
-
-   If one or more needs of the requirement export lack a text field the
-   requirements reader reads, declare an id other than their key, or
-   carry a parent-link field that is not a list of identifiers, then the
-   requirements reader shall report every such need in one error, each
-   with its reason.
-
-.. sreq:: A need of another document supplies no Requirement
-   :id: SEG-SREQ-441
-   :refines: SEG-SREQ-144, SEG-UN-045
-
-   If the requirement export marks a need as external, then the
-   requirements reader shall supply no record for that need and shall not
-   refuse the export because of it.

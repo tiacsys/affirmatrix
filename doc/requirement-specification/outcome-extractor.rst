@@ -89,14 +89,6 @@ parts.
    outcome extractor shall take every need of that export as a test-case
    need.
 
-.. sreq:: A need of another type is not refused
-   :id: SEG-SREQ-338
-   :refines: SEG-SREQ-180, SEG-UN-034
-
-   Where need types are configured for the test-case export or for the
-   implementation export, the outcome extractor shall not refuse the
-   export because of a need whose type is not one of those types.
-
 .. sreq:: Every unmapped or ambiguous result is reported in one error
    :id: SEG-SREQ-354
    :refines: SEG-SREQ-181, SEG-UN-006
@@ -132,13 +124,6 @@ Results
    If the run artifact records a status to which no member of the closed
    result set corresponds, then the outcome extractor shall report an
    error for that result instead of recording it.
-
-.. sreq:: A skipped result is recorded
-   :id: SEG-SREQ-185
-   :refines: SEG-SREQ-176
-
-   The outcome extractor shall record each skipped result as a TestOutcome
-   whose result is skipped.
 
 Revision
 --------
@@ -213,14 +198,6 @@ Edges and anchor
    admit, then the outcome extractor shall refuse the configuration when
    it reads the export, naming every such identifier.
 
-.. sreq:: A need outside the identifier list is not refused by the outcome extractor
-   :id: SEG-SREQ-375
-   :refines: SEG-SREQ-189, SEG-UN-035
-
-   Where a list of need identifiers is configured for the implementation
-   export, the outcome extractor shall not refuse the export because of a
-   need whose identifier is not in the list.
-
 .. sreq:: A TestOutcome's anchor names the run artifact and the result
    :id: SEG-SREQ-190
    :refines: SEG-SREQ-143
@@ -270,21 +247,3 @@ Run bundle
    If a path named as a run bundle is not a directory that holds a run
    artifact the outcome extractor can read, then the outcome extractor shall
    refuse the run instead of supplying outcomes for it.
-
-.. sreq:: An export with build timestamps is refused by the outcome extractor
-   :id: SEG-SREQ-225
-   :refines: SEG-SREQ-176, SEG-UN-081
-
-   If a need export the outcome extractor reads carries a build timestamp,
-   then the outcome extractor shall refuse the export instead of supplying
-   records from it.
-
-.. sreq:: Every misshapen need of an outcome-extractor export is reported in one error
-   :id: SEG-SREQ-353
-   :refines: SEG-SREQ-176, SEG-UN-006
-
-   If one or more needs of an export the outcome extractor reads lack a
-   text field it reads, declare an id other than their key, or carry a
-   link field that is not a list of identifiers, then the outcome
-   extractor shall report every such need in one error, each with its
-   reason.

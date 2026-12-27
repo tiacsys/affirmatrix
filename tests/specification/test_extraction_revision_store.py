@@ -94,7 +94,8 @@ def test_a_node_record_without_an_extraction_revision_is_read_back_as_written(
     document of each record has no extraction revision field. Writing the
     same records again changes no byte of the case.
 
-    :verifies: SEG-SREQ-305
+    :verifies: SEG-SREQ-020
+    :verifies: SEG-SREQ-326
     :test-id: SEG-TS-196
     """
     root = tmp_path / "case"

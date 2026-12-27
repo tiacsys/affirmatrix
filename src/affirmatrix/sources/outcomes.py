@@ -44,7 +44,7 @@ than one, is an error (SEG-SREQ-180, SEG-SREQ-181).
 
 A status maps onto the closed result set by a fixed table. A status outside
 the table is an error (SEG-SREQ-183, SEG-SREQ-184). A skipped result is
-recorded as a skipped outcome (SEG-SREQ-185).
+recorded as a skipped outcome (SEG-SREQ-176).
 
 The name of the run is the operator's own and a run with no recorded name is
 refused (SEG-SREQ-223). The recorded revision is the freshness mechanism: a
@@ -196,7 +196,7 @@ def _typed(needs: Mapping[str, Any], types: frozenset[str] | None) -> Mapping[st
 
     :implements: SEG-SREQ-336
     :implements: SEG-SREQ-337
-    :implements: SEG-SREQ-338
+    :implements: SEG-SREQ-277
     :implements: SEG-SREQ-339
     :implements: SEG-SREQ-340
     """
@@ -623,7 +623,7 @@ class TwisterOutcomeExtractor:
         recorded like any other. The revision is the one the bundle records for the
         implementation checkout.
 
-        :implements: SEG-SREQ-185
+        :implements: SEG-SREQ-176
         """
         for outcome in self._outcomes:
             yield NodeRecord(

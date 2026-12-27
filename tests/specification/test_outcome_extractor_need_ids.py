@@ -211,7 +211,7 @@ def test_a_need_outside_the_list_is_not_refused_by_the_outcome_extractor(tmp_pat
     IMPL-BAD-LINKS it raises an error that names IMPL-BAD-LINKS and not IMPL-RENAMED:
     a need that is listed is still refused for its fault.
 
-    :verifies: SEG-SREQ-375
+    :verifies: SEG-SREQ-277
     :test-id: SEG-TS-440
     """
     world = ids.Witnessing(tmp_path, extra=MISSHAPEN)

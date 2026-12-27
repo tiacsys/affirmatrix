@@ -7,13 +7,6 @@ builds that record: what it binds, what anchors it in source history, and the
 reason the reviewer gave. It originates nothing on its own, and it accepts an
 affirmation only for an edge where one can mean something.
 
-.. sreq:: Affirmations bind both endpoints
-   :id: SEG-SREQ-024
-   :refines: SEG-SYS-004, SEG-UN-050, SEG-UN-065, SEG-UN-074
-
-   The affirmation recorder shall record each affirmation as a review event
-   carrying the content hashes of both endpoints of the affirmed edge.
-
 .. sreq:: Affirmations carry their source anchor
    :id: SEG-SREQ-025
    :refines: SEG-SYS-004, SEG-UN-066

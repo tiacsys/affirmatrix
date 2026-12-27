@@ -144,7 +144,7 @@ def test_a_repository_without_a_location_resolves_to_none(tmp_path: Path) -> Non
 
 
 def test_the_repository_that_the_runs_tested_is_carried(tmp_path: Path) -> None:
-    """SEG-SREQ-122."""
+    """SEG-SREQ-403."""
     assert config.load(make(tmp_path)).tested(["checks", "checks"]) == ("water-heater",)
 
 

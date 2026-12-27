@@ -39,7 +39,7 @@ compared with.
 **When an error is raised.** What the exports and the Doxygen trees alone can
 show is checked when the extractor is constructed, before any record is
 supplied, and the first such failure is raised: an unreadable export, one with
-several versions or a build timestamp (SEG-SREQ-158), a need that lacks its
+several versions or a build timestamp (SEG-SREQ-150), a need that lacks its
 symbol, a Doxygen tree that is missing or does not parse. What needs a location
 or a source is checked for every node as :meth:`CSourceExtractor.nodes` reaches
 it. A node that fails does not stop the pass and is never skipped: the records
@@ -607,7 +607,6 @@ class CSourceExtractor:
     def __post_init__(self) -> None:
         """Read and check every configured stream, refusing an export that carries a timestamp.
 
-        :implements: SEG-SREQ-158
         :implements: SEG-SREQ-373
         """
         self._check_repositories()

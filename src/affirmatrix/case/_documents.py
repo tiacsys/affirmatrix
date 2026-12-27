@@ -134,7 +134,6 @@ def node_record(entry: Entry, kind: str, document: Path, names: Identifiers) -> 
     :implements: SEG-SREQ-057
     :implements: SEG-SREQ-058
     :implements: SEG-SREQ-062
-    :implements: SEG-SREQ-305
 
     A test outcome's result is read back through the closed vocabulary, so a
     hand-edited spelling the vocabulary does not contain is refused here even

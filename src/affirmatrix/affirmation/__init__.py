@@ -1,7 +1,7 @@
 """The affirmation recorder — writing the human judgement.
 
 Builds the review event that records an affirmation: the edge, the content
-hashes of both endpoints (SEG-SREQ-024), the reason supplied, preserved as
+hashes of both endpoints (SEG-SREQ-127), the reason supplied, preserved as
 given (SEG-SREQ-028), and the source commit of each endpoint at the moment of
 judgement (SEG-SREQ-025). That last one cannot be reconstructed afterwards —
 nothing else correlates a source revision to the moment someone accepted it —
@@ -120,13 +120,12 @@ def compose(
 ) -> Affirmation:
     """Compose the records one affirmation produces, persisting nothing.
 
-    :implements: SEG-SREQ-024
+    :implements: SEG-SREQ-127
     :implements: SEG-SREQ-025
     :implements: SEG-SREQ-026
     :implements: SEG-SREQ-028
     :implements: SEG-SREQ-049
     :implements: SEG-SREQ-056
-    :implements: SEG-SREQ-127
 
     ``edge`` is a derived record naming the state the affirmation resolves;
     anything :func:`affirmable` refuses is refused whole. ``from_node`` and

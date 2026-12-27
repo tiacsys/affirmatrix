@@ -149,3 +149,73 @@ needs of this table have no entry on any other page. Git holds their old text.
      - 2026-12-27
      - The author is always reported. A different committer is reported too.
      - SEG-SREQ-470, SEG-SREQ-471
+   * - SEG-SREQ-024
+     - Affirmations bind both endpoints
+     - 2026-12-27
+     - The other requirement states the content hashes of both endpoints, each with its name and its anchor.
+     - SEG-SREQ-127
+   * - SEG-SREQ-038
+     - Packages state their scope
+     - 2026-12-27
+     - The requested scope is one of the inputs that every package records.
+     - SEG-SREQ-037
+   * - SEG-SREQ-122
+     - The repository that a run tested is carried
+     - 2026-12-27
+     - The project layer names the tested repository of each run, and that name is carried.
+     - SEG-SREQ-403
+   * - SEG-SREQ-158
+     - An export with build timestamps is refused
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-150
+   * - SEG-SREQ-185
+     - A skipped result is recorded
+     - 2026-12-27
+     - Every result gives an outcome, and the status skipped has its place in the closed result set.
+     - SEG-SREQ-176, SEG-SREQ-183
+   * - SEG-SREQ-225
+     - An export with build timestamps is refused by the outcome extractor
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-150
+   * - SEG-SREQ-305
+     - A node record without an extraction revision is read back as written
+     - 2026-12-27
+     - Each record is read back unchanged, also one without an extraction revision.
+     - SEG-SREQ-020
+   * - SEG-SREQ-338
+     - A need of another type is not refused
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-277
+   * - SEG-SREQ-352
+     - Every misshapen need of the requirement export is reported in one error
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-351
+   * - SEG-SREQ-353
+     - Every misshapen need of an outcome-extractor export is reported in one error
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-351
+   * - SEG-SREQ-368
+     - A :cmd:`proof generate` that cannot read the implementation repository writes nothing
+     - 2026-12-27
+     - Without an obtainable revision, the command writes nothing.
+     - SEG-SREQ-208
+   * - SEG-SREQ-374
+     - A need outside the identifier list is not refused by the content extractor
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-277
+   * - SEG-SREQ-375
+     - A need outside the identifier list is not refused by the outcome extractor
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-277
+   * - SEG-SREQ-441
+     - A need of another document supplies no Requirement
+     - 2026-12-27
+     - One rule holds for every reader of a need export.
+     - SEG-SREQ-442

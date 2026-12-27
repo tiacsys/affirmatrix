@@ -67,7 +67,7 @@ An export can also hold the needs of other documents:
 
 - **External needs.** sphinx-needs leaves them out, unless the project changes
   ``needs_builder_filter``. If they are in the export, affirmatrix passes over them
-  (:need:`SEG-SREQ-441`). Only the document that declares a need supplies it, so
+  (:need:`SEG-SREQ-442`). Only the document that declares a need supplies it, so
   that document needs an entry too.
 - **Copies.** The directive ``needimport`` writes a copy of a need into the document.
   Then two exports hold the same identifier. affirmatrix refuses that, and names the

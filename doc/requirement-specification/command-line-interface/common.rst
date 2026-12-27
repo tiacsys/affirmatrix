@@ -211,7 +211,7 @@ for extraction revisions apply to the node records it writes.
 
 .. sreq:: The tested repository that cannot be read is named
    :id: SEG-SREQ-367
-   :refines: SEG-SREQ-208, SEG-UN-010
+   :refines: SEG-SREQ-208, SEG-UN-010, SEG-UN-024
 
    If :cmd:`proof check`, :cmd:`proof generate` or, where the current stream
    holds a test outcome, :cmd:`graph status` needs the implementation revision
@@ -241,9 +241,9 @@ for extraction revisions apply to the node records it writes.
    :refines: SEG-SREQ-105
 
    If the command-line interface can obtain no implementation revision for
-   :cmd:`proof check`, :cmd:`proof generate` or, where the current stream holds
-   a test outcome, :cmd:`graph status`, then it shall exit with status 2, a
-   request it could not judge.
+   :cmd:`proof check`, :cmd:`proof generate` or, where the current stream
+   holds a test outcome, :cmd:`graph status`, then it shall write nothing
+   and exit with status 2, a request it could not judge.
 
 .. sreq:: A requirement from two exports is refused
    :id: SEG-SREQ-443

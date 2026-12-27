@@ -496,10 +496,10 @@ def _evidence_manifest_document(
 ) -> Mapping[str, object]:
     """The evidence manifest: the package's scope, its totality, and its siblings.
 
-    :implements: SEG-SREQ-038
+    :implements: SEG-SREQ-037
     :implements: SEG-SREQ-039
 
-    Scope (SEG-SREQ-038) and the partial-vs-total signal (SEG-SREQ-039) both
+    Scope (SEG-SREQ-037) and the partial-vs-total signal (SEG-SREQ-039) both
     live here, on the package's own binder document, rather than on the
     coverage report: both are stated over the package as a whole, and the
     coverage report's eight typed findings are exactly, and only, the gate's own

@@ -1,4 +1,4 @@
-"""The affirmation recorder (SEG-SREQ-024…028, SEG-SREQ-049).
+"""The affirmation recorder (SEG-SREQ-025…028, SEG-SREQ-049, SEG-SREQ-127).
 
 Composing is the whole capability under test: from a derived edge record and
 an operator's judgement, the recorder builds the review event that records
@@ -168,7 +168,7 @@ def test_an_empty_role_or_revision_is_refused_by_the_vocabulary() -> None:
 def test_the_affirmed_edge_is_active_and_carries_the_recomputed_hash() -> None:
     """The edge record's stored hash folds the node hashes of the *current*
     endpoint records, not the ones the edge was affirmed against
-    (SEG-SREQ-024)."""
+    (SEG-SREQ-127)."""
     edge, impl, sreq = outdated_pair()
     composed = affirmation.compose(edge, from_node=impl, to_node=sreq, **JUDGEMENT)
     assert composed.edge.state is LinkState.ACTIVE

@@ -167,7 +167,7 @@ def test_an_export_with_a_build_timestamp_is_refused(tmp_path: Path) -> None:
     the extractor refuse the run and name the timestamp. So does a copy of the
     implementation export with such an entry.
 
-    :verifies: SEG-SREQ-225
+    :verifies: SEG-SREQ-150
     :test-id: SEG-TS-074
     """
     bundle = copy_bundle(tmp_path)

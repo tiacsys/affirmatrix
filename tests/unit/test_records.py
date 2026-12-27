@@ -371,7 +371,7 @@ def test_edge_states_cover_the_specified_vocabulary() -> None:
 
 
 def test_a_review_event_carries_the_hash_of_its_edge() -> None:
-    """SEG-SREQ-024 and SEG-SREQ-025 together: what was affirmed, and against what."""
+    """SEG-SREQ-127 and SEG-SREQ-025 together: what was affirmed, and against what."""
     event = records.ReviewEvent(
         from_id="SEG-SREQ-001",
         to_id="SEG-SYS-001",

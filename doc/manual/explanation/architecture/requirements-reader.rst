@@ -47,7 +47,7 @@ parent link becomes an edge of kind Refines from the child to the parent,
 in the pending state (:need:`SEG-SREQ-149`), because nothing here has been affirmed.
 
 A need that the reader cannot use is refused when the reader is built
-(:need:`SEG-SREQ-352`): it lacks a text field the reader reads, declares an
+(:need:`SEG-SREQ-351`): it lacks a text field the reader reads, declares an
 identifier other than its key, or has a parent link that is not a list. The
 reader does not stop at the first one. It gives one error that names every such
 need. The first line of the error gives the count, and each next line holds one
@@ -65,7 +65,7 @@ One reader reads one export. A project with several documents has one reader for
 and the graph is built over all of them. So a link to a requirement of another
 document resolves like a link inside one document (:need:`SEG-SREQ-444`). An external
 need in an export is a copy that belongs to another document, and the reader passes
-over it (:need:`SEG-SREQ-441`). A requirement that two exports supply is refused
+over it (:need:`SEG-SREQ-442`). A requirement that two exports supply is refused
 before the graph is built, because only there both exports are known
 (:need:`SEG-SREQ-443`). How to set this up is in
 :doc:`../../howto/read-requirements-from-several-documents`.

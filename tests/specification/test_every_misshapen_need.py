@@ -63,7 +63,7 @@ def test_the_requirements_reader_names_every_misshapen_need_of_an_export(tmp_pat
     the three bad needs, with the two good ones, is refused with an error that
     names that need.
 
-    :verifies: SEG-SREQ-352
+    :verifies: SEG-SREQ-351
     :test-id: SEG-TS-390
     """
     reader = support.family("requirements")
@@ -93,7 +93,7 @@ def test_the_outcome_extractor_names_every_misshapen_need_of_an_export(
     bad needs, with the two good ones, is refused with an error that names that
     need.
 
-    :verifies: SEG-SREQ-353
+    :verifies: SEG-SREQ-351
     :test-id: SEG-TS-391
     """
     reader = support.family(name)
@@ -156,7 +156,7 @@ def test_the_error_for_misshapen_needs_of_the_requirements_reader_starts_with_a_
     one bad need, so the error has four lines. With only one bad need, the first
     line holds the number 1 and one line follows.
 
-    :verifies: SEG-SREQ-352
+    :verifies: SEG-SREQ-351
     :test-id: SEG-TS-393
     """
     _check_count(tmp_path, "requirements")
@@ -175,7 +175,7 @@ def test_the_error_for_misshapen_needs_of_the_outcome_extractor_starts_with_a_co
     four lines. With only one bad need, the first line holds the number 1 and one
     line follows.
 
-    :verifies: SEG-SREQ-353
+    :verifies: SEG-SREQ-351
     :test-id: SEG-TS-394
     """
     _check_count(tmp_path, name)
@@ -210,7 +210,7 @@ def test_misshapen_needs_of_the_requirements_reader_are_listed_in_export_order(
     error name the bad needs in the order of the export. Building the reader a
     second time over the same export gives an error with the same text.
 
-    :verifies: SEG-SREQ-352
+    :verifies: SEG-SREQ-351
     :test-id: SEG-TS-396
     """
     _check_order(tmp_path, "requirements")
@@ -228,7 +228,7 @@ def test_misshapen_needs_of_the_outcome_extractor_are_listed_in_export_order(
     the order of the export. Building the extractor a second time over the same
     export gives an error with the same text.
 
-    :verifies: SEG-SREQ-353
+    :verifies: SEG-SREQ-351
     :test-id: SEG-TS-397
     """
     _check_order(tmp_path, name)

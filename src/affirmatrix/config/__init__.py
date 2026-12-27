@@ -294,7 +294,7 @@ class Config:
     def tested(self, runs: Iterable[str]) -> tuple[str, ...]:
         """The repositories that these runs tested, each once, in name order.
 
-        :implements: SEG-SREQ-122
+        :implements: SEG-SREQ-403
         """
         return tuple(sorted({self.inputs[run].repositories[0] for run in runs}))
 

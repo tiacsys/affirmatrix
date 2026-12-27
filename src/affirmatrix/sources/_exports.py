@@ -47,7 +47,10 @@ def itemized(header: str, items: Sequence[str]) -> str:
 def refuse_timestamps(
     export: Path, label: str, error: type[Exception], holder: Mapping[str, Any], where: str
 ) -> None:
-    """Refuse an export whose ``where`` carries a build timestamp."""
+    """Refuse an export whose ``where`` carries a build timestamp.
+
+    :implements: SEG-SREQ-150
+    """
     if _TIMESTAMP_KEY in holder:
         raise error(
             f"{label} {export}: carries a build timestamp "
@@ -58,7 +61,6 @@ def refuse_timestamps(
 def read_needs(export: Path, label: str, error: type[Exception]) -> Mapping[str, Any]:
     """The ``needs`` mapping of the one version an export holds, without external needs.
 
-    :implements: SEG-SREQ-441
     :implements: SEG-SREQ-442
 
     Each need is checked to be an object; what a need must carry is the
@@ -132,8 +134,6 @@ def check_needs(
     that has the shape the fields ask for but cannot be used.
 
     :implements: SEG-SREQ-351
-    :implements: SEG-SREQ-352
-    :implements: SEG-SREQ-353
     """
     faults = []
     for key, need in needs.items():
@@ -164,8 +164,7 @@ def admitted(
     :implements: SEG-SREQ-359
     :implements: SEG-SREQ-360
     :implements: SEG-SREQ-361
-    :implements: SEG-SREQ-374
-    :implements: SEG-SREQ-375
+    :implements: SEG-SREQ-277
     """
     typed = {key: need for key, need in needs.items() if types is None or need.get("type") in types}
     if need_ids is None:

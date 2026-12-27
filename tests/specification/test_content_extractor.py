@@ -428,7 +428,7 @@ def test_a_need_export_carrying_a_build_timestamp_is_refused_by_the_extractor(
     before any record is supplied; constructing it over the exports as frozen,
     whose every timestamp field is null, does not.
 
-    :verifies: SEG-SREQ-158
+    :verifies: SEG-SREQ-150
     :test-id: SEG-TS-026
     """
 

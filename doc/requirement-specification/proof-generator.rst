@@ -50,13 +50,6 @@ the refusal arrives with the gate's report attached.
    over the node hashes and edges of its design set, the requested scope
    and the revision, and over nothing else.
 
-.. sreq:: Packages state their scope
-   :id: SEG-SREQ-038
-   :refines: SEG-SYS-005, SEG-UN-028
-
-   The proof generator shall record in every evidence package the scope for
-   which it was generated.
-
 .. sreq:: Packages say whether their scope is total
    :id: SEG-SREQ-039
    :refines: SEG-SYS-005, SEG-UN-028, SEG-UN-097
