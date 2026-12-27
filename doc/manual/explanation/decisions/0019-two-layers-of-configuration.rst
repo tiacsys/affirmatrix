@@ -40,16 +40,19 @@ it reads the project layer from the case. The key ``case`` goes away.
 
 - ``repository``: a git repository with requirements, code or tests;
 - ``docs-build``: a folder with the need exports and the Doxygen XML, and the
-  repository it was ``built-from``;
+  repositories it was ``built-from``. A build in one repository can describe the code
+  of another one, and the entry then says with ``text-in`` and ``code-in`` which is
+  which;
 - ``verification-run``: a folder with test results, and the repository that was
   ``tested``.
 
 The key ``tested`` replaces ``implementation``, so two runs can test two
 repositories. All names stand in one list, so a name has one meaning.
 
-**Locators say where records come from.** For each kind of record, ``locators``
-names one or more inputs, and the place inside them. ``locators`` and ``inputs``
-replace ``producer`` and ``repositories``.
+**Entries of** ``records`` **say where records come from.** An entry names one input, the
+reader for it, and for each need type the kind of record that it becomes. The kinds are
+written as in the case. ``records`` and ``inputs`` replace ``producer`` and
+``repositories``.
 
 .. code-block:: yaml
 
@@ -57,17 +60,27 @@ replace ``producer`` and ``repositories``.
    roles: [requirements engineer, software maintainer, test engineer]
    inputs:
      water-heater: { kind: repository }
-     docs-build:   { kind: docs-build, built-from: water-heater }
+     docs-build:   { kind: docs-build, built-from: [water-heater] }
      checks:       { kind: verification-run, tested: water-heater }
-   locators:
-     requirements:
-       - { input: docs-build, export: needs.json, types: [need, requirement], source-folder: doc }
-     implementations:
-       - { input: docs-build, export: needs.json, types: [impl], doxygen: xml }
-     test-specifications:
-       - { input: docs-build, export: needs.json, types: [test_case], doxygen: xml }
-     test-outcomes:
-       - { input: checks }
+   records:
+     - input: docs-build
+       reader: sphinx-needs
+       types:
+         userneed: Requirement
+         requirement: Requirement
+         impl: Implementation
+         test_case: TestSpecification
+       reader-options:
+         export: needs.json
+         source-folder: doc
+         doxygen: xml
+     - input: checks
+       reader: twister
+
+**What the reader owns stands apart.** ``input``, ``reader``, ``types``, ``text-in`` and
+``code-in`` mean the same for every reader. The keys below ``reader-options`` belong to
+the reader. There are two built-in readers, ``sphinx-needs`` and ``twister``. A reader
+from outside is a later decision, and it needs no other shape of this file.
 
 **The local layer binds names to paths.** It is the file ``affirmatrix.local.yaml``
 beside the project layer, which the case ignores through its ``.gitignore``. A
@@ -90,7 +103,7 @@ the case start with it. The schemas and the vocabulary keep the address of
 affirmatrix. The namespace enters no hash, as ADR-0007 says.
 
 **A documentation build names its commit**, in the same two files as a test run:
-``<built-from>.sha`` and ``<built-from>.dirty``. A build without them is refused.
+``<built-from>.sha`` and ``<built-from>.dirty``, for each repository. A build without them is refused.
 
 - If the commit is not the current one of the repository, the command refuses the
   build and names both. An option on that one command accepts it. The case then
@@ -131,6 +144,9 @@ Consequences
 Alternatives considered
 -----------------------
 
+- **One list for each kind of record.** The first version of this decision had the lists
+  ``requirements``, ``implementations`` and ``test-specifications``. One export was then
+  named three times, and its options stood beside the common keys.
 - **Work out which changed files matter for an old build.** Includes, generated pages
   and settings of Doxygen all take part in a build. The list would never be complete,
   and a wrong list says "still fine".

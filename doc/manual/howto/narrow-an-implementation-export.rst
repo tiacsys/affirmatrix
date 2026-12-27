@@ -16,7 +16,7 @@ Before you start
 Name the needs you want
 -----------------------
 
-Put the key ``need-ids`` in the entry under ``implementations``. Its value is the
+Put the key ``need-ids`` in the ``reader-options`` of the entry. Its value is the
 list of need identifiers to read. The example below also sets ``types`` and
 ``path-root``, because most real exports need them.
 
@@ -25,13 +25,14 @@ list of need identifiers to read. The example below also sets ``types`` and
    namespace: https://example.org/queue/
    inputs:
      library: { kind: repository }
-     docs-build: { kind: docs-build, built-from: library }
-   locators:
-     implementations:
-       - input: docs-build
+     docs-build: { kind: docs-build, built-from: [library] }
+   records:
+     - input: docs-build
+       reader: sphinx-needs
+       types: { impl: Implementation }
+       reader-options:
          export: needs/api-needs.json
          doxygen: xml/api
-         types: [impl]
          path-root: include/
          need-ids:
            - IMPL-QUEUE-DEFINE
@@ -41,14 +42,14 @@ list of need identifiers to read. The example below also sets ``types`` and
 
 What each key does:
 
-- ``types`` keeps the needs of the listed types.
+- ``types`` keeps the needs of the type ``impl``, and says that they are implementations.
 - ``need-ids`` keeps the needs with the listed identifiers.
 - ``path-root`` puts a directory in front of each path that the Doxygen output
   names (:need:`SEG-SREQ-349`).
 
 When you give both ``types`` and ``need-ids``, a need is read only when both
-admit it. Give ``need-ids`` alone, and the type of a need does not matter. Give
-neither, and every need is read.
+admit it. Write ``types: Implementation``, and the type of a need does not matter.
+Then every need is read that ``need-ids`` names, or every need without ``need-ids``.
 
 All the keys are in :doc:`../reference/configuration`. A key that is not on that
 page is refused (:need:`SEG-SREQ-376`).

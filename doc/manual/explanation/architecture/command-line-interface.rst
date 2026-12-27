@@ -64,8 +64,8 @@ into it (see "Test evidence" below).
 
 ``--current <path>`` names a store of stand-in records and wins. It serves the
 tests of the tool and the tutorials. Otherwise the locators of the configuration
-decide: one requirements reader for the locator of ``requirements``, one content
-extractor for those of ``implementations`` and ``test-specifications``, and the
+decide: one requirements reader for each locator of requirements, one content
+extractor for those of implementations and test specifications, and the
 outcome extractor over the runs, chained in that order into one stream
 (:func:`affirmatrix.sources.composed.from_config`). A configuration without a
 locator names no source, so the command exits 2: it was asked to judge
@@ -89,11 +89,11 @@ needs no change to a file that is committed:
 
    $ affirmatrix graph status --input checks=/path/to/build/bundles/run-2026-09-29
 
-A verification run needs a locator of ``test-specifications``, because a result
+A verification run needs a locator of test specifications, because a result
 cannot map to a test specification without the test-case export. The revision of
 each outcome is the revision that the run records for the repository that
 ``tested`` names (for ``tested: source``, the file ``source.sha`` in the bundle).
-A locator of ``implementations`` is optional. Without it, no Witnesses edge is
+A locator of implementations is optional. Without it, no Witnesses edge is
 supplied.
 
 Test evidence
@@ -104,7 +104,7 @@ from the runs that the configuration declares, every time it runs
 (:need:`SEG-SREQ-229`, :need:`SEG-SREQ-230`):
 
 * ``graph status``, ``proof check`` and ``proof generate`` read the runs that the
-  locators of ``test-outcomes`` name. Each run is read and its digest is computed,
+  locators of test outcomes name. Each run is read and its digest is computed,
   whatever revision it records. Two runs at the same location, also through a
   link, are read once (:need:`SEG-SREQ-232`). A run that is refused (a path that is
   not a directory, a dirty checkout, no name, no run artifact, no revision) ends
@@ -116,7 +116,7 @@ from the runs that the configuration declares, every time it runs
   (:need:`SEG-SREQ-419`).
 * A run given with ``--input`` together with ``--current`` is refused with exit
   status 2: a given stream holds its own evidence (:need:`SEG-SREQ-233`). A run
-  with no locator of ``test-specifications`` in the configuration is refused with
+  with no locator of test specifications in the configuration is refused with
   exit status 2 (:need:`SEG-SREQ-235`).
 * All runs name one tested repository. The proof gate judges at one revision, so
   runs of several repositories are refused (:need:`SEG-SREQ-421`).

@@ -328,7 +328,7 @@ How the command line composes it
 The command line chains the requirements reader, the content extractor and
 this extractor into the current stream, in that order, but it builds this
 extractor only for ``graph status``, ``proof check`` and ``proof generate``
-(:need:`SEG-SREQ-229`). It reads the runs that the locators of ``test-outcomes``
+(:need:`SEG-SREQ-229`). It reads the runs that the entries with the reader ``twister``
 name, each at the location that the local layer or the option ``--input`` gives.
 Two runs at the same location, also through a link, are read once
 (:need:`SEG-SREQ-232`); two copies of one bundle give the same outcome identities
@@ -339,7 +339,7 @@ and are refused.
 refuses ends the verb with exit status 2 and no verdict (:need:`SEG-SREQ-231`). A
 run given together with ``--current`` is refused with exit status 2, because a
 given stream holds its own evidence (:need:`SEG-SREQ-233`). A run with no locator
-of ``test-specifications`` in the configuration is refused with exit status 2
+of test specifications in the configuration is refused with exit status 2
 (:need:`SEG-SREQ-235`): the extractor needs the test-case export. The
 implementation export is optional; without it, no Witnesses edge is supplied.
 
