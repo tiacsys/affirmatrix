@@ -82,23 +82,23 @@ def handle_init(args: argparse.Namespace, config: Config | None, store: Affirmat
 
 
 def handle_check(args: argparse.Namespace, config: Config | None, store: AffirmationStore) -> int:
-    """Report the case's six judgements.
+    """Report what the case holds, and whether it and its inputs can be read.
 
     :implements: SEG-SREQ-071
     :implements: SEG-SREQ-466
     :implements: SEG-SREQ-290
 
     Layout and schema set are read whether or not the case is otherwise
-    readable; record counts default to zero for a case that is not yet
-    self-describing rather than propagating that refusal, since a fresh
-    root reporting zero of everything is itself the honest report. A producer
+    readable. When the store refuses to read the records, there are no counts:
+    ``recordCounts`` is ``null``, ``recordsReason`` gives the reason, and the
+    verdict is negative. A count of zero would say that the case is empty. A producer
     that cannot be read is reported with the reason the library gave, as
     ``producerReason`` in the structured rendering (``null`` when the
     producer is readable) and as a line of its own in the text.
     """
     layout = sorted(store.layout())
     missing_schemas = sorted(store.missing_schemas())
-    counts = _record_counts(store)
+    counts, records_reason = _record_counts(store)
     last_act, chain_reason = _chain(store)
     producer_reason = _producer_unreadable_reason(args, config, store)
     producer_readable = producer_reason is None
@@ -106,6 +106,7 @@ def handle_check(args: argparse.Namespace, config: Config | None, store: Affirma
         "layout": layout,
         "missingSchemas": missing_schemas,
         "recordCounts": counts,
+        "recordsReason": records_reason,
         "lastAct": last_act,
         "chainReason": chain_reason,
         "configuration": _sync_summary.configuration(store.root) or None,
@@ -117,12 +118,15 @@ def handle_check(args: argparse.Namespace, config: Config | None, store: Affirma
     else:
         print(f"layout: {', '.join(layout) or '(none)'}")
         print(f"missing schemas: {', '.join(missing_schemas) or '(none)'}")
-        shown = {
-            "nodes": counts["nodes"],
-            "edges": counts["edges"],
-            "review events": counts["reviewEvents"],
-        }
-        print(f"record counts: {_outcome.counts_display(shown)}")
+        if counts is None:
+            print(f"records not readable: {records_reason}")
+        else:
+            shown = {
+                "nodes": counts["nodes"],
+                "edges": counts["edges"],
+                "review events": counts["reviewEvents"],
+            }
+            print(f"record counts: {_outcome.counts_display(shown)}")
         print(f"last act: {last_act or '(none)'}")
         if chain_reason is not None:
             print(f"acts not readable: {chain_reason}")
@@ -130,7 +134,8 @@ def handle_check(args: argparse.Namespace, config: Config | None, store: Affirma
         print(f"producer readable: {producer_readable}")
         if producer_reason is not None:
             print(f"producer reason: {producer_reason}")
-    healthy = not missing_schemas and producer_readable and chain_reason is None
+    readable = records_reason is None and chain_reason is None
+    healthy = not missing_schemas and producer_readable and readable
     return _outcome.exit_for(_outcome.POSITIVE if healthy else _outcome.NEGATIVE)
 
 
@@ -164,9 +169,10 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
     records written without a revision.
 
     When a documentation build was made with uncommitted changes, the sync warns and
-    the case keeps the name of the build. The name is written before the records and
-    taken away after a sync without such a build, so a stopped sync never leaves
-    records of such a build without the name.
+    the case keeps the name of the build. The store writes the name after it has
+    checked the records and before it writes them, and a sync without such a build
+    takes the name away at its end. So an interrupted sync never leaves records of such
+    a build without the name, and a refused sync leaves no name.
 
     The output ends with the summary of :mod:`affirmatrix.cli._sync_summary`,
     after every record it names as removed. A refused sync prints none of it.
@@ -212,9 +218,7 @@ def handle_sync(args: argparse.Namespace, config: Config, store: AffirmationStor
         removed_edges=doomed_edges,
     )
     uncommitted = [build for build in current.builds if not build.clean]
-    if uncommitted:
-        store.record_uncommitted_builds(uncommitted)
-    store.write_records(stamped.nodes, written_edges)
+    store.write_records(stamped.nodes, written_edges, uncommitted_builds=uncommitted)
     _extraction.report(stamped.missing)
     for edge in vanished:
         if edge.kind not in strong | evidence_edges:
@@ -299,14 +303,17 @@ def handle_remove(args: argparse.Namespace, config: Config, store: AffirmationSt
 
     :implements: SEG-SREQ-075
     :implements: SEG-SREQ-103
+    :implements: SEG-SREQ-104
 
-    The selector's grammar is edge-shaped (SEG-SREQ-099): this pass removes
-    matched edges only. Addressing a node record by the same grammar is
-    unspecified by the requirements — SEG-SREQ-075 names both node and edge
-    records, but no selector field addresses a node on its own — so it is
-    left out rather than inventing a form the requirements do not describe.
+    Only edge records are removed, because the selector's grammar addresses edges
+    (SEG-SREQ-099). A selector with no field would name every edge of the case, so
+    it is refused.
     """
     selector = _selector.selector_from_args(args)
+    if selector.is_empty():
+        return _outcome.exit_for(
+            _report_refusal("case remove requires an explicit selector", _outcome.INDETERMINATE)
+        )
     try:
         built = graph.build(store)
     except graph.GraphError as error:
@@ -387,15 +394,16 @@ def _chain(store: AffirmationStore) -> tuple[str | None, str | None]:
     return (acts[-1] if acts else None), None
 
 
-def _record_counts(store: AffirmationStore) -> dict[str, int]:
+def _record_counts(store: AffirmationStore) -> tuple[dict[str, int] | None, str | None]:
+    """The number of records of each kind, or the reason why the store cannot read them."""
     try:
         return {
             "nodes": sum(1 for _ in store.nodes()),
             "edges": sum(1 for _ in store.edges()),
             "reviewEvents": sum(1 for _ in store.review_events()),
-        }
-    except AffirmationStoreError:
-        return {"nodes": 0, "edges": 0, "reviewEvents": 0}
+        }, None
+    except AffirmationStoreError as error:
+        return None, str(error)
 
 
 def _producer_unreadable_reason(

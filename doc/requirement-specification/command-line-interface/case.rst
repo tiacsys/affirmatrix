@@ -65,13 +65,14 @@ other migration step, and its verdicts do not depend on them.
    supplying one — its record counts, the files of its configuration, and
    whether its configured inputs are readable.
 
-.. sreq:: case check reports the chain of acts
+.. sreq:: case check reports the chain of acts and records that it cannot read
    :id: SEG-SREQ-466
    :refines: SEG-SREQ-071, SEG-SREQ-460, SEG-UN-008
 
-   The command-line interface shall have :cmd:`case check` report the last act
-   of the chain or, if the acts cannot be read as one chain, the reason, and
-   exit in this case with status 1, its negative verdict.
+   The command-line interface shall have :cmd:`case check` report the last
+   act of the chain or, if the acts or the records of the case cannot be
+   read, the reason, and exit in this case with status 1, its negative
+   verdict.
 
 .. sreq:: case sync writes the derived stream
    :id: SEG-SREQ-072

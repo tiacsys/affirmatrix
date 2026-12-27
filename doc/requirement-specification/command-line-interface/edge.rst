@@ -3,12 +3,13 @@ Edge
 
 The verbs that inspect and affirm edges.
 
-.. sreq:: The operator inspects an edge selection and affirms it
+.. sreq:: The operator inspects an edge selection, affirms it and takes affirmations back
    :id: SEG-SREQ-084
    :refines: SEG-SYS-010, SEG-UN-054, SEG-UN-059
 
    The command-line interface shall let the operator inspect an edge
-   selection and record an affirmation over it, each as its own verb.
+   selection, record an affirmation over it, and withdraw the affirmations
+   in it, each as its own verb.
 
 .. sreq:: edge show renders the per-hash comparison
    :id: SEG-SREQ-085
@@ -390,12 +391,13 @@ unless the commit is signed and the signature is verified.
 What an affirmation takes in
 ----------------------------
 
-.. sreq:: An affirmation needs an explicit selection
+.. sreq:: A verb that changes links needs an explicit selection
    :id: SEG-SREQ-104
    :refines: SEG-SREQ-099
 
-   If :cmd:`edge affirm` is given no selector at all, then the command-line
-   interface shall exit with status 2, a request it could not judge.
+   If :cmd:`edge affirm`, :cmd:`edge withdraw` or :cmd:`case remove` is
+   given no selector at all, then the command-line interface shall change
+   nothing and exit with status 2, a request it could not judge.
 
 .. sreq:: A role and a reason, possibly empty, are required to affirm
    :id: SEG-SREQ-106
@@ -491,4 +493,4 @@ least four characters.
    :refines: SEG-SREQ-105, SEG-UN-049
 
    Where a role vocabulary is configured, the command-line interface shall
-   refuse an affirmation whose role lies outside it.
+   refuse an affirmation or a withdrawal whose role lies outside it.

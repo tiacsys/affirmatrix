@@ -215,9 +215,10 @@ code is in ``cli/_sync_summary.py``. A refused sync prints no summary.
 A documentation build can say that it was made with uncommitted changes.
 :cmd:`case sync` accepts it and prints a warning. The case then holds the file
 ``uncommitted-builds.json`` with the name of the build (:need:`SEG-SREQ-432`). The
-sync writes this file before the records, and removes it after a sync without such
-a build (:need:`SEG-SREQ-433`). So a stopped sync never leaves such records
-without the mark. While the file exists, :cmd:`proof check` and
+sync writes this file after it has checked the records and before it writes them. It
+removes the file after a sync without such a build (:need:`SEG-SREQ-433`). So an
+interrupted sync never leaves such records without the mark, and a refused sync
+leaves no mark. While the file exists, :cmd:`proof check` and
 :cmd:`proof generate` refuse the case (:need:`SEG-SREQ-434`).
 
 A case from builds without uncommitted changes has no such file. So a sync that
@@ -298,7 +299,7 @@ own, because this removal covers it. The case stores no evidence, so a commit of
 the implementation repository changes nothing in it.
 
 A refusal of the store to read a case (a record that fails its schema) is exit
-status 2, for every verb, and the JSON form of :cmd:`graph status` then holds an
+status 2, for every verb but :cmd:`case check`, and the JSON form of :cmd:`graph status` then holds an
 ``error`` entry (:need:`SEG-SREQ-211`).
 
 Showing a node
@@ -672,21 +673,23 @@ exactly these three values:
   prefix that names two packages, a :cmd:`proof verify` with no failed check and
   a check that was asked for and not judged, a run bundle that is refused, an
   unbuildable current stream for :cmd:`graph status`, a selector matching
-  nothing, an affirmation missing its selector, a revision that must be given
+  nothing, an :cmd:`edge affirm`, :cmd:`edge withdraw` or :cmd:`case remove` without a
+  selector, a revision that must be given
   explicitly but was not, a content repository that cannot be read when a
   revision must be discovered, no producer available for a two-stream verb, a
   configuration file that exists but cannot be made sense of).
 
-:cmd:`case check` reports six judgements rather than one verdict about
+:cmd:`case check` reports several judgements rather than one verdict about
 content, so its own rule is simpler than the others': 0 while every
-declared schema is present, the producer is readable and the acts are one chain,
-1 otherwise —
+declared schema is present, the producer is readable, the records are readable and
+the acts are one chain, 1 otherwise —
 never 2, since inspecting a case is always something :cmd:`case check` can do.
 When the producer cannot be read, :cmd:`case check` gives the reason the library
 gave (:need:`SEG-SREQ-290`): a line ``producer reason`` in the text, and the key
 ``producerReason`` in the structured rendering, which is ``null`` for a readable
 producer. The last act of the chain has the key ``lastAct``. When the acts are no chain,
-``lastAct`` is ``null`` and ``chainReason`` says why (:need:`SEG-SREQ-466`).
+``lastAct`` is ``null`` and ``chainReason`` says why (:need:`SEG-SREQ-466`). When the
+records cannot be read, ``recordCounts`` is ``null`` and ``recordsReason`` says why.
 
 A refusal always renders the library's own report — a ``GraphError``'s message,
 the affirmation recorder's reason per non-affirmable edge, a blocked package's

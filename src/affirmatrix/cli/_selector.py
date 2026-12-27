@@ -6,9 +6,8 @@ inside it: a refinement edge when both its ends are members, a verifies or
 implements edge by the requirement it names. An edge of any other kind is never
 selected by subtree, and a subtree of a node that is not a requirement selects
 nothing. A selector with every field absent is still an edge selection: it
-names every edge, which ``edge show`` and ``case remove`` may legitimately act
-on but ``edge affirm`` refuses (SEG-SREQ-104) as a distinct rule of its own verb,
-not this grammar's.
+names every edge. ``edge show`` may act on it. The verbs that change links refuse it
+(SEG-SREQ-104), which is a rule of those verbs and not of this grammar.
 """
 
 from __future__ import annotations

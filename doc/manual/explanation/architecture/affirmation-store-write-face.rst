@@ -90,8 +90,8 @@ for that reason — one call rewrites one document per kind it touches:
    store.append_review_events(events)
 
 ``write_records`` writes nodes, edges and review events together. It validates
-every batch before it writes the first document, so one refusal leaves every document as it was (:need:`SEG-SREQ-212` and
-:need:`SEG-SREQ-378`). Separate calls cannot promise that, because the first
+every batch before it writes the first document, so one refusal leaves every
+document as it was (:need:`SEG-SREQ-212` and :need:`SEG-SREQ-378`). Separate calls cannot promise that, because the first
 records are already written when a later call is refused. :cmd:`case sync` and
 :cmd:`edge affirm` use ``write_records``.
 

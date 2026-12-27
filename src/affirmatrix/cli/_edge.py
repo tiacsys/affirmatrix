@@ -279,6 +279,7 @@ def handle_affirm(args: argparse.Namespace, config: Config, store: AffirmationSt
 def handle_withdraw(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
     """Take back the affirmation of every selected edge that has one.
 
+    :implements: SEG-SREQ-104
     :implements: SEG-SREQ-479
     :implements: SEG-SREQ-480
     :implements: SEG-SREQ-481

@@ -477,11 +477,13 @@ class AffirmationStore:
         edges: Iterable[EdgeRecord],
         *,
         events: Iterable[ReviewEvent] = (),
+        uncommitted_builds: Iterable[BuildReference] = (),
     ) -> str | None:
         """Persist node records, edge records and one act together, or persist nothing.
 
         :implements: SEG-SREQ-227
         :implements: SEG-SREQ-378
+        :implements: SEG-SREQ-432
         :implements: SEG-SREQ-456
         :implements: SEG-SREQ-457
         :implements: SEG-SREQ-462
@@ -495,6 +497,11 @@ class AffirmationStore:
         interrupts can leave an act without its edge record. An edge record holds
         neither its state nor its hash. A record that claims a hash which no act
         holds is refused, because the claim would be lost without a word.
+
+        ``uncommitted_builds`` are the builds with uncommitted changes that the records
+        come from. The case gets their mark after every check and before the first
+        record, so a refused write leaves no mark and an interrupted one leaves no
+        such record without the mark.
 
         Returns the hash of the act, or ``None`` when there are no events.
         """
@@ -520,6 +527,8 @@ class AffirmationStore:
         payloads = self._payloads(
             [*self._node_rewrites(node_batch), *self._edge_rewrites(edge_batch)]
         )
+        if builds := tuple(uncommitted_builds):
+            _uncommitted.write(self.root, builds)
         if act is not None:
             _atomic.replace_file(_layout.act_document(self.root, act[0]), act[1])
         for document, payload in payloads:

@@ -50,8 +50,9 @@ Outcome vocabulary
    :id: SEG-SREQ-211
    :refines: SEG-SREQ-095, SEG-UN-086
 
-   If the affirmation store refuses a read, then the command-line interface shall
-   render that refusal and exit with status 2, a request it could not judge.
+   If the affirmation store refuses a read for a verb other than :cmd:`case
+   check`, then the command-line interface shall render that refusal and
+   exit with status 2, a request it could not judge.
 
 .. sreq:: A refused run bundle cannot be judged
    :id: SEG-SREQ-231
@@ -68,8 +69,8 @@ Edge selection
    :id: SEG-SREQ-099
    :refines: SEG-SYS-010, SEG-UN-047, SEG-UN-053, SEG-UN-064, SEG-UN-071, SEG-UN-073
 
-   The command-line interface shall address every edge selection — for
-   show, affirm, and remove alike — through one grammar of narrowing
+   The command-line interface shall address every edge selection — for show,
+   affirm, withdraw, and remove alike — through one grammar of narrowing
    fields, rather than a distinct address form per verb.
 
 .. sreq:: An edge selector narrows uniformly

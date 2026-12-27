@@ -54,10 +54,9 @@ The verbs that judge the graph.
    :id: SEG-SREQ-082
    :refines: SEG-SREQ-080, SEG-UN-012
 
-   While the only edges :cmd:`graph status` reports as not active are pending,
-   and no recorded strong edge that has been affirmed is absent from the current
-   stream, the command-line interface shall exit with status 0, its positive
-   verdict.
+   While no condition of the negative verdict of :cmd:`graph status` holds,
+   the command-line interface shall exit with status 0, its positive
+   verdict, also when an edge is pending.
 
 .. sreq:: Graph status's negative verdict names the suspect states and broken
    :id: SEG-SREQ-083
@@ -73,7 +72,7 @@ The verbs that judge the graph.
    :refines: SEG-SREQ-080, SEG-UN-033
 
    The command-line interface shall have :cmd:`graph status` list, without a
-   state, every recorded edge that is absent from the current stream.
+   state, every recorded strong edge that is absent from the current stream.
 
 .. sreq:: An affirmed edge that has vanished turns graph status's verdict
    :id: SEG-SREQ-138
