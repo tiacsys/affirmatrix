@@ -99,6 +99,12 @@ Safety manager
    As a safety manager, I want the case to hold no copy of the sources, so
    that it never holds a stale copy.
 
+.. us:: Judge a case with the rules of my project
+   :id: SEG-US-043
+
+   As a safety manager, I want to judge a case with the rules of my project,
+   so that the verdict follows what my project accepts as evidence.
+
 Requirements engineer
 ---------------------
 
@@ -280,3 +286,9 @@ Assessor
 
    As an assessor, I want to read what a package does not establish, so that
    I judge its gaps as well as its passes.
+
+.. us:: Know that a package is the one that the safety manager sent
+   :id: SEG-US-044
+
+   As an assessor, I want to know that a package is the one that the safety
+   manager sent, so that I do not judge a package that someone changed.
