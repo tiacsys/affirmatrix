@@ -160,11 +160,6 @@ def _verdict_of_a_copy(folder: Path, rules: str) -> dict[str, bool]:
     return satisfied
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=FileNotFoundError,
-    reason="The package has no file verdict.lp yet.",
-)
 def test_the_file_of_the_package_holds_the_rules_that_decide_satisfaction(tmp_path: Path) -> None:
     """The file verdict.lp of the package holds the rules that decide satisfaction.
 
@@ -203,11 +198,6 @@ def test_the_file_of_the_package_holds_the_rules_that_decide_satisfaction(tmp_pa
     }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=TypeError,
-    reason="The satisfaction evaluator does not accept rules yet.",
-)
 def test_only_the_requirement_that_the_rules_derive_is_satisfied() -> None:
     """Exactly the requirement for which the rules derive satisfied is satisfied.
 
