@@ -20,6 +20,7 @@ from datetime import date
 from typing import TYPE_CHECKING, NamedTuple
 
 from affirmatrix.graph import Graph
+from affirmatrix.records import LinkState
 
 if TYPE_CHECKING:
     import clingo
@@ -64,7 +65,11 @@ def written(value: Value) -> str:
 def facts_of(
     graph: Graph, *, current_revision: str | None = None, evaluation_date: date | None = None
 ) -> Iterator[Term]:
-    """The whole graph as facts, with the names that ``verdict.lp`` describes."""
+    """The whole graph as facts, with the names that ``verdict.lp`` describes.
+
+    A link with an end that is absent from the graph is broken, also if its record says
+    something else.
+    """
     for local_id in sorted(graph.node_ids()):
         node = graph.node(local_id)
         yield Term("node", (local_id, node.kind))
@@ -75,7 +80,8 @@ def facts_of(
         if node.expiry is not None:
             yield Term("expiry", (local_id, _day(node.expiry)))
     for edge in graph.edges:
-        yield Term("link", (edge.from_id, edge.kind, edge.to_id, edge.state.value))
+        state = LinkState.BROKEN if graph.has_absent_end(edge) else edge.state
+        yield Term("link", (edge.from_id, edge.kind, edge.to_id, state.value))
     if current_revision is not None:
         yield Term("current_revision", (current_revision,))
     if evaluation_date is not None:

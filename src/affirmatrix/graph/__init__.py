@@ -78,6 +78,20 @@ class Graph:
         """Edges leaving this node, optionally narrowed to one kind."""
         return _filtered(self._outgoing.get(local_id, ()), kind)
 
+    def has_absent_end(self, edge: EdgeRecord) -> bool:
+        """Whether the graph holds no node for one end of this edge, or for both."""
+        return edge.from_id not in self._nodes or edge.to_id not in self._nodes
+
+    def with_edges(self, edges: Iterable[EdgeRecord]) -> Graph:
+        """The same nodes with these edges instead."""
+        kept = tuple(edges)
+        return Graph(
+            _nodes=self._nodes,
+            edges=kept,
+            _incoming=_index(kept, lambda edge: edge.to_id),
+            _outgoing=_index(kept, lambda edge: edge.from_id),
+        )
+
     def restricted_to(self, ids: frozenset[str]) -> Graph:
         """The induced subgraph over ``ids``: every edge whose two endpoints are both in it.
 
@@ -91,10 +105,10 @@ class Graph:
         already-built graph, not a second refusal surface, so nothing here
         raises over what the cut leaves out.
 
-        An id in ``ids`` that names no node here is simply absent from the
-        result: :func:`build` already decided which edges to admit to a
-        missing node, and that decision is not repeated by cutting the graph
-        down afterwards.
+        An id in ``ids`` that names no node here adds no node to the result, but
+        it keeps the edges between this id and the rest of ``ids``. :func:`build`
+        already decided which edges to admit to a missing node, and that decision
+        is not repeated by cutting the graph down afterwards.
         """
         kept_nodes = {local_id: node for local_id, node in self._nodes.items() if local_id in ids}
         kept_edges = tuple(edge for edge in self.edges if edge.from_id in ids and edge.to_id in ids)

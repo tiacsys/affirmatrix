@@ -132,3 +132,30 @@ def test_the_outcome_of_the_own_test_of_a_parent_does_not_matter(result: TestRes
     built = support.build(*_parent_with_a_test_of_its_own(result))
 
     assert satisfaction.evaluate(built).satisfaction == {"SREQ-1": True, "SYS-1": True}
+
+
+@pytest.mark.parametrize("witnessed", ["absent", "no-implementation"])
+def test_an_outcome_counts_only_if_the_implementation_that_it_witnesses_is_in_the_graph(
+    witnessed: str,
+) -> None:
+    """An outcome is no evidence if it witnesses an absent node or no implementation.
+
+    A leaf has an active Verifies link, an active Implements link and one passed
+    outcome that witnesses the implementation. The leaf is satisfied. Then the
+    Witnesses link of the outcome leads to another node. In one case, this node is
+    absent from the graph. In the other case, it is a test specification. In each
+    case, the leaf is not satisfied, and the outcome is discarded.
+
+    :verifies: SEG-SREQ-355
+    :test-id: SEG-TS-678
+    """
+    nodes, links = support.covered("SREQ-1")
+    assert satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+
+    target = {"absent": "ABSENT", "no-implementation": "SREQ-1/spec"}[witnessed]
+    links = [link for link in links if link.kind != "Witnesses"]
+    links.append(support.link("Witnesses", "SREQ-1/outcome", target))
+    verdict = satisfaction.evaluate(support.build(nodes, links))
+
+    assert not verdict.is_satisfied("SREQ-1")
+    assert verdict.discarded_outcomes == {"SREQ-1/outcome"}

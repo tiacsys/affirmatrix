@@ -99,15 +99,26 @@ results than one particular scope needs. Nothing here tries to widen a
 narrow request after the fact to make an outcome look more complete than the
 requester asked to see.
 
+A strong edge to a node that is absent from the *whole* graph is another case. Such an
+edge is broken. The subgraph keeps it if its other end is a member of the scope, for each
+of the two ends and for each strong kind. The gate then lists it and blocks. Without this,
+a proof could be generated that says nothing about the missing node. A strong edge to a
+node that exists outside the scope is cut without a finding. That is a normal part of a
+partial scope.
+
 The partial-vs-total signal
 ------------------------------
 
 A package that does not say how much of the whole picture it covers invites
 being read as covering all of it. ``Scope.total`` answers exactly that: does
 this scope's member set include every *top-level* requirement in the whole
-graph — one that is never the source of a ``refines`` edge? The question is
+graph — one that refines no other requirement of the graph? The question is
 asked of the whole graph, never of the subgraph a scope already cut down,
 because a cut has no way to know what it excludes.
+
+An edge to an absent node does not count here. If somebody deletes the top requirement,
+its children are the new top. A proof without them is then not total, and a proof with
+them is blocked by their broken edges.
 
 A graph with no requirements at all reports every scope total, vacuously —
 there is nothing to leave out, so nothing is left out. That vacuous truth

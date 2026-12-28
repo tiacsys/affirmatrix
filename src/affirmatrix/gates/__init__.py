@@ -15,7 +15,7 @@ deferred, and the release gate needs a sealed package and a release to check.
 The gate judges and reports; it does not enforce. It takes the graph the
 caller built as its scope and does no scope collection of its own — walking
 strong edges to decide what is reachable is the proof generator's item
-(SEG-SREQ-036); iteration 0 hands it the whole graph. Every finding becomes a
+(SEG-SREQ-036). Every finding becomes a
 :class:`~affirmatrix.diagnostics.Diagnostic`.
 
 **The conditions are rules in the file** ``verdict.lp`` **of**
@@ -44,9 +44,10 @@ in the component the two requirements name, rather than in
 vocabulary with no component's conditions in it, never a requirement
 subject, and declaring a gate's own closed set there would make it one.
 
-**Links with an absent end.** The gate judges only links whose two ends are in the
-graph. So a broken link to an absent node gives no finding.
-:func:`affirmatrix.satisfaction.evaluate` does see such links.
+**Links with an absent end.** A strong link with an end that is absent from the graph
+is broken, whatever its record says, and it blocks (SEG-SREQ-043). An evidence link with
+an absent end is left out before the rules run: it is no evidence, and nobody can affirm
+it.
 
 **Staleness (SEG-SREQ-063, SEG-SREQ-067).** :func:`package_gate` takes the current
 revision of the implementation repository as an explicit keyword, exactly like
@@ -67,12 +68,12 @@ Iteration-0 backlog item B15.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 from typing import NamedTuple
 
-from affirmatrix import satisfaction
+from affirmatrix import satisfaction, taxonomy
 from affirmatrix.diagnostics import Diagnostic, Severity
 from affirmatrix.graph import Graph
 from affirmatrix.records import EdgeRecord, LinkState
@@ -265,9 +266,12 @@ def package_gate(
     the rules of affirmatrix apply. Raises
     :class:`~affirmatrix.satisfaction.RulesError` if the rules cannot be evaluated, if
     they do not give exactly one answer, or if they derive a finding that the report
-    cannot show.
+    cannot show. Raises ``ValueError`` if one of the two inputs is ``None``: without a
+    revision, no outcome is stale for the rules, and an old result would count as evidence.
     """
-    judged = graph.restricted_to(graph.node_ids())  # without links that have an absent end
+    if current_revision is None or evaluation_date is None:
+        raise ValueError("the package gate needs a current revision and an evaluation date")
+    judged = _judged(graph)
     answer = satisfaction.derive(
         judged,
         (_BLOCKS, _NOTE),
@@ -301,6 +305,16 @@ def package_gate(
         skipped_outcomes=items(Condition.SKIPPED_OUTCOME),
         design_set_empty=Finding(Condition.EMPTY_DESIGN_SET) in found,
         severities=severities,
+    )
+
+
+def _judged(graph: Graph) -> Graph:
+    """The graph that the rules judge: see "Links with an absent end" in the module docstring."""
+    strong = taxonomy.propagating_edge_kinds()
+    return graph.with_edges(
+        replace(edge, state=LinkState.BROKEN) if graph.has_absent_end(edge) else edge
+        for edge in graph.edges
+        if edge.kind in strong or not graph.has_absent_end(edge)
     )
 
 

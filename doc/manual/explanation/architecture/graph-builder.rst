@@ -45,9 +45,12 @@ pending and exited with status 0. Now the builder keeps ``broken``. The
 consequences:
 
 * :cmd:`graph status` lists such an edge as broken and exits with status 1;
-* the package gate lists it among the unready edges with the detail ``broken``;
+* the package gate lists it among the unready edges with the detail ``broken``, and
+  :cmd:`proof check` and :cmd:`proof generate` refuse a scope that it touches;
 * :cmd:`case sync` already stored such an edge as broken, and writes it as
   pending again, without a hash, once the node returns.
 
 What the builder does not do is decide that an endpoint is absent. That needs
-both streams, which the detector has and the builder does not.
+both streams, which the detector has and the builder does not. The package gate and the
+rules of satisfaction do not depend on this verdict: for them, an edge with an end that is
+absent from the graph is broken, whatever its record says.

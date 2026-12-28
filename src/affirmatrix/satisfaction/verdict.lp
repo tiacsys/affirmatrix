@@ -31,9 +31,9 @@
 %
 %   link(From, Type, To, State)
 %       A link goes from one item to another. An item can be absent from the
-%       graph. Then it has no node(...). Its links are here if someone asks only what
-%       is satisfied. The package gate leaves them out before it uses these rules, so
-%       a broken link to an absent item blocks nothing. These rules use:
+%       graph. Then it has no node(...), and the state of its links is "broken".
+%       The package gate leaves out the links of the last three types below if one
+%       of their items is absent. These rules use:
 %           Child   "Refines"     Parent
 %           Test    "Verifies"    Requirement
 %           Code    "Implements"  Requirement
@@ -98,18 +98,19 @@ present_link(From, Type, To, State) :-
 % ---- Test outcomes: what counts as evidence ----------------------------------
 
 % An outcome is complete if it confirms a test and also witnesses an
-% implementation. The states of these two links do not matter, because nobody
-% affirms them.
-complete(Outcome) :-
-    present_link(Outcome, "Confirms", _, _), present_link(Outcome, "Witnesses", _, _).
+% implementation. The test and the implementation must be in the graph. The states of
+% these two links do not matter, because nobody affirms them.
+confirms(Outcome, Test) :-
+    present_link(Outcome, "Confirms", Test, _), present(Test, "TestSpecification").
+witnessing(Outcome) :-
+    present_link(Outcome, "Witnesses", Code, _), present(Code, "Implementation").
+complete(Outcome) :- confirms(Outcome, _), witnessing(Outcome).
 
 discarded(Outcome) :- present(Outcome, "TestOutcome"), not complete(Outcome).
 
 % A skipped outcome is no evidence. It does not help a test and does not harm it.
 confirming(Outcome, Test) :-
-    present_link(Outcome, "Confirms", Test, _),
-    complete(Outcome),
-    not result(Outcome, "skipped").
+    confirms(Outcome, Test), complete(Outcome), not result(Outcome, "skipped").
 
 % A waiver excuses an outcome only if the graph holds the waiver itself. Here, the day
 % on which the waiver expires does not matter. It matters for the findings below.
@@ -169,7 +170,8 @@ satisfied(Item) :- requirement(Item), not unsatisfied(Item).
 % ---- The findings: what blocks a proof, and what is only a note ---------------
 
 % A person must affirm the links of these three types. Until such a link is active, it
-% blocks. The report shows the state of the link.
+% blocks. The report shows the state of the link. A link to or from an absent item is
+% broken, so it blocks too.
 strong("Refines").
 strong("Verifies").
 strong("Implements").

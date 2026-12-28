@@ -56,12 +56,6 @@ each_strong_end = pytest.mark.parametrize(
     ids=[f"{kind}-{'from' if start == ABSENT else 'to'}" for kind, start, _ in STRONG_ENDS],
 )
 
-not_yet = pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="A strong link with an absent end is cut before the gate judges the scope.",
-)
-
 
 class Source:
     """A record source built from literals."""
@@ -385,7 +379,6 @@ def _unready(report: gates.CoverageReport) -> list[tuple[str, str | None, bool]]
     ]
 
 
-@not_yet
 @each_strong_end
 def test_a_strong_link_with_an_absent_end_blocks_the_gate(
     kind: str, from_end: str, to_end: str
@@ -419,7 +412,6 @@ def test_a_strong_link_with_an_absent_end_blocks_the_gate(
         assert report.blocked
 
 
-@not_yet
 def test_a_requirement_without_evidence_blocks_if_its_only_child_is_absent() -> None:
     """A requirement without evidence blocks the gate if its only child is absent.
 
@@ -469,7 +461,6 @@ def _packages(world: World) -> list[Path]:
     return sorted((world.case / "proofs").glob("*"))
 
 
-@not_yet
 @each_strong_end
 def test_proof_check_and_proof_generate_refuse_a_scope_with_an_absent_end(
     tmp_path: Path, capsys, kind: str, from_end: str, to_end: str
@@ -560,3 +551,35 @@ def test_an_outcome_that_witnesses_an_absent_implementation_is_no_evidence() -> 
         assert support.blocking(report) == [(gates.Condition.COVERAGE_GAP, "SREQ-1")]
         assert support.informing(report) == [(gates.Condition.DISCARDED_OUTCOME, "SREQ-1/outcome")]
         assert report.blocked
+
+
+def test_a_requirement_whose_only_parent_is_absent_counts_as_top_level() -> None:
+    """A proof is not total if it lacks a requirement whose parents are all absent.
+
+    A graph has two covered requirements. The first one refines nothing. The second
+    one refines a parent that is absent from the graph. The scope of the first
+    requirement is not blocked, and its evidence package says that the scope is not
+    total. The scope of both requirements is total. The gate blocks it, and the only
+    finding is the broken Refines link to the absent parent.
+
+    :verifies: SEG-SREQ-039
+    :test-id: SEG-TS-694
+    """
+    nodes, links = support.covered("SREQ-1")
+    more_nodes, more_links = support.covered("SREQ-9")
+    broken = support.link("Refines", "SREQ-9", ABSENT, LinkState.BROKEN)
+    built = support.build([*nodes, *more_nodes], [*links, *more_links, broken])
+    inputs = {
+        "snapshot_timestamp": datetime(2026, 6, 1, tzinfo=UTC),
+        "evaluation_date": support.EVALUATION_DATE,
+        "current_revision": support.CURRENT_REVISION,
+    }
+
+    package = proof.assemble(built, ["SREQ-1"], **inputs)
+    assert package.documents[proof.EVIDENCE_MANIFEST]["total"] is False
+
+    scope, report = proof.check_readiness(built, ["SREQ-1", "SREQ-9"], **inputs)
+    assert scope.total
+    assert report.blocked
+    assert _unready(report) == [(f"SREQ-9 -> {ABSENT} (Refines)", "broken", True)]
+    assert len(report.diagnostics) == 1

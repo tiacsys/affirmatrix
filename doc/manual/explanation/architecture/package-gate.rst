@@ -52,10 +52,9 @@ of explicit input, one section below.
 ``package_gate`` takes the graph the caller already built and does no scope
 collection of its own: it neither walks strong edges to decide what is
 reachable nor filters the graph down to a requested root. Deciding what is
-*in scope* before the gate ever sees it — :need:`SEG-SREQ-036`'s reachability walk —
-is the proof generator's item; iteration 0 has no proof generator yet, so the
-gate is simply handed the whole graph. The same function will serve a
-reachability subset once that lands, unchanged.
+*in scope* before the gate sees it — :need:`SEG-SREQ-036`'s reachability walk —
+belongs to the proof generator (:doc:`proof-scope`). The gate judges the graph that it
+gets, and that can be the scope of one requirement or the whole graph.
 
 The conditions are rules
 ------------------------
@@ -67,21 +66,21 @@ change in this one file. The Python code of the gate decides no condition. It do
 things:
 
 1. It gives the rules the graph, the current revision and the day. The gate leaves out
-   links with an end that is absent from the graph.
-2. It reads the findings from two entry points. ``blocks(Item, Reason)`` is a finding that
-   blocks (:need:`SEG-SREQ-502`). ``note(Item, Reason)`` is a finding that only informs
-   (:need:`SEG-SREQ-503`).
+   evidence links with an end that is absent from the graph.
+2. It reads the findings from two entry points. ``blocks(Item, Reason)`` is a finding
+   that blocks (:need:`SEG-SREQ-502`). ``note(Item, Reason)`` is a finding that only
+   informs (:need:`SEG-SREQ-503`).
 3. It puts each finding in its place in the report.
 
 The item is the identifier of a node, ``link("FROM", "Type", "TO")`` or the constant
 ``scope``. The reason is the text of a :class:`~affirmatrix.gates.Condition`. If the
 report has no place for a finding, the gate raises
 :class:`~affirmatrix.satisfaction.RulesError` and gives no report
-(:need:`SEG-SREQ-504`). That is so for an unknown reason, for an item in another form, for
-an item that is absent from the graph, and for a reason that does not fit the item.
+(:need:`SEG-SREQ-504`). That is so for an unknown reason, for an item in another form,
+for an item that is absent from the graph, and for a reason that does not fit the item.
 
-The argument ``rules`` of ``package_gate`` replaces the text of the file. No command uses
-it yet.
+The argument ``rules`` of ``package_gate`` replaces the text of the file. No command
+uses it yet.
 
 Eight findings, two derived views
 ---------------------------------
@@ -122,18 +121,27 @@ The worklist: every non-active strong edge
 --------------------------------------------
 
 :need:`SEG-SREQ-043` asks for every strong edge in scope that is not active, and the
-gate means *every*: all five non-active states appear, pending and broken
-included, neither of which affirmation can resolve — a pending edge needs a
-first affirmation, a broken one needs its endpoint restored. The worklist
-never lists an evidence edge: the rules name the three strong types, ``Refines``,
-``Verifies`` and ``Implements``, because an unaffirmed confirms or witnesses edge is not something a
-reviewer signs — it is resolved by re-running the test, not by judgement. The
-list is sorted by kind, then source, then target, so two evaluations of the
-same graph produce the same worklist in the same order.
+gate means *every*: all five non-active states appear, pending and broken included,
+neither of which affirmation can resolve — a pending edge needs a first affirmation, a
+broken one needs its endpoint restored. The worklist never lists an evidence edge: the
+rules name the three strong types, ``Refines``, ``Verifies`` and ``Implements``, because
+an unaffirmed confirms or witnesses edge is not something a reviewer signs — it is
+resolved by re-running the test, not by judgement. The list is sorted by kind, then
+source, then target, so two evaluations of the same graph produce the same worklist in
+the same order.
 
 A broken edge is listed with the detail ``broken`` also when it was never
 affirmed: the graph builder keeps that verdict (:doc:`graph-builder`) and does
 not read it as pending.
+
+A strong edge with an end that is absent from the graph is always broken here, whatever
+its record says. So it blocks, also if the scope is only a part of the graph
+(:doc:`proof-scope`). An edge to a node that exists outside the scope is not in the
+graph that the gate gets, and it does not block.
+
+An evidence edge with an absent end gives no finding of its own. It also counts for
+nothing: an outcome that witnesses an absent implementation is discarded
+(:need:`SEG-SREQ-355`).
 
 Gaps land at the leaf
 -----------------------
@@ -149,7 +157,8 @@ whether or not its children are satisfied. So a failure three levels down gives 
 one gap, at the bottom, although every level above it is unsatisfied too.
 
 A ``Refines`` link makes a child also if it is not active. The parent then needs no test
-of its own, and the link itself blocks as an unready edge. No requirement states this.
+of its own, and the link itself blocks as an unready edge. This also holds for a link
+from an absent child. No requirement states this.
 
 An empty design set cannot be sealed
 --------------------------------------
@@ -207,19 +216,18 @@ A failing outcome with no valid excusing waiver is
 :attr:`~affirmatrix.diagnostics.Severity.WARNING` (:need:`SEG-SREQ-060`); one validly
 excused is :attr:`~affirmatrix.diagnostics.Severity.INFO` (:need:`SEG-SREQ-061`).
 "Valid" is where this pass stops short of the full requirement: :need:`SEG-SREQ-059`
-asks for a waiver that has **not expired and whose approver is authorised**.
-This gate checks only the first half — an explicit, caller-supplied
-``evaluation_date`` against the waiver's own recorded ``expiry``
-(:need:`SEG-SREQ-057`), including the last day — because the second half needs a roster of authorised
-approvers that no ratified requirement yet names. Realizing the expiry half
-now, rather than deferring the whole of :need:`SEG-SREQ-059`, was the deliberate
-choice: it catches the common failure (a stale waiver excusing forever) and
-leaves the residual risk stated here rather than hidden — **an unexpired
-waiver from an approver nobody has authorised reads as validly excused
-today.** :need:`SEG-SREQ-059` itself carries no ``:implements:`` marker anywhere in
-this codebase for exactly that reason: marking it would claim a check this
-gate does not perform. When an authorisation roster exists, the approver
-half joins this predicate and the marker follows.
+asks for a waiver that has **not expired and whose approver is authorised**. This gate
+checks only the first half — an explicit, caller-supplied ``evaluation_date`` against
+the waiver's own recorded ``expiry`` (:need:`SEG-SREQ-057`), including the last day —
+because the second half needs a roster of authorised approvers that no ratified
+requirement yet names. Realizing the expiry half now, rather than deferring the whole of
+:need:`SEG-SREQ-059`, was the deliberate choice: it catches the common failure (a stale
+waiver excusing forever) and leaves the residual risk stated here rather than hidden —
+**an unexpired waiver from an approver nobody has authorised reads as validly excused
+today.** :need:`SEG-SREQ-059` itself carries no ``:implements:`` marker anywhere in this
+codebase for exactly that reason: marking it would claim a check this gate does not
+perform. When an authorisation roster exists, the approver half joins this predicate and
+the marker follows.
 
 Skipped outcomes (SEG-SREQ-199)
 -------------------------------

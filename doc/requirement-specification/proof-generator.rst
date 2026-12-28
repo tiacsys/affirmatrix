@@ -60,8 +60,9 @@ the refusal arrives with the gate's report attached.
 
 .. note::
 
-   A requirement that refines no other requirement is *top-level* — it is
-   never the source of a ``refines`` edge.
+   A requirement that refines no other requirement is *top-level*. A
+   ``refines`` edge to a requirement that is absent from the graph does not
+   count: the requirement at its source is top-level too.
 
 .. sreq:: Stale outcomes are excluded
    :id: SEG-SREQ-040

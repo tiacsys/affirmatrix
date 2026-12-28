@@ -66,12 +66,17 @@ scope*: the same outcome may well be complete evidence for a different,
 wider scope that also requests the implementation in question. Nothing here
 tries to be honest about a wider scope nobody asked for.
 
+A strong edge is different if its other end is absent from the whole graph, and not only
+from the scope. Such an edge is broken, and it stays in the subgraph, so the gate lists it
+and blocks. An edge to a node that exists outside the scope is cut without a finding: that
+is a normal part of a partial scope. An absent id is never in ``member_ids``.
+
 The partial-vs-total signal and the snapshot identifier
 -----------------------------------------------------------
 
 The partial-vs-total signal (SEG-SREQ-039) asks a question the subgraph
-cannot answer about itself: whether every top-level requirement — one that is
-never the source of a ``refines`` edge — made it into the scope. Answering
+cannot answer about itself: whether every top-level requirement — one that
+refines no other requirement of the graph — made it into the scope. Answering
 that needs the whole graph, not the cut; a subgraph has no way to know what it
 excludes. A graph with no requirements at all reports every scope total,
 vacuously — there is nothing left out because there is nothing to leave out —
@@ -125,7 +130,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from affirmatrix import commitment, records
+from affirmatrix import commitment, records, taxonomy
 from affirmatrix.graph import Graph
 
 _REQUIREMENT = "Requirement"
@@ -207,7 +212,7 @@ def collect_scope(
     requested = frozenset(requested_ids)
     _check_requested(graph, requested)
     reachable = _reachable_ids(graph, requested)
-    subgraph = graph.restricted_to(reachable)
+    subgraph = graph.restricted_to(reachable | _absent_ends(graph, reachable))
     members = subgraph.node_ids()
     return Scope(
         requested_ids=requested,
@@ -266,19 +271,40 @@ def _reachable_ids(graph: Graph, requested: frozenset[str]) -> frozenset[str]:
     return frozenset(requirements | specifications | implementations | outcomes | waivers)
 
 
+def _absent_ends(graph: Graph, reachable: frozenset[str]) -> frozenset[str]:
+    """The ids without a node at the other end of a strong edge of a member.
+
+    The expansion walks most strong edges in one direction only. So it does not reach
+    the absent parent of a requested requirement, for example. This edge is broken, and
+    the gate must see it. A parent that exists outside the scope is not in the answer.
+    """
+    strong = taxonomy.propagating_edge_kinds()
+    nodes = graph.node_ids()
+    return frozenset(
+        end
+        for member in reachable & nodes
+        for edge in (*graph.incoming(member), *graph.outgoing(member))
+        if edge.kind in strong
+        for end in (edge.from_id, edge.to_id)
+        if end not in nodes
+    )
+
+
 def _is_total(graph: Graph, members: frozenset[str]) -> bool:
     """Whether ``members`` includes every top-level requirement in the whole graph.
 
-    A top-level requirement is one that is never the source of a ``refines``
-    edge. Asked of ``graph``, never of the subgraph a scope built: a cut
+    A top-level requirement is one that refines no other requirement of the graph. A
+    ``refines`` edge to an absent node does not count: if somebody deletes the parent,
+    its children are the new top. Asked of ``graph``, never of the subgraph a scope built: a cut
     cannot know what it left out. A graph with no requirements at all makes
     this vacuously true for any scope, however small — an empty set of
     top-level requirements is trivially a subset of anything.
     """
+    requirements = frozenset(node.local_id for node in graph.nodes_of_kind(_REQUIREMENT))
     top_level = frozenset(
-        node.local_id
-        for node in graph.nodes_of_kind(_REQUIREMENT)
-        if not graph.outgoing(node.local_id, _REFINES)
+        local_id
+        for local_id in requirements
+        if not any(edge.to_id in requirements for edge in graph.outgoing(local_id, _REFINES))
     )
     return top_level <= members
 

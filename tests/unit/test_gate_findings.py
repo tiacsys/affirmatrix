@@ -109,6 +109,34 @@ def test_the_former_gate_differs_only_for_an_expired_waiver_before_a_valid_one()
     assert different >= 10
 
 
+def test_the_absent_ends_and_the_witnesses_only_add_what_blocks() -> None:
+    """The two other corrections let no graph pass that the former gate blocked.
+
+    A coverage gap can go: a requirement with an absent child is now a parent, and it
+    needs no test of its own. The broken link to this child then blocks in its place.
+    """
+    chance = random.Random(11)
+    counts: Counter[str] = Counter()
+    for _ in range(GENERATED_GRAPHS):
+        built = _generated(chance)
+        new = _document(built)
+        old = python_rules.report_document(built, absent_ends_cut=True, any_ends=True, **INPUTS)
+        assert new["blocked"] or not old["blocked"]
+        assert all(link in new["unreadyEdges"] for link in old["unreadyEdges"])
+        assert old["unwaivedOutcomes"] == new["unwaivedOutcomes"]
+        broken = {
+            link["to"]
+            for link in new["unreadyEdges"]
+            if link["kind"] == "Refines" and link["from"] not in built.node_ids()
+        }
+        gone = set(old["coverageGaps"]) - set(new["coverageGaps"])
+        assert gone <= broken
+        counts["different"] += new != old
+        counts["gap replaced"] += bool(gone)
+        counts["blocks only now"] += new["blocked"] and not old["blocked"]
+    assert min(counts[name] for name in ("different", "gap replaced", "blocks only now")) >= 5
+
+
 @pytest.mark.parametrize("built_by", [graph.build, _affirmed], ids=["pending", "affirmed"])
 def test_the_stores_get_the_same_report_from_both_rules(
     built_by: Callable[..., graph.Graph], composed_config: Callable[..., Path]
@@ -166,12 +194,66 @@ def test_a_waiver_is_valid_on_its_last_day(today: date, blocked: bool) -> None:
     assert report.blocked is blocked
 
 
-def test_a_broken_link_to_an_absent_node_is_no_finding() -> None:
-    """The gate judges only links with two ends in the graph, as it did before."""
+@pytest.mark.parametrize("claimed", list(LinkState))
+def test_a_strong_link_with_an_absent_end_is_broken_whatever_its_record_says(
+    claimed: LinkState,
+) -> None:
     nodes, edges = covered_leaf("R")
-    built = build(nodes, [*edges, edge("Implements", "GONE", "R", LinkState.BROKEN)])
+    for link in (edge("Implements", "GONE", "R", claimed), edge("Refines", "R", "GONE", claimed)):
+        built = build(nodes, [*edges, link])
+        report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+        (unready,) = report.unready_edges
+        assert (unready.from_id, unready.to_id) == (link.from_id, link.to_id)
+        assert unready.state is LinkState.BROKEN
+        assert report.blocked
+
+
+def test_an_active_link_from_an_absent_implementation_covers_nothing() -> None:
+    nodes, edges = covered_leaf("R")
+    without_code = [link for link in edges if link.kind != "Implements"]
+    built = build(nodes, [*without_code, edge("Implements", "GONE", "R")])
+    assert not satisfaction.evaluate(built).is_satisfied("R")
+
+
+@pytest.mark.parametrize("confirmed", ["GONE", "R/impl"], ids=["absent", "no test"])
+def test_an_outcome_must_confirm_a_test_in_the_graph(confirmed: str) -> None:
+    """Satisfaction and the gate agree: the outcome is no evidence, and the leaf has a gap.
+
+    The leaf has a "Verifies" link from the node that the outcome confirms, so an outcome
+    that confirms any node would be sufficient.
+    """
+    nodes, edges = covered_leaf("R")
+    moved = [link for link in edges if link.kind != "Confirms"]
+    moved += [edge("Confirms", "R/outcome", confirmed), edge("Verifies", confirmed, "R")]
+    built = build(nodes, moved)
+
+    verdict = satisfaction.evaluate(built)
     report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
-    assert report.unready_edges == ()
+
+    assert verdict.discarded_outcomes == report.discarded_outcomes == {"R/outcome"}
+    assert not verdict.is_satisfied("R")
+    assert report.coverage_gaps == {"R"}
+
+
+def test_an_absent_test_is_not_confirmed_by_an_outcome_that_is_evidence_for_another() -> None:
+    nodes, edges = covered_leaf("R")
+    absent = [edge("Confirms", "R/outcome", "GONE"), edge("Verifies", "GONE", "R")]
+    built = build(nodes, [*edges, *absent])
+    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+    assert not satisfaction.evaluate(built).is_satisfied("R")
+    assert report.coverage_gaps == {"R"}
+
+
+def test_an_evidence_link_with_an_absent_end_gives_no_finding() -> None:
+    nodes, edges = covered_leaf("R")
+    dangling = [
+        edge("Confirms", "GONE", "R/spec"),
+        edge("Witnesses", "GONE", "R/impl"),
+        edge("Excuses", "GONE", "R/outcome"),
+    ]
+    built = build(nodes, [*edges, *dangling])
+    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+    assert report.diagnostics == ()
 
 
 def test_only_a_requirement_has_a_gap() -> None:

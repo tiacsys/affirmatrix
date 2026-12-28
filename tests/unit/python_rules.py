@@ -5,15 +5,24 @@ This module decides both a second time without them. Its code is the code that d
 before the rules were a program, and the developer tests compare the two answers. The
 module never asks the rules engine, so an error in one of the two shows as a difference.
 
-**One difference is on purpose.** The former gate read only the first waiver that it found
-for a failing outcome. An expired first waiver hid a valid second one, and the answer
-depended on the order of the links. The rules ask for any valid waiver, and so does this
-module. With ``first_waiver_only``, it answers as the former gate did.
+**Three differences are on purpose.** The former code had these defects, and this module
+corrects them as the rules do. Each has a keyword that brings the former answer back.
+
+- ``first_waiver_only``: the former gate read only the first waiver that it found for a
+  failing outcome. An expired first waiver hid a valid second one, and the answer depended
+  on the order of the links. Now any valid waiver is sufficient.
+- ``absent_ends_cut``: the former gate left out every link with an absent end. So a strong
+  link to or from an absent node did not block. Now such a link is broken, whatever its
+  record says. The gate still leaves out the evidence links with an absent end.
+- ``any_ends``: the former code accepted a "Confirms" link and a "Witnesses" link to any
+  node, also to an absent one. Now they must lead to a test specification and to an
+  implementation in the graph.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from datetime import date
 
 from affirmatrix import satisfaction
@@ -32,6 +41,7 @@ _STRONG = frozenset({_REFINES, _VERIFIES, _IMPLEMENTS})
 
 def evaluate(graph: Graph) -> satisfaction.Verdict:
     """The verdict for every requirement, and the outcomes that are not complete."""
+    graph = _with_broken_links(graph)
     requirement_ids = frozenset(node.local_id for node in graph.nodes_of_kind("Requirement"))
     verdicts: dict[str, bool] = {}
     for root_id in sorted(requirement_ids):
@@ -61,16 +71,29 @@ def _judge_subtree(
             verdicts[current] = leaf_satisfied(graph, current)
 
 
-def _discarded(graph: Graph) -> frozenset[str]:
+def _with_broken_links(graph: Graph, *, leave_out: frozenset[str] = frozenset()) -> Graph:
+    """The graph in which each link with an absent end is broken, or left out by its kind."""
+    present = graph.node_ids()
+    links = []
+    for link in graph.edges:
+        if link.from_id not in present or link.to_id not in present:
+            if link.kind in leave_out:
+                continue
+            link = replace(link, state=LinkState.BROKEN)
+        links.append(link)
+    return graph.with_edges(links)
+
+
+def _discarded(graph: Graph, *, any_ends: bool = False) -> frozenset[str]:
     """Every outcome that does not both confirm a test and witness an implementation."""
     return frozenset(
         node.local_id
         for node in graph.nodes_of_kind("TestOutcome")
-        if not _is_evidence(graph, node.local_id)
+        if not _is_evidence(graph, node.local_id, any_ends)
     )
 
 
-def leaf_satisfied(graph: Graph, local_id: str) -> bool:
+def leaf_satisfied(graph: Graph, local_id: str, *, any_ends: bool = False) -> bool:
     """The leaf rule: a requirement nothing refines is satisfied when, and
     only when, it carries at least one active verifies edge, at least one
     active implements edge, and every test specification named by a verifies
@@ -104,7 +127,7 @@ def leaf_satisfied(graph: Graph, local_id: str) -> bool:
     if not _any_active(graph.incoming(local_id, _IMPLEMENTS)):
         return False
     specifications = {edge.from_id for edge in verifying}
-    return all(_specification_confirmed(graph, spec_id) for spec_id in specifications)
+    return all(_specification_confirmed(graph, spec_id, any_ends) for spec_id in specifications)
 
 
 def non_leaf_satisfied(graph: Graph, local_id: str, child_satisfaction: Mapping[str, bool]) -> bool:
@@ -144,7 +167,7 @@ def _active(edge: EdgeRecord) -> bool:
     return edge.state is LinkState.ACTIVE
 
 
-def _specification_confirmed(graph: Graph, spec_id: str) -> bool:
+def _specification_confirmed(graph: Graph, spec_id: str, any_ends: bool) -> bool:
     """Whether this specification's evidence satisfies the leaf rule.
 
     At least one evidence-valid outcome that was not skipped must confirm this
@@ -156,10 +179,12 @@ def _specification_confirmed(graph: Graph, spec_id: str) -> bool:
     vacuously — an empty ``all()`` would otherwise answer ``True``, so the
     existence check comes first and stands on its own.
     """
+    if not any_ends and not _of_kind(graph, spec_id, "TestSpecification"):
+        return False
     confirming = [
         edge.from_id
         for edge in graph.incoming(spec_id, _CONFIRMS)
-        if _is_evidence(graph, edge.from_id) and not _skipped(graph, edge.from_id)
+        if _is_evidence(graph, edge.from_id, any_ends) and not _skipped(graph, edge.from_id)
     ]
     if not confirming:
         return False
@@ -193,18 +218,30 @@ def _waiver_present(graph: Graph, local_id: str) -> bool:
     return node.kind == _WAIVER
 
 
-def _is_evidence(graph: Graph, outcome_id: str) -> bool:
-    """Whether an outcome is complete: it confirms a specification *and*
-    witnesses an implementation.
+def _is_evidence(graph: Graph, outcome_id: str, any_ends: bool) -> bool:
+    """Whether this outcome confirms a specification and witnesses an implementation.
 
-    Presence of both edges, whatever their state: the evidence edges are
-    machine-derived rather than affirmed, and suspicion deliberately stops at
-    the evidence boundary, so an activeness test here would demand
-    affirmations nothing in the process produces.
+    Either edge alone is an incomplete outcome. It is discarded rather than counted
+    against anything. Both must be in the graph, and each must be of its kind.
+
+    The state of the two edges does not matter. Nobody affirms them, so a test for
+    active would demand affirmations that nothing in the process produces.
     """
-    return bool(graph.outgoing(outcome_id, _CONFIRMS)) and bool(
-        graph.outgoing(outcome_id, _WITNESSES)
+    if any_ends:
+        return bool(
+            graph.outgoing(outcome_id, _CONFIRMS) and graph.outgoing(outcome_id, _WITNESSES)
+        )
+    return any(
+        _of_kind(graph, edge.to_id, "TestSpecification")
+        for edge in graph.outgoing(outcome_id, _CONFIRMS)
+    ) and any(
+        _of_kind(graph, edge.to_id, "Implementation")
+        for edge in graph.outgoing(outcome_id, _WITNESSES)
     )
+
+
+def _of_kind(graph: Graph, local_id: str, kind: str) -> bool:
+    return local_id in graph.node_ids() and graph.node(local_id).kind == kind
 
 
 def _passing(graph: Graph, outcome_id: str) -> bool:
@@ -238,7 +275,13 @@ def _skipped(graph: Graph, outcome_id: str) -> bool:
 
 
 def report_document(
-    graph: Graph, *, evaluation_date: date, current_revision: str, first_waiver_only: bool = False
+    graph: Graph,
+    *,
+    evaluation_date: date,
+    current_revision: str,
+    first_waiver_only: bool = False,
+    absent_ends_cut: bool = False,
+    any_ends: bool = False,
 ) -> dict[str, object]:
     """The whole report of the package gate, in the form of its JSON document."""
     stale = {
@@ -246,7 +289,11 @@ def report_document(
         for outcome in graph.nodes_of_kind("TestOutcome")
         if outcome.revision != current_revision
     }
-    judged = graph.restricted_to(graph.node_ids() - stale)
+    every_kind = frozenset(link.kind for link in graph.edges)
+    corrected = _with_broken_links(
+        graph, leave_out=every_kind if absent_ends_cut else every_kind - _STRONG
+    )
+    judged = _without(corrected, stale)
     requirements = judged.nodes_of_kind("Requirement")
     unready = sorted(
         (
@@ -256,7 +303,9 @@ def report_document(
         ),
         key=lambda edge: (edge.kind, edge.from_id, edge.to_id),
     )
-    gaps = sorted(node.local_id for node in requirements if not _covered(judged, node.local_id))
+    gaps = sorted(
+        node.local_id for node in requirements if not _covered(judged, node.local_id, any_ends)
+    )
     failing = {
         outcome.local_id
         for outcome in judged.nodes_of_kind("TestOutcome")
@@ -281,7 +330,11 @@ def report_document(
         ("warning", "the requirement's own coverage is incomplete", gaps),
         ("warning", "the design set is empty", whole),
         ("warning", "failing outcome is not excused by a valid waiver", failing - excused),
-        ("info", "outcome discarded as incomplete evidence", _discarded(judged)),
+        (
+            "info",
+            "outcome discarded as incomplete evidence",
+            _discarded(judged, any_ends=any_ends),
+        ),
         ("info", "failing outcome is excused by a valid waiver", excused),
         ("info", "outcome was skipped", skipped),
         ("info", "outcome's recorded revision differs from the current revision", stale),
@@ -294,7 +347,7 @@ def report_document(
         ],
         "coverageGaps": gaps,
         "staleOutcomes": sorted(stale),
-        "discardedOutcomes": sorted(_discarded(judged)),
+        "discardedOutcomes": sorted(_discarded(judged, any_ends=any_ends)),
         "unwaivedOutcomes": sorted(failing - excused),
         "excusedOutcomes": sorted(excused),
         "skippedOutcomes": sorted(skipped),
@@ -307,12 +360,18 @@ def report_document(
     }
 
 
-def _covered(graph: Graph, local_id: str) -> bool:
+def _without(graph: Graph, stale: set[str]) -> Graph:
+    """The graph without the stale outcomes and their links."""
+    ends = {end for link in graph.edges for end in (link.from_id, link.to_id)}
+    return graph.restricted_to((graph.node_ids() | ends) - stale)
+
+
+def _covered(graph: Graph, local_id: str, any_ends: bool) -> bool:
     """Whether the own links of a requirement are sufficient, with all its children satisfied."""
     refiners = _refiners(graph, local_id)
     if refiners:
         return non_leaf_satisfied(graph, local_id, dict.fromkeys(refiners, True))
-    return leaf_satisfied(graph, local_id)
+    return leaf_satisfied(graph, local_id, any_ends=any_ends)
 
 
 def _validly_excused(
