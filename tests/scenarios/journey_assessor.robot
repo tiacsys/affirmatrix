@@ -34,3 +34,18 @@ An assessor checks the hash of a function with git alone
     Given an affirmed link from the function that switches the heater
     When the assessor takes the lines that the record names from git, without affirmatrix
     Then the hash of these lines is the hash that was affirmed
+
+An assessor receives a proof that someone has changed
+    [Documentation]    The safety manager sends a proof package, and its digest separately. Someone
+    ...    changes a result in the package so carefully that all its documents agree again. The
+    ...    digest shows that it is not the package that the safety manager sent.
+    ...
+    ...    :test-id: SEG-SC-019
+    ...    :verifies: SEG-US-044
+    [Tags]    SEG-SC-019    SEG-US-044    target
+    Given a proof package, and its digest that the safety manager has sent separately
+    When the assessor verifies the package with this digest
+    Then affirmatrix confirms that it is the package of the safety manager
+    When someone changes a test result and makes all documents of the package agree again
+    And the assessor verifies the changed package with the same digest
+    Then affirmatrix rejects the package

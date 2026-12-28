@@ -4,8 +4,11 @@
 
 - Open work is an [issue](https://github.com/tiacsys/affirmatrix/issues). An
   issue states the problem, a proposal, and how to know that the work is done.
-- A milestone is one iteration. Its parent issue states the goal, the order of
-  the work and the state. Comment there if you disagree with the plan.
+- An issue of type *Epic* is a goal that takes several iterations. Its sub-issues of type
+  *Feature* are the parts that are planned. A feature fits into one iteration and can take
+  more than one pull request. Comment on the feature if you disagree with the plan.
+- A milestone is one iteration. Its description states the goal, and its issues are the
+  features of the iteration.
 - Write for a reader who knows the manual and nothing else. Name requirements
   and decisions by the identifiers in this repository, such as `SEG-SREQ-109` or
   ADR-0010.
