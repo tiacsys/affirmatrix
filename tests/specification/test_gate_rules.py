@@ -4,10 +4,11 @@ Each function below realizes one test specification (``SEG-TS-nnn``) and
 demonstrates the software requirement named in its ``:verifies:`` marker. Every
 graph is built in memory from literal records.
 
-The first five tests give the gate rules of their own, or change the file of the
+The first six tests give the gate rules of their own, or change the file of the
 rules in a copy of the package. These rules use no name of the inputs, because
 these names can still change. They use only the entry points, and names of their
-own. The other tests ask what the rules of affirmatrix report.
+own. One of them also uses ``state``, which is no input of these rules. The other
+tests ask what the rules of affirmatrix report.
 """
 
 from __future__ import annotations
@@ -246,6 +247,44 @@ def test_a_finding_that_the_report_cannot_show_stops_the_gate(
 
     with pytest.raises(satisfaction.RulesError):
         support.gate(built, rules=_model(shown, (entry, item, reason)))
+
+
+def test_the_state_of_a_link_is_the_same_whatever_rules_the_gate_evaluates() -> None:
+    """The gate reports the same state for a link with every set of rules.
+
+    A graph has a parent and six children. The six Refines links are in the six
+    states that a link can have. The test gives the gate two sets of rules. The first
+    set derives ``blocks`` for each of the six links. The second set derives ``note``
+    for each of them. It also derives ``state``, the entry point of the rules for the
+    states of edges, and says there that each link is active. Both reports list the six
+    links, and the detail of each finding is the state of the link in the graph. The
+    report with the rules of affirmatrix gives the same states for the five links that
+    are not active.
+
+    :verifies: SEG-SREQ-506
+    :test-id: SEG-TS-693
+    """
+    children = {f"SREQ-{state}": state for state in LinkState}
+    built = support.build(
+        [support.requirement(name) for name in ("SYS-1", *children)],
+        [support.link("Refines", name, "SYS-1", state) for name, state in children.items()],
+    )
+    items = [f'link("{name}", "Refines", "SYS-1")' for name in children]
+    expected = {f"{name} -> SYS-1 (Refines)": state for name, state in children.items()}
+
+    def reported(**rules: str) -> dict[str, str | None]:
+        findings = support.gate(built, **rules).diagnostics
+        return {d.subject: d.detail for d in findings if d.condition is UNREADY}
+
+    strict = _model(*[("blocks", item, UNREADY) for item in items])
+    assert reported(rules=strict) == expected
+
+    claims = [f'state("{name}", "Refines", "SYS-1", "active").' for name in children]
+    lenient = "\n".join([_model(*[("note", item, UNREADY) for item in items]), *claims])
+    assert reported(rules=lenient) == expected
+
+    not_active = {subject: state for subject, state in expected.items() if state != "active"}
+    assert reported() == not_active
 
 
 # ── Waivers ─────────────────────────────────────────────────────────────────

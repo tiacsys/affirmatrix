@@ -1,4 +1,4 @@
-"""Shared helpers of the verification suites for the rules in ``verdict.lp``.
+"""Shared helpers of the verification suites for the rules of affirmatrix.
 
 Not a specification. The modules that realize specifications import these
 helpers: literal records for a small graph in memory, the report of the package
@@ -142,8 +142,10 @@ def informing(report: gates.CoverageReport) -> list[tuple[str, str]]:
     )
 
 
-def ask_a_copy(folder: Path, rules: str, question: str) -> Any:
-    """The answer of a copy of the package in which ``rules`` replaces verdict.lp.
+def ask_a_copy(
+    folder: Path, rules: str, question: str, file: str = "satisfaction/verdict.lp"
+) -> Any:
+    """The answer of a copy of the package in which ``rules`` replaces the content of ``file``.
 
     ``question`` is Python code that prints its answer as JSON. A separate process
     runs it. PYTHONPATH comes before the installed packages, so the process imports
@@ -151,7 +153,7 @@ def ask_a_copy(folder: Path, rules: str, question: str) -> Any:
     """
     package = folder / "affirmatrix"
     shutil.copytree(Path(affirmatrix.__file__).parent, package)
-    (package / "satisfaction" / "verdict.lp").write_text(rules, encoding="utf-8")
+    (package / file).write_text(rules, encoding="utf-8")
 
     tests = Path(__file__).resolve().parents[1]
     answer = subprocess.run(

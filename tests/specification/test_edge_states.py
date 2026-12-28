@@ -8,6 +8,9 @@ affirmed against the first content of its two nodes. Then a test changes the
 content of some nodes in the current source, removes nodes, or leaves out
 affirmations. It compares the state of every edge with an answer written here.
 
+One test uses the command line, because it needs an affirmation that a person has
+withdrawn. One test changes the file of the rules in a copy of the package.
+
 An edge is written as its kind, its source and its target. The arrow points up:
 ``Refines A B`` is the edge from the requirement A to the requirement B above it.
 """
@@ -16,11 +19,17 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Collection, Iterable, Iterator
+from importlib import resources
+from pathlib import Path
 
 import pytest
 
 from affirmatrix import commitment, drift, records
 from affirmatrix.records import LinkState, TestResult
+
+from . import vanished_support as base
+from .evidence_support import run
+from .rules_support import ask_a_copy
 
 ACTIVE = LinkState.ACTIVE
 PENDING = LinkState.PENDING
@@ -337,7 +346,7 @@ def test_a_change_in_the_middle_goes_up_and_never_down() -> None:
     assert states(higher, changed=["SYS"]) == higher
 
 
-# ── Edges with an absent end ──────────────────────────
+# ── Edges without a comparison: broken and pending ──────────────────────────
 
 
 @pytest.mark.parametrize("absent", ["SREQ", "SYS"], ids=["source", "target"])
@@ -390,3 +399,87 @@ def test_an_absent_node_makes_the_edges_above_it_suspect() -> None:
     }
 
     assert states(edges, absent=["SREQ"]) == edges
+
+
+@pytest.mark.parametrize("changed", [[], ["SYS"], ["TS-1"]], ids=["nothing", "end", "below"])
+def test_an_edge_that_nobody_affirmed_is_pending(changed: list[str]) -> None:
+    """An edge that nobody has affirmed is pending, whatever changes.
+
+    A requirement refines a parent, and it has a test. The edge from the test is
+    affirmed, and nobody has affirmed the edge to the parent. The suspect detector
+    reports the edge to the parent as pending. The state stays pending if the content
+    of the parent changes, and if the content of the test changes.
+
+    :verifies: SEG-SREQ-507
+    :test-id: SEG-TS-690
+    """
+    edge = ("Refines", "SREQ", "SYS")
+    edges = [("Verifies", "TS-1", "SREQ"), edge]
+
+    assert states(edges, changed=changed, not_affirmed=[edge])[edge] is PENDING
+
+
+def test_an_edge_is_pending_after_its_affirmation_is_withdrawn(tmp_path: Path, capsys) -> None:
+    """An edge is pending again after a person withdraws its affirmation.
+
+    A case has a requirement that refines another requirement. A person affirms the
+    edge between them, and :cmd:`graph status` reports it as active. Then the person
+    withdraws the affirmation with :cmd:`edge withdraw`. The content does not change.
+    :cmd:`graph status` reports the edge as pending.
+
+    :verifies: SEG-SREQ-507
+    :test-id: SEG-TS-691
+    """
+    edge = ("Refines", "SREQ-1", "SYS-1")
+    world = base.vanishing_world(tmp_path, nodes={"Requirement": ["SREQ-1", "SYS-1"]}, edges=[edge])
+    assert base.sync(capsys, world)[0] == 0
+    base.affirm(capsys, world, edge)
+    assert base.status_rows(capsys, world)[1][edge]["state"] == "active"
+
+    withdraw = ["edge", "withdraw", "--case", str(world.case), "--kind", "Refines"]
+    ends = ["--from", "SREQ-1", "--to", "SYS-1"]
+    grounds = ["--role", "fixture-reviewer", "--reason", "The edge is wrong."]
+    assert run(capsys, *withdraw, *ends, *grounds)[0] == 0
+
+    assert base.status_rows(capsys, world)[1][edge]["state"] == "pending"
+
+
+# ── The rules in the file ───────────────────────────────────────────────────
+
+#: An outdated edge, and a suspect edge above it.
+OUTDATED_AND_SUSPECT = [("Verifies", "TS-1", "SREQ"), ("Refines", "SREQ", "SYS")]
+
+ASK_THE_DETECTOR = """
+import json
+from specification.test_edge_states import OUTDATED_AND_SUSPECT, states
+derived = states(OUTDATED_AND_SUSPECT, changed=["TS-1"])
+print(json.dumps([derived[edge] for edge in OUTDATED_AND_SUSPECT]))
+"""
+
+
+@pytest.mark.xfail(
+    strict=True, raises=FileNotFoundError, reason="The package has no file core.lp yet."
+)
+def test_the_file_of_the_package_holds_the_rules_for_the_states_of_edges(tmp_path: Path) -> None:
+    """The file core.lp of the package holds the rules that decide the states of edges.
+
+    A requirement refines a parent, and it has a test. Both edges are affirmed, and
+    then the content of the test changes. The suspect detector reports the edge from
+    the test as directly outdated, and the edge to the parent as transitively
+    suspect. The test reads the file ``core.lp`` from the installed package
+    ``affirmatrix.drift``. It makes a copy of the package. In the ``core.lp`` of the
+    copy, the names of these two states change places. The suspect detector of the
+    copy reports the edge from the test as transitively suspect, and the edge to the
+    parent as directly outdated.
+
+    :verifies: SEG-SREQ-505
+    :test-id: SEG-TS-692
+    """
+    rules = resources.files("affirmatrix.drift").joinpath("core.lp").read_text("utf-8")
+    derived = states(OUTDATED_AND_SUSPECT, changed=["TS-1"])
+    assert [derived[edge] for edge in OUTDATED_AND_SUSPECT] == [DIRECT, SUSPECT]
+
+    assert DIRECT in rules and SUSPECT in rules
+    exchanged = SUSPECT.join(part.replace(SUSPECT, DIRECT) for part in rules.split(DIRECT))
+    answer = ask_a_copy(tmp_path, exchanged, ASK_THE_DETECTOR, file="drift/core.lp")
+    assert answer == [SUSPECT, DIRECT]
