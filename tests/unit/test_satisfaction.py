@@ -21,6 +21,8 @@ import pytest
 from affirmatrix import graph, records, satisfaction
 from affirmatrix.records import LinkState, TestResult
 
+from . import python_rules
+
 AFFIRMED = hashlib.sha256(b"affirmed against this").digest()
 
 NON_ACTIVE_STATES = (
@@ -333,7 +335,7 @@ def test_a_direct_edges_outcome_never_governs_the_non_leaf_rule() -> None:
         confirms("P/outcome", "P/spec"),
     ]
     built = build(nodes, edges)
-    assert satisfaction.non_leaf_satisfied(built, "P", {})
+    assert python_rules.non_leaf_satisfied(built, "P", {})
 
 
 # ── The discard rule: incomplete outcomes ───────────────────────────────────
@@ -522,12 +524,12 @@ def test_an_unknown_identifier_is_reported_rather_than_answered() -> None:
 
 def test_the_leaf_rule_is_a_predicate_of_its_own() -> None:
     nodes, edges = covered_leaf("R")
-    assert satisfaction.leaf_satisfied(build(nodes, edges), "R")
+    assert python_rules.leaf_satisfied(build(nodes, edges), "R")
 
 
 def test_the_non_leaf_rule_judges_against_the_verdicts_it_is_given() -> None:
     nodes = [requirement("P"), requirement("A")]
     built = build(nodes, [refines("A", "P")])
-    assert satisfaction.non_leaf_satisfied(built, "P", {"A": True})
-    assert not satisfaction.non_leaf_satisfied(built, "P", {"A": False})
-    assert not satisfaction.non_leaf_satisfied(built, "P", {})
+    assert python_rules.non_leaf_satisfied(built, "P", {"A": True})
+    assert not python_rules.non_leaf_satisfied(built, "P", {"A": False})
+    assert not python_rules.non_leaf_satisfied(built, "P", {})

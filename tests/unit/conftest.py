@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 import case_configuration
-from affirmatrix import satisfaction
+from affirmatrix import gates, proof, satisfaction
 from affirmatrix.graph import Graph
 
 from . import python_rules
@@ -19,11 +20,11 @@ WOULD_BE_STORE = Path(__file__).resolve().parents[1] / "fixtures" / "would_be_st
 
 @pytest.fixture(autouse=True)
 def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Compare each verdict that a developer test asks for with the rules in Python.
+    """Compare each verdict and each report of the package gate with the rules in Python.
 
-    The comparison covers every graph that a test, the package gate or a command
-    evaluates in this process with the rules of affirmatrix. If the two answers
-    differ, the evaluation fails.
+    The comparison covers every graph that a test or a command evaluates in this process
+    with the rules of affirmatrix. It compares the whole report, as the JSON document. If
+    the two answers differ, the evaluation fails.
     """
     evaluate = satisfaction.evaluate
 
@@ -33,7 +34,20 @@ def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
             assert verdict == python_rules.evaluate(graph), "verdict.lp and Python disagree"
         return verdict
 
+    package_gate = gates.package_gate
+
+    def compared_gate(
+        graph: Graph, *, evaluation_date: date, current_revision: str, rules: str | None = None
+    ) -> gates.CoverageReport:
+        inputs = {"evaluation_date": evaluation_date, "current_revision": current_revision}
+        report = package_gate(graph, **inputs, rules=rules)
+        if rules is None:
+            expected = python_rules.report_document(graph, **inputs)
+            assert proof.coverage_report_document(report) == expected
+        return report
+
     monkeypatch.setattr(satisfaction, "evaluate", compared)
+    monkeypatch.setattr(gates, "package_gate", compared_gate)
 
 
 @pytest.fixture

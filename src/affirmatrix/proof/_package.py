@@ -243,7 +243,9 @@ def assemble(
         raise GenerationRefused(scope, report)
     documents = {
         DESIGN_CONSISTENCY_PROOF: _design_consistency_proof_document(scope, current_revision),
-        EXECUTION_COVERAGE_RECORD: execution_coverage_record_document(scope, report),
+        EXECUTION_COVERAGE_RECORD: execution_coverage_record_document(
+            scope, report, evaluation_date=evaluation_date
+        ),
         COVERAGE_REPORT: coverage_report_document(report),
         EVIDENCE_MANIFEST: _evidence_manifest_document(
             scope, current_revision, evidence_bundles or {}, documentation_builds, last_act
@@ -371,7 +373,7 @@ def _design_consistency_proof_document(scope: Scope, current_revision: str) -> M
 
 
 def execution_coverage_record_document(
-    scope: Scope, report: gates.CoverageReport
+    scope: Scope, report: gates.CoverageReport, *, evaluation_date: date
 ) -> Mapping[str, object]:
     """The execution coverage record: fresh evidence only.
 
@@ -397,7 +399,7 @@ def execution_coverage_record_document(
             "confirms": _confirmed_specification(scope.subgraph, node.local_id),
         }
         if node.local_id in report.excused_outcomes:
-            waiver = _excusing_waiver(scope.subgraph, node.local_id)
+            waiver = _excusing_waiver(scope.subgraph, node.local_id, evaluation_date)
             entry["waiver"] = {"id": waiver.local_id, "expiry": waiver.expiry.isoformat()}
         outcomes.append(entry)
     return {"outcomes": outcomes}
@@ -431,24 +433,25 @@ def _confirmed_specification(subgraph: Graph, outcome_id: str) -> str:
     return targets[0]
 
 
-def _excusing_waiver(subgraph: Graph, outcome_id: str) -> NodeRecord:
-    """The Waiver record the coverage report already found excuses this outcome.
+def _excusing_waiver(subgraph: Graph, outcome_id: str, evaluation_date: date) -> NodeRecord:
+    """The Waiver record that excuses this outcome, which the coverage report found excused.
 
-    Independently re-walks the same ``Excuses`` edge (Waiver to TestOutcome,
-    per ``case/schema/edge-excuses.schema.json``) the gate itself reads,
-    rather than reaching into the gate's private predicate — the same
-    "arrive at the same reading independently" discipline the gate's own
-    waiver seam already keeps toward :mod:`affirmatrix.satisfaction`.
+    The report does not say which waiver it is. So this function reads the ``Excuses``
+    links to the outcome (Waiver to TestOutcome, per
+    ``case/schema/edge-excuses.schema.json``). Of the waivers that are still valid on
+    ``evaluation_date``, it takes the one with the smallest identifier, so the record does
+    not depend on the order of the links. An expired waiver excuses nothing, so the record
+    must not name it.
     """
-    for edge in subgraph.incoming(outcome_id, _EXCUSES):
+    for waiver_id in sorted({edge.from_id for edge in subgraph.incoming(outcome_id, _EXCUSES)}):
         try:
-            waiver = subgraph.node(edge.from_id)
+            waiver = subgraph.node(waiver_id)
         except KeyError:
             continue
-        if waiver.kind == _WAIVER:
+        if waiver.kind == _WAIVER and waiver.expiry >= evaluation_date:
             return waiver
     raise ValueError(
-        f"outcome {outcome_id!r} is reported excused but no waiver record excusing it is "
+        f"outcome {outcome_id!r} is reported excused but no valid waiver record excusing it is "
         "present in the scope, which the coverage report's own finding rules out"
     )
 

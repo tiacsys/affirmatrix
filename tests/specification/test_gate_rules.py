@@ -39,10 +39,6 @@ SCOPE_ITEM = "scope"
 LINK_SUBJECT = "SREQ-COVERED -> SYS-1 (Refines)"
 SCOPE_SUBJECT = "the scope"
 
-not_yet = pytest.mark.xfail(
-    strict=True, raises=TypeError, reason="The package gate does not accept rules yet."
-)
-
 
 def _model(*findings: tuple[str, str, str]) -> str:
     """Rules that give exactly these findings: the entry point, the item and the reason.
@@ -90,7 +86,6 @@ print(json.dumps([rules_support.blocking(report), rules_support.informing(report
 # ── The rules in the file, and the entry points ─────────────────────────────
 
 
-@not_yet
 def test_the_file_of_the_rules_of_satisfaction_decides_the_findings_of_the_gate(
     tmp_path: Path,
 ) -> None:
@@ -135,7 +130,6 @@ def test_the_file_of_the_rules_of_satisfaction_decides_the_findings_of_the_gate(
     ]
 
 
-@not_yet
 def test_exactly_the_findings_that_the_rules_derive_with_blocks_are_blocking() -> None:
     """The blocking findings are exactly the ones that the rules derive with blocks.
 
@@ -170,7 +164,6 @@ def test_exactly_the_findings_that_the_rules_derive_with_blocks_are_blocking() -
     assert not silent.blocked
 
 
-@not_yet
 def test_exactly_the_findings_that_the_rules_derive_with_note_are_informational() -> None:
     """The informational findings are exactly the ones that the rules derive with note.
 
@@ -199,7 +192,6 @@ def test_exactly_the_findings_that_the_rules_derive_with_note_are_informational(
     assert not report.blocked
 
 
-@not_yet
 def test_the_same_reason_blocks_with_one_model_and_informs_with_another() -> None:
     """The same reason blocks under one set of rules, and only informs under another.
 
@@ -227,7 +219,6 @@ def test_the_same_reason_blocks_with_one_model_and_informs_with_another() -> Non
     assert not lenient.blocked
 
 
-@not_yet
 @pytest.mark.parametrize("entry", ["blocks", "note"])
 @pytest.mark.parametrize(
     ("item", "reason"),
@@ -278,15 +269,7 @@ def _failed_leaf(*waivers: records.NodeRecord) -> graph.Graph:
     "waivers",
     [
         pytest.param((VALID, EXPIRED), id="valid-first"),
-        pytest.param(
-            (EXPIRED, VALID),
-            id="expired-first",
-            marks=pytest.mark.xfail(
-                strict=True,
-                raises=AssertionError,
-                reason="The gate reads only the first waiver of an outcome.",
-            ),
-        ),
+        pytest.param((EXPIRED, VALID), id="expired-first"),
     ],
 )
 def test_one_valid_waiver_excuses_a_failure_beside_an_expired_one(

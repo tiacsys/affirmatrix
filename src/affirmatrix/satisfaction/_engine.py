@@ -1,8 +1,8 @@
 """The rules engine: a graph as facts, and the answer that rules give for them.
 
 This is the only module that imports clingo (ADR-0021). It knows nothing about
-satisfaction. It translates a graph into facts, gives the facts and the text of the
-rules to clingo, and returns the items for which the rules derive a name.
+satisfaction or the gate. It translates a graph into facts, gives the facts and the text
+of the rules to clingo, and returns what the rules derive for a name.
 
 * **The facts are symbols, not text.** An identifier can hold a quotation mark or a
   backslash. Nothing parses it, so it cannot change the program.
@@ -16,6 +16,7 @@ rules to clingo, and returns the items for which the rules derive a name.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Iterator, Mapping
+from datetime import date
 from typing import TYPE_CHECKING, NamedTuple
 
 from affirmatrix.graph import Graph
@@ -35,32 +36,69 @@ class RulesError(Exception):
     """Rules or identifiers that clingo cannot use, or rules without exactly one answer."""
 
 
-class Fact(NamedTuple):
-    """One input of the rules, for example ``node("SREQ-1", "Requirement")``."""
+#: One value in a statement: a text, a number, or a name with arguments.
+type Value = str | int | Term
+
+
+class Term(NamedTuple):
+    """A name with arguments, for example ``node("SREQ-1", "Requirement")``.
+
+    A fact is one, and so is an argument such as ``link("A", "Refines", "B")``. A
+    constant such as ``scope`` is a name without arguments.
+    """
 
     name: str
-    arguments: tuple[str, ...]
+    arguments: tuple[Value, ...] = ()
+
+    def __str__(self) -> str:
+        if not self.arguments:
+            return self.name
+        return f"{self.name}({', '.join(map(written, self.arguments))})"
 
 
-def facts_of(graph: Graph) -> Iterator[Fact]:
+def written(value: Value) -> str:
+    """The value as a message shows it: a text has quotation marks."""
+    return repr(value) if isinstance(value, str) else str(value)
+
+
+def facts_of(
+    graph: Graph, *, current_revision: str | None = None, evaluation_date: date | None = None
+) -> Iterator[Term]:
     """The whole graph as facts, with the names that ``verdict.lp`` describes."""
     for local_id in sorted(graph.node_ids()):
         node = graph.node(local_id)
-        yield Fact("node", (local_id, node.kind))
+        yield Term("node", (local_id, node.kind))
         if node.result is not None:
-            yield Fact("result", (local_id, node.result.value))
+            yield Term("result", (local_id, node.result.value))
+        if node.revision is not None:
+            yield Term("revision", (local_id, node.revision))
+        if node.expiry is not None:
+            yield Term("expiry", (local_id, _day(node.expiry)))
     for edge in graph.edges:
-        yield Fact("link", (edge.from_id, edge.kind, edge.to_id, edge.state.value))
+        yield Term("link", (edge.from_id, edge.kind, edge.to_id, edge.state.value))
+    if current_revision is not None:
+        yield Term("current_revision", (current_revision,))
+    if evaluation_date is not None:
+        yield Term("evaluation_date", (_day(evaluation_date),))
+
+
+def _day(day: date) -> int:
+    """The day as a number that grows with time: 28 December 2026 is 20261228.
+
+    A number has an order that a reader of the rules knows. For two texts, the order is a
+    choice of clingo.
+    """
+    return day.year * 10_000 + day.month * 100 + day.day
 
 
 def derive(
-    rules: str, facts: Iterable[Fact], names: Collection[str]
-) -> Mapping[str, frozenset[str]]:
-    """For each of ``names``, the items for which the rules derive it.
+    rules: str, facts: Iterable[Term], names: Collection[str]
+) -> Mapping[str, frozenset[tuple[Value, ...]]]:
+    """For each of ``names``, the arguments with which the rules derive it.
 
-    An item is a string, so ``satisfied("SREQ-1")`` gives the item ``SREQ-1``. A
-    statement with another number of arguments, or with an argument that is not a
-    string, names no item and is left out.
+    The arguments can have any number and any form, and the caller decides which of them it
+    accepts. The function does not check the text of the rules. A text with ``#program`` or
+    ``#show`` can hide a rule, and the answer then does not tell the caller.
 
     A message of clingo is an error, also if clingo gives an answer. An example is an
     operation that is not defined for a value, such as ``X + 1`` for a string. clingo
@@ -86,38 +124,56 @@ def derive(
     return answer
 
 
-def _add_facts(control: clingo.Control, facts: Iterable[Fact]) -> None:
+def _add_facts(control: clingo.Control, facts: Iterable[Term]) -> None:
     import clingo
 
     with control.backend() as backend:
         for fact in facts:
-            arguments = [clingo.String(_checked_text(value)) for value in fact.arguments]
+            arguments = [
+                clingo.Number(value)
+                if isinstance(value, int)
+                else clingo.String(_checked_text(value))
+                for value in fact.arguments
+            ]
             backend.add_rule([backend.add_atom(clingo.Function(fact.name, arguments))])
 
 
-def _only_answer(control: clingo.Control, names: Collection[str]) -> Mapping[str, frozenset[str]]:
-    """The items of the one answer. No answer, or a second one, is an error."""
+def _only_answer(
+    control: clingo.Control, names: Collection[str]
+) -> Mapping[str, frozenset[tuple[Value, ...]]]:
+    """The statements of the one answer. No answer, or a second one, is an error."""
     answers = []
     with control.solve(yield_=True) as models:
         for model in models:
-            answers.append({name: _items(control, model, name) for name in names})
+            answers.append({name: _statements(control, model, name) for name in names})
     if len(answers) != 1:
         found = "more than one answer" if answers else "no answer"
         raise RulesError(f"the rules must give exactly one answer, and they give {found}")
     return answers[0]
 
 
-def _items(control: clingo.Control, model: clingo.Model, name: str) -> frozenset[str]:
-    import clingo
-
-    arguments = (
-        atom.symbol.arguments[0]
-        for atom in control.symbolic_atoms.by_signature(name, 1)
+def _statements(
+    control: clingo.Control, model: clingo.Model, name: str
+) -> frozenset[tuple[Value, ...]]:
+    return frozenset(
+        tuple(map(_value, atom.symbol.arguments))
+        for signature, arity, positive in control.symbolic_atoms.signatures
+        if signature == name and positive
+        for atom in control.symbolic_atoms.by_signature(name, arity)
         if model.is_true(atom.literal)
     )
-    return frozenset(
-        argument.string for argument in arguments if argument.type is clingo.SymbolType.String
-    )
+
+
+def _value(symbol: clingo.Symbol) -> Value:
+    import clingo
+
+    if symbol.type is clingo.SymbolType.String:
+        return symbol.string
+    if symbol.type is clingo.SymbolType.Number:
+        return symbol.number
+    if symbol.type is clingo.SymbolType.Function:
+        return Term("-" * symbol.negative + symbol.name, tuple(map(_value, symbol.arguments)))
+    return Term(str(symbol))
 
 
 def _checked_text(text: str) -> str:
@@ -144,4 +200,4 @@ def _explained(messages: Iterable[str]) -> str:
     return f"the rules cannot be evaluated:\n{lines}"
 
 
-__all__ = ["Fact", "RulesError", "derive", "facts_of"]
+__all__ = ["RulesError", "Term", "Value", "derive", "facts_of", "written"]
