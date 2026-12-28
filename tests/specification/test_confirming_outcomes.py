@@ -116,18 +116,16 @@ def test_an_outcome_counts_only_with_both_a_confirms_and_a_witnesses_edge() -> N
     built = _graph(everything)
     verdict = satisfaction.evaluate(built)
     assert verdict.discarded_outcomes == {CONFIRM_ONLY, WITNESS_ONLY}
-    assert satisfaction.leaf_satisfied(built, LEAF)
+    assert verdict.is_satisfied(LEAF)
 
     incomplete = {name: ends for name, ends in everything.items() if name != BOTH}
     only_incomplete = _graph(incomplete)
-    assert satisfaction.evaluate(only_incomplete).discarded_outcomes == {
-        CONFIRM_ONLY,
-        WITNESS_ONLY,
-    }
-    assert not satisfaction.leaf_satisfied(only_incomplete, LEAF)
+    verdict = satisfaction.evaluate(only_incomplete)
+    assert verdict.discarded_outcomes == {CONFIRM_ONLY, WITNESS_ONLY}
+    assert not verdict.is_satisfied(LEAF)
 
     only_confirms = _graph({CONFIRM_ONLY: (True, False)})
-    assert not satisfaction.leaf_satisfied(only_confirms, LEAF)
+    assert not satisfaction.evaluate(only_confirms).is_satisfied(LEAF)
 
 
 def test_the_gate_reports_each_discarded_outcome_as_information() -> None:
