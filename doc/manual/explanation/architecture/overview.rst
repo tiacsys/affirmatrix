@@ -198,10 +198,11 @@ detail.
      - Fourteen commands over five nouns; renders outcomes, decides none. See
        :doc:`command-line-interface`.
 
-Three modules are shared internals, not components, and never a requirement's
+Four modules are shared internals, not components, and never a requirement's
 subject: ``_hashing`` (the byte framing and the content hash), ``identity``
-(minting absolute identifiers) and ``diagnostics`` (the severity model and the
-record a finding travels in).
+(minting absolute identifiers), ``diagnostics`` (the severity model and the
+record a finding travels in) and ``_rules`` (the engine that evaluates the rules, see
+:doc:`rules-engine`).
 
 The layering is a property the test suite enforces, not a convention. The
 developer test ``tests/unit/test_import_layering.py`` parses the source tree
@@ -214,7 +215,7 @@ things:
 - ``_hashing`` is the only module that imports the hash library.
 - ``cli/_repository.py`` is the only module that imports ``subprocess``, so the
   six repository reads are the only place git is run.
-- ``satisfaction/_engine.py`` is the only module that imports ``clingo``.
+- ``_rules.py`` is the only module that imports ``clingo``.
 - The record sources and the affirmation store sit below the graph and never
   import it; the store also never imports ``proof`` or ``affirmation``, which
   depend on it instead.
@@ -223,7 +224,7 @@ things:
   preimage.
 - Nothing imports ``cli``.
 
-Above those rules the direction runs upward: ``_hashing`` and
+Above those rules the direction runs upward: ``_hashing``, ``_rules`` and
 ``commitment``; the shared lower layers; the sources and the store; the graph;
 satisfaction and drift; gates, proof and affirmation; the command line last.
 
