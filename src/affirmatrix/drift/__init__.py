@@ -6,6 +6,10 @@ derives every current edge's state from that pair alone (SEG-SREQ-015).
 Derivation never writes: recorded affirmations are left exactly as they were
 (SEG-SREQ-034).
 
+The rules in ``core.lp`` beside this module decide the states (ADR-0021). They are the
+same for every project. The Python code here compares each edge with its affirmation and
+gives the rules only the result. No hash enters the rules.
+
 For an affirmed edge the state is a truth table over two independent axes.
 The **content axis**: the edge's hash is recomputed from today's node hashes
 and compared with the hash the edge was affirmed against — two-sided, so
@@ -32,8 +36,9 @@ an edge with no stored hash was never affirmed, and the absence of a stored
 hash is a state, not a mismatch (ADR-0005); an edge touching a node absent
 from the current records is broken (SEG-SREQ-017), whatever its kind and
 whether or not it was ever affirmed. Evidence edges receive states like every
-other edge but neither receive nor transmit suspicion — the taxonomy keeps
-them out of every dependency set.
+other edge but never transmit suspicion — the rules follow strong edges only.
+On the declared kinds they never receive it either, because no strong edge
+points at an outcome or at a waiver.
 
 The output is itself a record source (ADR-0004): the current nodes unchanged
 and every current edge carrying its derived state, ready for the graph
@@ -70,8 +75,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
+from importlib import resources
 
-from affirmatrix import commitment, graph, taxonomy
+from affirmatrix import _rules, commitment, graph, taxonomy
+from affirmatrix._rules import RulesError, Term
 from affirmatrix.records import (
     ContentAnchor,
     EdgeRecord,
@@ -81,6 +88,12 @@ from affirmatrix.records import (
     RecordSource,
     ReviewEvent,
 )
+
+#: The rules for the states of the edges, and the names in it that this module uses.
+_RULES_FILE = "core.lp"
+_LINK = "link"
+_STATE = "state"
+_STATE_NAMES = frozenset(LinkState)
 
 
 class DriftError(Exception):
@@ -288,31 +301,12 @@ def compare_node(
     )
 
 
-def truth_table_state(*, content_matches: bool, dependencies_active: bool) -> LinkState:
-    """The derived state of an affirmed edge, from its two axes.
-
-    :implements: SEG-SREQ-011
-    :implements: SEG-SREQ-012
-    :implements: SEG-SREQ-013
-    :implements: SEG-SREQ-014
-
-    ``content_matches`` is the recomputed edge hash against the stored one;
-    ``dependencies_active`` is the universal over the strong edges below the
-    edge's source endpoint, true when that set is empty — which is how the
-    recursion grounds out at endpoints nothing strong points into.
-    """
-    if content_matches:
-        return LinkState.ACTIVE if dependencies_active else LinkState.TRANSITIVELY_SUSPECT
-    return LinkState.DIRECTLY_OUTDATED if dependencies_active else LinkState.DOUBLY_OUTDATED
-
-
 def derive(
     *, recorded: RecordSource, current: RecordSource, earlier: Iterable[EdgeRecord] = ()
 ) -> Derivation:
     """Derive every current edge's state from the two streams alone.
 
     :implements: SEG-SREQ-015
-    :implements: SEG-SREQ-017
     :implements: SEG-SREQ-034
     :implements: SEG-SREQ-054
     :implements: SEG-SREQ-469
@@ -323,7 +317,8 @@ def derive(
     caller's to honour: what a current edge claims about its own state or
     hash is ignored, because affirmed state is the recorded stream's to
     supply, and honouring the claim would let a producer assert a history
-    that never happened. Non-mutation is structural — the function computes
+    that never happened. The rules in ``core.lp`` decide the states, and no caller can
+    give others. Non-mutation is structural — the function computes
     and returns, asking each stream for its records at most once and writing
     nowhere.
 
@@ -332,29 +327,29 @@ def derive(
     One that stays away is not reported as vanished.
 
     The current stream must be buildable: anything :func:`graph.build`
-    refuses is refused here, and the refines gate it enforces is what
-    guarantees the dependency recursion terminates on well-kinded records.
+    refuses is refused here, also a cycle of refines edges.
     A recorded stream naming one edge twice, or a strong-edge structure that
     cycles anyway, raises :class:`DriftError` rather than deriving states
-    that mean nothing.
+    that mean nothing. So do rules that do not give exactly one state for each edge.
     """
     snapshot = _Snapshot(taken_nodes=tuple(current.nodes()), taken_edges=tuple(current.edges()))
     built = graph.build(snapshot)
     held = _by_reference(recorded.edges())
-    resolution = _Resolution(
-        built=built,
-        affirmations=_by_reference(iter(earlier)) | held,
-        node_hashes={
-            local_id: commitment.node_hash(
-                built.node(local_id).kind, built.node(local_id).content_hashes
-            )
-            for local_id in built.node_ids()
-        },
-        node_ids=built.node_ids(),
+    affirmations = _by_reference(iter(earlier)) | held
+    comparisons = _comparisons(built, affirmations)
+    _refuse_cycles(built, comparisons)
+    states = _states(comparisons)
+    derived = tuple(
+        EdgeRecord(
+            from_id=reference.from_id,
+            to_id=reference.to_id,
+            kind=reference.kind,
+            state=states[reference],
+            edge_hash=affirmations[reference].edge_hash if reference in affirmations else None,
+        )
+        for reference in map(_reference, built.edges)
     )
-    derived = tuple(_derived_edge(edge, resolution) for edge in built.edges)
-    present = {_reference(edge) for edge in built.edges}
-    vanished = tuple(record for reference, record in held.items() if reference not in present)
+    vanished = tuple(record for reference, record in held.items() if reference not in comparisons)
     return Derivation(_nodes=snapshot.taken_nodes, _edges=derived, vanished=vanished)
 
 
@@ -377,18 +372,18 @@ class _Snapshot:
         return iter(self.taken_edges)
 
 
-@dataclass(slots=True)
-class _Resolution:
-    """One derivation's working state: the inputs indexed, the memos filling."""
+class _Comparison(StrEnum):
+    """What the rules in ``core.lp`` learn about one edge. No hash enters the rules."""
 
-    built: graph.Graph
-    affirmations: Mapping[EdgeReference, EdgeRecord]
-    node_hashes: Mapping[str, bytes]
-    node_ids: frozenset[str]
-    #: Edge reference to derived state, filled as edges are settled.
-    states: dict[EdgeReference, LinkState] = field(default_factory=dict)
-    #: Node to "every strong edge below it is active", filled in post-order.
-    settled: dict[str, bool] = field(default_factory=dict)
+    ABSENT_END = "absentEnd"
+    NEVER_AFFIRMED = "neverAffirmed"
+    MATCHING = "matching"
+    DIFFERING = "differing"
+
+
+#: The comparisons that have content on both sides. Only for these edges, the state
+#: depends on the edges below.
+_AFFIRMED = frozenset({_Comparison.MATCHING, _Comparison.DIFFERING})
 
 
 def _reference(edge: EdgeRecord) -> EdgeReference:
@@ -409,104 +404,129 @@ def _by_reference(edges: Iterator[EdgeRecord]) -> dict[EdgeReference, EdgeRecord
     return collected
 
 
-def _derived_edge(edge: EdgeRecord, resolution: _Resolution) -> EdgeRecord:
-    """One current edge with its derived state and its recorded hash, if any."""
-    if _shallow_state(edge, resolution) is None:
-        _settle_dependencies(edge.from_id, resolution)
-    record = resolution.affirmations.get(_reference(edge))
-    return EdgeRecord(
-        from_id=edge.from_id,
-        to_id=edge.to_id,
-        kind=edge.kind,
-        state=_settled_state(edge, resolution),
-        edge_hash=None if record is None else record.edge_hash,
-    )
+def _comparisons(
+    built: graph.Graph, affirmations: Mapping[EdgeReference, EdgeRecord]
+) -> dict[EdgeReference, _Comparison]:
+    """Each current edge compared with its affirmation, in the order of the edges.
 
-
-def _shallow_state(edge: EdgeRecord, resolution: _Resolution) -> LinkState | None:
-    """The state decidable without looking at dependencies, if there is one.
-
-    Broken and pending both short-circuit the truth table: an absent endpoint
-    leaves no content to compare (SEG-SREQ-017), and a missing stored hash is
-    a state, not a mismatch. Broken is checked first — an edge that is both
-    dangling and unaffirmed needs its endpoint back before an affirmation
-    could even be made.
+    An absent end is asked for first: there is no content to compare then, whether or
+    not somebody affirmed the edge. A missing stored hash is a comparison of its own and
+    not a difference (ADR-0005).
     """
-    if edge.from_id not in resolution.node_ids or edge.to_id not in resolution.node_ids:
-        return LinkState.BROKEN
-    record = resolution.affirmations.get(_reference(edge))
-    if record is None or record.edge_hash is None:
-        return LinkState.PENDING
-    return None
+    node_hashes = {
+        local_id: commitment.node_hash(
+            built.node(local_id).kind, built.node(local_id).content_hashes
+        )
+        for local_id in built.node_ids()
+    }
+
+    def compared(edge: EdgeRecord) -> _Comparison:
+        if built.has_absent_end(edge):
+            return _Comparison.ABSENT_END
+        record = affirmations.get(_reference(edge))
+        if record is None or record.edge_hash is None:
+            return _Comparison.NEVER_AFFIRMED
+        recomputed = commitment.edge_hash(
+            edge.from_id, edge.to_id, edge.kind, node_hashes[edge.from_id], node_hashes[edge.to_id]
+        )
+        return _Comparison.MATCHING if recomputed == record.edge_hash else _Comparison.DIFFERING
+
+    return {_reference(edge): compared(edge) for edge in built.edges}
 
 
-def _settled_state(edge: EdgeRecord, resolution: _Resolution) -> LinkState:
-    """This edge's derived state, memoised; its dependencies must be settled."""
-    reference = _reference(edge)
-    state = resolution.states.get(reference)
-    if state is None:
-        state = _shallow_state(edge, resolution)
-        if state is None:
-            stored = resolution.affirmations[reference].edge_hash
-            recomputed = commitment.edge_hash(
-                edge.from_id,
-                edge.to_id,
-                edge.kind,
-                resolution.node_hashes[edge.from_id],
-                resolution.node_hashes[edge.to_id],
-            )
-            state = truth_table_state(
-                content_matches=recomputed == stored,
-                dependencies_active=resolution.settled[edge.from_id],
-            )
-        resolution.states[reference] = state
-    return state
+def _states(comparisons: Mapping[EdgeReference, _Comparison]) -> dict[EdgeReference, LinkState]:
+    """The state of each edge, as the rules in ``core.lp`` decide it.
 
+    The rules get a number for each identifier. They do not need the name, and so an
+    identifier with a character that the rules engine cannot read has a state too.
 
-def _settle_dependencies(start: str, resolution: _Resolution) -> None:
-    """Fill the dependency memo for this node and everything below it.
-
-    Iterative post-order with an explicit stack, because the depth here is
-    the caller's decomposition, not ours, and a ``RecursionError`` would be a
-    crash where the contract promises a derivation. Memoised across calls: a
-    shared subtree is settled once. A strong in-edge that is broken or
-    pending settles without descent — its state needs no dependencies — so
-    the walk descends only where a comparison is actually owed.
-
-    A source endpoint reappearing on the active path is a strong cycle. Only
-    ill-kinded records can produce one — on the declared kinds every strong
-    cycle is a refines cycle, which the graph builder has already refused —
-    and the answer is a refusal, never a fixed point over a malformed graph.
+    The rules must give exactly one state for each edge. Every other answer is an error:
+    no state, two states, a state that does not exist, or a state for something else.
     """
-    if start in resolution.settled:
-        return
-    on_path: set[str] = set()
-    stack: list[tuple[str, bool]] = [(start, False)]
-    while stack:
-        node_id, expanded = stack.pop()
-        if expanded:
-            on_path.discard(node_id)
-            resolution.settled[node_id] = all(
-                _settled_state(dependency, resolution) is LinkState.ACTIVE
-                for dependency in _strong_in(resolution.built, node_id)
-            )
+    ends = (end for edge in comparisons for end in (edge.from_id, edge.to_id))
+    numbers = {end: number for number, end in enumerate(dict.fromkeys(ends))}
+    references = {
+        (numbers[edge.from_id], edge.kind, numbers[edge.to_id]): edge for edge in comparisons
+    }
+    facts = (Term(_LINK, (*key, comparisons[edge].value)) for key, edge in references.items())
+    try:
+        statements = _rules.derive(_package_rules(), facts, (_STATE,))[_STATE]
+    except RulesError as error:
+        raise DriftError(f"{_RULES_FILE} gives no states: {error}") from error
+
+    states: dict[EdgeReference, LinkState] = {}
+    for arguments in statements:
+        edge = references.get(arguments[:-1])
+        if edge is None or arguments[-1] not in _STATE_NAMES:
+            raise DriftError(f"{_RULES_FILE} gives a wrong statement: {Term(_STATE, arguments)}")
+        if edge in states:
+            raise DriftError(f"{_RULES_FILE} gives more than one state for {_named(edge)}")
+        states[edge] = LinkState(arguments[-1])
+    for edge in comparisons:
+        if edge not in states:
+            raise DriftError(f"{_RULES_FILE} gives no state for {_named(edge)}")
+    return states
+
+
+def _named(edge: EdgeReference) -> str:
+    return f"the edge {edge.from_id!r} -> {edge.to_id!r} ({edge.kind})"
+
+
+def _package_rules() -> str:
+    """The rules for the states: the text of ``core.lp`` in the installed package.
+
+    :implements: SEG-SREQ-011
+    :implements: SEG-SREQ-012
+    :implements: SEG-SREQ-013
+    :implements: SEG-SREQ-014
+    :implements: SEG-SREQ-017
+    :implements: SEG-SREQ-505
+    :implements: SEG-SREQ-507
+
+    A marker can only stand in a docstring, so the markers of the requirements that the
+    file implements stand here, at the one place where the file enters the program.
+    """
+    return resources.files(__name__).joinpath(_RULES_FILE).read_text(encoding="utf-8")
+
+
+def _refuse_cycles(built: graph.Graph, comparisons: Mapping[EdgeReference, _Comparison]) -> None:
+    """Refuse affirmed strong edges that form a cycle.
+
+    The rules would give states for a cycle, and the states would mean nothing. Only
+    records with wrong kinds can have one. On the declared kinds, every strong cycle is a
+    refines cycle, and the graph builder has already refused it.
+
+    The walk goes down from the source of each affirmed edge. It does not follow an edge
+    without an affirmation or with an absent end, because the state of such an edge
+    depends on nothing. It is iterative with an explicit stack, because the depth is the
+    caller's decomposition, not ours.
+    """
+    cleared: set[str] = set()
+    for start in built.edges:
+        if comparisons[_reference(start)] not in _AFFIRMED:
             continue
-        if node_id in resolution.settled:
-            continue
-        on_path.add(node_id)
-        stack.append((node_id, True))
-        for dependency in _strong_in(resolution.built, node_id):
-            if _shallow_state(dependency, resolution) is not None:
+        on_path: set[str] = set()
+        stack: list[tuple[str, bool]] = [(start.from_id, False)]
+        while stack:
+            node_id, expanded = stack.pop()
+            if expanded:
+                on_path.discard(node_id)
+                cleared.add(node_id)
                 continue
-            source = dependency.from_id
-            if source in resolution.settled:
+            if node_id in cleared:
                 continue
-            if source in on_path:
-                raise DriftError(
-                    f"the strong edges cycle through {source!r}; a dependency chain "
-                    "that loops has no derivable states"
-                )
-            stack.append((source, False))
+            on_path.add(node_id)
+            stack.append((node_id, True))
+            for dependency in _strong_in(built, node_id):
+                source = dependency.from_id
+                if comparisons[_reference(dependency)] not in _AFFIRMED or source in cleared:
+                    continue
+                if source in on_path:
+                    raise DriftError(
+                        f"the strong edges cycle through {source!r}; a dependency chain "
+                        "that loops has no derivable states"
+                    )
+                stack.append((source, False))
 
 
 def _strong_in(built: graph.Graph, local_id: str) -> tuple[EdgeRecord, ...]:
@@ -525,5 +545,4 @@ __all__ = [
     "compare",
     "compare_node",
     "derive",
-    "truth_table_state",
 ]

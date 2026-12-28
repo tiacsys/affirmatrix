@@ -1,13 +1,14 @@
-"""The rules engine: a graph as facts, and the answer that rules give for them.
+"""The rules engine: facts and the text of rules, and the answer that they give.
 
-This is the only module that imports clingo (ADR-0021). It knows nothing about
-satisfaction or the gate. It translates a graph into facts, gives the facts and the text
-of the rules to clingo, and returns what the rules derive for a name.
+This is the only module that imports clingo (ADR-0021). It knows nothing about links or
+requirements. :mod:`affirmatrix.drift` uses it for the rules in ``core.lp``, and
+:mod:`affirmatrix.satisfaction` for the rules in ``verdict.lp``. Each of them makes its
+own facts and reads its own answer.
 
 * **The facts are symbols, not text.** An identifier can hold a quotation mark or a
   backslash. Nothing parses it, so it cannot change the program.
 * **clingo is imported when rules are evaluated**, not when this module is imported.
-  A command that needs no verdict does not pay for it.
+  A command that needs no rules does not pay for it.
 * **No output of clingo reaches the user.** clingo writes its messages to standard
   error by default. Here they go into a list, and each of them becomes a
   :class:`RulesError`.
@@ -15,12 +16,8 @@ of the rules to clingo, and returns what the rules derive for a name.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Mapping
-from datetime import date
+from collections.abc import Collection, Iterable, Mapping
 from typing import TYPE_CHECKING, NamedTuple
-
-from affirmatrix.graph import Graph
-from affirmatrix.records import LinkState
 
 if TYPE_CHECKING:
     import clingo
@@ -60,41 +57,6 @@ class Term(NamedTuple):
 def written(value: Value) -> str:
     """The value as a message shows it: a text has quotation marks."""
     return repr(value) if isinstance(value, str) else str(value)
-
-
-def facts_of(
-    graph: Graph, *, current_revision: str | None = None, evaluation_date: date | None = None
-) -> Iterator[Term]:
-    """The whole graph as facts, with the names that ``verdict.lp`` describes.
-
-    A link with an end that is absent from the graph is broken, also if its record says
-    something else.
-    """
-    for local_id in sorted(graph.node_ids()):
-        node = graph.node(local_id)
-        yield Term("node", (local_id, node.kind))
-        if node.result is not None:
-            yield Term("result", (local_id, node.result.value))
-        if node.revision is not None:
-            yield Term("revision", (local_id, node.revision))
-        if node.expiry is not None:
-            yield Term("expiry", (local_id, _day(node.expiry)))
-    for edge in graph.edges:
-        state = LinkState.BROKEN if graph.has_absent_end(edge) else edge.state
-        yield Term("link", (edge.from_id, edge.kind, edge.to_id, state.value))
-    if current_revision is not None:
-        yield Term("current_revision", (current_revision,))
-    if evaluation_date is not None:
-        yield Term("evaluation_date", (_day(evaluation_date),))
-
-
-def _day(day: date) -> int:
-    """The day as a number that grows with time: 28 December 2026 is 20261228.
-
-    A number has an order that a reader of the rules knows. For two texts, the order is a
-    choice of clingo.
-    """
-    return day.year * 10_000 + day.month * 100 + day.day
 
 
 def derive(
@@ -206,4 +168,4 @@ def _explained(messages: Iterable[str]) -> str:
     return f"the rules cannot be evaluated:\n{lines}"
 
 
-__all__ = ["RulesError", "Term", "Value", "derive", "facts_of", "written"]
+__all__ = ["RulesError", "Term", "Value", "derive", "written"]

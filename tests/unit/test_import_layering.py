@@ -13,7 +13,7 @@ rest on an import boundary staying intact:
 * ADR-0010 — ``cli/_repository.py`` is the one module the command-line
   adapter may run git from, so it is the only module that may reach
   ``subprocess``;
-* ADR-0021 — ``satisfaction/_engine.py`` is the only module that may reach
+* ADR-0021 — ``_rules.py`` is the only module that may reach
   ``clingo``.
 
 Prose cannot enforce any of that, so this module parses ``src/affirmatrix``
@@ -30,12 +30,13 @@ import pytest
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2] / "src" / "affirmatrix"
 
-# The sixteen top-level import names: thirteen component keys from the ADR-0004
-# map (its four ``sources.*`` rows share one key) plus the three shared
+# The seventeen top-level import names: thirteen component keys from the ADR-0004
+# map (its four ``sources.*`` rows share one key) plus the four shared
 # internals, which are not components and never requirement subjects.
 COMPONENTS: frozenset[str] = frozenset(
     {
         "_hashing",
+        "_rules",
         "affirmation",
         "case",
         "cli",
@@ -59,6 +60,7 @@ COMPONENTS: frozenset[str] = frozenset(
 ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     # Foundations — no engine dependencies at all.
     "_hashing": frozenset(),
+    "_rules": frozenset(),
     "diagnostics": frozenset(),
     "taxonomy": frozenset(),
     "config": frozenset(),
@@ -77,8 +79,8 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     # The graph.
     "graph": frozenset({"commitment", "diagnostics", "records", "taxonomy"}),
     # Derivations over the graph.
-    "satisfaction": frozenset({"diagnostics", "graph", "records", "taxonomy"}),
-    "drift": frozenset({"commitment", "diagnostics", "graph", "records", "taxonomy"}),
+    "satisfaction": frozenset({"_rules", "diagnostics", "graph", "records", "taxonomy"}),
+    "drift": frozenset({"_rules", "commitment", "diagnostics", "graph", "records", "taxonomy"}),
     # The components an operator drives.
     "gates": frozenset({"diagnostics", "drift", "graph", "records", "satisfaction", "taxonomy"}),
     "proof": frozenset(
@@ -247,7 +249,7 @@ def test_only_the_rules_engine_imports_clingo() -> None:
         for path in _module_files()
         if "clingo" in _imported_targets(ast.parse(path.read_text(encoding="utf-8")), "")
     }
-    assert importers == {"satisfaction/_engine.py"}
+    assert importers == {"_rules.py"}
 
 
 def test_the_commitment_layer_is_a_leaf(edges: dict[str, set[str]]) -> None:

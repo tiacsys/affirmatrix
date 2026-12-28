@@ -457,9 +457,6 @@ print(json.dumps([derived[edge] for edge in OUTDATED_AND_SUSPECT]))
 """
 
 
-@pytest.mark.xfail(
-    strict=True, raises=FileNotFoundError, reason="The package has no file core.lp yet."
-)
 def test_the_file_of_the_package_holds_the_rules_for_the_states_of_edges(tmp_path: Path) -> None:
     """The file core.lp of the package holds the rules that decide the states of edges.
 
