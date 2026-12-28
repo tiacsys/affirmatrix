@@ -20,8 +20,8 @@ aid. It adds no refinement level and changes no requirement.
 * **Integrity** builds the graph and stores the affirmations. A shape check
   (SHACL) can cover this layer later.
 * **Verdict** judges satisfaction, suspect edges and the gate. The rules of
-  satisfaction are a Datalog program. The rules for suspect edges and for the
-  gate can follow later.
+  satisfaction and of the gate are a Datalog program. The rules for suspect
+  edges can follow later.
 * **Proof** packages the evidence for a scope and recomputes it.
 * **Configuration and model** holds what the user declares: the
   configuration and the taxonomy. When a language describes the model, the

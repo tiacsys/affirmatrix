@@ -141,3 +141,42 @@ The report and its vocabulary
    The gate evaluator shall report each outcome that the satisfaction
    evaluator discards as incomplete evidence as an informational finding
    in its report.
+
+The rules
+---------
+
+The conditions of the gate are rules in a program that a person can read
+(ADR-0021). The program gives its findings under two entry points: ``blocks``
+for a finding that blocks a proof, and ``note`` for a finding that only
+informs.
+
+.. sreq:: The rules of the gate are in the file of the rules of satisfaction
+   :id: SEG-SREQ-501
+   :refines: SEG-SYS-006, SEG-UN-103
+
+   The gate evaluator shall hold the rules that decide which findings block
+   and which findings only inform in the file that holds the rules of
+   satisfaction.
+
+.. sreq:: The entry point blocks gives the blocking findings
+   :id: SEG-SREQ-502
+   :refines: SEG-SREQ-131, SEG-UN-022
+
+   When the gate evaluator gives a report, the gate evaluator shall list in it
+   as blocking exactly the findings that the rules derive with the entry point
+   ``blocks``.
+
+.. sreq:: The entry point note gives the informational findings
+   :id: SEG-SREQ-503
+   :refines: SEG-SREQ-131, SEG-UN-023
+
+   When the gate evaluator gives a report, the gate evaluator shall list in it
+   as informational exactly the findings that the rules derive with the entry
+   point ``note``.
+
+.. sreq:: A finding that the report cannot show is never dropped
+   :id: SEG-SREQ-504
+   :refines: SEG-SREQ-131
+
+   If the rules derive a finding that the report cannot show, then the gate
+   evaluator shall refuse to give a report.
