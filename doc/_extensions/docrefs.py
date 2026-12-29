@@ -8,15 +8,22 @@ read from ``$AFFIRMATRIX_DOC_DEPLOY``. The ``python -m doc`` driver sets it to
 a copy of the deploy tree's indices, taken before each stage; without it,
 cross-document references degrade gracefully to nothing so a single document
 still builds standalone.
+
+As an extension, the module also drops the needs of other documents that an earlier build
+stored, so that a repeated build shows the same as a clean one.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
 
 import yaml
+from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
+from sphinx_needs.data import SphinxNeedsData
 
 
 def load(registry_path: str | Path) -> dict:
@@ -72,6 +79,44 @@ def external_needs_for(registry: dict, me: str) -> list[dict]:
                 }
             )
     return entries
+
+
+def need_digest(registry: dict, me: str) -> str:
+    """One digest over what the pages show of the needs in the other documents.
+
+    This is the page, the title and the links of each need. Sphinx does not see that they
+    changed, and would keep the old links in a page that did not change itself. With this
+    digest in ``html_context``, it writes all pages again, and only then.
+    """
+    digest = hashlib.sha256()
+    for entry in external_needs_for(registry, me):
+        for need_id, need in sorted(_needs(entry["json_path"]).items()):
+            links = {
+                name: value
+                for name, value in need.items()
+                if isinstance(value, list) and value and not name.endswith("_back")
+            }
+            shown = [need_id, need["docname"], need["title"], links]
+            digest.update(json.dumps(shown, sort_keys=True).encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _forget_external_needs(app: Sphinx, env: BuildEnvironment, docnames: list[str]) -> None:
+    """Drop the needs of other documents that the build before stored.
+
+    sphinx-needs reads all of them again after this. By itself it replaces a stored need, but
+    it keeps one that the other document does not have any more.
+    """
+    data = SphinxNeedsData(env)
+    stored = data.get_needs_mutable()
+    for need_id in [name for name, need in stored.items() if need["is_external"]]:
+        data.remove_need(need_id)
+
+
+def setup(app: Sphinx) -> dict:
+    # Before sphinx-needs reads the needs of the other documents (priority 500).
+    app.connect("env-before-read-docs", _forget_external_needs, priority=400)
+    return {"version": "1", "parallel_read_safe": True, "parallel_write_safe": True}
 
 
 def exported_needs(document: str) -> dict | None:
