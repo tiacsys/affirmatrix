@@ -345,6 +345,184 @@ holds them.
    shall have the text rendering of :cmd:`edge show` show that sign in escaped
    form.
 
+The links as a tree
+-------------------
+
+The list of :cmd:`edge show` tells everything about each link. The *tree* shows
+where the links are. The option ``--tree`` asks for it, and the tree then takes
+the place of the list. The rules on this page about what :cmd:`edge show` tells
+for each link, and about groups, are rules of the list: for example
+:need:`SEG-SREQ-085`, :need:`SEG-SREQ-293`, :need:`SEG-SREQ-390` and
+:need:`SEG-SREQ-560`. The exit status is the same for both.
+
+SEG-A changed after its links were affirmed. The tree has two root lines, and SEG-B
+stands under two items:
+
+.. code-block:: text
+
+   SEG-R1 Stop the motor
+   ├── SEG-A Watch the current (doublyOutdated, changed: SEG-A)
+   │   └── SEG-B Measure the current (directlyOutdated, changed: SEG-A)
+   │       └── SEG-T1 Verifies (active)
+   └── SEG-C Watch the speed (active)
+   SEG-R2 Report each fault
+   └── SEG-B Measure the current (active) (see above)
+   5 links, 2 need an affirmation
+
+- The *links of the tree* are the selected links. If only the links that need an
+  affirmation are asked for, :need:`SEG-SREQ-576` says which links they are.
+- A *root line* names an item to which a link of the tree points, and from which
+  no link of the tree starts. It stands at the top. It is not a link, so it has no
+  state.
+- Each other line above the last line is *the line of a link*. It names the item
+  from which the link starts, and stands under the item to which the link points.
+- The *branch* of an item is all that stands under it: the lines of the links that
+  point to the item, each with the branch of its own item.
+- *(see above)* stands on the line of an item whose branch is written out further
+  up. A link has only one line, so these words never hide a link: its line is in
+  the branch above. An item without a branch does not get these words. In a cycle,
+  the branch above can go on below these words.
+- A *link on the way* is a selected link that needs no affirmation itself, but
+  leads to one that does. The item from which it starts is the item to which such
+  a link, or another link on the way, points.
+
+The line of a link has these parts, in this order:
+
+1. The identifier of the item from which the link starts
+2. The title of this item, if there is one (:need:`SEG-SREQ-577`)
+3. The kind of the link, if it is not ``Refines``
+4. The state of the link, also for a link on the way
+5. Each changed end (:need:`SEG-SREQ-572`)
+6. The words "(see above)", if they apply
+
+affirmatrix does not cut or wrap a line at the width of the terminal. A link with
+a missing end has the state ``broken``, and the missing item has its identifier
+and no title. As in the list, evidence links are in the tree only if they are
+selected.
+
+.. sreq:: edge show prints the links as a tree
+   :id: SEG-SREQ-570
+   :refines: SEG-SREQ-084, SEG-UN-117
+
+   Where the tree is asked for, the command-line interface shall have
+   :cmd:`edge show` print, in place of the list, each link of the tree on exactly
+   one line under the item to which the link points.
+
+.. sreq:: The line of a link has the parts of the list above
+   :id: SEG-SREQ-571
+   :refines: SEG-SREQ-570
+
+   The command-line interface shall print on the line of each link of the tree the
+   parts that the list above names, in the order of that list.
+
+.. sreq:: The tree names the changed end in words
+   :id: SEG-SREQ-572
+   :refines: SEG-SREQ-571, SEG-UN-115
+
+   Where an end of a link of the tree changed since the last affirmation of the
+   link, the command-line interface shall name the identifier of that end, as
+   changed, on the line of the link.
+
+.. sreq:: The tree starts from root lines
+   :id: SEG-SREQ-573
+   :refines: SEG-SREQ-570
+
+   The command-line interface shall print one root line for each item to which a
+   link of the tree points and from which no link of the tree starts.
+
+.. sreq:: A branch is written out once
+   :id: SEG-SREQ-574
+   :refines: SEG-SREQ-570
+
+   Where an item with a branch stands on several lines of the tree, the
+   command-line interface shall write the branch out under the first of these
+   lines and print "(see above)" on each of the others.
+
+.. sreq:: The tree has a fixed order
+   :id: SEG-SREQ-575
+   :refines: SEG-SREQ-570
+
+   The command-line interface shall order the root lines, and the lines directly
+   under one item, by the identifier that each line starts with and then by the
+   kind of the link.
+
+.. sreq:: The tree shows the way to the links that need an affirmation
+   :id: SEG-SREQ-576
+   :refines: SEG-SREQ-570, SEG-SREQ-388, SEG-UN-118
+
+   Where the tree of only the links that need an affirmation is asked for, the
+   command-line interface shall show in the tree the selected links that need an
+   affirmation, the links on the way to them, and no other link.
+
+.. sreq:: The tree shows titles where a documentation build has them
+   :id: SEG-SREQ-577
+   :refines: SEG-SREQ-571, SEG-UN-119
+
+   Where a documentation build that the command reads holds the title of an item,
+   the command-line interface shall print the title behind the identifier with
+   which the line of the tree starts.
+
+If there is no such build, or if it has no title for the item, the line has only
+the identifier. This gives no message and no refusal.
+
+.. sreq:: A title or an identifier cannot disturb the tree
+   :id: SEG-SREQ-578
+   :refines: SEG-SREQ-577
+
+   If a title or an identifier holds a control sign, a line end, or a character
+   that the encoding of the output cannot show, then the command-line interface
+   shall show that character in the tree in escaped form.
+
+.. sreq:: The last line of the tree counts the links
+   :id: SEG-SREQ-579
+   :refines: SEG-SREQ-570, SEG-UN-120
+
+   The command-line interface shall end the tree with a line that states the
+   number of the links of the tree, and how many of them need an affirmation.
+
+Links on the way count as links of the tree. If no link needs an affirmation, the
+last line says so, for example "12 links, no link needs an affirmation". If only
+the links that need an affirmation are asked for and there is none, there is no
+tree: :need:`SEG-SREQ-389` applies. A selector that matches no link is refused as
+in the list (:need:`SEG-SREQ-103`).
+
+.. sreq:: The tree refuses the verbose and the machine-readable rendering
+   :id: SEG-SREQ-580
+   :refines: SEG-SREQ-570
+
+   If the tree is asked for together with the verbose or the machine-readable
+   rendering, then the command-line interface shall refuse the request, naming the
+   two options, and exit with status 2.
+
+The tree has one line for each link, so there is no place for the verbose
+rendering. The machine-readable list already holds every link, and a program can
+build its own tree from it.
+
+.. sreq:: The tree has a plain form
+   :id: SEG-SREQ-581
+   :refines: SEG-SREQ-570
+
+   If the encoding of the output cannot show the signs ``├──``, ``└──`` and ``│``,
+   then the command-line interface shall draw the tree with ASCII characters only.
+
+.. sreq:: A deep tree is printed in full
+   :id: SEG-SREQ-582
+   :refines: SEG-SREQ-570
+
+   The command-line interface shall print a tree in full that has up to 5,000
+   links one below the other.
+
+The graph builder refuses a cycle of Refines links (:need:`SEG-SREQ-004`), but not
+a cycle that contains links of other kinds. Such a cycle can have no root line.
+
+.. sreq:: A cycle hides no link of the tree
+   :id: SEG-SREQ-583
+   :refines: SEG-SREQ-573
+
+   While links of the tree remain that no root line leads to, the command-line
+   interface shall print a further root line for the first identifier among the
+   items to which these links point.
+
 Who recorded an affirmation
 ---------------------------
 

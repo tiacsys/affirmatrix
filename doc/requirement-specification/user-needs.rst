@@ -441,6 +441,31 @@ Refines :need:`SEG-US-015`.
 
    A user needs to see the reason for the last affirmation of a link.
 
+.. un:: The place of a link in the tree of the links
+   :id: SEG-UN-117
+   :refines: SEG-US-015, SEG-US-017
+
+   A user needs to see the place of a link in the tree of the links.
+
+.. un:: The links that lead to a link that needs an affirmation
+   :id: SEG-UN-118
+   :refines: SEG-US-015, SEG-US-017
+
+   A user needs to see the links that lead from the top of the tree to a link
+   that needs an affirmation.
+
+.. un:: The title of an item in the tree of the links
+   :id: SEG-UN-119
+   :refines: SEG-US-015, SEG-US-017
+
+   A user needs to see the title of an item in the tree of the links.
+
+.. un:: The number of links that need an affirmation
+   :id: SEG-UN-120
+   :refines: SEG-US-015, SEG-US-017
+
+   A user needs to see the number of links that need an affirmation.
+
 Affirm a group of related links in one act
 ------------------------------------------
 
