@@ -44,6 +44,31 @@ so they fail. The iteration has reached its goal when all of them pass.
    plain text. The build of the documentation warns about a command that does not exist.
 5. Sign off each commit (`git commit -s`).
 
+## The description of a test
+
+The docstring of a test in `tests/specification/` is a card in the test specification, so
+write it for a reader who does not see the code.
+
+- The first line is the claim, as one sentence.
+- One or two short paragraphs follow. They say what is given and what must come out. Write
+  prose, without fixed fields.
+- `:verifies:` starts with the requirement that the test is mainly about, because the test
+  stands there. Each other requirement gets a link to it.
+- A field is one line. For more requirements, write `:verifies:` again.
+
+```python
+def test_a_changed_requirement_needs_a_new_affirmation():
+    """A changed requirement makes its affirmed links outdated.
+
+    A requirement has one affirmed link to its parent. Then its text changes. The link is
+    outdated, and the affirmation stays in the case.
+
+    :test-id: SEG-TS-nnn
+    :verifies: SEG-SREQ-nnn
+    :verifies: SEG-SREQ-mmm
+    """
+```
+
 ## Checks
 
 ```sh
