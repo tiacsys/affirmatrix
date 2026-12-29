@@ -224,6 +224,12 @@ Refines :need:`SEG-US-008`.
 
    A user needs to see the identifier of the generated package.
 
+.. un:: The digest of a package
+   :id: SEG-UN-108
+   :refines: SEG-US-008, SEG-US-044
+
+   A user needs to see the digest of a package.
+
 .. un:: The run evidence that a proof uses
    :id: SEG-UN-026
    :refines: SEG-US-008
@@ -791,6 +797,37 @@ Refines :need:`SEG-US-036`.
    :refines: SEG-US-036
 
    A user needs to see the gaps that a package lists.
+
+.. un:: The versions of the programs that judged a proof
+   :id: SEG-UN-112
+   :refines: SEG-US-036
+
+   A user needs to see the versions of the programs that judged a proof.
+
+Know that a package is the one that the safety manager sent
+-----------------------------------------------------------
+
+Refines :need:`SEG-US-044`.
+
+.. un:: The expected digest of a package
+   :id: SEG-UN-109
+   :refines: SEG-US-044
+
+   A user needs to input the expected digest of a package.
+
+.. un:: Whether a package is the one that the expected digest names
+   :id: SEG-UN-110
+   :refines: SEG-US-044
+
+   A user needs to see whether a package is the one that the expected digest
+   names.
+
+.. un:: Each file of a package that is not as the package records it
+   :id: SEG-UN-111
+   :refines: SEG-US-044
+
+   A user needs to see each file of a package that is not as the package
+   records it.
 
 Affirm a group of related links in one act
 ------------------------------------------

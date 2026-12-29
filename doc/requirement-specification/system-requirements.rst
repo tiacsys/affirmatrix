@@ -122,3 +122,11 @@ time a verdict needs it.
 
    affirmatrix shall decide with the rules that a case names, and with no other
    rules, what is satisfied and what blocks a proof.
+
+.. sys:: A changed package is found with its digest
+   :id: SEG-SYS-017
+   :refines: SEG-UN-110
+
+   When it is given the expected digest of an evidence package, affirmatrix
+   shall report whether every file of the package is unchanged since this
+   digest was made.

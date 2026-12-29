@@ -1,15 +1,17 @@
 Proof Verifier
 ==============
 
-The proof verifier reads an evidence package and checks it. A package is
-sealed by its design root, and the other three documents are not. So the
-verifier makes several checks and names each one. A check that needs more than
+The proof verifier reads an evidence package and checks it. The design root
+seals the design, and the evidence manifest lists the digest of every other
+file. Somebody who changes a package can calculate both again. So the verifier
+makes several checks and names each one, and it compares the package with an
+expected digest if the operator gives one. A check that needs more than
 the package, such as the run bundles or the case, is made only when the
 operator gives them. The verifier names every check it did not make, so a pass
 never says more than the package supports.
 
-Some checks need only the package: the root, the identity, the agreement of
-the documents and the verdict the package records. They are made whatever else
+Some checks need only the package: the digests of its files, the root, the
+identity, the agreement of the documents and the verdict the package records. They are made whatever else
 is given. A package named by the path of its directory is read whether or not a
 configuration file or a case exists (:need:`SEG-SREQ-270`).
 
@@ -281,3 +283,99 @@ of a case judged it. The check for findings that block
 
    This statement is information. It fails no check: another version of
    affirmatrix can ship other rules, and an assessor can lack the case.
+
+The digest of a package
+-----------------------
+
+The proof generator describes the digest of a package (:doc:`proof-generator`).
+The verifier makes two checks with it. The first one compares the files with the
+list in the manifest. It needs only the package, and it finds a change by
+accident or a careless one. The second one compares the package with the digest
+that the operator expects. It also finds a change by somebody who calculated the
+list again.
+
+A package of an earlier version lists no files. Somebody can also remove all the
+newer fields from a package, so that it looks like an earlier one. The verifier
+cannot see this without an expected digest.
+
+.. sreq:: The files are the ones that the manifest lists
+   :id: SEG-SREQ-537
+   :refines: SEG-SREQ-236, SEG-SYS-017, SEG-UN-111
+
+   Where the evidence manifest lists the files of an evidence package, the proof
+   verifier shall report whether the files of the package, apart from the
+   manifest, are exactly the listed files with exactly the recorded SHA-256,
+   naming each file that is not.
+
+.. sreq:: A package without a list of files says that they are not checked
+   :id: SEG-SREQ-538
+   :refines: SEG-SREQ-537
+
+   Where the evidence manifest lists no files, the proof verifier shall report
+   the check of the files as not made.
+
+.. sreq:: A manifest with only some of the newer fields is refused
+   :id: SEG-SREQ-539
+   :refines: SEG-SREQ-537
+
+   If an evidence manifest holds one of the list of files, the files of rules,
+   the states of the design edges and the versions, but not all four, then the
+   proof verifier shall refuse to read the package, naming what is missing.
+
+.. sreq:: A package holds only regular files
+   :id: SEG-SREQ-540
+   :refines: SEG-SREQ-537
+
+   If the directory of an evidence package holds anything other than a regular
+   file, such as a symbolic link or a directory, then the proof verifier shall
+   refuse to read the package, naming it.
+
+.. sreq:: A document that gives a field two times is refused
+   :id: SEG-SREQ-550
+   :refines: SEG-SREQ-236, SEG-UN-092
+
+   If a document of an evidence package gives the same field of one object two
+   times, then the proof verifier shall refuse to read the package, naming the
+   document and the field.
+
+.. note::
+
+   A person can read the first value, and a program takes the last one. The
+   digests do not show this, because the bytes are the same for both.
+
+.. sreq:: The package is the expected one
+   :id: SEG-SREQ-541
+   :refines: SEG-SREQ-236, SEG-SYS-017, SEG-UN-110
+
+   While it is given an expected digest, the proof verifier shall report the
+   evidence package as the expected one when, and only when, the SHA-256 of the
+   bytes of the evidence manifest is this digest and the check of the files
+   passes.
+
+.. sreq:: The digest of a package without a list of files covers only the manifest
+   :id: SEG-SREQ-542
+   :refines: SEG-SREQ-541
+
+   If the SHA-256 of an evidence manifest that lists no files is the expected
+   digest, then the proof verifier shall report that it cannot judge whether the
+   package is the expected one, because the digest covers only the manifest.
+
+.. sreq:: A wrong digest stops no other check
+   :id: SEG-SREQ-543
+   :refines: SEG-SREQ-236, SEG-UN-092
+
+   If the check of the files or the check against the expected digest fails,
+   then the proof verifier shall still make every other check that it makes for
+   an unchanged package.
+
+.. sreq:: Another version is named
+   :id: SEG-SREQ-544
+   :refines: SEG-SREQ-236, SEG-UN-112
+
+   If an evidence package records another version of affirmatrix, or of the
+   program that evaluates the rules, than the running one, then the proof
+   verifier shall state both versions.
+
+.. note::
+
+   The statement on the versions is information and fails no check.
