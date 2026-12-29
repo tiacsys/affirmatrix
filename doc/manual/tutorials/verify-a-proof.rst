@@ -45,7 +45,8 @@ more than the package, and it says so. A check that was ``not made`` never count
 passed.
 
 The last two lines are no checks. They say whose rules decided: the rules in this package
-are those of affirmatrix.
+are those of affirmatrix. If a line says
+anything else, :doc:`../howto/bring-your-own-rules` says what to ask.
 
 Ask for the case and the test run
 ---------------------------------

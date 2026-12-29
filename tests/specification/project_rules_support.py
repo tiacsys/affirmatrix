@@ -45,6 +45,8 @@ from .evidence_support import (
 from .proof_verify_support import bundle_args, read
 
 KEY = "verdict-rules"
+
+
 CORE, VERDICT = "core.lp", "verdict.lp"
 #: Where the project keeps its rules, below the root of the case.
 RULES_FILE = "rules/project.lp"

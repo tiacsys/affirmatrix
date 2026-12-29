@@ -2,8 +2,8 @@
 
 ADR-0010 narrows "the tool never runs git" to the library and the affirmation
 store: the command-line adapter may read repository state, and this is the
-one module where that happens. ADR-0015 adds a fourth read and ADR-0017 a
-fifth. Six kinds of read by git, and one read of a file:
+one module where that happens. ADR-0010 admits three reads. ADR-0015, ADR-0017,
+ADR-0018, ADR-0019, ADR-0020 and ADR-0021 add one each, so there are nine:
 
 * **Revision discovery** — the working tree's current revision
   (:func:`discover_revision`, ``git rev-parse HEAD``).
@@ -16,6 +16,8 @@ fifth. Six kinds of read by git, and one read of a file:
   record an extraction revision can tell the two cases apart.
 * **Before-content recovery** — the bytes a path held at a given revision,
   for display only (:func:`read_before_content`, ``git show <rev>:<path>``).
+* **The source files of a documentation build** — the same function, at the commit of a
+  build that a person accepted.
 * **The present content** — the bytes of a file in the working tree of a
   content repository, for display only (:func:`read_working_file`). It reads
   the file and runs no git. It never reads outside the repository.
@@ -26,11 +28,11 @@ fifth. Six kinds of read by git, and one read of a file:
   (:func:`find_recording_commits`), and the facts of those commits
   (:func:`read_commits`). To chain acts again, the adapter also asks which acts the last
   commit added (:func:`files_added_by_last_commit`), and whether that commit is
-  published (:func:`published_as`). The other
-  four reads are in content repositories. This one and the one above are in the
-  repository of the case. It needs three helpers:
+  published (:func:`published_as`). It needs three helpers:
   :func:`check_own_repository` (the case is the top level of a repository),
   :func:`has_commits` (the history is not empty) and :func:`is_shallow`.
+* **The whole history of an earlier case** — every commit with its files, for the upgrade
+  (:func:`read_history`).
 * **Look-up of an abbreviated hash** — the commits whose hashes start with
   the digits an operator gives (:func:`commits_starting_with`,
   ``git rev-parse --disambiguate`` and ``git cat-file -t``).
@@ -41,6 +43,10 @@ off (``--no-optional-locks``). Without it, ``git status`` refreshes the stat
 data in the index of the repository, and that is a write. With it, git
 compares the content of a file whose stat data is out of date, and gives the
 same answer more slowly.
+
+Every git call also ignores replacement objects (``--no-replace-objects``). With ``git
+replace``, a repository can show other content in the place of a commit or a file. Nobody
+has committed this content under the identifier that the adapter reads.
 
 Every git call also runs without the seven variables that name a repository
 or a part of one: ``GIT_DIR``, ``GIT_WORK_TREE``, ``GIT_INDEX_FILE``,
@@ -185,7 +191,8 @@ def _run(
     :implements: SEG-SREQ-115
     :implements: SEG-SREQ-116
 
-    Optional locks are off for every call, so no read refreshes the index.
+    Optional locks are off for every call, so no read refreshes the index. Replacement
+    objects are off too, so each identifier stands for the content that it was made from.
     The environment of the call is the one of the process without the seven
     names in ``_REPOSITORY_VARIABLES``, so git finds the repository from
     ``repo_path`` alone. This function and :func:`_read_blobs` are the only
@@ -201,7 +208,7 @@ def _run(
     """
     try:
         completed = subprocess.run(
-            ["git", "--no-optional-locks", *args],
+            ["git", "--no-optional-locks", "--no-replace-objects", *args],
             cwd=repo_path,
             input=stdin,
             check=False,
@@ -419,7 +426,9 @@ def read_committed_file(repo_path: Path, revision: str, path: PurePosixPath) -> 
     name = f"{revision}:{path.as_posix()}"
     if "\n" in name:
         return None
-    output = _run(repo_path, "cat-file", "--batch", "--follow-symlinks", stdin=f"{name}\n".encode())
+    output = _run(
+        repo_path, "cat-file", "--batch", "--follow-symlinks", stdin=os.fsencode(f"{name}\n")
+    )
     header, _, content = output.partition(b"\n")
     match header.split(b" "):
         case [_, b"blob", size] if len(content) == int(size) + 1:
@@ -531,6 +540,12 @@ def check_own_repository(case_root: Path) -> None:
         raise RepositoryError(
             f"{case_root} is not the top level of a repository: it lies inside {top_level.strip()}"
         )
+
+
+def folder_in_repository(path: Path) -> PurePosixPath:
+    """The folder ``path``, seen from the top level of the repository that it lies in."""
+    prefix = _run(path, "rev-parse", "--show-prefix").decode("utf-8", errors="surrogateescape")
+    return PurePosixPath(prefix.removesuffix("\n"))
 
 
 def has_commits(case_root: Path) -> bool:
@@ -796,6 +811,7 @@ __all__ = [
     "committed_paths",
     "discover_revision",
     "find_recording_commits",
+    "folder_in_repository",
     "has_commits",
     "is_abbreviated_hash",
     "is_full_hash",

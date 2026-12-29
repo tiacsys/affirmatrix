@@ -59,6 +59,10 @@ class Term(NamedTuple):
         return f"{self.name}({', '.join(map(written, self.arguments))})"
 
 
+#: The message for rules that need too much memory.
+NO_MEMORY = "the rules need more memory than there is"
+
+
 def written(value: Value) -> str:
     """The value as a message shows it: a text has quotation marks."""
     return repr(value) if isinstance(value, str) else str(value)
@@ -86,15 +90,15 @@ def derive(
         messages.append(message)
 
     control = clingo.Control(_CLINGO_OPTIONS, logger=keep)
-    _add_facts(control, facts)
     try:
-        control.add(_checked_text(rules))
+        _add_facts(control, facts)
+        control.add(checked_text(rules))
         control.ground()
         answer = _only_answer(control, names)
     except RuntimeError as error:
         raise RulesError(_explained(messages or [str(error)])) from error
     except MemoryError as error:
-        raise RulesError("the rules need more memory than there is") from error
+        raise RulesError(NO_MEMORY) from error
     if messages:
         raise RulesError(_explained(messages))
     return answer
@@ -112,12 +116,14 @@ def parsed(rules: str, file: str) -> list[AST]:
     statements: list[AST] = []
     try:
         parse_string(
-            _checked_text(rules),
+            checked_text(rules),
             statements.append,
             logger=lambda _, message: messages.append(message),
         )
     except RuntimeError as error:
         messages = messages or [str(error)]
+    except MemoryError as error:
+        raise RulesError(f"{file}: {NO_MEMORY}") from error
     if messages:
         found = _PLACE.sub(r"line \1: ", messages[0].strip())
         raise RulesError(f"{file}, {found}")
@@ -132,7 +138,7 @@ def _add_facts(control: clingo.Control, facts: Iterable[Term]) -> None:
             arguments = [
                 clingo.Number(value)
                 if isinstance(value, int)
-                else clingo.String(_checked_text(value))
+                else clingo.String(checked_text(value))
                 for value in fact.arguments
             ]
             backend.add_rule([backend.add_atom(clingo.Function(fact.name, arguments))])
@@ -176,7 +182,7 @@ def _value(symbol: clingo.Symbol) -> Value:
     return Term(str(symbol))
 
 
-def _checked_text(text: str) -> str:
+def checked_text(text: str) -> str:
     """The text, if clingo can read all of it.
 
     clingo reads a text up to the first NUL character and ignores the rest without a
@@ -200,4 +206,13 @@ def _explained(messages: Iterable[str]) -> str:
     return f"the rules cannot be evaluated:\n{lines}"
 
 
-__all__ = ["RulesError", "Term", "Value", "derive", "parsed", "written"]
+__all__ = [
+    "NO_MEMORY",
+    "RulesError",
+    "Term",
+    "Value",
+    "checked_text",
+    "derive",
+    "parsed",
+    "written",
+]

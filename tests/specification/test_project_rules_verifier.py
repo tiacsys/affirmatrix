@@ -9,6 +9,7 @@ report of :cmd:`proof verify`.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -20,7 +21,16 @@ from affirmatrix.records import LinkState
 from . import project_rules_support as support
 from .evidence_support import OTHER_REVISION, recipe_digest
 from .project_rules_support import CORE, LENIENT, STRICT, VERDICT
-from .proof_verify_support import copy_package, edit, golden_copy, independent_root, read
+from .proof_verify_support import (
+    Sealed,
+    case_copy,
+    copy_package,
+    edit,
+    golden_copy,
+    independent_root,
+    read,
+    without_event,
+)
 
 MANIFEST, RECORD, REPORT = "evidence_manifest", "execution_coverage_record", "coverage_report"
 
@@ -66,9 +76,13 @@ def test_the_rules_of_the_package_judge_the_rebuilt_evidence(tmp_path: Path, cap
         pytest.param(LENIENT + "day(X+1) :- expiry(_, X), X < 3.\n", "X", id="calculation"),
         pytest.param(LENIENT + "#program later.\n", "#program", id="statement"),
         pytest.param('satisfied("A").\n', "blocks", id="no-blocks"),
-        pytest.param(LENIENT + 'x :- lnik("A").\n', "lnik", id="unknown-name"),
+        pytest.param(LENIENT + 'note(scope, "x") :- lnik("A").\n', "lnik", id="unknown-name"),
         pytest.param(LENIENT + 'node("A", "B").\n', "node", id="input"),
-        pytest.param(LENIENT + "stop :- not stop.\n", "answer", id="no-answer"),
+        pytest.param(
+            LENIENT + 'stop :- not stop.  note(scope, "x") :- stop.\n',
+            "stop",
+            id="own-negation",
+        ),
     ],
 )
 def test_refused_rules_in_a_package_leave_its_evidence_unjudged(
@@ -354,3 +368,170 @@ def test_a_package_of_an_earlier_version_is_verified_as_before(tmp_path: Path, c
     _hide_a_skip(package)
     found = _statuses(support.verify(capsys, opened, package))
     assert (found["agreement"], found["rebuilt-evidence"]) == ("failed", "failed")
+
+
+def test_a_link_that_the_project_accepted_without_an_affirmation_is_named(
+    tmp_path: Path, capsys
+) -> None:
+    """The verifier names each link that is not active, and does not fail the package for it.
+
+    Nobody has affirmed the links from the implementations in a case. The rules of the
+    project accept that. :cmd:`proof verify` gets the case and the request to check the
+    affirmations. The check passes, and the command ends with status 0. The detail of the
+    check names each edge that the package records as not active, with its state. It names no
+    active edge. If the case holds no review event for an active edge, the check fails.
+
+    :verifies: SEG-SREQ-530
+    :test-id: SEG-TS-727
+    """
+    opened = support.judged_case(tmp_path, capsys, unaffirmed="Implements")
+    support.bring_rules(opened.case, LENIENT)
+    package = support.generate(capsys, opened)
+    # A copy of the case with a change has other acts, and the package would name an absent one.
+    edit(package, MANIFEST, lambda body: body.pop("lastAct"))
+    states = read(package, MANIFEST)["designEdgeStates"]
+    active = [one for one in states if one["state"] == LinkState.ACTIVE]
+    accepted = [one for one in states if one["state"] != LinkState.ACTIVE]
+    assert active and {one["state"] for one in accepted} > {"pending"}
+
+    answer = support.verify(capsys, opened, package, "--affirmations")
+    assert answer.status == 0, answer.text
+    found = support.checks(answer)["affirmations"]
+    assert found["status"] == "passed"
+    for one in accepted:
+        label = re.escape(_label(one))
+        assert re.search(rf"{label}[^;]*\b{one['state']}\b", found["detail"]), found["detail"]
+    assert not [one for one in active if _label(one) in found["detail"]]
+
+    gone = without_event(active[0])
+    forgetful = case_copy(Sealed(opened=opened, package=package), tmp_path, "forgetful", gone)
+    answer = support.verify(capsys, forgetful, package, "--affirmations")
+    found = support.checks(answer)["affirmations"]
+    assert found["status"] == "failed", answer.text
+    assert _label(active[0]) in found["detail"]
+    assert answer.status == 1
+
+
+def _label(edge: dict) -> str:
+    return f"{edge['from']} -> {edge['to']} ({edge['kind']})"
+
+
+def test_the_rules_of_affirmatrix_need_an_affirmation_for_each_edge(tmp_path: Path, capsys) -> None:
+    """A package that the rules of affirmatrix judged needs an affirmation of each edge.
+
+    The rules of affirmatrix judged a package. A copy of its case holds no review event for
+    one edge. In a copy of the package, the manifest says that this edge is pending. In a
+    second copy, it also says that the rules of the case judged the package. The check of the
+    affirmations fails for both copies, because the rules are visibly those of affirmatrix.
+
+    :verifies: SEG-SREQ-530
+    :verifies: SEG-SREQ-241
+    :test-id: SEG-TS-732
+    """
+    opened = support.judged_case(tmp_path, capsys)
+    package = support.generate(capsys, opened)
+    edge = read(package, MANIFEST)["designEdgeStates"][0]
+    sealed = Sealed(opened=opened, package=package)
+    forgetful = case_copy(sealed, tmp_path, "forgetful", without_event(edge))
+
+    def excuse(manifest: dict) -> None:
+        manifest.pop("lastAct")
+        manifest["designEdgeStates"][0]["state"] = "pending"
+
+    changed = copy_package(package, tmp_path, "pending")
+    edit(changed, MANIFEST, excuse)
+    for claim in ("affirmatrix", "case"):
+        edit(changed, MANIFEST, _claim(claim))
+        answer = support.verify(capsys, forgetful, changed, "--affirmations")
+        assert _statuses(answer)["affirmations"] == "failed", answer.text
+        assert answer.status == 1
+        control = support.verify(capsys, opened, changed, "--affirmations")
+        assert _statuses(control)["affirmations"] == "passed", control.text
+
+
+def _rename(file: str, name: str) -> Callable[[Path], None]:
+    """The manifest names ``name`` instead of ``file``."""
+
+    def change(package: Path) -> None:
+        def named(manifest: dict) -> None:
+            for entry in manifest["rules"]:
+                if entry["file"] == file:
+                    entry["file"] = name.format(folder=package.parent)
+
+        edit(package, MANIFEST, named)
+
+    return change
+
+
+def _core_of_the_case(package: Path) -> None:
+    """The manifest says that the rules for the states of the edges are rules of the case."""
+
+    def claimed(manifest: dict) -> None:
+        (entry,) = [one for one in manifest["rules"] if one["file"] == CORE]
+        entry["source"] = "case"
+
+    edit(package, MANIFEST, claimed)
+
+
+def _delete(file: str) -> Callable[[Path], None]:
+    return lambda package: (package / file).unlink()
+
+
+def _link_outside(package: Path) -> None:
+    (package / VERDICT).unlink()
+    (package / VERDICT).symlink_to(package.parent / "outside.lp")
+
+
+def _folder(package: Path) -> None:
+    (package / VERDICT).unlink()
+    (package / VERDICT).mkdir()
+
+
+@pytest.mark.parametrize(
+    ("change", "name"),
+    [
+        pytest.param(_delete(VERDICT), VERDICT, id="no-verdict"),
+        pytest.param(_delete(CORE), CORE, id="no-core"),
+        pytest.param(_folder, VERDICT, id="folder"),
+        pytest.param(_link_outside, VERDICT, id="link-to-a-file-outside"),
+        pytest.param(_rename(VERDICT, "../outside.lp"), "../outside.lp", id="parent-folder"),
+        pytest.param(_rename(VERDICT, "{folder}/outside.lp"), "outside.lp", id="absolute-path"),
+        pytest.param(_rename(CORE, "../outside.lp"), "../outside.lp", id="core-in-the-parent"),
+        pytest.param(_rename(VERDICT, "other.lp"), "other.lp", id="other-file-in-the-package"),
+        pytest.param(
+            _core_of_the_case,
+            CORE,
+            id="core-as-rules-of-the-case",
+        ),
+        pytest.param(_rename(VERDICT, "./verdict.lp"), "./verdict.lp", id="other-spelling"),
+        pytest.param(_rename(VERDICT, "coverage_report.jsonld"), "coverage_report", id="document"),
+    ],
+)
+def test_a_package_that_names_rules_it_does_not_hold_cannot_be_read(
+    tmp_path: Path, capsys, change: Callable[[Path], None], name: str
+) -> None:
+    """The verifier refuses to read a package that names a file of rules it does not hold.
+
+    A copy of a package has one fault. A file of rules is deleted, or it is a folder or a
+    symbolic link to a file outside. Or the manifest names another file: one outside the
+    package with a relative or an absolute path, or one in the package that is no file of
+    rules. The file outside holds the rules of the package. Or the manifest says that
+    ``core.lp``, the rules for the states of the edges, holds rules of the case.
+    :cmd:`proof verify` ends with status 2 for each copy. It reports no check, and its
+    message holds the name of the file.
+
+    :verifies: SEG-SREQ-531
+    :test-id: SEG-TS-728
+    """
+    opened = support.judged_case(tmp_path, capsys)
+    package = copy_package(support.generate(capsys, opened), tmp_path, "faulty")
+    for path in (package.parent / "outside.lp", package / "other.lp"):
+        path.write_bytes((package / VERDICT).read_bytes())
+    assert support.verify(capsys, opened, package).status == 0
+
+    change(package)
+
+    answer = support.verify(capsys, opened, package)
+    assert answer.status == 2, answer.text
+    assert "checks" not in answer.document
+    assert name in answer.document["error"]

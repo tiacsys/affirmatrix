@@ -91,7 +91,7 @@ from types import MappingProxyType
 from affirmatrix import commitment, drift, gates, records, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.graph import Graph
-from affirmatrix.proof._scope import Scope, collect_scope
+from affirmatrix.proof._scope import Scope, ScopeError, collect_scope
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.satisfaction import Rules, RulesSource
 
@@ -232,6 +232,7 @@ def assemble(
     :implements: SEG-SREQ-048
     :implements: SEG-SREQ-226
     :implements: SEG-SREQ-472
+    :implements: SEG-SREQ-533
 
     ``evidence_bundles`` maps the identifier of a test outcome to the digest
     of the run bundle that supplied it. The manifest records the digest of
@@ -246,8 +247,11 @@ def assemble(
     Composes :func:`check_readiness`, which gets ``rules``. When the judgement is blocked, raises
     :class:`GenerationRefused` at this one point, before any document body
     is built — the whole of SEG-SREQ-046's first half, and SEG-SREQ-048's
-    boundary: this is the only place a scope is ever refused, and it is
-    refused if and only if the gate's own report says it is blocked.
+    boundary: the gate's own report alone says whether a scope is blocked.
+
+    A project can accept a strong link to an item that is absent from the graph. There is no
+    content to record for this item, so nobody could check the package. Raises
+    :class:`~affirmatrix.proof.ScopeError` for such a link, after the judgement.
     """
     rules = rules or satisfaction.rules_for(None)
     scope, report = check_readiness(
@@ -260,6 +264,7 @@ def assemble(
     )
     if report.blocked:
         raise GenerationRefused(scope, report)
+    _refuse_absent_ends(scope)
     documents = {
         DESIGN_CONSISTENCY_PROOF: _design_consistency_proof_document(scope, current_revision),
         EXECUTION_COVERAGE_RECORD: execution_coverage_record_document(
@@ -273,6 +278,15 @@ def assemble(
     return Package(
         scope=scope, coverage_report=report, documents=documents, rules=_rule_files(rules)
     )
+
+
+def _refuse_absent_ends(scope: Scope) -> None:
+    dangling = [edge for edge in _design_edges(scope) if scope.subgraph.has_absent_end(edge)]
+    if dangling:
+        links = ", ".join(f"{edge.from_id} -> {edge.to_id} ({edge.kind})" for edge in dangling)
+        raise ScopeError(
+            f"no package can record a link with an end that is absent from the graph: {links}"
+        )
 
 
 def persist(package: Package, store: AffirmationStore) -> Mapping[str, Path]:
@@ -393,11 +407,12 @@ def execution_coverage_record_document(
     """The execution coverage record: fresh evidence only.
 
     :implements: SEG-SREQ-040
+    :implements: SEG-SREQ-555
 
     A stale outcome — one the gate's own judgement named in
-    ``report.stale_outcomes`` — is silently absent here, exactly as it would
-    be if it had never been recorded; the coverage report is where staleness
-    is named, once, and this document does not repeat the telling. A
+    ``report.stale_outcomes``, and the gate accepts this only if it is true — is absent
+    here, exactly as it would be if it had never been recorded; the coverage
+    report is where staleness is named, once, and this document does not repeat the telling. A
     failing outcome the report reports validly excused carries its
     waiver's identifier and a copy of the waiver's expiry — kept deliberately
     so a later release check needs no graph walk — the waiver record itself

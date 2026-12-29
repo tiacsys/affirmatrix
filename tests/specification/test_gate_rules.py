@@ -32,6 +32,8 @@ SKIPPED = Condition.SKIPPED_OUTCOME
 STALE = Condition.STALE_OUTCOME
 UNWAIVED = Condition.UNWAIVED_FAILING_OUTCOME
 EXCUSED = Condition.EXCUSED_FAILING_OUTCOME
+#: A reason that states no fact of affirmatrix, so the gate does not compare it with the graph.
+OWN = "a reason of the project"
 
 #: The three forms of an item in a finding, and the same items in the report.
 REQUIREMENT_ITEM = '"SREQ-COVERED"'
@@ -121,12 +123,10 @@ def test_the_file_of_the_rules_of_satisfaction_decides_the_findings_of_the_gate(
     assert support.informing(report) == [(SKIPPED, "SREQ-SKIPPED/outcome")]
     assert support.gate(built, rules=rules) == report
 
-    other_rules = _model(
-        ("blocks", REQUIREMENT_ITEM, GAP), ("note", '"SREQ-COVERED/outcome"', SKIPPED)
-    )
+    other_rules = _model(("blocks", REQUIREMENT_ITEM, GAP), ("note", '"SREQ-COVERED/outcome"', OWN))
     assert support.ask_a_copy(tmp_path, other_rules, ASK_THE_GATE) == [
         [[GAP, "SREQ-COVERED"]],
-        [[SKIPPED, "SREQ-COVERED/outcome"]],
+        [[OWN, "SREQ-COVERED/outcome"]],
     ]
 
 
@@ -150,11 +150,11 @@ def test_exactly_the_findings_that_the_rules_derive_with_blocks_are_blocking() -
         rules=_model(
             ("blocks", REQUIREMENT_ITEM, GAP),
             ("blocks", LINK_ITEM, UNREADY),
-            ("blocks", SCOPE_ITEM, EMPTY),
+            ("blocks", SCOPE_ITEM, OWN),
         ),
     )
     assert support.blocking(report) == sorted(
-        [(GAP, "SREQ-COVERED"), (UNREADY, LINK_SUBJECT), (EMPTY, SCOPE_SUBJECT)]
+        [(GAP, "SREQ-COVERED"), (UNREADY, LINK_SUBJECT), (OWN, SCOPE_SUBJECT)]
     )
     assert support.informing(report) == []
     assert report.blocked
@@ -179,14 +179,14 @@ def test_exactly_the_findings_that_the_rules_derive_with_note_are_informational(
     report = support.gate(
         _mixed_graph(),
         rules=_model(
-            ("note", '"SREQ-COVERED/outcome"', SKIPPED),
+            ("note", '"SREQ-COVERED/outcome"', OWN),
             ("note", LINK_ITEM, UNREADY),
-            ("note", SCOPE_ITEM, EMPTY),
+            ("note", SCOPE_ITEM, OWN),
         ),
     )
 
     assert support.informing(report) == sorted(
-        [(SKIPPED, "SREQ-COVERED/outcome"), (UNREADY, LINK_SUBJECT), (EMPTY, SCOPE_SUBJECT)]
+        [(OWN, "SREQ-COVERED/outcome"), (UNREADY, LINK_SUBJECT), (OWN, SCOPE_SUBJECT)]
     )
     assert support.blocking(report) == []
     assert not report.blocked
@@ -278,13 +278,14 @@ def test_the_state_of_a_link_is_the_same_whatever_rules_the_gate_evaluates() -> 
 
     def reported(**rules: str) -> dict[str, str | None]:
         findings = support.gate(built, **rules).diagnostics
-        return {d.subject: d.detail for d in findings if d.condition is UNREADY}
+        return {d.subject: d.detail for d in findings if d.condition in (UNREADY, OWN)}
 
-    strict = _model(*[("blocks", item, UNREADY) for item in items])
+    strict = _model(*[("blocks", item, OWN) for item in items])
     assert reported(rules=strict) == expected
 
     claims = [f'state("{name}", "Refines", "SYS-1", "active").' for name in children]
-    lenient = "\n".join([_model(*[("note", item, UNREADY) for item in items]), *claims])
+    claims.append("satisfied(Item) :- state(Item, _, _, _).")  # An entry point needs each name.
+    lenient = "\n".join([_model(*[("note", item, OWN) for item in items]), *claims])
     assert reported(rules=lenient) == expected
 
     not_active = {subject: state for subject, state in expected.items() if state != "active"}

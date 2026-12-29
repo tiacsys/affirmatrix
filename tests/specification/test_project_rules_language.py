@@ -14,13 +14,13 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
 from affirmatrix import satisfaction
-from affirmatrix.records import TestResult
+from affirmatrix.records import LinkState, TestResult
 
 from . import rules_support as support
 from .evidence_support import Session
@@ -83,11 +83,9 @@ def _assert_refused(answer: Answer, *constructs: str) -> None:
 # ── What the language holds ──────────────────────────────────────────────────
 
 EVERYTHING = """\
-% A comment, and a comment
-%* on two
-   lines *%
+% A comment,\twith a tab and a sign outside ASCII: ä
 satisfied(Item) :- node(Item, "Requirement"), not gap(Item).
-gap(Item) :- node(Item, "Requirement"), not linked(Item).
+gap(Item) :- node(Item, "Requirement"), not linked(Item).  % a comment behind a rule
 linked(Item) :- link(_, _, Item, State), State = "active".
 
 above(Low, High) :- link(Low, "Refines", High, _).
@@ -104,16 +102,16 @@ blocks(Item, "the outcome is too old") :- old(Item), evaluation_date(_).
 blocks(link(From, "Refines", To), "a link leads nowhere") :- link(From, "Refines", To, "broken").
 blocks(link("A", "Refines", "B"), "the need refines itself") :- circle, link("A", _, "B", _).
 blocks(scope, "a run failed") :- result(_, "failed").
-note(scope, "every form of a rule") :- whole(scope), zero(0), not circle.
+note(scope, "every \\"form\\" of a rule \\\\") :- whole(scope), zero(0), not circle.
 """
 
 
 def test_rules_with_everything_that_the_language_holds_are_accepted(check) -> None:
     """Rules that use every form of the language are accepted and give their answer.
 
-    The rules of a case hold comments on one and on two lines, facts, rules that use
-    themselves, ``not``, the sign ``_``, texts, whole numbers, the constant ``scope``, all
-    six comparisons, every input and a link as the item of a finding. The report of
+    The rules of a case hold comments, facts, rules that use themselves, ``not``, the sign
+    ``_``, texts, a text with quotation marks and a backslash, whole numbers, the constant
+    ``scope``, all six comparisons, every input and a link as the item of a finding. The report of
     :cmd:`proof check` holds exactly the one note that these rules give for the case.
 
     :verifies: SEG-SREQ-511
@@ -122,7 +120,7 @@ def test_rules_with_everything_that_the_language_holds_are_accepted(check) -> No
     answer = check(EVERYTHING)
 
     assert answer.status == 0, answer.text
-    assert findings_of(answer) == ["  info: every form of a rule (the scope)"]
+    assert findings_of(answer) == ['  info: every "form" of a rule \\ (the scope)']
 
 
 def findings_of(answer: Answer) -> list[str]:
@@ -223,11 +221,83 @@ REFUSED = [
     ("edge", "#edge (1, 2).", "#edge"),
     ("theory", "#theory own { }.", "#theory"),
     ("theory-atom", "&own { }.", "&own"),
+    # A comment on several lines: a reader can take a rule in it for a real one.
+    ("long-comment", '%* blocks(scope, "x"). *%', "%*"),
+    ("long-comment-behind-a-rule", 'one("A"). %* a comment *%', "%*"),
+    ("long-comment-in-a-long-comment", '%* %* *% blocks(scope, "x"). *%', "%*"),
+    ("end-of-a-long-comment-in-a-comment", '%* % *%\nblocks(scope, "x").\n*%', "%*"),
+    # A backslash in a text, and a reason that nobody can see.
+    ("line-end-in-a-reason", r'note(scope, "one\ntwo").', r"\n"),
+    ("line-end-in-a-condition", r'note(scope, "x") :- node("one\ntwo", _).', r"\n"),
+    ("escaped-tab", r'note(scope, "one\ttwo").', r"\t"),
+    ("escaped-code", r'note(scope, "one\u0041").', r"\u"),
+    ("escaped-letter", r'note(scope, "one\q").', r"\q"),
+    ("escape-behind-a-backslash", r'note(scope, "one\\\n").', r"\n"),
+    ("empty-reason", 'note(scope, "").', "reason"),
+    ("blank-reason", 'note(scope, "  ").', "reason"),
+    ("reason-of-a-tab", 'blocks(scope, "\t").', "reason"),
 ]
+
+#: A sign that a reader does not see, or that makes the line look different: its code point.
+SIGNS = {
+    "right-to-left-override": "202E",
+    "left-to-right-embedding": "202A",
+    "left-to-right-isolate": "2066",
+    "end-of-an-isolate": "2069",
+    "right-to-left-mark": "200F",
+    "arabic-letter-mark": "061C",
+    "backspace": "0008",
+    "escape": "001B",
+    "delete": "007F",
+    "next-line": "0085",
+    "carriage-return": "000D",
+    "soft-hyphen": "00AD",
+    "zero-width-space": "200B",
+    "word-joiner": "2060",
+    "byte-order-mark": "FEFF",
+    "line-separator": "2028",
+    "tag-letter": "E0041",
+    # These ones have no control or format category in Unicode, and nobody sees them either.
+    "combining-grapheme-joiner": "034F",
+    "hangul-choseong-filler": "115F",
+    "hangul-filler": "3164",
+    "halfwidth-hangul-filler": "FFA0",
+    "khmer-vowel-inherent-aq": "17B4",
+    "variation-selector-16": "FE0F",
+    "variation-selector-17": "E0100",
+    "unassigned-ignorable": "2065",
+    "unassigned-ignorable-tag": "E0FFF",
+    "braille-pattern-blank": "2800",
+    # Spaces that are not the usual one.
+    "no-break-space": "00A0",
+    "ogham-space-mark": "1680",
+    "em-space": "2003",
+    "narrow-no-break-space": "202F",
+    "ideographic-space": "3000",
+}
+
+
+def _signs() -> Iterator:
+    """Each sign in a comment before a rule, and in the reason of a finding."""
+    for name, code in SIGNS.items():
+        sign = chr(int(code, 16))
+        shown = (f"U+{code}", repr(sign)[1:-1], name.replace("-", " "))
+        hidden = f'a comment{sign}blocks(scope, "x").'
+        yield pytest.param(f"% {hidden}", shown, id=f"{name}-in-a-comment")
+        yield pytest.param(f'note(scope, "a{sign}b").', shown, id=f"{name}-in-a-reason")
+    yield pytest.param(
+        'one("A").\rtwo("B").',
+        ("U+000D", r"\r", "carriage return"),
+        id="carriage-return-between-rules",
+    )
 
 
 @pytest.mark.parametrize(
-    ("text", "constructs"), [pytest.param(one[1], one[2:], id=one[0]) for one in REFUSED]
+    ("text", "constructs"),
+    [
+        *(pytest.param(one[1], one[2:], id=one[0]) for one in REFUSED),
+        *_signs(),
+    ],
 )
 def test_a_construct_outside_the_language_is_refused(
     check, text: str, constructs: tuple[str, ...]
@@ -237,14 +307,21 @@ def test_a_construct_outside_the_language_is_refused(
     A case has rules that are accepted. The test puts one more line into the file, as line
     41. The line holds one construct that the language does not have, for example a
     calculation, an interval, a choice, an aggregate, a reason that is a variable, a
-    variable without a value, or a statement such as ``#show``. :cmd:`proof check` gives
-    no verdict and ends with status 2. The message holds the name of the file, the number
-    41 and the construct.
+    variable without a value, or a statement such as ``#show``. Other lines hold a comment
+    on several lines, an escape sequence such as ``\\n``, or a reason without a visible sign.
+    The last ones hold a sign that a reader does not see, in a comment and in a reason: a
+    control sign, a sign for the direction, an ignorable sign or an unusual space.
+    :cmd:`proof check` gives no verdict and ends with status 2. The message holds
+    the name of the file, the number 41 and the construct. It names a sign and does not print
+    the sign itself.
 
     :verifies: SEG-SREQ-511
     :test-id: SEG-TS-699
     """
-    _assert_refused(check(_with_line(text)), *constructs)
+    answer = check(_with_line(text))
+
+    _assert_refused(answer, *constructs)
+    assert not {chr(int(code, 16)) for code in SIGNS.values()} & set(answer.text)
 
 
 @pytest.mark.parametrize("content", ['chosen("A").\n', "% only a comment\n", ""])
@@ -420,13 +497,16 @@ def test_rules_that_define_an_input_are_refused(check, text: str, name: str) -> 
 @pytest.mark.parametrize(
     ("text", "name"),
     [
-        ('alone(X) :- node(X, _), not lnik(X, "Refines", _, _).', "lnik"),
-        ("alone(X) :- node(X, _), lnik(X, _, _, _).", "lnik"),
-        ("alone(X) :- node(X).", "node"),
-        ("alone(X) :- node(X, _), not link(X, _, _).", "link"),
-        ('one("A"). alone(X) :- node(X, _), not one(X, X).', "one"),
-        ("alone :- node(_, _), not finished.", "finished"),
-        ("x :- node(_, _), not satisfied.", "satisfied"),
+        (
+            'alone(X) :- node(X, _), not lnik(X, "Refines", _, _).  blocks(X, "x") :- alone(X).',
+            "lnik",
+        ),
+        ('alone(X) :- node(X, _), lnik(X, _, _, _).  blocks(X, "x") :- alone(X).', "lnik"),
+        ('blocks(X, "x") :- node(X).', "node"),
+        ('blocks(X, "x") :- node(X, _), not link(X, _, _).', "link"),
+        ('one("A"). blocks(X, "x") :- one(X), not one(X, X).', "one"),
+        ('blocks(scope, "x") :- node(_, _), not finished.', "finished"),
+        ('blocks(scope, "x") :- node(_, _), not satisfied.', "satisfied"),
     ],
     ids=[
         "misspelled-under-not",
@@ -454,37 +534,380 @@ def test_a_condition_with_a_name_that_nothing_defines_is_refused(
     _assert_refused(check(_with_line(text)), name)
 
 
-# ── One answer ───────────────────────────────────────────────────────────────
-
-
 @pytest.mark.parametrize(
-    "text",
+    ("text", "names"),
     [
-        pytest.param('stop :- result(_, "failed"), not stop.', id="no-answer"),
         pytest.param(
-            'left :- result(_, "failed"), not right.  right :- result(_, "failed"), not left.',
-            id="two-answers",
+            'block(Item, "a failure") :- result(Item, "failed").',
+            {"block"},
+            id="block",
+        ),
+        pytest.param(
+            'notes(Item, "a failure") :- result(Item, "failed").',
+            {"notes"},
+            id="notes",
+        ),
+        pytest.param("blocks_all.", {"blocks_all"}, id="fact"),
+        pytest.param(
+            "one(X) :- node(X, _), two(X).  two(X) :- one(X).",
+            {"one", "two"},
+            id="two-names-that-use-each-other",
+        ),
+        pytest.param(
+            'one(X) :- node(X, _).  two(X) :- one(X).  block(X, "x") :- two(X).',
+            {"block", "one", "two"},
+            id="chain-to-a-misspelled-head",
+        ),
+        pytest.param(
+            "one(X) :- node(X, _), not satisfied(X).",
+            {"one"},
+            id="uses-an-entry-point",
+        ),
+        pytest.param(
+            "one(X) :- one(X), node(X, _).",
+            {"one"},
+            id="uses-only-itself",
+        ),
+        pytest.param(
+            'one("A").  one("A", "B").  blocks(X, "never") :- node(X, _), one(X).',
+            {"one"},
+            id="other-number-of-arguments",
+        ),
+        pytest.param(
+            "satisfied(Item, Type) :- node(Item, Type).", {"satisfied"}, id="entry-point-with-two"
+        ),
+        pytest.param(
+            'discarded(Item) :- result(Item, "skipped").',
+            {"discarded"},
+            id="discarded",
         ),
     ],
 )
-def test_rules_without_exactly_one_answer_give_no_verdict(text: str) -> None:
-    """The evaluator gives no verdict on a graph for which the rules have no or two answers.
+def test_a_name_that_no_entry_point_needs_is_refused(check, text: str, names: set[str]) -> None:
+    """Rules with a name on which no entry point depends are refused.
 
-    The rules have one answer for a graph whose outcome passed, and the evaluator gives a
-    verdict on it. For a graph whose outcome failed, the same rules have no answer, or they
-    have two. The evaluator and the package gate refuse to judge this graph.
+    Line 41 of the rules misspells ``blocks`` or ``note`` in a head, so a finding is lost. Or
+    it defines a name that nothing uses, a chain of names that ends at a misspelled head, two
+    names that use only each other, or a name whose other number of arguments is used.
+    :cmd:`proof check` ends with status 2. The message holds the name of the file, the number
+    41 and such a name.
+
+    :verifies: SEG-SREQ-552
+    :test-id: SEG-TS-754
+    """
+    answer = check(_with_line(text))
+
+    _assert_refused(answer, *names)
+    assert re.search(rf"\b({'|'.join(names)})\b", answer.text)
+
+
+# ── Variables ────────────────────────────────────────────────────────────────
+
+#: The rule of the manual for two tests, with one wrong name of a variable.
+MISSPELLED_VARIABLE = """\
+two_tests(Item) :-
+    present_link(One, "Verifies", Itm, "active"),
+    present_link(Other, "Verifies", Item, "active"), One != Other.
+blocks(Item, "the requirement has fewer than two tests") :-
+    leaf(Item), not two_tests(Item).
+"""
+
+
+def test_a_variable_that_stands_one_time_in_its_rule_is_refused(check) -> None:
+    """A variable that stands only one time in its rule is refused, and ``_`` is accepted.
+
+    A project adds a rule to a copy of the rules of affirmatrix: each requirement needs two
+    tests. One ``Item`` in this rule is misspelled as ``Itm``, so tests of other requirements
+    would count. :cmd:`proof check` ends with status 2. The message holds the name of the
+    file, the line, the variable, and the hint to write ``_``. In other rules, line 41 has a
+    variable that stands one time in a condition, in a head, in a comparison or after
+    ``not``. Each of them is refused, with its name in the message. With ``_`` in the place
+    of a variable in a condition, the rules are accepted. The rules of affirmatrix and the
+    correct rule for two tests are accepted too.
+
+    :verifies: SEG-SREQ-511
+    :test-id: SEG-TS-776
+    """
+    own = rules_of_affirmatrix().decode("utf-8")
+    answer = check(own + MISSPELLED_VARIABLE)
+    assert answer.status == 2, answer.text
+    line = own.count("\n") + 2
+    assert re.search(rf"\b{line}\b", answer.text.split(RULES_FILE, 1)[1]), answer.text
+    assert re.search(r"\bItm\b.*\b_ ", answer.text, re.DOTALL), answer.text
+
+    for text in (
+        'note(X, "x") :- link(X, _, Lonely, _).',
+        'note(X, "x") :- node(X, _), node(Lonely, _).',
+        'note(X, "x") :- node(X, _Lonely).',
+        'note(Lonely, "x") :- node(_, _).',
+        'note(X, "x") :- expiry(X, _), Lonely < 20270101.',
+        'note(X, "x") :- node(X, _), not result(X, Lonely).',
+        'name(Lonely). note(scope, "x") :- name(_).',
+    ):
+        answer = check(_with_line(text))
+        _assert_refused(answer, "Lonely")
+
+    for rules in (
+        own,
+        own + MISSPELLED_VARIABLE.replace("Itm", "Item"),
+        _with_line('note(X, "x") :- link(X, _, _, _).'),
+        _with_line('note(X, "x") :- link(X, _, X, _).'),
+    ):
+        assert check(rules).status in (0, 1), rules
+
+
+# ── Values of the inputs ─────────────────────────────────────────────────────
+
+NODE_TYPES = ("Requirement", "Implementation", "TestSpecification", "TestOutcome", "Waiver")
+LINK_TYPES = ("Refines", "Verifies", "Implements", "Confirms", "Witnesses", "Excuses", "Calls")
+
+UNKNOWN_VALUES = {
+    "node": ('note(X, "x") :- node(X, "Requirment").', "Requirment"),
+    "link": ('note(X, "x") :- link(X, "Verify", _, _).', "Verify"),
+    "state": ('note(X, "x") :- link(X, _, _, "outdated").', "outdated"),
+    "result": ('note(X, "x") :- result(X, "fail").', "fail"),
+    "under-not": ('note(X, "x") :- node(X, _), not result(X, "skiped").', "skiped"),
+    "comparison": ('note(X, "x") :- link(X, _, _, State), State != "actve".', "actve"),
+    "comparison-turned-round": ('note(X, "x") :- result(X, Is), "fialed" = Is.', "fialed"),
+    "type-of-a-link-as-node": ('note(X, "x") :- node(X, "Refines").', "Refines"),
+    "type-of-a-node-in-a-link": ('note(X, "x") :- link(X, "Waiver", _, _).', "Waiver"),
+    "result-as-state": ('note(X, "x") :- link(X, _, _, "passed").', "passed"),
+    "capital-letter": ('note(X, "x") :- link(X, _, _, "Active").', "Active"),
+    "blank-at-the-end": ('note(X, "x") :- result(X, "failed ").', "failed "),
+    "cyrillic-letter": ('note(X, "x") :- link(X, _, _, "\u0430ctive").', "\u0430ctive"),
+    "number": ('note(X, "x") :- node(X, 3).', "3"),
+    "fact": ('kind("Refinez").  note(X, "x") :- link(X, Type, _, _), kind(Type).', "Refinez"),
+    "state-in-a-fact": ('bad("actve").  note(X, "x") :- link(X, _, _, S), bad(S).', "actve"),
+    "fact-under-not": (
+        'good("actve").  note(X, "x") :- link(X, _, _, S), not good(S).',
+        "actve",
+    ),
+    "two-names-between": (
+        'a("fial").  b(R) :- a(R).  c(X, R) :- result(X, R).  note(X, "x") :- c(X, R), b(R).',
+        "fial",
+    ),
+    "input-in-a-helper": (
+        'is(X, State) :- link(X, _, _, State).  note(X, "x") :- is(X, "pendng").',
+        "pendng",
+    ),
+    "comparison-behind-a-helper": (
+        'is(X, State) :- link(X, _, _, State).  note(X, "x") :- is(X, S), S != "pendng".',
+        "pendng",
+    ),
+    "joined-by-an-equation": (
+        'one("Refinez").  note(X, "x") :- link(X, T, _, _), one(U), T = U.',
+        "Refinez",
+    ),
+}
+
+
+@pytest.mark.parametrize(("text", "value"), UNKNOWN_VALUES.values(), ids=UNKNOWN_VALUES)
+def test_an_unknown_type_state_or_result_is_refused(check, text: str, value: str) -> None:
+    """Rules that compare a type, a state or a result with an unknown value are refused.
+
+    Line 41 of the rules misspells a value, or uses a value of another sort, a number or a
+    letter of another alphabet. The value stands in an input, in a comparison, or in a rule
+    of its own that is joined with the input through up to three names. :cmd:`proof check`
+    ends with status 2. The message holds the name of the file, the number 41 and the value.
+
+    :verifies: SEG-SREQ-553
+    :test-id: SEG-TS-755
+    """
+    answer = check(_with_line(text))
+
+    _assert_refused(answer, value)
+    assert value in answer.text
+
+
+MISSPELLED = [
+    ('strong("Verifies").', 'strong("Verfies").', "Verfies"),
+    ('strong(Type), State != "active".', 'strong(Type), State != "actve".', "actve"),
+    (
+        'verified(Item) :- present_link(_, "Verifies"',
+        'verified(Item) :- present_link(_, "Verify"',
+        "Verify",
+    ),
+    ('present(Waiver, "Waiver").', 'present(Waiver, "Waver").', "Waver"),
+    ('result(Outcome, "error").', 'result(Outcome, "eror").', "eror"),
+]
+
+
+@pytest.mark.parametrize(("old", "new", "value"), MISSPELLED, ids=[one[2] for one in MISSPELLED])
+def test_a_spelling_error_in_a_copy_of_the_rules_of_affirmatrix_is_refused(
+    check, old: str, new: str, value: str
+) -> None:
+    """A copy of the rules of affirmatrix with one misspelled value is refused.
+
+    A project copies the file ``verdict.lp`` and misspells one type, state or result. Most
+    of these values stand behind helper names, and not in an input. One is the fact
+    ``strong("Verfies")``: with it, a link that is not active does not block any more.
+    :cmd:`proof check` ends with status 2. The message holds the name of the file, the line
+    of the error and the value.
+
+    :verifies: SEG-SREQ-553
+    :test-id: SEG-TS-756
+    """
+    rules = rules_of_affirmatrix().decode("utf-8")
+    assert old in rules
+    line = rules[: rules.index(old)].count("\n") + 1
+
+    answer = check(rules.replace(old, new, 1))
+
+    assert answer.status == 2, answer.text
+    assert value in answer.text
+    assert re.search(rf"\b{line}\b", answer.text.split(RULES_FILE, 1)[1]), answer.text
+
+
+def test_every_known_type_state_and_result_is_accepted(check) -> None:
+    """Rules with every known type, state and result are accepted.
+
+    The rules of a case name each type of a node, each type of a link, also ``Calls``, each
+    state and each result. Each value stands in an input, in a comparison, and in a fact that
+    is joined with the input. The rules also use free texts at other places: as an item, as a
+    revision, and in a name of the project. :cmd:`proof check` accepts the rules, ends with
+    status 0 and gives the one note of the rules.
+
+    :verifies: SEG-SREQ-553
+    :test-id: SEG-TS-757
+    """
+    sorts = {
+        "node_type": ("node(X, {})", NODE_TYPES),
+        "link_type": ("link(X, {}, _, _)", LINK_TYPES),
+        "state": ("link(X, _, _, {})", tuple(LinkState)),
+        "outcome": ("result(X, {})", tuple(TestResult)),
+    }
+    absent = 'X = "no such item"'
+    rules = [LENIENT]
+    for name, (form, values) in sorts.items():
+        for value in values:
+            rules.append(f'{name}("{value}").')
+            rules.append(f'blocks(X, "never") :- {form.format(f'"{value}"')}, {absent}.')
+            rules.append(f'blocks(X, "never") :- {form.format("V")}, V = "{value}", {absent}.')
+        rules.append(f'blocks(X, "never") :- {form.format("V")}, {name}(V), {absent}.')
+    rules += [
+        'colour("green").',
+        'blocks(X, "never") :- node(X, _), colour(X), X != "blue".',
+        'blocks(X, "never") :- revision(X, "r1"), current_revision(Now), Now != "r2", colour(X).',
+    ]
+
+    answer = check("\n".join(rules) + "\n")
+
+    assert answer.status == 0, answer.text
+    assert findings_of(answer) == [f"  info: {JUDGED} (the scope)"]
+
+
+# ── Names that depend on their own negation ──────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("text", "names"),
+    [
+        pytest.param('stop :- not stop.  note(scope, "x") :- stop.', {"stop"}, id="one-rule"),
+        pytest.param(
+            'stop :- result(_, "failed"), not stop.  note(scope, "x") :- stop.',
+            {"stop"},
+            id="only-for-a-failure",
+        ),
+        pytest.param(
+            'left :- not right.  right :- not left.  note(scope, "x") :- left.',
+            {"left", "right"},
+            id="two-rules",
+        ),
+        pytest.param(
+            "one(X) :- node(X, _), two(X).  two(X) :- three(X).  three(X) :- four(X, X)."
+            '  four(X, Y) :- link(X, _, Y, _), not one(X).  note(X, "x") :- one(X).',
+            {"one", "two", "three", "four"},
+            id="four-rules-and-one-not",
+        ),
+        pytest.param(
+            'top(X) :- node(X, _), not child(X).  child(X) :- link(X, "Refines", Y, _), top(Y).'
+            '  note(X, "x") :- top(X).',
+            {"top", "child"},
+            id="circle-that-this-graph-does-not-use",
+        ),
+        pytest.param(
+            'odd(X) :- node(X, _), not satisfied(X).  satisfied(X) :- odd(X), node(X, "Waiver").',
+            {"odd", "satisfied"},
+            id="through-an-entry-point",
+        ),
+    ],
+)
+def test_a_name_that_depends_on_its_own_negation_is_refused(
+    check, text: str, names: set[str]
+) -> None:
+    """Rules in which a name depends on its own negation are refused for every graph.
+
+    Line 41 of the rules holds one or more rules. Each rule is in the language, but a name
+    depends on ``not`` of itself, directly or through up to three other rules. Some of these
+    circles do no harm for the graph of the test. :cmd:`proof check` ends with status 2. The
+    message holds the name of the file, the number 41 and a name of the circle. The
+    evaluator and the package gate also refuse the rules, with the same line and name. They
+    do it for a graph with a passed outcome, for one with a failed outcome, and for an empty
+    graph.
 
     :verifies: SEG-SREQ-515
     :test-id: SEG-TS-706
     """
     rules = _with_line(text)
-    good = support.build(*support.covered("SREQ-1"))
-    bad = support.build(*support.covered("SREQ-1", TestResult.FAILED))
+    named = re.compile(rf"\b({'|'.join(sorted(names))})\b")
+    answer = check(rules)
+    _assert_refused(answer, *names)
+    assert named.search(answer.text), answer.text
 
-    assert satisfaction.evaluate(good, rules=rules).satisfaction == {"SREQ-1": True}
-    for judged in (satisfaction.evaluate, support.gate):
-        with pytest.raises(satisfaction.RulesError):
-            judged(bad, rules=rules)
+    graphs = [
+        support.build(*support.covered("SREQ-1")),
+        support.build(*support.covered("SREQ-1", TestResult.FAILED)),
+        support.build([]),
+    ]
+    for built in graphs:
+        for judged in (satisfaction.evaluate, support.gate):
+            with pytest.raises(satisfaction.RulesError) as refused:
+                judged(built, rules=rules)
+            assert re.search(rf"\b{LINE}\b", str(refused.value))
+            assert named.search(str(refused.value))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(
+            'above(X, Y) :- link(X, "Refines", Y, _).  above(X, Z) :- above(X, Y), above(Y, Z).'
+            '  blocks(scope, "never") :- above("no", _).',
+            id="name-that-uses-itself",
+        ),
+        pytest.param(
+            "one(X) :- two(X).  two(X) :- three(X).  three(X) :- one(X).  three(X) :- node(X, _)."
+            '  blocks(scope, "never") :- one("no").',
+            id="circle-over-three-rules",
+        ),
+        pytest.param(
+            "one(X) :- two(X).  two(X) :- one(X).  two(X) :- node(X, _), not three(X)."
+            '  three(X) :- node(X, "Waiver").  four(X) :- node(X, _), not one(X).'
+            '  blocks(scope, "never") :- four("no").',
+            id="not-before-and-after-the-circle",
+        ),
+        pytest.param(
+            "odd(X) :- node(X, _), not odd(X, X).  odd(X, Y) :- link(X, _, Y, _)."
+            '  blocks(scope, "never") :- odd("no").',
+            id="other-number-of-arguments",
+        ),
+    ],
+)
+def test_a_circle_without_a_negation_is_accepted(check, text: str) -> None:
+    """Rules that depend on themselves without a negation are accepted.
+
+    Line 41 of the rules holds a name that uses itself, a circle over three rules, a circle
+    with ``not`` only before it and after it, or two names that differ only in the number of
+    their arguments. :cmd:`proof check` accepts these rules, ends with status 0 and gives the
+    one note of the rules.
+
+    :verifies: SEG-SREQ-515
+    :test-id: SEG-TS-731
+    """
+    answer = check(_with_line(text))
+
+    assert answer.status == 0, answer.text
+    assert findings_of(answer) == [f"  info: {JUDGED} (the scope)"]
 
 
 # ── The rules of affirmatrix as a start ──────────────────────────────────────

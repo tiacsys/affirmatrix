@@ -2,7 +2,8 @@
 
 Each function below realizes one test specification (``SEG-TS-nnn``) and
 demonstrates the software requirement named in its ``:verifies:`` marker. The tests
-write the two layers of a configuration as files and give them to the loader.
+write the two layers of a configuration as files. They give them to the loader or, for
+:cmd:`config show`, to the command line.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import pytest
 import case_configuration
 from affirmatrix import config
 
-from .project_rules_support import KEY, LENIENT, RULES_FILE, name_rules, write_rules
+from .project_rules_support import KEY, LENIENT, RULES_FILE, ask, name_rules, write_rules
 
 
 def _case(tmp_path: Path) -> Path:
@@ -117,3 +118,37 @@ def test_the_local_layer_cannot_name_rules(tmp_path: Path) -> None:
 
     with pytest.raises(config.ConfigError, match=KEY):
         config.load(case)
+
+
+def test_config_show_names_the_rules_of_the_case(tmp_path: Path, capsys) -> None:
+    """Config show names the file of rules that judges the case, or says that affirmatrix judges.
+
+    A case names no rules. :cmd:`config show` says in its text and in its JSON form that the
+    rules of affirmatrix apply. Then the project layer names a file. Both forms name this
+    file as the rules of the case. They do it also if the content of the file is no program,
+    because the command only reports what the configuration names.
+
+    :verifies: SEG-SREQ-532
+    :test-id: SEG-TS-729
+    """
+    case = _case(tmp_path)
+
+    def shown() -> tuple[object, str]:
+        show = ("config", "show", "--case", str(case))
+        document, text = ask(capsys, *show, "--json"), ask(capsys, *show)
+        assert (document.status, text.status) == (0, 0), document.text
+        lines = [line for line in text.out.splitlines() if line.startswith("rules:")]
+        assert len(lines) == 1, text.out
+        return document.document["rules"], lines[0]
+
+    rules, line = shown()
+    assert rules == {"source": "affirmatrix", "file": None}
+    assert "affirmatrix" in line
+
+    for content in (LENIENT, "this text is no rule"):
+        write_rules(case, content)
+        name_rules(case, RULES_FILE)
+        rules, line = shown()
+        assert rules == {"source": "case", "file": RULES_FILE}
+        assert RULES_FILE in line
+        assert "affirmatrix" not in line

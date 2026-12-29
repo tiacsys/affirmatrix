@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -321,13 +322,14 @@ def _check_agreement(stored: StoredPackage) -> Check:
     :implements: SEG-SREQ-265
     :implements: SEG-SREQ-266
     :implements: SEG-SREQ-267
+    :implements: SEG-SREQ-557
     """
     design, record, report = stored.design, stored.record, stored.report
     member = frozenset(stored.manifest["memberScope"])
     held = {outcome["id"]: outcome for outcome in record["outcomes"]}
     waivers = {outcome["waiver"]["id"] for outcome in held.values() if "waiver" in outcome}
     named_outcomes = set(held) | _reported_outcomes(report)
-    problems = []
+    problems = _problems_of_the_states(stored)
     by_affirmatrix = _judged_by_affirmatrix(stored)
 
     names = [
@@ -381,6 +383,32 @@ def _check_agreement(stored: StoredPackage) -> Check:
     )
 
 
+def _problems_of_the_states(stored: StoredPackage) -> list[str]:
+    """How the recorded states differ from one state for each design edge.
+
+    A package of an earlier version holds no rules and no states.
+    """
+    if not stored.rules and "designEdgeStates" not in stored.manifest:
+        return []
+    design = Counter(
+        (edge["from"], edge["to"], edge["kind"]) for edge in stored.design["designEdges"]
+    )
+    states = Counter(
+        (edge["from"], edge["to"], edge["kind"])
+        for edge in stored.manifest.get("designEdgeStates", ())
+    )
+    found = {
+        "design edges without a recorded state": design.keys() - states.keys(),
+        "recorded states of edges that are no design edges": states.keys() - design.keys(),
+        "edges with several recorded states": {edge for edge, times in states.items() if times > 1},
+    }
+    return [
+        f"{what}: {_listed([f'{start} -> {end} ({kind})' for start, end, kind in sorted(edges)])}"
+        for what, edges in found.items()
+        if edges
+    ]
+
+
 def _reported_outcomes(report: Mapping[str, object]) -> set[str]:
     """Every outcome the coverage report names, whatever the finding."""
     keys = (
@@ -407,19 +435,23 @@ def _check_unblocked(stored: StoredPackage) -> Check:
     :implements: SEG-SREQ-240
     :implements: SEG-SREQ-268
     :implements: SEG-SREQ-269
+    :implements: SEG-SREQ-530
+    :implements: SEG-SREQ-556
 
     The rules of a project can report an unready edge as a note, so only the rules of
-    affirmatrix make each unready edge a failure.
+    affirmatrix make each unready edge a failure. For the rules of a project, the check names
+    each edge that is recorded as not active.
     """
     report = stored.report
     problems = []
     if report["blocked"]:
         problems.append("the report records the scope as blocked")
+    recorded = _not_active(stored)
     unready = [f"{e['from']} -> {e['to']} ({e['kind']})" for e in report["unreadyEdges"]]
     if _judged_by_affirmatrix(stored):
         if unready:
             problems.append(f"the report lists unready edges: {_listed(unready)}")
-        if recorded := _not_active(stored):
+        if recorded:
             problems.append(f"the manifest records edges that are not active: {_listed(recorded)}")
     blocking = [
         f"{finding['condition']} ({finding['subject']})"
@@ -430,7 +462,13 @@ def _check_unblocked(stored: StoredPackage) -> Check:
         problems.append(f"the report holds findings that block: {_listed(blocking)}")
     if problems:
         return Check("unblocked", CheckStatus.FAILED, _joined(problems))
-    return Check("unblocked", CheckStatus.PASSED, "the report records the scope as not blocked")
+    detail = "the report records the scope as not blocked"
+    if recorded:
+        detail += (
+            f"; the rules of the case accepted {len(recorded)} design edges that are not active: "
+            f"{'; '.join(recorded)}"
+        )
+    return Check("unblocked", CheckStatus.PASSED, detail)
 
 
 def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) -> Check:

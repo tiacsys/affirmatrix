@@ -82,13 +82,15 @@ from typing import NamedTuple
 from affirmatrix import satisfaction, taxonomy
 from affirmatrix.diagnostics import Diagnostic, Severity
 from affirmatrix.graph import Graph
-from affirmatrix.records import EdgeRecord, LinkState, NodeRecord
+from affirmatrix.records import EdgeRecord, LinkState, NodeRecord, TestResult
 from affirmatrix.satisfaction import Rules, RulesError, Term, Value
 
 _REQUIREMENT = "Requirement"
 _TEST_OUTCOME = "TestOutcome"
 _WAIVER = "Waiver"
 _EXCUSES = "Excuses"
+_CONFIRMS, _TEST_SPECIFICATION = "Confirms", "TestSpecification"
+_WITNESSES, _IMPLEMENTATION = "Witnesses", "Implementation"
 
 #: The entry points of the rules, and the item that stands for the whole scope.
 _BLOCKS = "blocks"
@@ -286,9 +288,9 @@ def package_gate(
     ``rules`` is as for :func:`affirmatrix.satisfaction.evaluate`. Raises
     :class:`~affirmatrix.satisfaction.RulesError` if the rules are refused, if
     they do not give exactly one answer, or if they derive a finding that the report
-    cannot show. One such finding is that a valid waiver excuses an outcome, if there is no
-    such waiver. Raises ``ValueError`` if one of the two inputs is ``None``: without a
-    revision, no outcome is stale for the rules, and an old result would count as evidence.
+    cannot show, or one with a reason of affirmatrix that is not true. Raises
+    ``ValueError`` if one of the two inputs is ``None``: without a revision, no outcome is
+    stale for the rules, and an old result would count as evidence.
     """
     if current_revision is None or evaluation_date is None:
         raise ValueError("the package gate needs a current revision and an evaluation date")
@@ -307,12 +309,12 @@ def package_gate(
         for finding in _shown(judged, entry, arguments)
     )
     found = {finding for finding, _ in severities}
-    for finding in found:
-        excused = finding.condition is Condition.EXCUSED_FAILING_OUTCOME
-        if excused and excusing_waiver(judged, finding.item, evaluation_date) is None:
+    for finding in sorted(found, key=lambda one: (one.condition, one.subject)):
+        if not _is_true(judged, finding, evaluation_date, current_revision):
             raise RulesError(
-                f"the rules give the finding {str(finding.condition)!r} for {finding.item!r}, "
-                "and the graph holds no such waiver"
+                f"the rules give the finding {str(finding.condition)!r} for {finding.subject}, "
+                "and this is not true. A reason of affirmatrix states a fact about the graph. "
+                "Choose a text of your own for something else"
             )
 
     def items(condition: Condition) -> frozenset[str]:
@@ -334,6 +336,42 @@ def package_gate(
         design_set_empty=Finding(Condition.EMPTY_DESIGN_SET) in found,
         severities=severities,
     )
+
+
+def _is_true(graph: Graph, finding: Finding, evaluation_date: date, current_revision: str) -> bool:
+    """Whether the graph confirms the fact that the reason of the finding states.
+
+    :implements: SEG-SREQ-554
+
+    A project decides whether a finding blocks, but it cannot say something false with the
+    words of affirmatrix. A coverage gap is a judgement, and so is each reason of a project.
+    """
+    condition, item = finding.condition, finding.item
+    if condition is Condition.UNREADY_EDGE:
+        strong = item.kind in taxonomy.propagating_edge_kinds()
+        return strong and item.state is not LinkState.ACTIVE
+    if condition is Condition.EMPTY_DESIGN_SET:
+        return not graph.nodes_of_kind(_REQUIREMENT)
+    if _NODE_KINDS.get(condition) != _TEST_OUTCOME:
+        return True
+    outcome = graph.node(item)
+    if condition is Condition.STALE_OUTCOME:
+        return outcome.revision != current_revision
+    if condition is Condition.SKIPPED_OUTCOME:
+        return outcome.result is TestResult.SKIPPED
+    if condition is Condition.DISCARDED_OUTCOME:
+        return not (
+            _leads_to(graph, item, _CONFIRMS, _TEST_SPECIFICATION)
+            and _leads_to(graph, item, _WITNESSES, _IMPLEMENTATION)
+        )
+    failing = outcome.result in (TestResult.FAILED, TestResult.ERROR)
+    excused = excusing_waiver(graph, item, evaluation_date) is not None
+    return failing and excused is (condition is Condition.EXCUSED_FAILING_OUTCOME)
+
+
+def _leads_to(graph: Graph, from_id: str, edge_kind: str, node_kind: str) -> bool:
+    ends = (_kind_of(graph, edge.to_id) for edge in graph.outgoing(from_id, edge_kind))
+    return node_kind in ends
 
 
 def excusing_waiver(graph: Graph, outcome_id: str, evaluation_date: date) -> NodeRecord | None:

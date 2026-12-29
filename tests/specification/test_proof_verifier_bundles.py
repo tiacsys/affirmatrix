@@ -147,8 +147,9 @@ def test_a_design_edge_the_readers_do_not_supply_leaves_the_evidence_unjudged(
     """The verifier leaves the evidence unjudged for a design edge that no reader supplies.
 
     In a private copy of a generated package one more design edge joins two
-    requirements that the readers of the configuration do not join, and the
-    root is sealed again over the longer edge list. Given the clean bundle,
+    requirements that the readers of the configuration do not join. The
+    manifest records this edge as active, and the root is sealed again over
+    the longer edge list. Given the clean bundle,
     the check named design-guard is not judged, its detail names both
     endpoints of the edge, and the checks named rebuilt-evidence and
     snapshot-id are not judged. The root check is passed. No check fails.
@@ -160,6 +161,8 @@ def test_a_design_edge_the_readers_do_not_supply_leaves_the_evidence_unjudged(
     copy = copy_package(sealed.package, tmp_path, "edge")
     extra = missing_edge(copy)
     edit(copy, "design_consistency_proof", lambda body: body["designEdges"].append(extra))
+    state = {**extra, "state": "active"}
+    edit(copy, "evidence_manifest", lambda body: body["designEdgeStates"].append(state))
     reseal(copy)
 
     report = library_verify(sealed.opened, copy, bundles=list(sealed.opened.bundles))

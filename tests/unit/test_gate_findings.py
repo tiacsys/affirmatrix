@@ -301,8 +301,7 @@ SKIPPED = '"outcome was skipped"'
         '"GONE", "a reason of the project"',
         '7, "a reason of the project"',
         'link("R", "Refines", "S"), "a reason of the project"',
-        'link(1, 2, 3), "a reason of the project"',
-        '"R", ""',
+        'link(1, "Refines", 3), "a reason of the project"',
         f"7, {GAP}",
         f"scope, {GAP}",
         f'"GONE", {GAP}',
@@ -312,7 +311,7 @@ SKIPPED = '"outcome was skipped"'
         f'"R", {UNREADY}',
         f'link("R", "Refines", "S"), {UNREADY}',
         f'link("S", "Verifies", "R"), {UNREADY}',
-        f"link(1, 2, 3), {UNREADY}",
+        f'link(1, "Refines", 3), {UNREADY}',
         f'"scope", {EMPTY}',
         f'"R", {EMPTY}',
     ],
@@ -325,11 +324,12 @@ def test_a_finding_that_the_report_cannot_show_is_an_error(entry: str, arguments
 
 def test_the_rules_decide_whether_a_condition_blocks() -> None:
     link = 'link("S", "Refines", "R")'
-    report = _with_rules(f'note({link}, {UNREADY}). note("R", {GAP}). blocks("O", {SKIPPED}).')
+    discarded = '"outcome discarded as incomplete evidence"'
+    report = _with_rules(f'note({link}, {UNREADY}). note("R", {GAP}). blocks("O", {discarded}).')
     assert [(d.severity.value, d.condition, d.subject) for d in report.diagnostics] == [
         ("info", "strong edge not active", "S -> R (Refines)"),
         ("info", "the requirement's own coverage is incomplete", "R"),
-        ("warning", "outcome was skipped", "O"),
+        ("warning", "outcome discarded as incomplete evidence", "O"),
     ]
     assert report.blocked
 

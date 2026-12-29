@@ -86,7 +86,7 @@ def _counted(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> tuple[Counter,
 
     class CountingPopen(subprocess.Popen):
         def __init__(self, args, *rest, **named) -> None:
-            calls[args[2]] += 1  # git --no-optional-locks <subcommand>
+            calls[args[3]] += 1  # git --no-optional-locks --no-replace-objects <subcommand>
             super().__init__(args, *rest, **named)
 
     with monkeypatch.context() as patch:

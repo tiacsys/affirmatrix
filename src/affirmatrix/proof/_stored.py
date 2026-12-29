@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from affirmatrix import case, drift, satisfaction
+from affirmatrix.records import LinkState
+from affirmatrix.satisfaction import RulesSource
 
 #: The files of rules that a package holds. An older package holds none of them.
 _RULE_FILES = (drift.RULES_FILE, satisfaction.RULES_FILE)
@@ -77,6 +79,14 @@ def _read_rules(directory: Path, manifest: Mapping[str, object]) -> Mapping[str,
             f"the package in {directory} must name {' and '.join(_RULE_FILES)} one time each as "
             f"its files of rules, and it names {', '.join(named) or 'none'}"
         )
+    if any(
+        entry["file"] == drift.RULES_FILE and entry["source"] != RulesSource.AFFIRMATRIX
+        for entry in manifest["rules"]
+    ):
+        raise case.AffirmationStoreError(
+            f"the package in {directory} names {drift.RULES_FILE} as rules of the case, and these "
+            "rules always come from affirmatrix"
+        )
     held = {}
     for name in _RULE_FILES:
         path = directory / name
@@ -116,7 +126,8 @@ class Summary:
     run_bundles: tuple[str, ...] | None
     documentation_builds: tuple[str, ...] | None
     last_act: str | None
-    rules: tuple[Mapping[str, str], ...]
+    rules: tuple[Mapping[str, str], ...] | None
+    inactive_design_edges: tuple[Mapping[str, str], ...] | None
     findings: tuple[Mapping[str, object], ...]
     requirements: tuple[RequirementEntry, ...]
 
@@ -124,6 +135,8 @@ class Summary:
         """The summary as the machine-readable report of ``proof show``.
 
         ``runBundles`` is ``None`` for a package that records no digest list.
+        ``rules`` and ``inactiveDesignEdges`` are ``None`` for a package of an earlier version,
+        which records neither rules nor states.
         """
         return {
             "snapshotId": self.snapshot_id,
@@ -137,7 +150,12 @@ class Summary:
                 None if self.documentation_builds is None else list(self.documentation_builds)
             ),
             "lastAct": self.last_act,
-            "rules": [dict(entry) for entry in self.rules],
+            "rules": None if self.rules is None else [dict(entry) for entry in self.rules],
+            "inactiveDesignEdges": (
+                None
+                if self.inactive_design_edges is None
+                else [dict(edge) for edge in self.inactive_design_edges]
+            ),
             "findings": [dict(finding) for finding in self.findings],
             "requirements": [
                 {
@@ -159,6 +177,7 @@ def summarize(stored: StoredPackage) -> Summary:
     :implements: SEG-SREQ-251
     :implements: SEG-SREQ-475
     :implements: SEG-SREQ-529
+    :implements: SEG-SREQ-558
 
     Reads the four documents and nothing else: no run bundle, no current
     stream, no case. It states what is recorded and does not judge it, so a
@@ -193,6 +212,8 @@ def summarize(stored: StoredPackage) -> Summary:
         )
     bundles = manifest.get("runBundles")
     builds = manifest.get("documentationBuilds")
+    states = manifest.get("designEdgeStates")
+    rules = manifest.get("rules")
     return Summary(
         snapshot_id=manifest["snapshotId"],
         requested_scope=tuple(manifest["requestedScope"]),
@@ -203,7 +224,10 @@ def summarize(stored: StoredPackage) -> Summary:
         run_bundles=None if bundles is None else tuple(bundles),
         documentation_builds=None if builds is None else tuple(builds),
         last_act=manifest.get("lastAct"),
-        rules=tuple(manifest.get("rules", ())),
+        rules=None if rules is None else tuple(rules),
+        inactive_design_edges=None
+        if states is None
+        else tuple(edge for edge in states if edge["state"] != LinkState.ACTIVE),
         findings=tuple(stored.report["diagnostics"]),
         requirements=tuple(entries),
     )

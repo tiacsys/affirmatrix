@@ -422,7 +422,7 @@ class StandIn:
         return [json.loads(line) for line in lines]
 
     def calls_of(self, subcommand: str) -> list[dict]:
-        return [call for call in self.calls() if subcommand in call["arguments"][:2]]
+        return [call for call in self.calls() if subcommand in call["arguments"][:3]]
 
     def subcommands(self) -> set[str]:
         """The first word that is not an option, for each call."""

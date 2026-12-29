@@ -140,7 +140,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     try:
         rules = satisfaction.rules_for(config.verdict_rules)
         if (reason := _not_committed(config, rules)) is not None:
-            raise _judgement.JudgementError(f"{reason}; commit the rules before you make a proof")
+            raise _judgement.JudgementError(f"{reason}; commit the case before you make a proof")
         package = proof.assemble(
             built,
             args.scope,
@@ -301,9 +301,13 @@ def _print_summary(summary: proof.Summary) -> None:
     listed = "not recorded" if builds is None else ", ".join(builds) or "none"
     print(f"documentation builds: {listed}")
     print(f"last act: {summary.last_act or 'not recorded'}")
-    print(f"rules:{'' if summary.rules else ' none'}")
-    for entry in summary.rules:
+    print(f"rules:{'' if summary.rules else ' not recorded'}")
+    for entry in summary.rules or ():
         print(f"  {entry['file']}: {entry['source']}")
+    edges = summary.inactive_design_edges
+    print(f"design edges not active: {'not recorded' if edges is None else len(edges)}")
+    for edge in edges or ():
+        print(f"  {edge['from']} -> {edge['to']} ({edge['kind']}): {edge['state']}")
     print(f"findings: {len(summary.findings)}")
     for finding in summary.findings:
         print(f"  {finding['severity']}: {finding['condition']} ({finding['subject']})")
@@ -368,11 +372,11 @@ def _not_committed(config: Config, rules: Rules) -> str | None:
     The commit has to name the file in its own ``affirmatrix.yaml``, and to hold it with the
     bytes that judge the scope. The question is asked of the commit alone, so a staged
     change, a change that git hides and a changed symbolic link all count as not committed.
-    The rules of affirmatrix need no commit.
+    The rules of affirmatrix need no commit, but the commit must not name other rules.
     """
     file = config.verdict_rules
     if file is None:
-        return None
+        return _named_only_by_the_commit(config)
     try:
         _repository.check_own_repository(config.case)
         if not _repository.has_commits(config.case):
@@ -387,6 +391,35 @@ def _not_committed(config: Config, rules: Rules) -> str | None:
     if held != rules.content:
         return f"the last commit of the case does not hold {file} with its present content"
     return None
+
+
+def _named_only_by_the_commit(config: Config) -> str | None:
+    """Why the rules of affirmatrix are not those of the last commit, or ``None``.
+
+    The case can be a folder of a larger repository, and then the commit is one of this
+    repository. A case outside every repository names nothing in a commit.
+    """
+    if not any((folder / ".git").exists() for folder in _with_parents(config.case)):
+        return None
+    try:
+        if not _repository.has_commits(config.case):
+            return None
+        folder = _repository.folder_in_repository(config.case)
+        project = _repository.read_committed_file(config.case, "HEAD", folder / PROJECT_FILE)
+    except _repository.RepositoryError as error:
+        return f"nobody can say whether the last commit of the case names other rules: {error}"
+    named = None if project is None else named_rules(config.case, project)
+    if named is None:
+        return None
+    return (
+        f"the last commit of the case names {named} as the file of its rules, and "
+        f"{config.case / PROJECT_FILE} does not name it now"
+    )
+
+
+def _with_parents(folder: Path) -> tuple[Path, ...]:
+    whole = folder.resolve()
+    return whole, *whole.parents
 
 
 def _inside(case: Path, file: Path) -> PurePosixPath:

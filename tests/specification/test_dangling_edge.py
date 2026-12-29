@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from affirmatrix.records import LinkState
 
 from . import rules_support as support
 from .evidence_support import World, make_world, run
+from .project_rules_support import bring_rules
 
 ABSENT = "ABSENT"
 
@@ -498,6 +500,60 @@ def test_proof_check_and_proof_generate_refuse_a_scope_with_an_absent_end(
     status, out = run(capsys, "proof", "generate", *arguments)
     assert status == 1
     assert f"{start} -> {end} ({kind})" in out
+    assert _packages(world) == []
+
+
+#: Rules of a project that accept every link, also one that leads nowhere.
+ACCEPT_EVERY_LINK = """
+satisfied(Item) :- node(Item, "Requirement").
+blocks(Item, "a test run ended with an error") :- result(Item, "error").
+note(link(From, Type, To), "this link leads nowhere") :- link(From, Type, To, "broken").
+"""
+
+
+@each_strong_end
+def test_no_package_is_made_for_an_absent_end_that_the_project_accepts(
+    tmp_path: Path, capsys, kind: str, from_end: str, to_end: str
+) -> None:
+    """proof generate makes no package for a link with an absent end that the project accepts.
+
+    The rules of a project accept every link, and :cmd:`proof generate` makes a package for
+    its one covered requirement. Then the current stream gets a second requirement and a link
+    to it from an absent node. This link does not touch the scope, so the project still gets
+    a package. Then a strong link of the scope itself gets an absent end.
+    :cmd:`proof check` gives the verdict of the rules: status 0, and a note on this link.
+    :cmd:`proof generate` does not end with status 0, names the link, and writes no package.
+
+    :verifies: SEG-SREQ-533
+    :test-id: SEG-TS-730
+    """
+    names = {"requirement": "SREQ-1", "specification": "TS-1", "implementation": "pkg.fn"}
+    start, end = from_end.format(**names), to_end.format(**names)
+    world = _affirmed_world(tmp_path, capsys)
+    bring_rules(world.case, ACCEPT_EVERY_LINK)
+    arguments = [*world.args(), "--scope", "SREQ-1"]
+
+    requirements = world.store / "nodes" / "requirements.toml"
+    text = requirements.read_text(encoding="utf-8")
+    requirements.write_text(text + '"SREQ-2" = { contentHash = "req.txt" }\n', encoding="utf-8")
+    _add_link(world, "Implements", "GONE", "SREQ-2")
+    status, out = run(capsys, "proof", "generate", *arguments)
+    assert status == 0, out
+    (made,) = _packages(world)
+    shutil.rmtree(made)
+
+    _add_link(world, kind, start, end)
+
+    status, out = run(capsys, "proof", "check", "--json", *arguments)
+    assert status == 0, out
+    subject = f"{start} -> {end} ({kind})"
+    assert [(one["condition"], one["subject"]) for one in json.loads(out)["diagnostics"]] == [
+        ("this link leads nowhere", subject)
+    ]
+
+    status, out = run(capsys, "proof", "generate", *arguments)
+    assert status != 0
+    assert start in out and end in out and kind in out
     assert _packages(world) == []
 
 

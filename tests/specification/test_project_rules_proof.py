@@ -168,9 +168,13 @@ def test_the_reason_of_a_project_is_reported_unchanged(entry: str) -> None:
     [
         pytest.param(LENIENT + "#show satisfied/1.\n", "#show", id="outside-the-language"),
         pytest.param('satisfied("A").\n', "blocks", id="no-blocks"),
-        pytest.param(LENIENT + 'x :- lnik("A").\n', "lnik", id="unknown-name"),
+        pytest.param(LENIENT + 'note(scope, "x") :- lnik("A").\n', "lnik", id="unknown-name"),
         pytest.param(LENIENT + 'node("A", "B").\n', "node", id="input"),
-        pytest.param(LENIENT + "stop :- not stop.\n", "answer", id="no-answer"),
+        pytest.param(
+            LENIENT + 'stop :- not stop.  note(scope, "x") :- stop.\n',
+            "stop",
+            id="own-negation",
+        ),
         pytest.param(
             f'{LENIENT}note(X, "{Condition.EXCUSED_FAILING_OUTCOME}") :- result(X, "passed").\n',
             str(Condition.EXCUSED_FAILING_OUTCOME),
@@ -184,9 +188,10 @@ def test_refused_rules_end_the_proof_commands_with_the_reason(
     """Proof check and proof generate give the reason for refused rules, and status 2.
 
     The committed rules of a case have one fault: a statement that the language does not
-    have, no rule for ``blocks``, an unknown name, a rule for an input, no answer, or a note
-    that an outcome is excused by a valid waiver although no waiver exists. The command
-    prints the reason and ends with status 2. It gives no verdict and makes no package.
+    have, no rule for ``blocks``, an unknown name, a rule for an input, a name that depends on
+    its own negation, or a note that an outcome is excused by a valid waiver although no
+    waiver exists. The command prints the reason and ends with status 2. It gives no verdict
+    and makes no package.
 
     :verifies: SEG-SREQ-516
     :test-id: SEG-TS-711
@@ -252,6 +257,57 @@ def _link_to_a_changed_file(case: Path) -> None:
     support.write_rules(case, LENIENT + "% one more line\n", "rules/real.lp")
 
 
+def _key_only_in_the_commit(case: Path) -> None:
+    """The rules of affirmatrix judge now, and the last commit names other rules."""
+    support.bring_rules(case, LENIENT)
+    support.case_configuration.edit(case, lambda project, _: project.pop(support.KEY))
+
+
+def _key_and_file_only_in_the_commit(case: Path) -> None:
+    _key_only_in_the_commit(case)
+    (case / RULES_FILE).unlink()
+
+
+def _new_object(case: Path, content: bytes) -> str:
+    """Put a content into the store of git, without a commit; its identifier."""
+    path = case.parent / "content"
+    path.write_bytes(content)
+    return git(case, "hash-object", "-w", str(path)).strip()
+
+
+def _replaced_file(case: Path) -> None:
+    """The commit holds other rules, and git shows the present ones in their place."""
+    _changed(case)
+    present = _new_object(case, (case / RULES_FILE).read_bytes())
+    git(case, "replace", f"HEAD:{RULES_FILE}", present)
+
+
+def _replaced_commit(case: Path) -> None:
+    """Git shows another commit in the place of the last one."""
+    support.bring_rules(case, LENIENT)
+    before = git(case, "rev-parse", "HEAD").strip()
+    support.write_rules(case, LENIENT + "% one more line\n")
+    affirmed_edges.commit_case(case)
+    after = git(case, "rev-parse", "HEAD").strip()
+    git(case, "update-ref", "HEAD", before)
+    git(case, "replace", before, after)
+
+
+def _replaced_configuration(case: Path) -> None:
+    """The commit does not name the rules, and git shows a configuration that does."""
+    _key_not_committed(case)
+    present = _new_object(case, (case / "affirmatrix.yaml").read_bytes())
+    git(case, "replace", "HEAD:affirmatrix.yaml", present)
+
+
+def _show_what_is_committed(case: Path) -> None:
+    """Take back what makes git show other content than the commit holds."""
+    for one in git(case, "replace", "--list").split():
+        git(case, "replace", "--delete", one)
+
+
+ONLY_IN_THE_COMMIT = (_key_only_in_the_commit, _key_and_file_only_in_the_commit)
+
 NOT_COMMITTED = [
     pytest.param(_untracked, id="file-never-committed"),
     pytest.param(_changed, id="file-changed"),
@@ -260,6 +316,14 @@ NOT_COMMITTED = [
     pytest.param(_key_not_committed, id="key-not-committed"),
     pytest.param(_other_file_committed, id="commit-names-another-file"),
     pytest.param(_link_to_a_changed_file, id="target-of-a-link-changed"),
+    pytest.param(_key_only_in_the_commit, id="key-only-in-the-commit"),
+    pytest.param(_replaced_file, id="git-replaces-the-file"),
+    pytest.param(_replaced_commit, id="git-replaces-the-commit"),
+    pytest.param(_replaced_configuration, id="git-replaces-the-configuration"),
+    pytest.param(
+        _key_and_file_only_in_the_commit,
+        id="key-and-file-only-in-the-commit",
+    ),
 ]
 
 
@@ -269,9 +333,12 @@ def test_proof_generate_needs_committed_rules(tmp_path: Path, capsys, prepare) -
 
     The last commit of a case does not hold the rules as they judge: the file is not in it,
     or it changed since, also if the change is staged, if git hides it, or if a symbolic
-    link leads to the changed file. In other cases, the last commit does not name the file,
-    or it names another one. :cmd:`proof generate` ends with status 2, names the file, and
-    makes no package. After a commit of everything, the same command makes the package.
+    link leads to the changed file. Or ``git replace`` makes git show the present file, the
+    present configuration or another commit in the place of the committed one. In other
+    cases, the last commit does not name the file, or it names another one. Or only
+    the last commit names a file, and the rules of affirmatrix judge now.
+    :cmd:`proof generate` ends with status 2, names the file, and makes no package. After a
+    commit of everything, the same command makes the package.
 
     :verifies: SEG-SREQ-518
     :test-id: SEG-TS-712
@@ -288,6 +355,7 @@ def test_proof_generate_needs_committed_rules(tmp_path: Path, capsys, prepare) -
     git(opened.case, "update-index", "--no-assume-unchanged", "affirmatrix.yaml")
     if prepare is _hidden_change:
         git(opened.case, "update-index", "--no-assume-unchanged", RULES_FILE)
+    _show_what_is_committed(opened.case)
     affirmed_edges.commit_case(opened.case)
     assert support.generate(capsys, opened).is_dir()
 
@@ -296,11 +364,12 @@ def test_proof_generate_needs_committed_rules(tmp_path: Path, capsys, prepare) -
 def test_proof_check_says_that_the_rules_are_not_committed(tmp_path: Path, capsys, prepare) -> None:
     """Proof check names rules that are not committed, and still gives the verdict.
 
-    The last commit of a case does not name or not hold the rules as they judge, in the same
-    ways as for :cmd:`proof generate`. :cmd:`proof check` gives the verdict of the rules in
-    the file, and ends with status 0. It names the file as not committed on the error
-    output, so that the JSON report holds only the report of the gate. After a commit of
-    everything, the report is the same, and the error output is empty.
+    The last commit of a case does not name or not hold the rules as they judge, or only the
+    last commit names a file, in the same ways as for :cmd:`proof generate`.
+    :cmd:`proof check` gives the verdict of the rules that the case has now, and ends with
+    status 0. It names the file on the error output, so that the JSON report holds only the
+    report of the gate. After a commit of everything, the report is the same, and the error
+    output is empty.
 
     :verifies: SEG-SREQ-519
     :test-id: SEG-TS-713
@@ -310,12 +379,15 @@ def test_proof_check_says_that_the_rules_are_not_committed(tmp_path: Path, capsy
 
     draft = support.judge(capsys, opened, "check", "--json")
     assert draft.status == 0, draft.text
-    assert support.findings(draft.document) == [("info", support.JUDGED, "the scope")]
+    judged = {condition for _, condition, _ in support.findings(draft.document)}
+    own = prepare not in ONLY_IN_THE_COMMIT
+    assert judged == {support.JUDGED if own else str(Condition.SKIPPED_OUTCOME)}
     assert RULES_FILE in draft.err
     assert "commit" in draft.err
 
     if prepare is _hidden_change:
         git(opened.case, "update-index", "--no-assume-unchanged", RULES_FILE)
+    _show_what_is_committed(opened.case)
     affirmed_edges.commit_case(opened.case)
     committed = support.judge(capsys, opened, "check", "--json")
     assert (committed.status, committed.document) == (0, draft.document)
@@ -448,13 +520,13 @@ def _edge_states(package: Path) -> dict[tuple[str, str, str], str]:
 
 
 def test_proof_show_reports_whose_rules_judged_a_package(tmp_path: Path, capsys) -> None:
-    """Proof show names each file of rules and whose rules they are, or says that there is none.
+    """Proof show names each file of rules and whose rules they are, or that none is recorded.
 
     :cmd:`proof show` reads three packages: one that the rules of affirmatrix judged, one
     that the rules of the case judged, and one of an earlier version, which holds no rules.
     The JSON report names the two files of the first two packages with their source. The
     text report has one line for each file, with the file and the source. For the third
-    package, the JSON list is empty, and the text says ``none``.
+    package, the JSON report has ``null``, and the text says ``not recorded``.
 
     :verifies: SEG-SREQ-529
     :test-id: SEG-TS-718
@@ -464,23 +536,24 @@ def test_proof_show_reports_whose_rules_judged_a_package(tmp_path: Path, capsys)
     support.bring_rules(opened.case, LENIENT)
     of_the_case = support.generate(capsys, opened)
 
-    def shown(package: Path) -> tuple[dict[str, str], str]:
+    def shown(package: Path) -> tuple[list[dict[str, str]] | None, str]:
         show = ("proof", "show", *opened.args(), str(package))
-        listed = support.ask(capsys, *show, "--json").document.get("rules")
-        assert listed is not None, "the report names no rules"
-        return {one["file"]: one["source"] for one in listed}, support.ask(capsys, *show).out
+        listed = support.ask(capsys, *show, "--json").document["rules"]
+        return listed, support.ask(capsys, *show).out
 
     for package, source in ((of_affirmatrix, "affirmatrix"), (of_the_case, "case")):
-        listed, text = shown(package)
+        entries, text = shown(package)
+        assert entries is not None, "the report names no rules"
+        listed = {one["file"]: one["source"] for one in entries}
         assert listed == {CORE: "affirmatrix", VERDICT: source}
         for file, whose in listed.items():
             (line,) = [line for line in text.splitlines() if file in line]
             assert whose in line
 
-    listed, text = shown(golden_copy(tmp_path))
-    assert listed == {}
+    entries, text = shown(golden_copy(tmp_path))
+    assert entries is None
     (line,) = [line for line in text.splitlines() if line.startswith("rules:")]
-    assert "none" in line
+    assert "not recorded" in line
 
 
 # ── A finding that names a waiver ────────────────────────────────────────────

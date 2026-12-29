@@ -89,8 +89,10 @@ def test_a_changed_design_root_input_fails_the_root_check(tmp_path: Path, capsys
     root in the design consistency proof, and nothing else: one hexadecimal
     digit of a node hash, a design edge removed, the revision, and the
     scope. The root recorded in each copy is the original. For each copy the
-    check named root is failed. For the first two copies it is the only
-    check that fails. An untouched copy passes the root check.
+    check named root is failed. For the first copy it is the only check that
+    fails. For the second copy the check named agreement also fails, because
+    the manifest still records a state for the removed edge. An untouched copy
+    passes the root check.
 
     :verifies: SEG-SREQ-237
     :test-id: SEG-TS-120
@@ -111,18 +113,18 @@ def test_a_changed_design_root_input_fails_the_root_check(tmp_path: Path, capsys
     def scope(body: dict) -> None:
         body["scope"] = body["scope"][:1]
 
-    for label, tamper, alone in (
-        ("digit", digit, True),
-        ("edge", edge, True),
-        ("revision", revision, False),
-        ("scope", scope, False),
+    for label, tamper, failing in (
+        ("digit", digit, {"root"}),
+        ("edge", edge, {"root", "agreement"}),
+        ("revision", revision, None),
+        ("scope", scope, None),
     ):
         copy = copy_package(sealed.package, tmp_path, label)
         edit(copy, "design_consistency_proof", tamper)
         report = _verify(copy)
         assert statuses(report)["root"] == "failed", label
-        if alone:
-            assert _failed(report) == {"root"}, label
+        if failing:
+            assert _failed(report) == failing, label
 
 
 def test_documents_that_disagree_on_what_the_package_is_fail_the_identity_check(

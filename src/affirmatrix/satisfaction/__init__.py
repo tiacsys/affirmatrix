@@ -55,7 +55,7 @@ from importlib import resources
 from pathlib import Path
 from types import MappingProxyType
 
-from affirmatrix import _rules
+from affirmatrix import _rules, _rules_process
 from affirmatrix._rules import RulesError, Term, Value, written
 from affirmatrix.graph import Graph
 from affirmatrix.satisfaction import _language
@@ -65,6 +65,9 @@ _REQUIREMENT = "Requirement"
 
 #: The name of the file of rules in the installed package and in an evidence package.
 RULES_FILE = "verdict.lp"
+#: The seconds that the evaluation of the rules of a project can take (SEG-SREQ-551). There
+#: is no option for it: whoever judges a package decides nothing about its rules.
+TIME_LIMIT = 120
 _SATISFIED = "satisfied"
 _DISCARDED = "discarded"
 
@@ -162,7 +165,7 @@ def evaluate(graph: Graph, rules: Rules | str | None = None) -> Verdict:
     the rules derive ``satisfied`` for it, and all others are not satisfied.
     ``satisfied`` for anything that is not a requirement of the graph is
     ignored. The discarded outcomes are the items for which the rules derive
-    ``discarded``. Rules that do not define this name discard nothing.
+    ``discarded``. The rules of a project need no such name, and then nothing is discarded.
 
     The function raises :class:`RulesError` if the rules are not in the language, if they
     cannot be evaluated, or if they do not give exactly one answer.
@@ -205,13 +208,20 @@ def derive(
     ``rules`` is as for :func:`evaluate`. All
     names come from one run of the rules. The two last arguments are inputs that only
     the package gate gives. Raises :class:`RulesError` as :func:`evaluate` does.
+
+    The rules of the running affirmatrix are evaluated in this process. All others are
+    evaluated in a process of their own, which is stopped after :data:`TIME_LIMIT` seconds.
+    The content decides, and not the claim about its source.
     """
     facts = facts_of(graph, current_revision=current_revision, evaluation_date=evaluation_date)
+    own = _package_rules()
     if rules is None:
-        rules = _package_rules()
+        rules = own
     elif isinstance(rules, str):
         rules = Rules(rules.encode("utf-8", "surrogatepass"), "the rules", RulesSource.CASE)
-    return _rules.derive(rules.text, facts, names)
+    if rules.content == own.content:
+        return _rules.derive(rules.text, facts, names)
+    return _rules_process.derive(rules.text, facts, names, seconds=TIME_LIMIT)
 
 
 def _package_rules() -> Rules:
@@ -242,6 +252,7 @@ def _package_rules() -> Rules:
 
 __all__ = [
     "RULES_FILE",
+    "TIME_LIMIT",
     "Rules",
     "RulesError",
     "RulesSource",
