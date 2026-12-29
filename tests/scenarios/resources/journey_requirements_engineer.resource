@@ -173,6 +173,23 @@ a case in which one requirement has changed since its affirmation
     Bring the example to state 2-limit-lowered
     Read the project into the case    requirements engineer
 
+the requirements engineer asks for the tree of the links that need an affirmation
+    Affirmatrix    edge    show    --tree    --needs-affirmation
+    Show the output
+    Exit Status Should Be    0
+
+affirmatrix shows only the branches that lead to these links, and names the changed requirement
+    [Documentation]    The other need, the other requirements and their links are not in the
+    ...    tree. The step looks at the identifiers, the state and the changed end of each line.
+    ${lines}=    Evaluate    $RESULT.stdout.splitlines()
+    ${items}=    Evaluate    [re.sub('^[^A-Z]*', '', line).split()[0] for line in $lines[:-1]]    modules=re
+    ${expected}=    Create List    WH-NEED-1    WH-REQ-1    IMPL-heater_is_on    TC_OFF_ABOVE_LIMIT
+    Lists Should Be Equal    ${items}    ${expected}
+    FOR    ${line}    IN    @{lines}[1:-1]
+        Should Match Regexp    ${line}    \\((directly|doubly)Outdated, changed: WH-REQ-1\\)$
+    END
+    Should Be Equal    ${lines}[-1]    3 links, 3 need an affirmation
+
 the requirements engineer looks at one of these links
     Affirmatrix    edge    show    @{THE_REFINEMENT}
     Show the output
