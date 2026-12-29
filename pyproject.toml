@@ -24,7 +24,7 @@ classifiers = [
 # reference implementation an auditor is most likely to reach for, which is the
 # point: the tool and the auditor must arrive at the same verdict.
 #
-# ``clingo`` evaluates the rules that decide what is satisfied (ADR-0021).
+# ``clingo`` evaluates the rules for states, satisfaction and the gate (ADR-0021).
 dependencies = [
     "jsonschema>=4.23",
     "referencing>=0.35",

@@ -180,3 +180,10 @@ informs.
 
    If the rules derive a finding that the report cannot show, then the gate
    evaluator shall refuse to give a report.
+
+.. sreq:: The rules of the gate cannot change the state of an edge
+   :id: SEG-SREQ-506
+   :refines: SEG-SYS-003, SEG-SREQ-131
+
+   The gate evaluator shall report, for every edge that its report lists, the
+   same state whatever rules it evaluates.

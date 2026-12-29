@@ -242,6 +242,10 @@ def _edges_before(store: AffirmationStore) -> list[EdgeRecord]:
     The case stores no state, so this is calculated from its own records. Records that are
     no graph, as after a bad merge, have no states. The sync repairs them, so they do not
     stop it.
+
+    A failure of the rules in ``core.lp`` is also a ``DriftError``, but it does not hide
+    here. These rules give exactly one state for each result of a comparison, and the sync
+    has just used them for the current stream, where a failure refuses the sync.
     """
     try:
         return list(drift.derive(recorded=store, current=store).edges())

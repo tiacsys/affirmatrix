@@ -47,9 +47,10 @@ from datetime import date
 from importlib import resources
 from types import MappingProxyType
 
+from affirmatrix import _rules
+from affirmatrix._rules import RulesError, Term, Value, written
 from affirmatrix.graph import Graph
-from affirmatrix.satisfaction import _engine
-from affirmatrix.satisfaction._engine import RulesError, Term, Value, written
+from affirmatrix.satisfaction._facts import facts_of
 
 _REQUIREMENT = "Requirement"
 
@@ -145,10 +146,8 @@ def derive(
     names come from one run of the rules. The two last arguments are inputs that only
     the package gate gives. Raises :class:`RulesError` as :func:`evaluate` does.
     """
-    facts = _engine.facts_of(
-        graph, current_revision=current_revision, evaluation_date=evaluation_date
-    )
-    return _engine.derive(_package_rules() if rules is None else rules, facts, names)
+    facts = facts_of(graph, current_revision=current_revision, evaluation_date=evaluation_date)
+    return _rules.derive(_package_rules() if rules is None else rules, facts, names)
 
 
 def _package_rules() -> str:

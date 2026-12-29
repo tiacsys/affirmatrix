@@ -43,6 +43,25 @@ keyword-only because swapping them inverts every verdict; what a current edge
 claims about its own state or hash is ignored, because affirmed state is the
 recorded stream's to supply.
 
+The rules are in a file
+-----------------------
+
+The rules that decide the state of an edge are a Datalog program in one file of the
+package, ``src/affirmatrix/drift/core.lp`` (:need:`SEG-SREQ-505`, :doc:`rules-engine`).
+The file explains itself. The work has two parts:
+
+1. Python compares each current edge with its affirmation. The result is one of four: an
+   end is absent, no affirmation holds, the content matches, or the content differs.
+2. The rules get one statement for each edge, with this result. They decide the state.
+
+So no hash enters the rules. The rules must give exactly one state for each edge. If
+they do not, ``derive`` raises :class:`~affirmatrix.drift.DriftError`.
+
+These rules are the same for every project, and ``derive`` has no argument to replace
+them. They run alone, before the rules of satisfaction and of the package gate. Those
+rules get the states as an input. They cannot change the state of an edge that the
+report of the gate lists (:need:`SEG-SREQ-506`).
+
 The truth table, over two axes
 ------------------------------
 
@@ -96,9 +115,9 @@ requirements — where "every strong edge it depends on is active" holds over
 the empty set. It terminates because the structure is acyclic: on the
 declared kinds, only requirements have strong in-edges, so any strong cycle
 would be a refines cycle, and the graph builder has already refused those.
-The computation is a memoised post-order walk, not a fixed point; a strong
-cycle that ill-kinded records smuggle past the refines gate is refused
-loudly, never converged over.
+A strong cycle that ill-kinded records smuggle past the refines gate is refused
+loudly. Python looks for it before the rules run, because the rules would give states
+for a cycle that mean nothing.
 
 Suspicion stops at the evidence boundary. Confirms, witnesses and excuses
 edges receive derived states like every other edge — pending in the ordinary

@@ -109,6 +109,12 @@ Refines :need:`SEG-US-004`.
 
    A user needs to see the test evidence apart from the design links.
 
+.. un:: The rules that decide the state of a link
+   :id: SEG-UN-104
+   :refines: SEG-US-004
+
+   A user needs to see the rules that decide the state of a link.
+
 Find out whether one item still matches its record
 --------------------------------------------------
 

@@ -27,6 +27,8 @@ from affirmatrix import case, commitment, drift, graph, records, satisfaction, t
 from affirmatrix.records import EdgeReference, LinkState, RecordSource
 from affirmatrix.sources.store import StoreLoader
 
+from . import python_states
+
 WOULD_BE_STORE = Path(__file__).resolve().parents[1] / "fixtures" / "would_be_store"
 
 #: A hash that no current content recomputes to — an affirmation whose
@@ -214,7 +216,7 @@ def test_doubly_outdated_when_both_axes_fail_at_once() -> None:
 def test_truth_table_state_maps_the_two_axes(
     content_matches: bool, dependencies_active: bool, expected: LinkState
 ) -> None:
-    state = drift.truth_table_state(
+    state = python_states.truth_table_state(
         content_matches=content_matches, dependencies_active=dependencies_active
     )
     assert state is expected

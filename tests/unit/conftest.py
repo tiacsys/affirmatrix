@@ -3,19 +3,73 @@
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from datetime import date
+from functools import cached_property
 from pathlib import Path
 
 import pytest
 
 import case_configuration
-from affirmatrix import gates, proof, satisfaction
+from affirmatrix import drift, gates, graph, proof, satisfaction
 from affirmatrix.graph import Graph
+from affirmatrix.records import EdgeRecord, NodeRecord, RecordSource
 
-from . import python_rules
+from . import python_rules, python_states
 
 WOULD_BE_STORE = Path(__file__).resolve().parents[1] / "fixtures" / "would_be_store"
+
+
+class _Replayed:
+    """A record source that asks another one at most once for each stream."""
+
+    def __init__(self, source: RecordSource) -> None:
+        self._source = source
+
+    @cached_property
+    def _nodes(self) -> tuple[NodeRecord, ...]:
+        return tuple(self._source.nodes())
+
+    @cached_property
+    def _edges(self) -> tuple[EdgeRecord, ...]:
+        return tuple(self._source.edges())
+
+    def nodes(self) -> Iterator[NodeRecord]:
+        return iter(self._nodes)
+
+    def edges(self) -> Iterator[EdgeRecord]:
+        return iter(self._edges)
+
+
+@pytest.fixture(autouse=True)
+def _every_state_is_derived_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compare each derivation of the suspect detector with the rules in Python.
+
+    The comparison covers each derivation that a test or a command asks for in this
+    process: the nodes, the edges with their order, states and hashes, and the vanished
+    edges. If one side refuses, the other one must refuse with the same text.
+    """
+    derive = drift.derive
+
+    def compared(
+        *, recorded: RecordSource, current: RecordSource, earlier: Iterable[EdgeRecord] = ()
+    ) -> drift.Derivation:
+        inputs = {
+            "recorded": _Replayed(recorded),
+            "current": _Replayed(current),
+            "earlier": tuple(earlier),
+        }
+        try:
+            derivation = derive(**inputs)
+        except (drift.DriftError, graph.GraphError) as error:
+            with pytest.raises(type(error)) as refusal:
+                python_states.derive(**inputs)
+            assert str(refusal.value) == str(error)
+            raise
+        assert derivation == python_states.derive(**inputs), "core.lp and Python disagree"
+        return derivation
+
+    monkeypatch.setattr(drift, "derive", compared)
 
 
 @pytest.fixture(autouse=True)
