@@ -42,6 +42,46 @@ The verbs that ask the gate, generate a package, and show or verify one.
    case, then the command-line interface shall refuse :cmd:`proof check` and
    :cmd:`proof generate` with status 2, naming the acts.
 
+.. sreq:: The rules of the case judge a scope
+   :id: SEG-SREQ-510
+   :refines: SEG-SYS-016, SEG-SREQ-089, SEG-UN-105
+
+   Where the case names rules of its own, the command-line interface shall have
+   :cmd:`proof check` and :cmd:`proof generate` judge the scope with these
+   rules, and never with the rules of affirmatrix.
+
+.. sreq:: Refused rules cannot judge
+   :id: SEG-SREQ-516
+   :refines: SEG-SREQ-095, SEG-SYS-016, SEG-UN-106
+
+   If the rules of the case are refused, then the command-line interface shall
+   have :cmd:`proof check` and :cmd:`proof generate` render the reason and exit
+   with status 2, a request it could not judge.
+
+.. sreq:: A proof needs committed rules
+   :id: SEG-SREQ-518
+   :refines: SEG-SREQ-092, SEG-SYS-016, SEG-UN-024
+
+   If the rules that judge the scope are not the rules that the last commit of
+   the case names and holds, then the command-line interface shall refuse
+   :cmd:`proof generate` with status 2, naming the file of rules that is not
+   committed or that only the last commit names.
+
+.. note::
+
+   A commit holds what its identifier stands for. Git can be told to show other
+   content in its place, for example with a replacement object. Such content is not
+   committed.
+
+.. sreq:: proof check says that the rules are not committed
+   :id: SEG-SREQ-519
+   :refines: SEG-SREQ-090, SEG-SYS-016
+
+   If the rules that judge the scope are not the rules that the last commit of
+   the case names and holds, then the command-line interface shall have
+   :cmd:`proof check` name the file of rules that is not committed or that only
+   the last commit names, beside the verdict that it reports.
+
 .. sreq:: Generation defaults to the case
    :id: SEG-SREQ-093
    :refines: SEG-SREQ-092, SEG-UN-001, SEG-UN-027
@@ -103,6 +143,21 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
    The command-line interface shall have :cmd:`proof show` report the last act
    of affirmation that an evidence package names.
+
+.. sreq:: proof show reports whose rules judged the package
+   :id: SEG-SREQ-529
+   :refines: SEG-SREQ-247, SEG-UN-107
+
+   The command-line interface shall have :cmd:`proof show` report each file of
+   rules that an evidence package holds and whose rules they are, or that the
+   package does not record the rules that judged it.
+
+.. sreq:: proof show reports the design edges that are not active
+   :id: SEG-SREQ-558
+   :refines: SEG-SREQ-247, SEG-SYS-016, SEG-UN-097
+
+   The command-line interface shall have :cmd:`proof show` report each design edge
+   that an evidence package records as not active, with its state.
 
 .. sreq:: A legacy package says its digests are not recorded
    :id: SEG-SREQ-251

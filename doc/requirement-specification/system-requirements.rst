@@ -114,3 +114,10 @@ time a verdict needs it.
 
    affirmatrix shall report, for a node of the graph, whether its current
    content matches each content hash the case recorded for it.
+
+.. sys:: A case can bring its own rules
+   :id: SEG-SYS-016
+   :refines: SEG-UN-105
+
+   Where a case names rules of its own, affirmatrix shall decide with these
+   rules what is satisfied and what blocks a proof.

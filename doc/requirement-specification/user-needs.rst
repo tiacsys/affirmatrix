@@ -872,3 +872,27 @@ Refines :need:`SEG-US-042`.
 
    A user needs to see the content behind a recorded hash, read from its
    repository.
+
+Judge a case with the rules of my project
+-----------------------------------------
+
+Refines :need:`SEG-US-043`.
+
+.. un:: The rules that judge a case
+   :id: SEG-UN-105
+   :refines: SEG-US-043
+
+   A user needs to input the rules that judge a case.
+
+.. un:: The reason why rules are refused, with the place where it lies
+   :id: SEG-UN-106
+   :refines: SEG-US-043
+
+   A user needs to see the reason why rules are refused, with the place
+   where it lies.
+
+.. un:: The rules that judged a proof
+   :id: SEG-UN-107
+   :refines: SEG-US-043, SEG-US-036
+
+   A user needs to see the rules that judged a proof.

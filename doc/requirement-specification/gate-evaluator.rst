@@ -187,3 +187,31 @@ informs.
 
    The gate evaluator shall report, for every edge that its report lists, the
    same state whatever rules it evaluates.
+
+.. sreq:: The reason of a rule is the condition of its finding
+   :id: SEG-SREQ-517
+   :refines: SEG-SYS-016, SEG-SREQ-131, SEG-UN-022, SEG-UN-023
+
+   Where a case names rules of its own, the gate evaluator shall report as the
+   condition of each finding the reason that the rules give, unchanged.
+
+Some conditions of affirmatrix state a fact about the graph, and not a judgement:
+
+* A strong edge is not active.
+* The design set is empty.
+* A failing outcome is excused by a valid waiver, or it is not.
+* An outcome is incomplete evidence, was skipped, or has another revision than the
+  current one.
+
+A project can use these conditions as reasons in its own rules, and it can decide
+whether they block. But the reader of a report trusts the words, so the fact must be
+true. That the coverage of a requirement is incomplete is a judgement, and each
+project makes its own.
+
+.. sreq:: A finding that states a false fact is refused
+   :id: SEG-SREQ-554
+   :refines: SEG-SYS-016, SEG-SREQ-131, SEG-UN-106
+
+   If the rules derive a finding whose reason is a condition of affirmatrix that
+   states a fact, and the fact is not true for the item of the finding, then the
+   gate evaluator shall refuse to give a report, naming the item and the reason.

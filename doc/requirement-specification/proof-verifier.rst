@@ -18,10 +18,11 @@ repository and needs no current revision.
 
 When it rebuilds the evidence from run bundles, the verifier first checks that
 the readers the configuration names supply the design the package records
-(:need:`SEG-SREQ-244`). It then takes the design edges of the package as
-affirmed. A package exists only for a scope that the gate found ready, so every
-design edge was affirmed when the package was sealed. The check of the
-affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
+(:need:`SEG-SREQ-244`). It then takes the state of each design edge from the
+package (:need:`SEG-SREQ-526`). A package of an earlier version records no
+states. Its design edges count as active, because the rules of affirmatrix
+accepted no other state. The check of the affirmations (:need:`SEG-SREQ-241`)
+checks the affirmations separately, against the case.
 
 .. sreq:: The verifier reports each check it makes
    :id: SEG-SREQ-236
@@ -71,6 +72,23 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
    strong edge of an evidence package's design set, whether the case holds a
    review event that binds the edge's endpoints to the node hashes the
    package records for them.
+
+.. sreq:: An edge that a project accepts without an affirmation is named
+   :id: SEG-SREQ-530
+   :refines: SEG-SREQ-241, SEG-SYS-016
+
+   Where the rules of a case judged an evidence package and the package records a
+   design edge as not active, the proof verifier shall name this edge and its
+   state, and shall not fail the package because of this state or because a case
+   that it is given holds no review event for the edge.
+
+.. sreq:: The rules of affirmatrix accept only active design edges
+   :id: SEG-SREQ-556
+   :refines: SEG-SREQ-236, SEG-UN-092
+
+   If the rules of affirmatrix judged an evidence package and the package records
+   a design edge as not active, then the proof verifier shall report the check for
+   an unblocked scope as failed, naming the edge and its state.
 
 .. sreq:: The case still holds the last act the package names
    :id: SEG-SREQ-474
@@ -185,3 +203,72 @@ affirmations (:need:`SEG-SREQ-241`) checks that separately, against the case.
 
    The proof verifier shall report whether the coverage report of an
    evidence package holds any finding that blocks.
+
+The rules of a package
+----------------------
+
+The verifier judges the rebuilt evidence with the rules that the package holds,
+and not with the rules of the case or of its own version. It does not trust these
+rules: they pass the same checks as the rules of a case. A package of an earlier
+version holds no rules. The rules of affirmatrix judged it, and the verifier
+judges it with them.
+
+.. sreq:: The rebuilt evidence is judged with the rules of the package
+   :id: SEG-SREQ-524
+   :refines: SEG-SREQ-245, SEG-SYS-016, SEG-UN-107
+
+   Where an evidence package holds the rules that judged it, the proof verifier
+   shall judge the evidence that it rebuilds with these rules.
+
+.. sreq:: A package that lacks its rules cannot be read
+   :id: SEG-SREQ-531
+   :refines: SEG-SREQ-236, SEG-UN-107
+
+   If an evidence package names a file of rules that is not one of the files of
+   rules in the package itself, or names the rules for the states of the edges as
+   rules of the case, then the proof verifier shall refuse to read the package,
+   naming the file.
+
+.. sreq:: Refused rules leave the evidence unjudged
+   :id: SEG-SREQ-525
+   :refines: SEG-SREQ-236, SEG-UN-106
+
+   If the satisfaction evaluator refuses the rules that an evidence package
+   holds, then the proof verifier shall report that the evidence cannot be
+   judged, naming the reason.
+
+.. sreq:: Each design edge has one recorded state
+   :id: SEG-SREQ-557
+   :refines: SEG-SREQ-236, SEG-UN-092
+
+   Where an evidence package holds the rules that judged it, the proof verifier
+   shall report whether the package records exactly one state for each edge of its
+   design set and no state for any other edge.
+
+.. sreq:: The states of the design edges come from the package
+   :id: SEG-SREQ-526
+   :refines: SEG-SREQ-245
+
+   Where an evidence package records the states of its design edges, the proof
+   verifier shall judge the evidence that it rebuilds with these states.
+
+.. sreq:: The rules of the package count for its snapshot identifier
+   :id: SEG-SREQ-527
+   :refines: SEG-SREQ-246
+
+   Where an evidence package holds the rules that judged it, the proof verifier
+   shall include these rules when it mints the snapshot identifier for the
+   comparison.
+
+.. sreq:: The verifier says whose rules a package holds
+   :id: SEG-SREQ-528
+   :refines: SEG-SREQ-236, SEG-UN-107
+
+   The proof verifier shall state, for each file of rules in an evidence
+   package, whether it equals the rules of the running affirmatrix, the rules
+   of the case that the verifier is given, or neither.
+
+.. note::
+
+   This statement is information. It fails no check: another version of
+   affirmatrix can have other rules, and an assessor can lack the case.

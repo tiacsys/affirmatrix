@@ -10,8 +10,9 @@ input a kind of record comes from, and where in that input. The **local
 layer**, ``affirmatrix.local.yaml``, holds the location of each input on one
 machine, and nothing else. The case does not record it.
 
-Nothing that the loader carries reaches a hash. It changes what the tool
-reads, never what the tool proves. The loader opens no input.
+Nothing that the loader carries reaches a content hash, a node hash, an edge
+hash or a design root. It changes what the tool reads. The rules that judge the
+case are the one exception: they change the verdict. The loader opens no input.
 
 .. sreq:: Configuration supplies the decisions of the project and the input locations
    :id: SEG-SREQ-117
@@ -381,6 +382,31 @@ holds the text. The Doxygen path prefix and the path root are text.
    content extractor puts in front of each path of that output, after
    any path prefix is removed.
 
+The rules that judge the case
+-----------------------------
+
+Without the key ``verdict-rules``, the rules of affirmatrix judge the case. With
+it, the project brings its own rules as a file in the case. The key belongs to
+the project layer, because all who judge the case need the same rules. The local
+layer gives locations of inputs and nothing else, so it cannot name rules
+(:need:`SEG-SREQ-407`).
+
+.. sreq:: The file of the project's rules is carried
+   :id: SEG-SREQ-508
+   :refines: SEG-SYS-016, SEG-SREQ-117, SEG-UN-105
+
+   Where the project layer names a file of rules, the configuration loader
+   shall carry this file as the rules of the case.
+
+.. sreq:: Rules that are no file inside the case are refused
+   :id: SEG-SREQ-509
+   :refines: SEG-SREQ-508, SEG-UN-106
+
+   If the project layer names as the rules of the case anything other than an
+   existing file that lies inside the case root, also after every symbolic
+   link is resolved, then the configuration loader shall refuse the
+   configuration, naming the key and the path.
+
 .. _the-names-of-the-keys:
 
 The names of the keys
@@ -389,8 +415,8 @@ The names of the keys
 The loader knows the keys below and refuses every other key. A mistyped key
 then stops the run instead of being dropped.
 
-* At the top of the project layer: ``namespace``, ``roles``, ``inputs`` and
-  ``records``.
+* At the top of the project layer: ``schema-version``, ``namespace``, ``roles``,
+  ``inputs``, ``records`` and ``verdict-rules``.
 * In an input: ``kind``, and ``built-from`` for a documentation build or
   ``tested`` for a verification run.
 * In an entry of ``records`` with the reader ``sphinx-needs``: ``input``, ``reader``,
