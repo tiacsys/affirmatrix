@@ -51,7 +51,7 @@ A requirements engineer sees at a glance what waits
     ...
     ...    :test-id: SEG-SC-020
     ...    :verifies: SEG-US-014, SEG-US-015
-    [Tags]    SEG-SC-020    SEG-US-014    SEG-US-015    target
+    [Tags]    SEG-SC-020    SEG-US-014    SEG-US-015
     Given a case in which one requirement has changed since its affirmation
     When the requirements engineer asks for the tree of the links that need an affirmation
     Then affirmatrix shows only the branches that lead to these links, and names the changed requirement

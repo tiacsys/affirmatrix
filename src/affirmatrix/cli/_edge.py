@@ -8,15 +8,18 @@ that has a last affirmation it also gives the role and the reason of that
 affirmation, and says who recorded it, as the history of the case says
 (:mod:`affirmatrix.cli._provenance`). ``edge affirm``
 records an affirmation over every affirmable member of a selection. ``edge show
---needs-affirmation`` shows those members only, grouped by their source.
+--needs-affirmation`` shows those members only, grouped by their source. ``edge show
+--tree`` prints the selection as a tree (:mod:`affirmatrix.cli._tree`).
 """
 
 from __future__ import annotations
 
 import argparse
 import dataclasses
+import functools
 import shlex
-from collections.abc import Hashable, Mapping
+import sys
+from collections.abc import Hashable, Mapping, Sequence
 from pathlib import PurePosixPath
 
 from affirmatrix import affirmation, drift, graph, taxonomy
@@ -32,9 +35,18 @@ from affirmatrix.cli import (
     _outcome,
     _provenance,
     _selector,
+    _tree,
 )
 from affirmatrix.config import Config
-from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, ReviewEvent, Withdrawal
+from affirmatrix.records import (
+    EdgeRecord,
+    EdgeReference,
+    LinkState,
+    RecordSource,
+    ReviewEvent,
+    TitleSource,
+    Withdrawal,
+)
 from affirmatrix.sources import SourceError
 
 _RE_AFFIRMATION_TAGS = {
@@ -49,6 +61,8 @@ _STATE_REASONS = {
     LinkState.BROKEN: "an endpoint is missing from the current records",
 }
 
+_NOTHING_WAITS = "no link needs an affirmation"
+
 #: The indentation of the further lines of a reason, deeper than each line about a judgement.
 _REASON_INDENT = " " * 8
 
@@ -56,15 +70,21 @@ _REASON_INDENT = " " * 8
 def add_show_arguments(parser: argparse.ArgumentParser) -> None:
     """Register ``edge show``'s own arguments.
 
-    ``--needs-affirmation`` is not a field of the selection grammar, so no
-    other verb has it.
+    ``--needs-affirmation`` and ``--tree`` are not fields of the selection
+    grammar, so no other verb has them.
     """
     _selector.add_selector_arguments(parser)
     parser.add_argument("--current", help="the producer supplying the current stream")
     parser.add_argument(
         "--needs-affirmation",
         action="store_true",
-        help="show only the selected links that edge affirm can affirm, grouped by their source",
+        help="show only the selected links that edge affirm can affirm, grouped by their source; "
+        "with --tree, also the links on the way to them",
+    )
+    parser.add_argument(
+        "--tree",
+        action="store_true",
+        help="show the selected links as a tree, with one line for each link",
     )
 
 
@@ -106,6 +126,10 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-392
     :implements: SEG-SREQ-482
     :implements: SEG-SREQ-560
+    :implements: SEG-SREQ-580
+
+    With ``--tree`` the links are printed as a tree, and none of what follows is read
+    (:func:`_print_tree`).
 
     With ``--needs-affirmation`` the selection is narrowed to its affirmable
     edges before anything is read about them.
@@ -113,9 +137,21 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     Every row whose edge has a last affirmation also carries the role, the
     reason and the provenance of that affirmation, whatever the state of the
     edge. The review events are read once, and the history of the case is
-    searched once for the whole selection. A file is read once. What the history holds, and what the
-    content repositories give, never change the exit status.
+    searched once for the whole selection. A file is read once. What the history
+    holds, and what the content repositories give, never change the exit status.
     """
+    if args.tree and (args.verbose or args.json):
+        # A refusal of both options at one time names them both.
+        other = " and ".join(
+            option
+            for option, given in (("--verbose", args.verbose), ("--json", args.json))
+            if given
+        )
+        _outcome.render_refusal(
+            f"--tree cannot be given together with {other}: the tree has one line for each link",
+            as_json=args.json,
+        )
+        return _outcome.exit_for(_outcome.INDETERMINATE)
     built, current, error_status = _build(args, config, store)
     if built is None:
         return error_status
@@ -125,10 +161,12 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     if not matched:
         _outcome.render_refusal("the selector matched no edge", as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
+    if args.tree:
+        return _print_tree(built, matched, current.stream, store, only=args.needs_affirmation)
     if args.needs_affirmation:
         matched = [edge for edge in matched if affirmation.affirmable(edge.state, edge.kind)]
         if not matched and not args.json:
-            print("no link needs an affirmation")
+            print(_NOTHING_WAITS)
             return _outcome.exit_for(_outcome.POSITIVE)
     latest = store.latest_review_events()
     withdrawn = store.withdrawn_edges()
@@ -151,6 +189,55 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         _print_groups(rows, selector, colours)
     else:
         _print_shown(rows, set(), colours)
+    return _outcome.exit_for(_outcome.POSITIVE)
+
+
+def _print_tree(
+    built: graph.Graph,
+    edges: Sequence[EdgeRecord],
+    current: RecordSource,
+    store: AffirmationStore,
+    *,
+    only: bool,
+) -> int:
+    """Print the edges as a tree. ``only`` leaves out what leads to no edge to affirm.
+
+    :implements: SEG-SREQ-389
+    :implements: SEG-SREQ-570
+
+    The history of the case and the content of the nodes are not in the tree, so they are
+    not read. The review events are read only if an edge has a changed end.
+    """
+    latest = functools.cache(store.latest_review_events)
+
+    def link(edge: EdgeRecord) -> _tree.Link:
+        changed: set[object] = set()
+        if edge.state in _comparison.OUTDATED:
+            _, event = latest().get(_edge_reference(edge), (None, None))
+            if event is not None:
+                compared = _comparison.compare(built, edge, event)
+                changed = _comparison.changed_ends(_comparison.rows(compared, verbose=False))
+        return _tree.Link(
+            source=edge.from_id,
+            target=edge.to_id,
+            kind=edge.kind,
+            state=edge.state.value,
+            changed=tuple(
+                item for end, item in (("from", edge.from_id), ("to", edge.to_id)) if end in changed
+            ),
+            waits=affirmation.affirmable(edge.state, edge.kind),
+        )
+
+    links = [link(edge) for edge in edges]
+    if only:
+        links = _tree.with_the_way(links)
+        if not links:
+            print(_NOTHING_WAITS)
+            return _outcome.exit_for(_outcome.POSITIVE)
+    title = current.title if isinstance(current, TitleSource) else lambda _: None
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    for line in _tree.text_lines(links, title, _colour.of_output(as_json=False), encoding):
+        print(line)
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
@@ -417,12 +504,7 @@ def _shown(
         }
     if edge.edge_hash is not None and edge.state is not LinkState.BROKEN:
         if latest is not None:
-            comparison = drift.compare(
-                reference,
-                current_from=built.node(edge.from_id),
-                current_to=built.node(edge.to_id),
-                event=latest,
-            )
+            comparison = _comparison.compare(built, edge, latest)
             row[_comparison.KEY] = _comparison.rows(comparison, verbose=verbose)
             if verbose:
                 row[_changes.KEY] = {

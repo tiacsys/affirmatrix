@@ -45,7 +45,7 @@ from affirmatrix.config import (
     RequirementsLocator,
     SpecificationInputs,
 )
-from affirmatrix.records import ContentSource, EdgeRecord, NodeRecord, RecordSource
+from affirmatrix.records import ContentSource, EdgeRecord, NodeRecord, RecordSource, TitleSource
 from affirmatrix.sources import SourceError, _exports, builds
 from affirmatrix.sources.content import CSourceExtractor, Placement
 from affirmatrix.sources.outcomes import TwisterOutcomeExtractor, bundle_digest
@@ -85,6 +85,15 @@ class ComposedProducer:
                 data = source.content(local_id, hash_name)
                 if data is not None:
                     return data
+        return None
+
+    def title(self, local_id: str) -> str | None:
+        """The title of a node, from the first member that has one."""
+        for source in self.sources:
+            if isinstance(source, TitleSource):
+                title = source.title(local_id)
+                if title is not None:
+                    return title
         return None
 
     def evidence_bundles(self) -> Mapping[str, str]:

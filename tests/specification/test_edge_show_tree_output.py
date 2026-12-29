@@ -18,15 +18,15 @@ from pathlib import Path
 
 import pytest
 
+import case_configuration
 from affirmatrix import case
 
 from . import extraction_support as base
 from . import heater_support as heater
 from . import terminal_support as terminal
 from . import tree_support as support
-from .tree_support import NEEDS, SHOW, TREE, not_yet, run
+from .tree_support import NEEDS, SHOW, TREE, run
 
-NO_TREE = "edge show has no option for the tree"
 FIRST_NEED = ("--below", "WH-NEED-1")
 TITLED = [
     "WH-NEED-1 The water does not boil over",
@@ -46,7 +46,7 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> Path:
     return heater.open_case(tmp_path / "workspace", monkeypatch, capsys)
 
 
-def _set_title(workspace: Path, item: str, title: str) -> None:
+def _set_title(workspace: Path, item: str, title: str | None) -> None:
     path = workspace / "generated" / "needs.json"
     build = json.loads(path.read_text(encoding="utf-8"))
     for version in build["versions"].values():
@@ -55,13 +55,12 @@ def _set_title(workspace: Path, item: str, title: str) -> None:
 
 
 @base.requires_git
-@not_yet(NO_TREE)
 def test_the_tree_has_the_titles_of_the_documentation_build(workspace, capsys) -> None:
     """Each line of the tree has the title of its item behind the identifier.
 
     The case reads a documentation build. The tree of one need of the water heater has the
     titles of the need, of its requirements, of the code and of the tests. If the build has an
-    empty title for an item, its line has only the identifier.
+    empty title for one item and none for another, their lines have only the identifiers.
 
     :verifies: SEG-SREQ-577
     :verifies: SEG-SREQ-571
@@ -70,12 +69,13 @@ def test_the_tree_has_the_titles_of_the_documentation_build(workspace, capsys) -
     assert run(capsys, *TREE, *FIRST_NEED) == (0, "\n".join(TITLED) + "\n", "")
 
     _set_title(workspace, "WH-REQ-2", "")
+    _set_title(workspace, "TC_OFF_ABOVE_LIMIT", None)
     _, text, _ = run(capsys, *TREE, *FIRST_NEED)
     assert "└── WH-REQ-2 (pending)" in text.splitlines()
+    assert "│   └── TC_OFF_ABOVE_LIMIT Verifies (pending)" in text.splitlines()
 
 
 @base.requires_git
-@not_yet(NO_TREE)
 def test_without_a_documentation_build_there_are_no_titles(workspace, tmp_path, capsys) -> None:
     """The tree has no titles and gives no message if the command reads no documentation build.
 
@@ -100,7 +100,6 @@ def test_without_a_documentation_build_there_are_no_titles(workspace, tmp_path, 
 
 
 @base.requires_git
-@not_yet(NO_TREE)
 def test_the_titles_of_an_old_build_need_the_accepted_build(workspace, capsys) -> None:
     """The tree refuses a build that is not current, as the list does, until a person accepts it.
 
@@ -123,7 +122,6 @@ def test_the_titles_of_an_old_build_need_the_accepted_build(workspace, capsys) -
 
 
 @base.requires_git
-@not_yet(NO_TREE)
 def test_a_title_cannot_disturb_the_tree(workspace, capsys) -> None:
     """The control signs and the line ends of a title are shown in escaped form.
 
@@ -135,7 +133,7 @@ def test_a_title_cannot_disturb_the_tree(workspace, capsys) -> None:
     :verifies: SEG-SREQ-578
     :test-id: SEG-TS-823
     """
-    signs = ["\x1b", "\n", "\r", "\t", "\x07", "\x85", "\u202e", "\u2066"]
+    signs = ["\x1b", "\n", "\r", "\t", "\x07", "\x85", "\u2028", "\u2029", "\u202e", "\u2066"]
     fake = "└── WH-REQ-9 (active)"
     _set_title(workspace, "WH-REQ-1", "Off" + "".join(f"<{sign}>{fake}" for sign in signs))
 
@@ -146,6 +144,54 @@ def test_a_title_cannot_disturb_the_tree(workspace, capsys) -> None:
     assert len(lines) == len(TITLED) + 1
     title = "Off" + "".join(rf"<{_escaped(sign)}>{re.escape(fake)}" for sign in signs)
     assert re.fullmatch(rf"├── WH-REQ-1 {title} \(pending\)", lines[1]), lines[1]
+
+
+@base.requires_git
+@pytest.mark.parametrize("encoding", ["utf-8", "ascii"])
+def test_an_identifier_cannot_disturb_the_tree(encoding: str, tmp_path: Path, capsys) -> None:
+    """The signs of an identifier that disturb the tree are shown in escaped form.
+
+    The identifiers of two items hold a colour code, two kinds of line ends, a sign that turns
+    the direction of the text, and a Greek letter. Their link was affirmed, and then both items
+    changed. In each place of the tree, also behind the word "changed", each of these signs is
+    a backslash and its number or its letter. The Greek letter is escaped only if the encoding
+    of the output does not have it.
+
+    :verifies: SEG-SREQ-578
+    :verifies: SEG-SREQ-572
+    :test-id: SEG-TS-833
+    """
+    signs = "<\x1b[31m><\n><\u2028><\u202e><Ω>"
+    low, high = f"LOW{signs}", f"HIGH{signs}"
+    store, case_root = tmp_path / "store", tmp_path / "case"
+    base.write(store / "content", "one.txt", "one\n")
+    base.write(
+        store,
+        "nodes/all.toml",
+        'kind = "Requirement"\n[nodes]\n'
+        + "".join(f'{json.dumps(one)} = {{ contentHash = "one.txt" }}\n' for one in (low, high)),
+    )
+    base.write(store, "edges/all.toml", f"[edges]\nRefines = [{json.dumps([low, high])}]\n")
+    case.AffirmationStore(root=case_root).initialize()
+    case_configuration.write(case_root, repositories={})
+    world = terminal.World(store, case_root)
+    act = ["--role", "Reviewer", "--reason", "Read.", "--revision", support.GIVEN]
+    assert run(capsys, "edge", "affirm", *world.place, "--kind", "Refines", *act)[0] == 0
+    base.write(store / "content", "one.txt", "two\n")
+
+    argv = (tmp_path / "home", *TREE, *world.place)
+    shown = terminal.command(*argv, terminal=False, encoding=encoding)
+
+    greek = "Ω" if encoding == "utf-8" else _escaped("Ω")
+    escaped = rf"<{_escaped(chr(27))}\[31m>" + "".join(f"<{_escaped(s)}>" for s in "\n\u2028\u202e")
+    escaped += f"<{greek}>"
+    sign = "└── " if encoding == "utf-8" else PLAIN_END
+    assert (shown.status, shown.err) == (0, "")
+    first, second, last, end = shown.out.split("\n")
+    assert re.fullmatch(f"HIGH{escaped}", first)
+    changed = rf"changed: LOW{escaped}, HIGH{escaped}"
+    assert re.fullmatch(rf"{sign}LOW{escaped} \(directlyOutdated, {changed}\)", second), second
+    assert (last, end) == ("1 link, 1 needs an affirmation", "")
 
 
 def _escaped(sign: str) -> str:
@@ -164,7 +210,6 @@ def _in_plain_signs(line: str) -> str:
 
 
 @base.requires_git
-@not_yet(NO_TREE)
 @pytest.mark.parametrize("encoding", ["ascii", "latin-1", "cp437"])
 def test_the_tree_fits_the_encoding_of_the_output(encoding: str, workspace, tmp_path) -> None:
     """The tree has only signs that the encoding of the output can show.
@@ -234,7 +279,6 @@ def _pieces(text: str) -> list[tuple[str, str]]:
     return [(piece.lstrip("├└│─ "), colour) for piece, colour in terminal.pieces(text)]
 
 
-@not_yet(NO_TREE)
 def test_the_tree_marks_the_changed_ends(coloured, tmp_path) -> None:
     """The tree shows the identifier of each changed end in the colour for a change.
 
@@ -260,7 +304,6 @@ def test_the_tree_marks_the_changed_ends(coloured, tmp_path) -> None:
     ]
 
 
-@not_yet(NO_TREE)
 def test_the_tree_dims_the_links_on_the_way(coloured, tmp_path) -> None:
     """The tree dims a link on the way, but not a broken one.
 
@@ -284,7 +327,6 @@ def test_the_tree_dims_the_links_on_the_way(coloured, tmp_path) -> None:
     assert {colour for _, colour in _pieces(whole.out)} == {"yellow"}
 
 
-@not_yet(NO_TREE)
 @pytest.mark.parametrize("options", [(), (NEEDS,)], ids=["all", "needs affirmation"])
 def test_the_text_of_the_tree_is_the_same_with_colours(options, coloured, tmp_path) -> None:
     """The tree has the same text with and without colours, and lines of any length.
@@ -312,7 +354,6 @@ def test_the_text_of_the_tree_is_the_same_with_colours(options, coloured, tmp_pa
 # --- a deep tree -----------------------------------------------------------------------------
 
 
-@not_yet(NO_TREE)
 def test_a_tree_of_five_thousand_levels_is_printed(tmp_path) -> None:
     """The tree prints 5,000 links that stand one below the other.
 

@@ -19,8 +19,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import pytest
-
 import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
@@ -41,11 +39,6 @@ WAITING = ("pending", "directlyOutdated", "doublyOutdated")
 UNICODE = ("├── ", "└── ", "│   ")
 
 Link = tuple[str, str, str]  # kind, from, to
-
-
-def not_yet(reason: str, *, raises: type[Exception] = AssertionError) -> pytest.MarkDecorator:
-    """The mark of a specification that affirmatrix does not meet yet."""
-    return pytest.mark.xfail(reason=reason, raises=raises, strict=True)
 
 
 # --- a store and a case -----------------------------------------------------------------

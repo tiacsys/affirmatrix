@@ -52,6 +52,22 @@ class _Source:
         yield from self._edges
 
 
+class _Titled(_Source):
+    def __init__(self, **titles: str) -> None:
+        super().__init__([], [])
+        self._titles = titles
+
+    def title(self, local_id: str) -> str | None:
+        return self._titles.get(local_id)
+
+
+def test_a_title_comes_from_the_first_member_that_has_one() -> None:
+    """A member without titles is passed over."""
+    composed = ComposedProducer([_Source([], []), _Titled(A="", B="b"), _Titled(A="a", C="c")])
+
+    assert [composed.title(one) for one in "ABCD"] == ["", "b", "c", None]
+
+
 def _anchors(source) -> list[ContentAnchor]:
     return [a for node in source.nodes() for a in node.content_anchors.values()]
 

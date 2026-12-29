@@ -10,6 +10,7 @@ is the vocabulary itself and the mechanics of rendering it.
 
 from __future__ import annotations
 
+import functools
 import json
 import sys
 from collections.abc import Mapping
@@ -98,6 +99,23 @@ def escaped(text: str) -> str:
     return text.translate(_ESCAPES)
 
 
+def encodable(text: str, encoding: str) -> str:
+    """The text with each sign that the encoding cannot show in escaped form."""
+    try:
+        text.encode(encoding)
+    except UnicodeEncodeError:
+        return "".join(map(functools.partial(_encodable_sign, encoding=encoding), text))
+    return text
+
+
+def _encodable_sign(sign: str, *, encoding: str) -> str:
+    try:
+        sign.encode(encoding)
+    except UnicodeEncodeError:
+        return sign.encode("ascii", "backslashreplace").decode("ascii")
+    return sign
+
+
 def hash_display(digest_hex: str, *, verbose: bool) -> str:
     """A digest truncated for display, or shown in full under ``-v``.
 
@@ -128,6 +146,7 @@ __all__ = [
     "POSITIVE",
     "anchor_display",
     "counts_display",
+    "encodable",
     "escaped",
     "exit_for",
     "hash_display",

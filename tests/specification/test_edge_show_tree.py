@@ -14,9 +14,7 @@ import random
 import pytest
 
 from . import tree_support as support
-from .tree_support import NEEDS, SHOW, TREE, not_yet, run, tree
-
-NO_TREE = "edge show has no option for the tree"
+from .tree_support import NEEDS, SHOW, TREE, run, tree
 
 #: The links of the example on the page of the requirements.
 PAGE = [
@@ -33,7 +31,6 @@ def _refines(*pairs: str) -> list[support.Link]:
     return [("Refines", *pair.split(">")) for pair in pairs]
 
 
-@not_yet(NO_TREE)
 def test_the_tree_shows_where_the_links_are(tmp_path, capsys) -> None:
     """edge show prints the links as a tree, one line for each link.
 
@@ -87,7 +84,6 @@ def _any_graph(seed: int) -> tuple[random.Random, dict]:
     }
 
 
-@not_yet(NO_TREE)
 @pytest.mark.parametrize("seed", range(12))
 def test_each_link_of_any_graph_has_its_line(seed: int, tmp_path, capsys) -> None:
     """The tree of any graph has one line for each selected link, in the right place.
@@ -133,7 +129,6 @@ def test_each_link_of_any_graph_has_its_line(seed: int, tmp_path, capsys) -> Non
     assert drawings >= 4
 
 
-@not_yet(NO_TREE)
 def test_the_order_of_the_input_does_not_count(tmp_path, capsys) -> None:
     """The tree is the same for every order of the items and the links in the input.
 
@@ -157,7 +152,6 @@ def test_the_order_of_the_input_does_not_count(tmp_path, capsys) -> None:
         assert tree(world, capsys) == first
 
 
-@not_yet(NO_TREE)
 def test_the_way_to_the_waiting_links_is_shown(tmp_path, capsys) -> None:
     """With only the links that need an affirmation, the tree also shows the way to them.
 
@@ -183,7 +177,6 @@ def test_the_way_to_the_waiting_links_is_shown(tmp_path, capsys) -> None:
     ]
 
 
-@not_yet(NO_TREE)
 def test_a_selection_cuts_the_way(tmp_path, capsys) -> None:
     """A link on the way is shown only if it is selected.
 
@@ -205,7 +198,6 @@ def test_a_selection_cuts_the_way(tmp_path, capsys) -> None:
     ]
 
 
-@not_yet(NO_TREE)
 def test_without_a_waiting_link_there_is_no_tree(tmp_path, capsys) -> None:
     """If no link needs an affirmation, edge show says so in place of the tree.
 
@@ -226,7 +218,6 @@ def test_without_a_waiting_link_there_is_no_tree(tmp_path, capsys) -> None:
     assert tree(new, capsys, NEEDS) == tree(new, capsys)
 
 
-@not_yet(NO_TREE)
 def test_an_empty_selection_is_refused_as_in_the_list(tmp_path, capsys) -> None:
     """A selection that matches no link is refused with and without the tree.
 
@@ -245,7 +236,6 @@ def test_an_empty_selection_is_refused_as_in_the_list(tmp_path, capsys) -> None:
         assert answer[0] == 2
 
 
-@not_yet(NO_TREE)
 def test_a_cycle_hides_no_link(tmp_path, capsys) -> None:
     """The links of a cycle stand under a root line of their own.
 
@@ -284,7 +274,6 @@ def test_a_cycle_hides_no_link(tmp_path, capsys) -> None:
     ]
 
 
-@not_yet(NO_TREE)
 def test_two_links_between_the_same_items_have_two_lines(tmp_path, capsys) -> None:
     """Links of several kinds between the same two items each have a line.
 
@@ -309,7 +298,6 @@ def test_two_links_between_the_same_items_have_two_lines(tmp_path, capsys) -> No
     ]
 
 
-@not_yet(NO_TREE)
 def test_missing_items_and_withdrawn_links_are_in_the_tree(tmp_path, capsys) -> None:
     """The tree shows a link with a missing end as broken, and a withdrawn link as pending.
 
@@ -343,7 +331,6 @@ def test_missing_items_and_withdrawn_links_are_in_the_tree(tmp_path, capsys) -> 
     ]
 
 
-@not_yet(NO_TREE)
 def test_evidence_links_are_in_the_tree_only_if_selected(tmp_path, capsys) -> None:
     """The tree has the evidence links that the selection has, and they need no affirmation.
 
@@ -377,7 +364,6 @@ def test_evidence_links_are_in_the_tree_only_if_selected(tmp_path, capsys) -> No
     ]
 
 
-@not_yet(NO_TREE)
 @pytest.mark.parametrize(("number", "waiting"), [(1, 0), (1, 1), (2, 0), (2, 1), (2, 2)])
 def test_the_last_line_counts_the_links(number: int, waiting: int, tmp_path, capsys) -> None:
     """The last line counts the links of the tree and the links that need an affirmation.
@@ -401,7 +387,6 @@ def test_the_last_line_counts_the_links(number: int, waiting: int, tmp_path, cap
     assert tree(world, capsys).splitlines()[-1] == f"{count}, {need}"
 
 
-@not_yet(NO_TREE)
 @pytest.mark.parametrize(
     ("options", "named"),
     [
@@ -434,7 +419,6 @@ def test_the_tree_has_no_verbose_and_no_machine_readable_form(
     assert "SEG-T1" not in text
 
 
-@not_yet(NO_TREE)
 def test_many_ways_to_an_item_give_one_branch(tmp_path, capsys) -> None:
     """The tree of items with many ways to the top stays small.
 

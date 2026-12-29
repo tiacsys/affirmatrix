@@ -19,9 +19,6 @@ from affirmatrix.config import Config
 from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, NodeRecord, RecordSource
 from affirmatrix.sources import SourceError
 
-#: The states of an edge with an end that changed since the last affirmation.
-_WITH_A_CHANGED_END = frozenset({LinkState.DIRECTLY_OUTDATED, LinkState.DOUBLY_OUTDATED})
-
 _SUSPECT_OR_BROKEN = frozenset(
     {
         LinkState.DIRECTLY_OUTDATED,
@@ -150,7 +147,7 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
             built,
             edge,
             latest_events,
-            compared=args.verbose or (colours.on and edge.state in _WITH_A_CHANGED_END),
+            compared=args.verbose or (colours.on and edge.state in _comparison.OUTDATED),
             verbose=args.verbose,
         )
         for edge in strong_edges
@@ -241,12 +238,7 @@ def _status_row(built, edge, latest_events, *, compared: bool, verbose: bool) ->
         reference = EdgeReference(kind=edge.kind, from_id=edge.from_id, to_id=edge.to_id)
         _, latest = latest_events().get(reference, (None, None))
         if latest is not None:
-            comparison = drift.compare(
-                reference,
-                current_from=built.node(edge.from_id),
-                current_to=built.node(edge.to_id),
-                event=latest,
-            )
+            comparison = _comparison.compare(built, edge, latest)
             row[_comparison.KEY] = _comparison.rows(comparison, verbose=verbose)
     return row
 
