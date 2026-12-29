@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,9 +21,17 @@ pytestmark = [
 ]
 
 
-def test_every_command_of_the_tutorials_prints_what_the_page_shows(tmp_path: Path) -> None:
+@pytest.fixture
+def home(tmp_path: Path) -> Path:
+    """The directory of the reader, one below that of the test: ``../`` is still inside."""
+    path = tmp_path / "home"
+    path.mkdir()
+    return path
+
+
+def test_every_command_of_the_tutorials_prints_what_the_page_shows(home: Path) -> None:
     """All pages run as one story, from the empty directory to the verified proof."""
-    reader = tutorials.Reader(tmp_path)
+    reader = tutorials.Reader(home)
     wrong = []
     count = 0
     for page in (*tutorials.STORY, *tutorials.AFTERWARDS):
@@ -41,3 +50,32 @@ def test_every_command_of_the_tutorials_prints_what_the_page_shows(tmp_path: Pat
 def test_the_story_has_every_page_of_the_tutorials() -> None:
     pages = {path.stem for path in tutorials.PAGES.glob("*.rst")} - {"index"}
     assert pages == set(tutorials.STORY)
+
+
+@pytest.mark.parametrize("command", [': > "$POSITION"; exit 0', "cd .."])
+def test_a_reader_outside_of_the_directory_stops(home: Path, command: str) -> None:
+    """The next command could change a real case, so there is no next command."""
+    if command.startswith(":"):
+        command = f"trap '{command}' EXIT"
+    reader = tutorials.Reader(home)
+    with pytest.raises(RuntimeError, match="the reader is not in"):
+        reader.run(tutorials.Step("page", 1, command, ()))
+    assert reader.directory == home
+
+
+def test_a_command_finds_no_repository_around_the_directory(home: Path) -> None:
+    """A git command in the wrong place fails, and does not change the repository around it."""
+    subprocess.run(["git", "init", "-q", str(home.parent)], check=True)
+    reader = tutorials.Reader(home)
+
+    printed = reader.run(tutorials.Step("page", 1, "git rev-parse --git-dir", ()))
+
+    assert reader.status != 0
+    assert "not a git repository" in printed[0]
+
+
+def test_the_reader_has_a_copy_of_the_files_and_not_the_repository(home: Path) -> None:
+    tutorials.Reader(home)
+
+    assert not [path for path in home.rglob("*") if path.is_symlink()]
+    assert [path.name for path in (home / "affirmatrix").iterdir()] == ["examples"]
