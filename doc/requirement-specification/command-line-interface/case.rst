@@ -40,6 +40,28 @@ other migration step, and its verdicts do not depend on them.
    When :cmd:`case init` creates a project layer, the command-line interface
    shall write the schema version that the configuration loader reads into it.
 
+.. sreq:: case init gives a new case its own rules
+   :id: SEG-SREQ-584
+   :refines: SEG-SREQ-070, SEG-SYS-016, SEG-UN-105
+
+   When :cmd:`case init` creates a project layer, the command-line interface
+   shall write a copy of the starter rules into the case, unless the case
+   holds the file, and name this file in the project layer as the rules of the
+   case.
+
+.. sreq:: case init offers rules to a case that names none
+   :id: SEG-SREQ-585
+   :refines: SEG-SREQ-070, SEG-SYS-016, SEG-UN-105
+
+   If :cmd:`case init` is given a case whose project layer names no rules, then
+   the command-line interface shall write a copy of the starter rules into the
+   case, unless the case holds the file, and show the entry of the project
+   layer that names this file.
+
+.. note::
+
+   From then on, the file belongs to the project. No command changes it.
+
 .. sreq:: case init never changes the namespace of a case
    :id: SEG-SREQ-414
    :refines: SEG-SREQ-070

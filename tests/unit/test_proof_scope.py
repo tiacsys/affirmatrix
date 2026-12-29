@@ -22,7 +22,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from affirmatrix import gates, graph, proof, records
+from affirmatrix import gates, graph, proof, records, satisfaction
 from affirmatrix.records import LinkState, TestResult
 
 #: A fixed instant for every scope collected in this file — determinism tests
@@ -301,10 +301,16 @@ def test_the_gate_discards_an_outcome_whose_witnesses_edge_fell_outside_the_scop
     scope = proof.collect_scope(built, {"req"}, snapshot_timestamp=TIMESTAMP)
 
     report_over_scope = gates.package_gate(
-        scope.subgraph, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        scope.subgraph,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     report_over_whole_graph = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert "run/spec" in report_over_scope.discarded_outcomes
@@ -338,10 +344,16 @@ def test_package_gate_over_the_collected_subgraph_matches_an_independent_restric
 
     independently_restricted = built.restricted_to(scope.member_ids)
     report_from_scope = gates.package_gate(
-        scope.subgraph, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        scope.subgraph,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     report_from_independent_cut = gates.package_gate(
-        independently_restricted, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        independently_restricted,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report_from_scope.diagnostics == report_from_independent_cut.diagnostics

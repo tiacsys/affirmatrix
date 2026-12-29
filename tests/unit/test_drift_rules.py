@@ -182,10 +182,14 @@ def test_an_identifier_that_the_engine_cannot_read_has_a_state_too(name: str) ->
 # ── One list of strong kinds ────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("rules_of", [drift, satisfaction], ids=["core.lp", "verdict.lp"])
-def test_the_rules_name_the_strong_kinds_of_the_taxonomy(rules_of) -> None:
+@pytest.mark.parametrize(
+    "text",
+    [drift.core_rules().decode("utf-8"), satisfaction.starter_rules().text],
+    ids=["core.lp", "verdict.lp"],
+)
+def test_the_rules_name_the_strong_kinds_of_the_taxonomy(text: str) -> None:
     """A reader sees the list in each file, so this test keeps the lists equal."""
-    strong = _rules.derive(rules_of._package_rules(), [], ("strong",))["strong"]
+    strong = _rules.derive(text, [], ("strong",))["strong"]
     assert strong == {(kind,) for kind in taxonomy.propagating_edge_kinds()}
 
 
@@ -227,9 +231,9 @@ def test_rules_of_the_gate_that_speak_about_states_change_no_state() -> None:
     built = graph.build(drift.derive(recorded=recorded, current=current))
     before = {(edge.from_id, edge.state) for edge in built.edges}
     rules = """
+        satisfied(Item) :- node(Item, "Requirement").
         state(F, T, X, "active") :- link(F, T, X, _).
-        link(F, T, X, "active") :- link(F, T, X, _).
-        blocks(link(F, T, X), "strong edge not active") :- link(F, T, X, "active").
+        blocks(link(F, T, X), "strong edge not active") :- state(F, T, X, "active").
     """
     report = gates.package_gate(
         built, evaluation_date=TODAY, current_revision=REVISION, rules=rules

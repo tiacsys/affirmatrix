@@ -19,6 +19,7 @@ import pytest
 
 import affirmed_edges
 from affirmatrix.cli import main
+from specification.heater_support import name_the_rules
 
 _EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "water-heater"
 _SCOPE = ["--scope", "WH-NEED-1", "--scope", "WH-NEED-2"]
@@ -71,7 +72,7 @@ def _start(scripts, capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     workspace, _ = scripts
     workspace.set_up(tmp_path, "1-start")
     monkeypatch.chdir(tmp_path)
-    _run(capsys, "case", "init")
+    name_the_rules(tmp_path / "case")
     _run(capsys, "case", "sync")
     assert len(_to_affirm(capsys)) == 9
     _affirm_all(capsys)

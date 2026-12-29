@@ -1,6 +1,7 @@
 """The commands of the tutorials, run in order, and their output against the pages.
 
 A ``console`` block of a tutorial holds commands, each after ``$``, and what they print.
+Lines after a command that start with ``>`` are its input, as the shell shows them.
 The pages tell one story, so the commands of all pages run one after the other, in one
 directory. What differs from machine to machine stands on the page as a placeholder:
 
@@ -31,6 +32,8 @@ STORY = (
     "seal-and-prove",
     "verify-a-proof",
 )
+#: Pages outside the tutorials whose commands continue the story after its last page.
+AFTERWARDS = ("../howto/bring-your-own-rules",)
 _BLOCK = ".. code-block:: console"
 _PLACEHOLDER = re.compile(r"<(snapshot|commit|date|your name|your e-mail)>|…")
 
@@ -73,7 +76,9 @@ def _commands(page: str, block: list[tuple[int, str]]) -> Iterator[Step]:
         last = start
         while block[last][1].endswith("\\"):
             last += 1
-        command = "\n".join(text for _, text in block[start : last + 1]).removeprefix("$ ")
+        while last + 1 < end and block[last + 1][1].startswith(">"):
+            last += 1
+        command = "\n".join(re.sub(r"^[$>] ?", "", text) for _, text in block[start : last + 1])
         output = [text.rstrip() for _, text in block[last + 1 : end]]
         while output and not output[-1]:
             output.pop()

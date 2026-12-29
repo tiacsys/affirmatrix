@@ -199,6 +199,11 @@ def proof_document(root: Path, snapshot_id: str, document_name: str) -> Path:
     return resolved_under(root, PROOFS_DIRECTORY, snapshot_id, f"{document_name}{DOCUMENT_SUFFIX}")
 
 
+def proof_file(root: Path, snapshot_id: str, file_name: str) -> Path:
+    """One file of the evidence package that is no document, such as a file of rules."""
+    return resolved_under(root, PROOFS_DIRECTORY, snapshot_id, file_name)
+
+
 def schema_directory(root: Path) -> Path:
     """The case's own copy of the schemas — the copy an auditor verifies with."""
     return resolved_under(root, SCHEMA_DIRECTORY)

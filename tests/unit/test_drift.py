@@ -490,13 +490,17 @@ def test_satisfaction_over_the_derived_graph_sees_the_suspicion() -> None:
         recorded=Source((sreq, spec, run, impl_v1), recorded_edges),
         current=Source((sreq, spec, run, impl_v1), current_edges),
     )
-    assert satisfaction.evaluate(graph.build(covered)).is_satisfied("SREQ-1")
+    assert satisfaction.evaluate(
+        graph.build(covered), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
     drifted = drift.derive(
         recorded=Source((sreq, spec, run, impl_v1), recorded_edges),
         current=Source((sreq, spec, run, impl_v2), current_edges),
     )
-    assert not satisfaction.evaluate(graph.build(drifted)).is_satisfied("SREQ-1")
+    assert not satisfaction.evaluate(
+        graph.build(drifted), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
 
 def test_each_input_stream_is_asked_for_at_most_once() -> None:

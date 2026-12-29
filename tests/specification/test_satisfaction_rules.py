@@ -3,7 +3,7 @@
 Each function below realizes one test specification (``SEG-TS-nnn``) and
 demonstrates the software requirement named in its ``:verifies:`` marker. The
 tests build small graphs in memory from literal records. They ask the
-satisfaction evaluator for its verdict, with the rules of affirmatrix or with
+satisfaction evaluator for its verdict, with the starter rules or with
 rules of their own, and they compare the verdict with an answer written here.
 
 The tests use no name of the inputs of the rules, because these names can still
@@ -35,10 +35,12 @@ from affirmatrix.records import LinkState, TestResult
 AFFIRMED = hashlib.sha256(b"an edge hash, not recomputed here").digest()
 LEVELS = 5_000
 
-#: Rules in two steps, so that ``satisfied`` is a result and not only a given fact.
+#: Rules in two steps, so that ``satisfied`` is a result and not only a given fact. Rules need
+#: a rule for ``blocks`` too. This one never gives a finding.
 ONLY_THE_UNCOVERED_LEAF = """
 chosen("SREQ-UNCOVERED").
 satisfied(Item) :- chosen(Item).
+blocks(Item, "nobody chose this requirement") :- satisfied(Item), not chosen(Item).
 """
 
 #: Says which package it imported, and the verdict of this package on the mixed graph.
@@ -47,7 +49,7 @@ import json
 import affirmatrix
 from affirmatrix import satisfaction
 from specification.test_satisfaction_rules import _mixed_graph
-verdict = satisfaction.evaluate(_mixed_graph())
+verdict = satisfaction.evaluate(_mixed_graph(), satisfaction.starter_rules())
 print(json.dumps([affirmatrix.__file__, dict(verdict.satisfaction)]))
 """
 
@@ -167,12 +169,11 @@ def test_the_file_of_the_package_holds_the_rules_that_decide_satisfaction(tmp_pa
     and one unsatisfied child, and a leaf without evidence. The test evaluates
     this graph three times:
 
-    - With the installed package, and without the argument for the rules.
-    - With the installed package, and with the text of its file
-      ``satisfaction/verdict.lp`` as the argument for the rules.
-    - With a copy of the package, and without the argument for the rules. In
-      the copy, other rules replace the content of ``verdict.lp``. These rules
-      derive ``satisfied`` only for the leaf without evidence.
+    - With the starter rules of the installed package.
+    - With the text of its file ``satisfaction/verdict.lp``.
+    - With the starter rules of a copy of the package. In the copy, other rules
+      replace the content of ``verdict.lp``. These rules derive ``satisfied``
+      only for the leaf without evidence.
 
     The first two verdicts report the first parent and its child as satisfied,
     and all other requirements as not satisfied. The verdict of the copy
@@ -191,7 +192,7 @@ def test_the_file_of_the_package_holds_the_rules_that_decide_satisfaction(tmp_pa
         "SREQ-UNCOVERED": False,
     }
 
-    assert satisfaction.evaluate(built).satisfaction == expected
+    assert satisfaction.evaluate(built, rules=satisfaction.starter_rules()).satisfaction == expected
     assert satisfaction.evaluate(built, rules=rules).satisfaction == expected
     assert _verdict_of_a_copy(tmp_path, ONLY_THE_UNCOVERED_LEAF) == {
         name: name == "SREQ-UNCOVERED" for name in expected
@@ -201,7 +202,7 @@ def test_the_file_of_the_package_holds_the_rules_that_decide_satisfaction(tmp_pa
 def test_only_the_requirement_that_the_rules_derive_is_satisfied() -> None:
     """Exactly the requirement for which the rules derive satisfied is satisfied.
 
-    A graph has five requirements. The rules of affirmatrix satisfy two of
+    A graph has five requirements. The starter rules satisfy two of
     them, and they do not satisfy a leaf without evidence. The test evaluates
     the graph with rules of its own, which derive the entry point ``satisfied``
     for this leaf only. The verdict reports this leaf as satisfied. It reports
@@ -238,7 +239,9 @@ def test_every_requirement_in_a_chain_of_5000_levels_gets_the_correct_answer(
     :verifies: SEG-SREQ-500
     :test-id: SEG-TS-652
     """
-    verdict = satisfaction.evaluate(_chain("SREQ-LOWEST", covered=covered))
+    verdict = satisfaction.evaluate(
+        _chain("SREQ-LOWEST", covered=covered), rules=satisfaction.starter_rules()
+    )
 
     assert len(verdict.satisfaction) == LEVELS
     assert set(verdict.satisfaction.values()) == {covered}
@@ -260,12 +263,16 @@ def test_a_refiner_that_is_absent_or_no_requirement_is_an_unsatisfied_child(refi
     nodes, edges = _covered_leaf("SREQ-PASSED")
     nodes.append(_requirement("SYS-1"))
     edges.append(_edge("Refines", "SREQ-PASSED", "SYS-1"))
-    before = satisfaction.evaluate(graph.build(_Source(nodes, edges)))
+    before = satisfaction.evaluate(
+        graph.build(_Source(nodes, edges)), rules=satisfaction.starter_rules()
+    )
 
     if refiner == "no-requirement":
         nodes.append(_node(refiner, "Implementation", ("apiHash", "bodyHash")))
     edges.append(_edge("Refines", refiner, "SYS-1"))
-    after = satisfaction.evaluate(graph.build(_Source(nodes, edges)))
+    after = satisfaction.evaluate(
+        graph.build(_Source(nodes, edges)), rules=satisfaction.starter_rules()
+    )
 
     assert before.satisfaction == {"SYS-1": True, "SREQ-PASSED": True}
     assert after.satisfaction == {"SYS-1": False, "SREQ-PASSED": True}

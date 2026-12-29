@@ -4,7 +4,7 @@ The evidence package
 The proof scope's page describes a value that is never written down; the
 package gate's page describes a function that judges it. This page is where
 the two meet a filesystem: :func:`affirmatrix.proof.assemble` turns a judged
-scope into the four documents an evidence package is made of, and
+scope into the four documents of an evidence package, with the rules that decided, and
 :func:`affirmatrix.proof.persist` writes them into a case, sealed under the
 scope's own snapshot directory.
 
@@ -171,16 +171,38 @@ The single ``revision`` is the one source revision a single-repository
 layout has (ADR-0002), where a multi-repository layout would anchor one
 per repository.
 
+The rules in the package
+------------------------
+
+A package holds the rules that decided, as the files ``core.lp`` and ``verdict.lp`` with
+their exact bytes. The field ``rules`` of the evidence manifest names each file and claims
+its source: ``affirmatrix`` for ``core.lp``, and ``case`` for ``verdict.lp``. A person can read what was decided, and by which
+rules, without the case and without this version of affirmatrix.
+
+The field ``designEdgeStates`` of the manifest records the state of each design edge. The
+starter rules block each edge that is not active. The rules of a project can accept
+one, and the verifier needs its state to judge again.
+
+The design root does not cover the rules. It says what the design is, not how it was
+judged. The snapshot identifier covers the rules (:doc:`proof-scope`).
+
+A link to an absent item
+------------------------
+
+With the starter rules, a strong link with an absent end blocks. The rules of a project
+can accept it. ``assemble`` still makes no package: after the judgement, it raises
+:class:`~affirmatrix.proof.ScopeError` and names the link (:need:`SEG-SREQ-533`). There is
+no content to record for the absent item, so nobody could check the package.
+
 Persisting a package
 ------------------------
 
-``persist`` writes the four documents through
-:meth:`affirmatrix.case.AffirmationStore.write_proof_document`, one call
-per document, under ``proofs/{snapshot_id}/`` — the layout
-``case/_layout.py`` already named before this pass had documents to put
-there. Each write validates against the case's own schemas exactly as every
-other write does; the four schemas are seeded into a fresh case alongside
-the record schemas already there. Generation changes nothing about the
+``persist`` writes the four documents and the two files of rules through
+:meth:`affirmatrix.case.AffirmationStore.write_package`, under
+``proofs/{snapshot_id}/``. It validates all documents against the case's own schemas
+before it writes the first file. So a case with an old schema copy refuses the whole
+package, and the message names :cmd:`case refresh`. The four schemas are seeded into a
+fresh case alongside the record schemas already there. Generation changes nothing about the
 graph it read or the store's node, edge and review-event streams — every
 document lands under its own snapshot directory and nowhere else.
 

@@ -15,11 +15,13 @@ from typing import Any
 
 import yaml
 
-from affirmatrix import config
+from affirmatrix import config, satisfaction
 
 PROJECT = "affirmatrix.yaml"
 LOCAL = "affirmatrix.local.yaml"
 NAMESPACE = "https://affirmatrix.dev/case"
+#: Where the case of a test has its rules, as after ``case init``.
+RULES = "rules/verdict.lp"
 
 #: The kind of record that each block of a test describes.
 KINDS = {
@@ -76,6 +78,7 @@ def write(
     tested: str | None = None,
     roles: Iterable[str] | None = None,
     namespace: str = NAMESPACE,
+    rules: bool = True,
 ) -> Path:
     """Write both layers into ``case`` and return the path of the project layer.
 
@@ -84,7 +87,7 @@ def write(
     repository that its documentation build was built from. The build is named
     ``<block>-docs``. ``runs`` maps the name of a run to its location, and
     ``tested`` names the repository of every run. A location of ``None`` is left
-    out of the local layer.
+    out of the local layer. The case gets the starter rules, unless ``rules`` is false.
     """
     inputs: dict[str, Any] = {name: {"kind": "repository"} for name in repositories or {}}
     locations: dict[str, Path | str | None] = dict(repositories or {})
@@ -111,6 +114,10 @@ def write(
     if roles is not None:
         project["roles"] = list(roles)
     case.mkdir(parents=True, exist_ok=True)
+    if rules:
+        project["verdict-rules"] = RULES
+        (case / RULES).parent.mkdir(exist_ok=True)
+        (case / RULES).write_bytes(satisfaction.starter_rules().content)
     _dump(case / PROJECT, project)
     _dump(case / LOCAL, {name: str(path) for name, path in locations.items() if path is not None})
     if runs:

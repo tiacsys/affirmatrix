@@ -82,7 +82,14 @@ from affirmatrix.proof._stored import (
     read_package,
     summarize,
 )
-from affirmatrix.proof._verify import CHECK_NAMES, Check, CheckStatus, Verification, verify
+from affirmatrix.proof._verify import (
+    CHECK_NAMES,
+    Check,
+    CheckStatus,
+    RulesStatement,
+    Verification,
+    verify,
+)
 
 __all__ = [
     "CHECK_NAMES",
@@ -95,6 +102,7 @@ __all__ = [
     "GenerationRefused",
     "Package",
     "RequirementEntry",
+    "RulesStatement",
     "Scope",
     "ScopeError",
     "StoredPackage",

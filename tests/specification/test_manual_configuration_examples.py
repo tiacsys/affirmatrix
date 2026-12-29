@@ -80,9 +80,9 @@ def test_every_configuration_example_of_the_pages_loads(
 
     A page of the manual or of the requirement specification shows a
     configuration in a YAML code block. The block is written to the project layer of
-    a case, as it stands, and the loader reads the case. A block whose caption names
-    the local layer is written to that file, beside a project layer that declares
-    the inputs it locates. Loading raises no configuration error,
+    a case that holds a file of rules, as it stands, and the loader reads the case. A
+    block whose caption names the local layer is written to that file, beside a project
+    layer that declares the inputs it locates. Loading raises no configuration error,
     so that no example holds a key that the loader refuses. This is tried for each
     YAML block of each page, one at a time.
 
@@ -101,4 +101,6 @@ def test_every_configuration_example_of_the_pages_loads(
     for layer, content in layers.items():
         (tmp_path / layer).write_text(content, encoding="utf-8")
 
+    (tmp_path / "rules").mkdir()
+    (tmp_path / "rules" / "verdict.lp").touch()
     config.load(tmp_path)

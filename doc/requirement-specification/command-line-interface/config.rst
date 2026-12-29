@@ -12,6 +12,13 @@ The verbs that act on the configuration of a case. Neither reads an input.
    the repository behind it and its location or the absence of one, and
    the inputs that each kind of record comes from.
 
+.. sreq:: config show names the rules of the case
+   :id: SEG-SREQ-532
+   :refines: SEG-SREQ-423, SEG-SYS-016, SEG-UN-107
+
+   The command-line interface shall have :cmd:`config show` report the file of
+   rules that the case names, or that the case names none.
+
 .. sreq:: config locate opens the local layer
    :id: SEG-SREQ-416
    :refines: SEG-SYS-010, SEG-UN-088, SEG-UN-089

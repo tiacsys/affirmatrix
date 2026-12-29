@@ -21,7 +21,7 @@ aid. It adds no refinement level and changes no requirement.
   (SHACL) can cover this layer later.
 * **Verdict** judges satisfaction, suspect edges and the gate. The rules
   are Datalog programs: one for the states of the edges, and one for
-  satisfaction and the gate.
+  satisfaction and the gate. A project can replace the second one.
 * **Proof** packages the evidence for a scope and recomputes it.
 * **Configuration and model** holds what the user declares: the
   configuration and the taxonomy. When a language describes the model, the

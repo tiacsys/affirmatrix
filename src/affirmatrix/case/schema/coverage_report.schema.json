@@ -128,7 +128,7 @@
           "condition": {
             "type": "string",
             "minLength": 1,
-            "description": "One member of the gate's closed condition vocabulary (SEG-SREQ-064)."
+            "description": "The reason that the rules give: a member of the closed vocabulary of affirmatrix (SEG-SREQ-064), or a reason of a project (SEG-SREQ-517)."
           },
           "subject": {
             "type": "string",

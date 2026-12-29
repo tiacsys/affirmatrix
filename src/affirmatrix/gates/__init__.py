@@ -27,8 +27,14 @@ condition and no severity. A finding with ``blocks`` is a warning: it blocks the
 package, never a commit. A finding with ``note`` is information. If the report has no
 place for a finding, the gate gives no report (SEG-SREQ-504).
 
-**The closed condition vocabulary (SEG-SREQ-064, SEG-SREQ-065).** Every
-diagnostic this gate reports carries one of eight fixed :class:`Condition`
+**The rules of a project** have reasons of their own. Such a reason is the condition of
+its finding, unchanged (SEG-SREQ-517). It can stand for each item of the graph, each
+link and the whole scope. The eight typed findings of the report stay for the conditions of
+affirmatrix, and a finding of a project is only among the diagnostics.
+
+**The closed condition vocabulary (SEG-SREQ-064, SEG-SREQ-065).** Each file of rules has a
+closed set of reasons, because a reason is a text in the file. With the rules of
+affirmatrix, every diagnostic carries one of eight fixed :class:`Condition`
 values — never an occurrence-specific sentence built on the fly. Anything
 that varies from one occurrence of the same condition to the next — which
 state an edge is in, say — travels on
@@ -76,11 +82,15 @@ from typing import NamedTuple
 from affirmatrix import satisfaction, taxonomy
 from affirmatrix.diagnostics import Diagnostic, Severity
 from affirmatrix.graph import Graph
-from affirmatrix.records import EdgeRecord, LinkState
-from affirmatrix.satisfaction import RulesError, Term, Value
+from affirmatrix.records import EdgeRecord, LinkState, NodeRecord, TestResult
+from affirmatrix.satisfaction import Rules, RulesError, Term, Value
 
 _REQUIREMENT = "Requirement"
 _TEST_OUTCOME = "TestOutcome"
+_WAIVER = "Waiver"
+_EXCUSES = "Excuses"
+_CONFIRMS, _TEST_SPECIFICATION = "Confirms", "TestSpecification"
+_WITNESSES, _IMPLEMENTATION = "Witnesses", "Implementation"
 
 #: The entry points of the rules, and the item that stands for the whole scope.
 _BLOCKS = "blocks"
@@ -90,7 +100,7 @@ _SCOPE = Term("scope")
 
 
 class Condition(StrEnum):
-    """The closed vocabulary of every condition this gate can report (SEG-SREQ-064).
+    """Every condition that the starter rules can report (SEG-SREQ-064).
 
     One member per gate condition, occurrence-independent by construction —
     the varying part of an occurrence, an edge's own state, lives on
@@ -142,11 +152,11 @@ _POSITIONS = {condition: position for position, condition in enumerate(_NODE_KIN
 class Finding(NamedTuple):
     """One finding of the rules: the condition, and the item on which it was found.
 
-    The item is a link for an unready edge, nothing for the whole scope, and the
-    identifier of a node for every other condition.
+    The condition is a member of :class:`Condition` or a reason of a project. The item is a
+    link, nothing for the whole scope, or the identifier of a node.
     """
 
-    condition: Condition
+    condition: Condition | str
     item: str | EdgeRecord | None = None
 
     @property
@@ -167,19 +177,26 @@ class Finding(NamedTuple):
         return self.item.state.value if isinstance(self.item, EdgeRecord) else ""
 
     @property
-    def order(self) -> tuple[int, tuple[str, ...]]:
-        """The place in the report: by condition, then by kind and ends, or by identifier."""
+    def order(self) -> tuple[int, str, tuple[str, ...]]:
+        """The place in the report: by condition, then by kind and ends, or by identifier.
+
+        The reasons of a project come last, in the order of their texts.
+        """
+        item = (self.item or "",)
         if isinstance(self.item, EdgeRecord):
-            return _POSITIONS[self.condition], (self.item.kind, self.item.from_id, self.item.to_id)
-        return _POSITIONS[self.condition], (self.item or "",)
+            item = (self.item.kind, self.item.from_id, self.item.to_id)
+        if isinstance(self.condition, Condition):
+            return _POSITIONS[self.condition], "", item
+        return len(_POSITIONS), self.condition, (*item, self.detail)
 
 
 @dataclass(frozen=True, slots=True)
 class CoverageReport:
-    """The package gate's report: eight typed findings, and the severity of each one.
+    """The package gate's report: eight typed findings, those of a project, and severities.
 
     ``severities`` holds what the rules gave: a finding under ``blocks`` is a warning, and
-    a finding under ``note`` is information. A finding that is not in it has the usual
+    a finding under ``note`` is information. The findings with a reason of a project are
+    only here. A finding of the eight fields that is not in it has the usual
     severity of its condition. That is only for a report that is built by hand:
     :func:`package_gate` gives the severity of every finding.
     """
@@ -196,7 +213,7 @@ class CoverageReport:
 
     @property
     def findings(self) -> tuple[Finding, ...]:
-        """Every finding of the eight fields, in the order of the report."""
+        """Every finding, in the order of the report."""
         edges = (Finding(Condition.UNREADY_EDGE, edge) for edge in self.unready_edges)
         whole = [Finding(Condition.EMPTY_DESIGN_SET)] if self.design_set_empty else []
         items = {
@@ -208,7 +225,8 @@ class CoverageReport:
             Condition.STALE_OUTCOME: self.stale_outcomes,
         }
         named = (Finding(condition, item) for condition in items for item in items[condition])
-        return tuple(sorted((*edges, *whole, *named), key=lambda finding: finding.order))
+        others = {one for one, _ in self.severities if not isinstance(one.condition, Condition)}
+        return tuple(sorted((*edges, *whole, *named, *others), key=lambda finding: finding.order))
 
     @property
     def diagnostics(self) -> tuple[Diagnostic, ...]:
@@ -216,9 +234,10 @@ class CoverageReport:
 
         :implements: SEG-SREQ-064
 
-        Every condition is one member of :class:`Condition`, and whatever varies by
-        occurrence is in ``detail`` (SEG-SREQ-065). If the rules give one finding under
-        both entry points, it is listed two times, first as a warning.
+        Every condition is one member of :class:`Condition` or one reason in the rules of a
+        project, and whatever varies by occurrence is in ``detail`` (SEG-SREQ-065).
+        If the rules give one finding under both entry points, it is listed two times, first
+        as a warning.
         """
         return tuple(
             Diagnostic(severity, finding.condition, finding.subject, finding.detail)
@@ -244,7 +263,11 @@ class CoverageReport:
 
 
 def package_gate(
-    graph: Graph, *, evaluation_date: date, current_revision: str, rules: str | None = None
+    graph: Graph,
+    *,
+    evaluation_date: date,
+    current_revision: str,
+    rules: Rules | str,
 ) -> CoverageReport:
     """Evaluate the package gate over a scope, judging and reporting only.
 
@@ -262,12 +285,12 @@ def package_gate(
     read the clock or a repository itself could not repeat its own verdict on a later
     call over the same graph.
 
-    ``rules`` is the text of a program in the language of ``verdict.lp``. Without it,
-    the rules of affirmatrix apply. Raises
-    :class:`~affirmatrix.satisfaction.RulesError` if the rules cannot be evaluated, if
+    ``rules`` is as for :func:`affirmatrix.satisfaction.evaluate`. Raises
+    :class:`~affirmatrix.satisfaction.RulesError` if the rules are refused, if
     they do not give exactly one answer, or if they derive a finding that the report
-    cannot show. Raises ``ValueError`` if one of the two inputs is ``None``: without a
-    revision, no outcome is stale for the rules, and an old result would count as evidence.
+    cannot show, or one with a reason of affirmatrix that is not true. Raises
+    ``ValueError`` if one of the two inputs is ``None``: without a revision, no outcome is
+    stale for the rules, and an old result would count as evidence.
     """
     if current_revision is None or evaluation_date is None:
         raise ValueError("the package gate needs a current revision and an evaluation date")
@@ -286,6 +309,13 @@ def package_gate(
         for finding in _shown(judged, entry, arguments)
     )
     found = {finding for finding, _ in severities}
+    for finding in sorted(found, key=lambda one: (one.condition, one.subject)):
+        if not _is_true(judged, finding, evaluation_date, current_revision):
+            raise RulesError(
+                f"the rules give the finding {str(finding.condition)!r} for {finding.subject}, "
+                "and this is not true. A reason of affirmatrix states a fact about the graph. "
+                "Choose a text of your own for something else"
+            )
 
     def items(condition: Condition) -> frozenset[str]:
         return frozenset(finding.item for finding in found if finding.condition is condition)
@@ -306,6 +336,58 @@ def package_gate(
         design_set_empty=Finding(Condition.EMPTY_DESIGN_SET) in found,
         severities=severities,
     )
+
+
+def _is_true(graph: Graph, finding: Finding, evaluation_date: date, current_revision: str) -> bool:
+    """Whether the graph confirms the fact that the reason of the finding states.
+
+    :implements: SEG-SREQ-554
+
+    A project decides whether a finding blocks, but it cannot say something false with the
+    words of affirmatrix. A coverage gap is a judgement, and so is each reason of a project.
+    """
+    condition, item = finding.condition, finding.item
+    if condition is Condition.UNREADY_EDGE:
+        strong = item.kind in taxonomy.propagating_edge_kinds()
+        return strong and item.state is not LinkState.ACTIVE
+    if condition is Condition.EMPTY_DESIGN_SET:
+        return not graph.nodes_of_kind(_REQUIREMENT)
+    if _NODE_KINDS.get(condition) != _TEST_OUTCOME:
+        return True
+    outcome = graph.node(item)
+    if condition is Condition.STALE_OUTCOME:
+        return outcome.revision != current_revision
+    if condition is Condition.SKIPPED_OUTCOME:
+        return outcome.result is TestResult.SKIPPED
+    if condition is Condition.DISCARDED_OUTCOME:
+        return not (
+            _leads_to(graph, item, _CONFIRMS, _TEST_SPECIFICATION)
+            and _leads_to(graph, item, _WITNESSES, _IMPLEMENTATION)
+        )
+    failing = outcome.result in (TestResult.FAILED, TestResult.ERROR)
+    excused = excusing_waiver(graph, item, evaluation_date) is not None
+    return failing and excused is (condition is Condition.EXCUSED_FAILING_OUTCOME)
+
+
+def _leads_to(graph: Graph, from_id: str, edge_kind: str, node_kind: str) -> bool:
+    ends = (_kind_of(graph, edge.to_id) for edge in graph.outgoing(from_id, edge_kind))
+    return node_kind in ends
+
+
+def excusing_waiver(graph: Graph, outcome_id: str, evaluation_date: date) -> NodeRecord | None:
+    """The waiver that excuses this outcome on this day, or ``None``.
+
+    Of several valid waivers, it is the one with the smallest identifier, so the answer does
+    not depend on the order of the links. An expired waiver excuses nothing.
+    """
+    for waiver_id in sorted({edge.from_id for edge in graph.incoming(outcome_id, _EXCUSES)}):
+        try:
+            waiver = graph.node(waiver_id)
+        except KeyError:
+            continue
+        if waiver.kind == _WAIVER and waiver.expiry >= evaluation_date:
+            return waiver
+    return None
 
 
 def _judged(graph: Graph) -> Graph:
@@ -335,23 +417,38 @@ def _shown(graph: Graph, entry: str, arguments: tuple[Value, ...]) -> list[Findi
 def _found(graph: Graph, arguments: tuple[Value, ...]) -> list[Finding]:
     """The findings for one statement of the rules, or none if the report has no place for it.
 
-    One link can have several records, because the graph builder does not refuse a
-    repeated link. The records that are not active are then the finding.
+    :implements: SEG-SREQ-506
+    :implements: SEG-SREQ-517
+
+    The state of a link comes from the graph, whatever the rules say about it. One link can
+    have several records, because the graph builder does not refuse a repeated link. A
+    finding is then shown for each record. An unready edge is shown for the records that are
+    not active.
     """
-    if len(arguments) != 2 or arguments[1] not in _CONDITIONS:
+    if len(arguments) != 2 or not isinstance(arguments[1], str) or not arguments[1]:
         return []
-    item, condition = arguments[0], Condition(arguments[1])
+    item, reason = arguments
+    if reason not in _CONDITIONS:
+        if item == _SCOPE:
+            return [Finding(reason)]
+        if isinstance(item, Term):
+            return [Finding(reason, edge) for edge in _records_of_link(graph, item)]
+        return [Finding(reason, item)] if _kind_of(graph, item) else []
+    condition = Condition(reason)
     if condition is Condition.EMPTY_DESIGN_SET:
         return [Finding(condition)] if item == _SCOPE else []
     if condition is Condition.UNREADY_EDGE:
         edges = _records_of_link(graph, item)
         unready = [edge for edge in edges if edge.state is not LinkState.ACTIVE]
         return [Finding(condition, edge) for edge in unready or edges]
+    return [Finding(condition, item)] if _kind_of(graph, item) == _NODE_KINDS[condition] else []
+
+
+def _kind_of(graph: Graph, item: Value) -> str | None:
     try:
-        kind = graph.node(item).kind
+        return graph.node(item).kind
     except KeyError:
-        return []
-    return [Finding(condition, item)] if kind == _NODE_KINDS[condition] else []
+        return None
 
 
 def _records_of_link(graph: Graph, item: Value) -> list[EdgeRecord]:
@@ -361,4 +458,4 @@ def _records_of_link(graph: Graph, item: Value) -> list[EdgeRecord]:
     return [edge for edge in graph.outgoing(from_id, kind) if edge.to_id == to_id]
 
 
-__all__ = ["Condition", "CoverageReport", "Finding", "package_gate"]
+__all__ = ["Condition", "CoverageReport", "Finding", "excusing_waiver", "package_gate"]

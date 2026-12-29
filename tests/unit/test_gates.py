@@ -370,7 +370,10 @@ def test_every_diagnostics_condition_is_a_member_of_the_closed_vocabulary() -> N
     built = graph.build(Source(all_nodes, all_edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.diagnostics
@@ -388,7 +391,10 @@ def test_the_unready_edge_condition_carries_no_interpolated_state_the_detail_fie
     built = graph.build(Source([sreq, *impls.values()], strong_edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     unready = [d for d in report.diagnostics if d.condition == gates.Condition.UNREADY_EDGE]
@@ -405,7 +411,10 @@ def test_a_diagnostic_allows_an_empty_detail() -> None:
     built = graph.build(Source([requirement("ORPHAN-1")]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     gap = next(d for d in report.diagnostics if d.condition == gates.Condition.COVERAGE_GAP)
@@ -429,7 +438,10 @@ def test_worklist_lists_every_non_active_state_and_omits_active_and_evidence() -
     built = graph.build(Source(nodes, [*strong_edges, evidence_edge]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     non_active_states = {state for state in LinkState if state is not LinkState.ACTIVE}
@@ -449,7 +461,10 @@ def test_worklist_is_sorted_by_kind_then_endpoints() -> None:
     built = graph.build(Source([top, sys_req, sreq, impl_a, impl_b], edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert [(e.kind, e.from_id, e.to_id) for e in report.unready_edges] == [
@@ -473,13 +488,16 @@ def test_gap_lands_at_the_leaf_never_at_an_unsatisfied_ancestor() -> None:
     ]
     built = graph.build(Source([top, sys_req, sreq], edges))
 
-    verdict = satisfaction.evaluate(built)
+    verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
     assert not verdict.is_satisfied("SREQ-1")
     assert not verdict.is_satisfied("SYS-1")
     assert not verdict.is_satisfied("TOP-1")
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert report.coverage_gaps == {"SREQ-1"}
 
@@ -510,11 +528,14 @@ def test_non_leaf_gap_from_its_own_edge_is_not_shielded_by_satisfied_children() 
     all_nodes = [n for n in nodes if n.local_id != "SREQ-1"] + [leaf, parent, parent_impl]
 
     built = graph.build(Source(all_nodes, all_edges))
-    verdict = satisfaction.evaluate(built)
+    verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
     assert verdict.is_satisfied("LEAF-1")
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert report.coverage_gaps == {"PARENT-1"}
 
@@ -524,7 +545,10 @@ def test_orphan_requirement_is_its_own_gap() -> None:
     built = graph.build(Source([orphan], []))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.coverage_gaps == {"ORPHAN-1"}
@@ -540,7 +564,10 @@ def test_no_requirement_nodes_means_the_design_set_is_empty_and_blocked() -> Non
     built = graph.build(Source([impl], []))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.design_set_empty
@@ -552,7 +579,10 @@ def test_an_entirely_empty_graph_is_blocked() -> None:
     built = graph.build(Source([], []))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.design_set_empty
@@ -567,7 +597,10 @@ def test_fully_covered_fully_affirmed_scope_is_ready() -> None:
     built = graph.build(Source(nodes, edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert not report.blocked
@@ -588,7 +621,10 @@ def test_a_discarded_outcome_that_opens_no_gap_is_info_only() -> None:
     built = graph.build(Source([*nodes, stray_spec, stray_run], [*edges, incomplete]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.discarded_outcomes == {"run-2/TS-2"}
@@ -605,7 +641,10 @@ def test_a_fresh_outcome_is_not_reported_stale() -> None:
     built = graph.build(Source(nodes, edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.stale_outcomes == frozenset()
@@ -620,7 +659,10 @@ def test_a_stale_outcome_is_reported_as_an_info_finding() -> None:
     built = graph.build(Source(stale, edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.stale_outcomes == {"run-1/TS-1"}
@@ -648,7 +690,10 @@ def test_a_stale_only_specification_is_a_coverage_gap() -> None:
     built = graph.build(Source([sreq, spec, impl, stale_run], edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.stale_outcomes == {"run-1/TS-1"}
@@ -672,7 +717,10 @@ def test_a_fresh_sibling_outcome_keeps_a_specification_covered_despite_a_stale_o
     built = graph.build(Source([sreq, spec, impl, stale_run, fresh_run], edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.stale_outcomes == {"run-1/TS-1"}
@@ -689,7 +737,10 @@ def test_a_stale_outcome_is_never_also_reported_discarded() -> None:
     built = graph.build(Source([sreq, spec, stale_run], [incomplete]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.stale_outcomes == {"run-1/TS-1"}
@@ -710,7 +761,10 @@ def test_a_stale_failing_outcome_is_never_also_reported_unwaived_or_excused() ->
     built = graph.build(Source(stale, edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.stale_outcomes == {"run-1/TS-1"}
@@ -732,7 +786,10 @@ def test_stale_exclusion_does_not_affect_the_unready_edge_worklist() -> None:
     built = graph.build(Source(stale, edges_with_pending))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert {(e.kind, e.from_id, e.to_id) for e in report.unready_edges} == {
@@ -744,7 +801,9 @@ def test_current_revision_is_required_and_keyword_only() -> None:
     nodes, edges = leaf_fixture()
     built = graph.build(Source(nodes, edges))
     with pytest.raises(TypeError):
-        gates.package_gate(built, evaluation_date=EVALUATION_DATE)  # type: ignore[call-arg]
+        gates.package_gate(
+            built, evaluation_date=EVALUATION_DATE, rules=satisfaction.starter_rules()
+        )  # type: ignore[call-arg]
 
 
 # --- the waiver seam (SEG-SREQ-060, SEG-SREQ-061) -------------------------------
@@ -754,7 +813,11 @@ def test_current_revision_is_required_and_keyword_only() -> None:
 def test_the_gate_refuses_to_judge_without_a_revision_or_a_day(missing: str) -> None:
     """Without the refusal, an outcome of an old revision would count as evidence."""
     nodes, edges = leaf_fixture()
-    inputs = {"evaluation_date": EVALUATION_DATE, "current_revision": CURRENT_REVISION}
+    inputs = {
+        "evaluation_date": EVALUATION_DATE,
+        "current_revision": CURRENT_REVISION,
+        "rules": satisfaction.starter_rules(),
+    }
     with pytest.raises(ValueError, match="needs a current revision and an evaluation date"):
         gates.package_gate(graph.build(Source(nodes, edges)), **{**inputs, missing: None})
 
@@ -772,7 +835,10 @@ def test_a_failing_outcome_with_no_excusing_waiver_is_a_blocking_warning() -> No
     built = graph.build(Source(nodes, edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.unwaived_outcomes == {"run-1/TS-1"}
@@ -790,7 +856,10 @@ def test_a_failing_outcome_excused_by_a_valid_waiver_is_informational_only() -> 
     built = graph.build(Source([*nodes, excuse], [*edges, excuses("WVR-1", "run-1/TS-1")]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.excused_outcomes == {"run-1/TS-1"}
@@ -809,7 +878,10 @@ def test_a_failing_outcome_excused_by_an_expired_waiver_still_blocks() -> None:
     built = graph.build(Source([*nodes, expired], [*edges, excuses("WVR-1", "run-1/TS-1")]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.unwaived_outcomes == {"run-1/TS-1"}
@@ -825,7 +897,10 @@ def test_a_failing_outcome_with_a_dangling_excusal_still_blocks() -> None:
     built = graph.build(Source(nodes, [*edges, excuses("WVR-MISSING", "run-1/TS-1")]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.unwaived_outcomes == {"run-1/TS-1"}
@@ -839,7 +914,10 @@ def test_a_passing_outcome_is_never_a_waiver_finding_even_with_an_excusal_edge()
     built = graph.build(Source([*nodes, excuse], [*edges, excuses("WVR-1", "run-1/TS-1")]))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.unwaived_outcomes == frozenset()
@@ -854,10 +932,16 @@ def test_evaluation_date_is_not_inert() -> None:
     built = graph.build(Source([*nodes, excuse], [*edges, excuses("WVR-1", "run-1/TS-1")]))
 
     before_expiry = gates.package_gate(
-        built, evaluation_date=date(2026, 5, 1), current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=date(2026, 5, 1),
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     after_expiry = gates.package_gate(
-        built, evaluation_date=date(2026, 6, 2), current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=date(2026, 6, 2),
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert not before_expiry.blocked
@@ -875,7 +959,10 @@ def _skip_gate(
     nodes, edges = leaf_fixture()
     built = graph.build(Source([*nodes, *extra_outcomes], [*edges, *extra_edges]))
     return gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
 
@@ -947,7 +1034,10 @@ def test_a_stale_skipped_only_specification_is_a_gap_with_one_stale_finding() ->
     built = graph.build(Source(swapped, edges))
 
     report = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert report.coverage_gaps == {"SREQ-1"}
@@ -964,10 +1054,16 @@ def test_evaluation_is_pure_and_repeatable() -> None:
     built = graph.build(Source(nodes, edges))
 
     first = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     second = gates.package_gate(
-        built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert first == second
@@ -1006,7 +1102,10 @@ def test_operators_path_from_bootstrap_blocked_to_ready(tmp_path: Path) -> None:
 
     bootstrapped = graph.build(drift.derive(recorded=store, current=current))
     blocked_report = gates.package_gate(
-        bootstrapped, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        bootstrapped,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert blocked_report.blocked
     assert {(e.kind, e.from_id, e.to_id) for e in blocked_report.unready_edges} == {
@@ -1029,7 +1128,10 @@ def test_operators_path_from_bootstrap_blocked_to_ready(tmp_path: Path) -> None:
 
     settled = graph.build(drift.derive(recorded=store, current=current))
     ready_report = gates.package_gate(
-        settled, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        settled,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert not ready_report.blocked
     assert ready_report.unready_edges == ()
@@ -1064,7 +1166,10 @@ def test_operators_path_from_unwaived_failure_to_excused_via_waiver(tmp_path: Pa
     current = Source(nodes, all_edges)
     blocked = graph.build(drift.derive(recorded=store, current=current))
     blocked_report = gates.package_gate(
-        blocked, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        blocked,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert blocked_report.blocked
     assert blocked_report.unready_edges == ()
@@ -1077,7 +1182,10 @@ def test_operators_path_from_unwaived_failure_to_excused_via_waiver(tmp_path: Pa
     current_with_waiver = Source([*nodes, excuse], [*all_edges, excusal_edge])
     settled = graph.build(drift.derive(recorded=store, current=current_with_waiver))
     settled_report = gates.package_gate(
-        settled, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION
+        settled,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert not settled_report.blocked
     assert settled_report.unready_edges == ()

@@ -21,7 +21,9 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     """Report the configuration of the case on this machine.
 
     :implements: SEG-SREQ-423
+    :implements: SEG-SREQ-532
     """
+    rules = _rules_file(config)
     report = {
         "namespace": config.namespace,
         "roles": None if config.roles is None else sorted(config.roles),
@@ -34,6 +36,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
             for one in config.inputs.values()
         },
         "records": {kind: list(names) for kind, names in config.locators.by_kind().items()},
+        "rules": rules,
     }
     if args.json:
         _outcome.render_json(report)
@@ -50,7 +53,17 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     print("records:")
     for kind, names in config.locators.by_kind().items():
         print(f"  {kind}: {', '.join(names) or 'none'}")
+    print(f"rules: {rules or 'none, so nothing can judge the case'}")
     return _outcome.exit_for(_outcome.POSITIVE)
+
+
+def _rules_file(config: Config) -> str | None:
+    """The file of rules that the case names, as a path from its folder if it has one."""
+    file = config.verdict_rules
+    if file is None:
+        return None
+    inside = file.relative_to(config.case) if file.is_relative_to(config.case) else file
+    return inside.as_posix()
 
 
 def handle_locate(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:

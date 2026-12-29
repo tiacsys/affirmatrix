@@ -13,14 +13,19 @@ which is ``./case`` unless you give ``--case``.
      - In the history of the case
    * - ``affirmatrix.yaml``
      - The decisions of the project: the namespace, the roles, the inputs by
-       name, and which records come from which input
+       name, which records come from which input, and the rules of the project
      - Yes. A change of it is a commit in the case
    * - ``affirmatrix.local.yaml``
      - Where each input lies on this machine
      - No. The case ignores it through its ``.gitignore``
 
-No value of these files enters a hash. The configuration changes what
-affirmatrix reads, never what it proves.
+Two kinds of keys change a proof. ``inputs`` and ``records`` decide what affirmatrix
+reads. ``verdict-rules`` decides how it judges: which requirement is satisfied and
+what blocks. So review a change of ``affirmatrix.yaml`` like a change of a requirement.
+
+No value of these files enters the design root of a proof. The rules that
+``verdict-rules`` names enter the snapshot identifier of the proof, and the package holds a
+copy of them.
 
 An example
 ----------
@@ -106,6 +111,14 @@ not there.
      - No
      - Which records come from which input. See `The records`_. Without an
        entry, a command that reads records is refused.
+   * - ``verdict-rules``
+     - No
+     - The file with the rules of the project, for example ``rules/verdict.lp``
+       (:need:`SEG-SREQ-508`). They decide what is satisfied and what blocks a proof. The
+       path starts at the folder of the case, and the file lies in this folder
+       (:need:`SEG-SREQ-509`). :cmd:`case init` writes the file and the key for a new case.
+       Without this key, :cmd:`proof check` and :cmd:`proof generate` refuse
+       (:need:`SEG-SREQ-586`). See :doc:`project-rules`.
 
 The inputs
 ~~~~~~~~~~
@@ -339,4 +352,5 @@ The commands
 
 :cmd:`affirmatrix config show`
    Shows the configuration as affirmatrix reads it, with the location of each
-   input (:need:`SEG-SREQ-423`).
+   input (:need:`SEG-SREQ-423`). The line ``rules`` names the file of rules of the case,
+   or says that the case names none (:need:`SEG-SREQ-532`).

@@ -384,6 +384,7 @@ def make_world(
         root, repositories={"content": content}, runs={"run": None}, tested="content"
     )
     assert main(["case", "init", "--case", str(root)]) == 0
+    affirmed_edges.commit_case(root)
     return World(store=store, content=content, head=head, config=path, case=root)
 
 

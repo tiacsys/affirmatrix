@@ -71,14 +71,14 @@ A safety manager upgrades a case and loses no affirmation
     And affirmatrix asks for no new review
 
 A safety manager uses the rules of the project
-    [Documentation]    The rules of affirmatrix let an open test failure block a proof. A project has
-    ...    another view of this failure and brings its own rules. The proof names them, so that
+    [Documentation]    The starter rules let an open test failure block a proof. A project has
+    ...    another view of this failure and changes its rules. The proof names them, so that
     ...    an assessor can read them. Rules that do not say what blocks are refused.
     ...
     ...    :test-id: SEG-SC-018
     ...    :verifies: SEG-US-043
-    [Tags]    SEG-SC-018    SEG-US-043    target
-    Given a case with an open test failure, which the rules of affirmatrix block
+    [Tags]    SEG-SC-018    SEG-US-043
+    Given a case with an open test failure, which the starter rules block
     When the safety manager gives the project its own rules, in which this failure is only a note
     Then affirmatrix does not block the proof, and shows the failure as a note
     And the proof names the rules that were used

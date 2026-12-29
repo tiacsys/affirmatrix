@@ -22,7 +22,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from affirmatrix import config, gates, graph
+from affirmatrix import config, gates, graph, satisfaction
 from affirmatrix.records import (
     ContentAnchor,
     EdgeRecord,
@@ -235,4 +235,9 @@ def built_graph(extractor: Any) -> graph.Graph:
 
 def package_report(built: graph.Graph) -> gates.CoverageReport:
     """The package gate over the graph, at the revision the bundles record."""
-    return gates.package_gate(built, evaluation_date=EVALUATION_DATE, current_revision=REVISION)
+    return gates.package_gate(
+        built,
+        evaluation_date=EVALUATION_DATE,
+        current_revision=REVISION,
+        rules=satisfaction.starter_rules(),
+    )

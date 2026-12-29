@@ -8,7 +8,7 @@ and :cmd:`proof verify` for a package that exists), with ``case``, ``node`` and
 ``edge`` around them so an operator can drive all three on a real case without a
 Python script. Every verb's outcome is the library's alone
 (:mod:`affirmatrix.cli`); this page states what each verb calls, how an exit
-status is decided, the six repository reads the adapter alone may perform, how a
+status is decided, the nine repository reads the adapter alone may perform, how a
 command finds its inputs, and a few facts an operator needs that the requirement
 text does not spell out on its own: the hex-shaped revision, the repository-name
 lookup miss, and the two different scopes a cleanliness check can have.
@@ -634,7 +634,7 @@ no run bundle and no current stream, and it exits with status 0 whatever the
 package records (:need:`SEG-SREQ-252`, :need:`SEG-SREQ-253`). For a package
 that records no run bundle digest it says "not recorded". Its JSON report has
 the keys ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
-``total``, ``designRoot``, ``runBundles``, ``lastAct`` and ``documentationBuilds`` (each ``null``
+``total``, ``designRoot``, ``runBundles``, ``rules``, ``inactiveDesignEdges``, ``lastAct`` and ``documentationBuilds`` (each ``null``
 when the package has no such field), ``findings`` and ``requirements``. It holds no
 path, so the three ways to name a package give one report.
 
@@ -647,7 +647,9 @@ is compared (:need:`SEG-SREQ-438`) (:need:`SEG-SREQ-257`). ``--affirmations`` gi
 invocation (:need:`SEG-SREQ-258`). There is no ``--revision``: the verifier
 judges at the revision the package records, and the command asks for no
 revision (:need:`SEG-SREQ-262`). Its JSON report has ``snapshotId`` and a list
-``checks``, each with ``name``, ``status`` and ``detail``.
+``checks``, each with ``name``, ``status`` and ``detail``. Its list ``rules`` says for each
+file of rules whose rules it equals (:need:`SEG-SREQ-528`). The text prints one line for each
+after the checks.
 
 Neither verb writes a file (:need:`SEG-SREQ-263`).
 
@@ -706,35 +708,41 @@ its ``location``. ``--json`` on every read-only verb (:cmd:`case check`,
 :func:`affirmatrix.proof.coverage_report_document`, the same serialization a
 generated package's own ``coverage_report.jsonld`` uses.
 
-The six repository reads
+The nine repository reads
 ----------------------------
 
-The adapter, and only the adapter, may read a repository —
-:mod:`affirmatrix.cli._repository`, the sole importer of ``subprocess`` in
-the whole package. Five reads, no writes. Four are in source repositories:
+The adapter, and only the adapter, may read a repository. Its module
+:mod:`affirmatrix.cli._repository` is the only one of the package that runs
+git. It has nine reads and no writes. Six are in source repositories:
 
 * discovering the current revision of the working tree
 * checking that the paths an endpoint's anchors name match their committed
   content
-* recovering the bytes a path held at a past revision, for display and for the
-  sources of an accepted documentation build
+* recovering the bytes a path held at a past revision, for display
+* reading the source files at the commit of an accepted documentation build (see ADR-0019)
 * finding the commits whose hashes start with the digits that an operator
   gives (see ADR-0017)
+* reading a file in the working tree. This read runs no git. :cmd:`edge show -v` compares the
+  file with the affirmed one. It never reads a path that leads out of the repository (see
+  ADR-0018).
 
-The fifth is in the repository of the case. For :cmd:`edge show`, it finds the commit
-that added an act (see "Showing an edge" above, and ADR-0015). For the proof verbs, it
-finds out whether the last commit holds every act (:need:`SEG-SREQ-473`). For
-:cmd:`case rechain`, it finds the acts that the last commit added, and the
-remote-tracking branches that contain this commit.
+Three are in the repository of the case:
 
-The sixth is in the repository of the case too. :cmd:`case upgrade` reads every
-commit that the last one descends from, with its author, its message and its files
-(:need:`SEG-SREQ-488`, ADR-0020). It also reads the present branch, the names of the
-branches and the person that git would name as the committer.
+* finding who added an act. For :cmd:`edge show`, it finds the commit
+  that added an act (see "Showing an edge" above, and ADR-0015). For the proof verbs, it
+  finds out whether the last commit holds every act (:need:`SEG-SREQ-473`). For
+  :cmd:`case rechain`, it finds the acts that the last commit added, and the
+  remote-tracking branches that contain this commit.
+* reading the whole history for :cmd:`case upgrade`. It reads every
+  commit that the last one descends from, with its author, its message and its files
+  (:need:`SEG-SREQ-488`, ADR-0020). It also reads the present branch, the names of the
+  branches and the person that git would name as the committer.
+* reading the committed rules of a project. The proof verbs compare the
+  configuration and the file of rules in the last commit with the ones in the working tree
+  (:need:`SEG-SREQ-518`, :need:`SEG-SREQ-519`, ADR-0021).
 
-The module has one more read, which runs no git. :cmd:`edge show -v` reads a
-file in the working tree of a source repository, to compare it with the affirmed
-one. It never reads a path that leads out of the repository (see ADR-0018).
+Every git call runs with ``--no-replace-objects``. With ``git replace``, a repository can show
+other content in the place of a commit or a file, and nobody has committed this content.
 
 Every git call runs with ``--no-optional-locks``. Without it, ``git status`` refreshes the index of
 the repository, and a read must not write.

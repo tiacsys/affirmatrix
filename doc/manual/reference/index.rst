@@ -7,4 +7,5 @@ Information-oriented. (Diátaxis: reference.)
    :maxdepth: 1
 
    configuration
+   project-rules
    glossary

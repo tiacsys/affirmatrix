@@ -1,13 +1,15 @@
 Upgrade an existing case
 ========================
 
-There are two kinds of upgrade:
+There are three kinds of upgrade:
 
 * *The case has the format of an earlier version.* Every command refuses it and names
   :cmd:`case upgrade`. Follow `A case of the earlier format`_.
 * *The case has the present format, and a schema is out of date.* A new release can add a
-  field to the records it writes, and :cmd:`case sync` refuses it. Follow `A new
-  schema`_.
+  field to the documents it writes. Then :cmd:`case sync` or :cmd:`proof generate`
+  refuses. Follow `A new schema`_.
+* *The case names no rules.* Then :cmd:`proof check` and :cmd:`proof generate` refuse.
+  Follow `A case without rules`_.
 
 Run every command from the directory that holds the case. The examples name the
 case ``case/``.
@@ -68,7 +70,8 @@ names the old one in the line ``Upgraded-from``:
 
    $ affirmatrix case init --namespace https://example.org/water-heater
 
-The command writes ``case/affirmatrix.yaml``. Write the roles, the inputs and the records
+The command writes ``case/affirmatrix.yaml``, and ``case/rules/verdict.lp`` with the rules
+that judge the case (:doc:`bring-your-own-rules`). Write the roles, the inputs and the records
 of your old configuration into it, with the keys of :doc:`../reference/configuration`.
 Then commit it. The location of each input goes into ``affirmatrix.local.yaml``, which is
 never committed.
@@ -109,12 +112,44 @@ upgrade cannot give the later event its own person and date.
 record by hand. The message names the link. Affirm it again with the earlier version, and
 commit.
 
+A case without rules
+--------------------
+
+In earlier versions, the rules that judge a case were a part of affirmatrix. Now each case
+holds its own. :cmd:`case init` writes the file and changes nothing else:
+
+.. code-block:: sh
+
+   affirmatrix case init
+
+It prints the line that names the file. Add this line to ``case/affirmatrix.yaml``, at the
+start of a line:
+
+.. code-block:: text
+
+   verdict-rules: rules/verdict.lp
+
+Read the file, because it decides what blocks a proof. Then commit both files:
+
+.. code-block:: sh
+
+   git -C case add rules affirmatrix.yaml
+   git -C case commit -m "Name the rules that judge this case"
+
+The packages that the case already holds stay valid.
+
 A new schema
 ------------
 
 The case keeps its own copy of the schemas, and that copy refuses every field it
 does not know. So a case that an older release wrote needs a schema refresh
 before its first sync with the new release.
+
+The same is true for a proof. The evidence manifest of a package now names the rules that
+decided. :cmd:`proof generate` refuses a case whose copy of
+``evidence_manifest.schema.json`` does not know this field. It writes nothing, and the
+message names :cmd:`case refresh`. Do the steps 1 to 3 below. The packages that the case
+already holds stay valid.
 
 These steps use one such field as their example: ``seg:extractedFrom``, the
 extraction revision on each node record

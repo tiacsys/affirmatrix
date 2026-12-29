@@ -1,4 +1,4 @@
-"""Shared helpers of the verification suites for the rules of affirmatrix.
+"""Shared helpers of the verification suites for the starter rules.
 
 Not a specification. The modules that realize specifications import these
 helpers: literal records for a small graph in memory, the report of the package
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import affirmatrix
-from affirmatrix import gates, graph, records
+from affirmatrix import gates, graph, records, satisfaction
 from affirmatrix.records import LinkState, TestResult
 
 EVALUATION_DATE = date(2026, 6, 1)
@@ -121,8 +121,9 @@ def build(
     return graph.build(_Source(nodes, links))
 
 
-def gate(built: graph.Graph, **options: str) -> gates.CoverageReport:
-    """The report of the package gate. ``rules`` is the one option."""
+def gate(built: graph.Graph, **options: Any) -> gates.CoverageReport:
+    """The report of the package gate. ``rules`` is the one option, instead of the starter rules."""
+    options.setdefault("rules", satisfaction.starter_rules())
     return gates.package_gate(
         built, evaluation_date=EVALUATION_DATE, current_revision=CURRENT_REVISION, **options
     )

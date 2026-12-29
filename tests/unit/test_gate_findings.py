@@ -41,7 +41,11 @@ INPUTS = {"evaluation_date": TODAY, "current_revision": REVISION}
 
 
 def _document(built: graph.Graph, **inputs: object) -> dict:
-    return dict(proof.coverage_report_document(gates.package_gate(built, **(inputs or INPUTS))))
+    return dict(
+        proof.coverage_report_document(
+            gates.package_gate(built, rules=satisfaction.starter_rules(), **(inputs or INPUTS))
+        )
+    )
 
 
 # ── The rules in the file and the rules in Python ───────────────────────────
@@ -168,10 +172,12 @@ def test_a_refines_link_that_is_not_active_also_makes_a_child(state: LinkState) 
     built = build(
         [requirement("PARENT"), *nodes], [*edges, edge("Refines", "CHILD", "PARENT", state)]
     )
-    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+    report = gates.package_gate(
+        built, evaluation_date=TODAY, current_revision="r1", rules=satisfaction.starter_rules()
+    )
     assert report.coverage_gaps == frozenset()
     assert [link.state for link in report.unready_edges] == [state]
-    assert satisfaction.evaluate(built).is_satisfied("PARENT")
+    assert satisfaction.evaluate(built, rules=satisfaction.starter_rules()).is_satisfied("PARENT")
 
 
 @pytest.mark.parametrize(
@@ -190,7 +196,9 @@ def test_a_waiver_is_valid_on_its_last_day(today: date, blocked: bool) -> None:
         [*edges, excuses("WVR-1", "run-1/TS-1")],
     )
     revision = built.node("run-1/TS-1").revision
-    report = gates.package_gate(built, evaluation_date=today, current_revision=revision)
+    report = gates.package_gate(
+        built, evaluation_date=today, current_revision=revision, rules=satisfaction.starter_rules()
+    )
     assert report.blocked is blocked
 
 
@@ -201,7 +209,9 @@ def test_a_strong_link_with_an_absent_end_is_broken_whatever_its_record_says(
     nodes, edges = covered_leaf("R")
     for link in (edge("Implements", "GONE", "R", claimed), edge("Refines", "R", "GONE", claimed)):
         built = build(nodes, [*edges, link])
-        report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+        report = gates.package_gate(
+            built, evaluation_date=TODAY, current_revision="r1", rules=satisfaction.starter_rules()
+        )
         (unready,) = report.unready_edges
         assert (unready.from_id, unready.to_id) == (link.from_id, link.to_id)
         assert unready.state is LinkState.BROKEN
@@ -212,7 +222,7 @@ def test_an_active_link_from_an_absent_implementation_covers_nothing() -> None:
     nodes, edges = covered_leaf("R")
     without_code = [link for link in edges if link.kind != "Implements"]
     built = build(nodes, [*without_code, edge("Implements", "GONE", "R")])
-    assert not satisfaction.evaluate(built).is_satisfied("R")
+    assert not satisfaction.evaluate(built, rules=satisfaction.starter_rules()).is_satisfied("R")
 
 
 @pytest.mark.parametrize("confirmed", ["GONE", "R/impl"], ids=["absent", "no test"])
@@ -227,8 +237,10 @@ def test_an_outcome_must_confirm_a_test_in_the_graph(confirmed: str) -> None:
     moved += [edge("Confirms", "R/outcome", confirmed), edge("Verifies", confirmed, "R")]
     built = build(nodes, moved)
 
-    verdict = satisfaction.evaluate(built)
-    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+    verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
+    report = gates.package_gate(
+        built, evaluation_date=TODAY, current_revision="r1", rules=satisfaction.starter_rules()
+    )
 
     assert verdict.discarded_outcomes == report.discarded_outcomes == {"R/outcome"}
     assert not verdict.is_satisfied("R")
@@ -239,8 +251,10 @@ def test_an_absent_test_is_not_confirmed_by_an_outcome_that_is_evidence_for_anot
     nodes, edges = covered_leaf("R")
     absent = [edge("Confirms", "R/outcome", "GONE"), edge("Verifies", "GONE", "R")]
     built = build(nodes, [*edges, *absent])
-    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
-    assert not satisfaction.evaluate(built).is_satisfied("R")
+    report = gates.package_gate(
+        built, evaluation_date=TODAY, current_revision="r1", rules=satisfaction.starter_rules()
+    )
+    assert not satisfaction.evaluate(built, rules=satisfaction.starter_rules()).is_satisfied("R")
     assert report.coverage_gaps == {"R"}
 
 
@@ -252,7 +266,9 @@ def test_an_evidence_link_with_an_absent_end_gives_no_finding() -> None:
         edge("Excuses", "GONE", "R/outcome"),
     ]
     built = build(nodes, [*edges, *dangling])
-    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+    report = gates.package_gate(
+        built, evaluation_date=TODAY, current_revision="r1", rules=satisfaction.starter_rules()
+    )
     assert report.diagnostics == ()
 
 
@@ -264,7 +280,9 @@ def test_only_a_requirement_has_a_gap() -> None:
         edge("Implements", "R/spec", "R/impl", LinkState.PENDING),
     ]
     built = build(nodes, [*edges, *wrong])
-    report = gates.package_gate(built, evaluation_date=TODAY, current_revision="r1")
+    report = gates.package_gate(
+        built, evaluation_date=TODAY, current_revision="r1", rules=satisfaction.starter_rules()
+    )
     assert report.coverage_gaps == frozenset()
     assert [link.to_id for link in report.unready_edges] == ["R/impl"]
 
@@ -277,8 +295,15 @@ SOME_GRAPH = build(
 )
 
 
+#: The entry points that rules must have. They find nothing in ``SOME_GRAPH``.
+NOTHING = """
+    satisfied(Item) :- node(Item, "Requirement").
+    blocks(Item, "never") :- result(Item, "error").
+"""
+
+
 def _with_rules(rules: str) -> gates.CoverageReport:
-    return gates.package_gate(SOME_GRAPH, **INPUTS, rules=rules)
+    return gates.package_gate(SOME_GRAPH, **INPUTS, rules=NOTHING + rules)
 
 
 GAP = '"the requirement\'s own coverage is incomplete"'
@@ -291,9 +316,10 @@ SKIPPED = '"outcome was skipped"'
 @pytest.mark.parametrize(
     "arguments",
     [
-        '"R", "a reason that nobody knows"',
-        '"R", 7',
-        '"R", scope',
+        '"GONE", "a reason of the project"',
+        '7, "a reason of the project"',
+        'link("R", "Refines", "S"), "a reason of the project"',
+        'link(1, "Refines", 3), "a reason of the project"',
         f"7, {GAP}",
         f"scope, {GAP}",
         f'"GONE", {GAP}',
@@ -303,15 +329,9 @@ SKIPPED = '"outcome was skipped"'
         f'"R", {UNREADY}',
         f'link("R", "Refines", "S"), {UNREADY}',
         f'link("S", "Verifies", "R"), {UNREADY}',
-        f'link("S", "Refines"), {UNREADY}',
-        f"link(1, 2, 3), {UNREADY}",
-        f'edge("S", "Refines", "R"), {UNREADY}',
+        f'link(1, "Refines", 3), {UNREADY}',
         f'"scope", {EMPTY}',
         f'"R", {EMPTY}',
-        f'("R", "S"), {GAP}',
-        f"#sup, {GAP}",
-        '"R"',
-        f'"R", {GAP}, "more"',
     ],
 )
 def test_a_finding_that_the_report_cannot_show_is_an_error(entry: str, arguments: str) -> None:
@@ -320,18 +340,14 @@ def test_a_finding_that_the_report_cannot_show_is_an_error(entry: str, arguments
         _with_rules(f'{entry}({arguments}). blocks("R", {GAP}).')
 
 
-def test_a_finding_without_arguments_is_an_error() -> None:
-    with pytest.raises(satisfaction.RulesError, match="cannot show the finding blocks"):
-        _with_rules("blocks.")
-
-
 def test_the_rules_decide_whether_a_condition_blocks() -> None:
     link = 'link("S", "Refines", "R")'
-    report = _with_rules(f'note({link}, {UNREADY}). note("R", {GAP}). blocks("O", {SKIPPED}).')
+    discarded = '"outcome discarded as incomplete evidence"'
+    report = _with_rules(f'note({link}, {UNREADY}). note("R", {GAP}). blocks("O", {discarded}).')
     assert [(d.severity.value, d.condition, d.subject) for d in report.diagnostics] == [
         ("info", "strong edge not active", "S -> R (Refines)"),
         ("info", "the requirement's own coverage is incomplete", "R"),
-        ("warning", "outcome was skipped", "O"),
+        ("warning", "outcome discarded as incomplete evidence", "O"),
     ]
     assert report.blocked
 
@@ -346,5 +362,35 @@ def test_an_unready_link_with_two_records_lists_each_record_that_is_not_active()
     states = [LinkState.PENDING, LinkState.ACTIVE, LinkState.BROKEN]
     link = refines("S", "R")
     records = [edge("Refines", link.from_id, link.to_id, state) for state in states]
-    report = gates.package_gate(build([requirement("R"), requirement("S")], records), **INPUTS)
+    report = gates.package_gate(
+        build([requirement("R"), requirement("S")], records),
+        rules=satisfaction.starter_rules(),
+        **INPUTS,
+    )
     assert [record.state for record in report.unready_edges] == [states[0], states[2]]
+
+
+def test_a_reason_of_a_project_is_shown_for_each_record_of_a_link() -> None:
+    states = [LinkState.PENDING, LinkState.ACTIVE, LinkState.BROKEN]
+    link = refines("S", "R")
+    records = [edge("Refines", link.from_id, link.to_id, state) for state in states]
+    built = build([requirement("R"), requirement("S")], records)
+    rules = NOTHING + 'note(link(F, T, X), "seen") :- link(F, T, X, _).'
+    report = gates.package_gate(built, **INPUTS, rules=rules)
+    assert [d.detail for d in report.diagnostics] == ["active", "broken", "pending"]
+    assert report.unready_edges == ()
+    assert not report.blocked
+
+
+def test_the_reasons_of_a_project_come_after_those_of_affirmatrix() -> None:
+    report = _with_rules(
+        f'note(scope, "b"). note("S", "a"). blocks("R", "a"). note(scope, "a"). note("R", {GAP}).'
+    )
+    assert [(d.condition, d.subject, d.severity.value) for d in report.diagnostics] == [
+        ("the requirement's own coverage is incomplete", "R", "info"),
+        ("a", "the scope", "info"),
+        ("a", "R", "warning"),
+        ("a", "S", "info"),
+        ("b", "the scope", "info"),
+    ]
+    assert report.coverage_gaps == {"R"}

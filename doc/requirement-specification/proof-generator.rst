@@ -128,3 +128,69 @@ the refusal arrives with the gate's report attached.
    Where the case holds an act of affirmation, the proof generator shall record in
    every evidence package the identifier of the last act of the chain, outside the
    design root.
+
+The rules that judged the scope
+-------------------------------
+
+An assessor has to read the rules to know what a proof claims. So a package
+holds a copy of them, beside its four parts. The rules for the states of the
+edges are always those of affirmatrix. The rules for satisfaction and the gate
+are those of affirmatrix or those of the case. The design root does not cover the
+rules (:need:`SEG-SREQ-133`), and the snapshot identifier does.
+
+.. sreq:: Packages hold the rules that judged them
+   :id: SEG-SREQ-520
+   :refines: SEG-SYS-005, SEG-SYS-016, SEG-UN-107
+
+   The proof generator shall put into every evidence package, beside its four
+   parts, a copy of every file of rules that judged the scope, byte for byte.
+
+.. sreq:: Packages say whose rules judged them
+   :id: SEG-SREQ-521
+   :refines: SEG-SREQ-520, SEG-UN-107
+
+   The proof generator shall record in every evidence package, for each file of
+   rules in it, whether these are the rules of affirmatrix or the rules of the
+   case.
+
+.. sreq:: Other rules give another snapshot identifier
+   :id: SEG-SREQ-522
+   :refines: SEG-SREQ-520
+
+   The proof generator shall mint different snapshot identifiers for evidence
+   packages that different rules judged, also if the packages are equal in
+   everything else.
+
+.. sreq:: No outcome of the scope is lost
+   :id: SEG-SREQ-555
+   :refines: SEG-SYS-005, SEG-SYS-016, SEG-UN-029
+
+   The proof generator shall record every test outcome of a package's scope in the
+   execution coverage record, unless the coverage report of the package names the
+   outcome as stale.
+
+.. sreq:: No package for an edge with an absent end
+   :id: SEG-SREQ-533
+   :refines: SEG-SYS-005, SEG-SYS-016
+
+   If a strong edge that touches the scope has an end that is absent from the
+   graph, then the proof generator shall write no evidence package, whatever the
+   rules of the case decide.
+
+.. note::
+
+   A package records the content of each item. There is no content to record for an
+   absent item, so nobody could check the package.
+
+.. sreq:: Packages record the state of each design edge
+   :id: SEG-SREQ-523
+   :refines: SEG-SYS-005, SEG-SYS-016
+
+   The proof generator shall record in every evidence package, outside the
+   design root, the state of every edge of its design set.
+
+.. note::
+
+   The starter rules let only active design edges into a package. The
+   rules of a case can accept other states. Without the recorded states, nobody
+   can judge such a package again.

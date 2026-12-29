@@ -4,12 +4,18 @@ A pure, deterministic, side-effect-free predicate over the typed graph, behind
 one interface: evaluation repeats (SEG-SREQ-009) and leaves the graph unchanged
 (SEG-SREQ-010).
 
-**The rules are in the file** ``verdict.lp`` **beside this module** (ADR-0021).
+**The rules are in the file** ``verdict.lp`` **of the case** (ADR-0021).
 :func:`derive` gives a graph and the text of this file to the rules engine and
 returns what the rules derive. No Python code here decides a verdict.
 :func:`evaluate` reads from the answer what is satisfied, and the package gate
 (:mod:`affirmatrix.gates`) reads what blocks a proof. The developer tests hold the
 same rules in Python and compare the answers.
+
+**The rules belong to the project** (SEG-SYS-016). :func:`rules_for` reads the file that
+the configuration of the case names, and there is no other source: every function here
+needs its rules from the caller. The ``verdict.lp`` beside this module holds the starter
+rules. A new case gets a copy of them (:func:`starter_rules`). All rules pass the same
+check before they are evaluated (:mod:`._language`), also the starter rules.
 
 Coverage is evaluated over the whole graph, never a partial scope
 (SEG-SREQ-008): a parent cannot be declared satisfied while a child sits
@@ -44,19 +50,72 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
+from functools import cached_property
 from importlib import resources
+from pathlib import Path
 from types import MappingProxyType
 
-from affirmatrix import _rules
+from affirmatrix import _rules, _rules_process
 from affirmatrix._rules import RulesError, Term, Value, written
 from affirmatrix.graph import Graph
+from affirmatrix.satisfaction import _language
 from affirmatrix.satisfaction._facts import facts_of
 
 _REQUIREMENT = "Requirement"
 
-_RULES_FILE = "verdict.lp"
+#: The name of the file of rules in the installed package and in an evidence package.
+RULES_FILE = "verdict.lp"
+#: The seconds that the evaluation of the rules of a project can take (SEG-SREQ-551). There
+#: is no option for it: whoever judges a package decides nothing about its rules.
+TIME_LIMIT = 120
 _SATISFIED = "satisfied"
 _DISCARDED = "discarded"
+
+
+class RulesSource(StrEnum):
+    """Whose rules a file holds."""
+
+    AFFIRMATRIX = "affirmatrix"
+    CASE = "case"
+
+
+@dataclass(frozen=True)
+class Rules:
+    """A file of rules: its bytes, its name for a message, and whose rules it holds."""
+
+    content: bytes
+    name: str
+    source: RulesSource
+
+    @cached_property
+    def text(self) -> str:
+        """The text of the file, if it is in the language of the rules.
+
+        Raises :class:`RulesError` if it is not. The answer is kept, so a file is checked
+        one time.
+        """
+        try:
+            text = self.content.decode("utf-8")
+        except UnicodeDecodeError as error:
+            line = self.content.count(b"\n", 0, error.start) + 1
+            raise RulesError(f"{self.name}, line {line}: the file is not valid UTF-8") from error
+        _language.check(text, self.name)
+        return text
+
+
+def rules_for(file: Path) -> Rules:
+    """The rules that judge a case. This is the only function that finds them.
+
+    :implements: SEG-SYS-016
+
+    ``file`` is the file that the configuration of the case names. Raises
+    :class:`RulesError` if the file cannot be read. The rules are checked when they are used.
+    """
+    try:
+        return Rules(file.read_bytes(), str(file), RulesSource.CASE)
+    except OSError as error:
+        raise RulesError(f"the rules of the case cannot be read: {error}") from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +149,7 @@ class Verdict:
         return self.satisfaction[local_id]
 
 
-def evaluate(graph: Graph, rules: str | None = None) -> Verdict:
+def evaluate(graph: Graph, rules: Rules | str) -> Verdict:
     """Every requirement's satisfaction, decided over the whole graph.
 
     :implements: SEG-SREQ-008
@@ -99,15 +158,15 @@ def evaluate(graph: Graph, rules: str | None = None) -> Verdict:
     :implements: SEG-SREQ-499
     :implements: SEG-SREQ-500
 
-    ``rules`` is the text of a program in the language of ``verdict.lp``.
-    Without it, the rules of affirmatrix apply. A requirement is satisfied if
-    the rules derive ``satisfied`` for it, and all others are not satisfied.
+    ``rules`` is a file of rules, or the text of one, in the language of
+    ``verdict.lp``. A requirement is satisfied if the rules derive ``satisfied`` for
+    it, and all others are not satisfied.
     ``satisfied`` for anything that is not a requirement of the graph is
     ignored. The discarded outcomes are the items for which the rules derive
-    ``discarded``. Rules that do not define this name discard nothing.
+    ``discarded``. The rules of a project need no such name, and then nothing is discarded.
 
-    The function raises :class:`RulesError` if the rules cannot be evaluated,
-    or if they do not give exactly one answer.
+    The function raises :class:`RulesError` if the rules are not in the language, if they
+    cannot be evaluated, or if they do not give exactly one answer.
 
     The verdict lists the requirements in the order of their identifiers, so
     nothing depends on the order in which the engine finds them. A graph with
@@ -136,22 +195,32 @@ def derive(
     graph: Graph,
     names: Collection[str],
     *,
-    rules: str | None = None,
+    rules: Rules | str,
     current_revision: str | None = None,
     evaluation_date: date | None = None,
 ) -> Mapping[str, frozenset[tuple[Value, ...]]]:
     """For each of ``names``, the arguments with which the rules derive it for this graph.
 
-    ``rules`` is the text of a program. Without it, the rules of affirmatrix apply. All
+    :implements: SEG-SREQ-515
+
+    ``rules`` is as for :func:`evaluate`. All
     names come from one run of the rules. The two last arguments are inputs that only
     the package gate gives. Raises :class:`RulesError` as :func:`evaluate` does.
+
+    The starter rules of the running affirmatrix are evaluated in this process. All others are
+    evaluated in a process of their own, which is stopped after :data:`TIME_LIMIT` seconds.
+    The content decides, and not the claim about its source.
     """
     facts = facts_of(graph, current_revision=current_revision, evaluation_date=evaluation_date)
-    return _rules.derive(_package_rules() if rules is None else rules, facts, names)
+    if isinstance(rules, str):
+        rules = Rules(rules.encode("utf-8", "surrogatepass"), "the rules", RulesSource.CASE)
+    if rules.content == starter_rules().content:
+        return _rules.derive(rules.text, facts, names)
+    return _rules_process.derive(rules.text, facts, names, seconds=TIME_LIMIT)
 
 
-def _package_rules() -> str:
-    """The rules of affirmatrix: the text of ``verdict.lp`` in the installed package.
+def starter_rules() -> Rules:
+    """The rules that a new case gets a copy of: ``verdict.lp`` in the installed package.
 
     :implements: SEG-SREQ-006
     :implements: SEG-SREQ-007
@@ -168,11 +237,29 @@ def _package_rules() -> str:
     :implements: SEG-SREQ-498
     :implements: SEG-SREQ-501
 
+    They judge no case from here. Only a package of an earlier version, which holds no
+    rules, is judged with them again.
+
     The file implements the rules of satisfaction and the conditions of the package
     gate. A marker can only stand in a docstring, so the markers stand here, at the one
     place where the file enters the program.
     """
-    return resources.files(__name__).joinpath(_RULES_FILE).read_text(encoding="utf-8")
+    content = resources.files(__name__).joinpath(RULES_FILE).read_bytes()
+    return Rules(content, RULES_FILE, RulesSource.AFFIRMATRIX)
 
 
-__all__ = ["RulesError", "Term", "Value", "Verdict", "derive", "evaluate", "written"]
+__all__ = [
+    "RULES_FILE",
+    "TIME_LIMIT",
+    "Rules",
+    "RulesError",
+    "RulesSource",
+    "Term",
+    "Value",
+    "Verdict",
+    "derive",
+    "evaluate",
+    "rules_for",
+    "starter_rules",
+    "written",
+]

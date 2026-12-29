@@ -119,10 +119,12 @@ def test_the_design_root_does_not_move_with_the_evidence(tmp_path: Path, capsys)
     """A package's design root and design proof are those of the golden, with one run or two.
 
     The golden design root was made before bundles existed. The package
-    generated over the clean bundle has a design consistency proof that is
-    byte for byte the golden's. The package generated over the clean bundle and
-    a second bundle at another revision has a design consistency proof that is
-    byte for byte the golden's for two runs. In both the design root is the
+    generated over the clean bundle has a design consistency proof that equals
+    the golden's in everything but the snapshot identifier. This identifier also
+    depends on the rules that judged the package, and the golden has none. The
+    package generated over the clean bundle and a second bundle at another
+    revision has a design consistency proof that equals the golden's for two
+    runs in the same way. In both the design root is the
     root written in the golden. The scope of both packages holds test outcomes,
     and the root is the same with 24 or 48 of them in the scope.
 
@@ -137,10 +139,13 @@ def test_the_design_root_does_not_move_with_the_evidence(tmp_path: Path, capsys)
         package = generate(opened, capsys, work / "out")
 
         golden = _golden_package(arm)
-        proof = package / "design_consistency_proof.jsonld"
-        assert proof.read_bytes() == (golden / "design_consistency_proof.jsonld").read_bytes()
-        assert load_json(proof)["root"] == root
-        assert package.name == golden.name
+        new, old = (
+            load_json(folder / "design_consistency_proof.jsonld") for folder in (package, golden)
+        )
+        assert new.pop("snapshotId") == package.name
+        assert old.pop("snapshotId") == golden.name
+        assert new == old
+        assert new["root"] == root
 
 
 def test_a_stale_run_changes_no_coverage_finding_of_the_gate(tmp_path: Path, capsys) -> None:
@@ -238,7 +243,7 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
             drift.derive(recorded=AffirmationStore(root=loaded.case), current=current)
         )
 
-        verdict = satisfaction.evaluate(built)
+        verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
 
         document = {
             "satisfaction": dict(sorted(verdict.satisfaction.items())),
@@ -248,16 +253,16 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
         assert sum(document["satisfaction"].values()) == 18
 
 
-def test_a_package_gains_three_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
-    """The documents of a package equal the golden's, and the manifest gains three fields.
+def test_a_package_gains_five_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
+    """The documents of a package equal the golden's, and the manifest gains five fields.
 
     For one run and for two runs, the coverage report and the execution
-    coverage record are byte for byte the golden's, and the package has the
-    golden's snapshot identifier. The evidence manifest has every field of the
-    golden's manifest with the same value, and exactly three more fields. One lists
-    the documentation builds, and one names the last act of affirmation. The third
-    field holds the digest of each bundle used: one for one run, two for two
-    runs.
+    coverage record are byte for byte the golden's. The evidence manifest has
+    every field of the golden's manifest with the same value, but the snapshot
+    identifier, which also depends on the rules. It has exactly five more fields.
+    They hold the documentation builds, the last act of affirmation, the rules that
+    judged the package, the states of the design edges, and the digest of each
+    bundle used: one for one run, two for two runs.
 
     :verifies: SEG-SREQ-226
     :test-id: SEG-TS-097
@@ -269,7 +274,6 @@ def test_a_package_gains_three_fields_and_changes_nothing_else(tmp_path: Path, c
         package = generate(opened, capsys, work / "out")
 
         golden = _golden_package(arm)
-        assert package.name == golden.name
         for name in ("coverage_report", "execution_coverage_record"):
             assert (package / f"{name}.jsonld").read_bytes() == (
                 golden / f"{name}.jsonld"
@@ -278,9 +282,12 @@ def test_a_package_gains_three_fields_and_changes_nothing_else(tmp_path: Path, c
             load_json(package / "evidence_manifest.jsonld"),
             load_json(golden / "evidence_manifest.jsonld"),
         )
+        assert new.pop("snapshotId") == package.name
+        assert old.pop("snapshotId") == golden.name
         assert {key: new[key] for key in old} == old
-        (extra,) = set(new) - set(old) - {"documentationBuilds", "lastAct"}
-        assert "documentationBuilds" in new and "lastAct" in new
+        named = {"documentationBuilds", "lastAct", "rules", "designEdgeStates"}
+        assert named <= set(new)
+        (extra,) = set(new) - set(old) - named
         used = [work / "bundles" / "first"]
         if arm == "two_runs":
             used.append(work / "bundles" / "second")

@@ -16,11 +16,13 @@ own facts and reads its own answer.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Iterable, Mapping
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
     import clingo
+    from clingo.ast import AST
 
 #: The first option suppresses only one message: that no rule derives a name. This is
 #: normal, for example for ``result`` in a graph without outcomes. The second option asks
@@ -28,6 +30,9 @@ if TYPE_CHECKING:
 #: necessary for this: rules can ask for a best answer, for example with ``#minimize``, and
 #: clingo then stops after the best one.
 _CLINGO_OPTIONS = ("--warn=no-atom-undefined", "--models=2", "--opt-mode=ignore")
+
+#: The place at the start of a message of the parser.
+_PLACE = re.compile(r"^<string>:([0-9]+):[-0-9:]+: (?:error: )?")
 
 
 class RulesError(Exception):
@@ -54,6 +59,10 @@ class Term(NamedTuple):
         return f"{self.name}({', '.join(map(written, self.arguments))})"
 
 
+#: The message for rules that need too much memory.
+NO_MEMORY = "the rules need more memory than there is"
+
+
 def written(value: Value) -> str:
     """The value as a message shows it: a text has quotation marks."""
     return repr(value) if isinstance(value, str) else str(value)
@@ -65,8 +74,9 @@ def derive(
     """For each of ``names``, the arguments with which the rules derive it.
 
     The arguments can have any number and any form, and the caller decides which of them it
-    accepts. The function does not check the text of the rules. A text with ``#program`` or
-    ``#show`` can hide a rule, and the answer then does not tell the caller.
+    accepts. The function does not check the text of the rules. A text from outside this
+    package needs a check first, because ``#program`` and ``#show`` can hide a rule, and a
+    calculation can go on for ever. :mod:`affirmatrix.satisfaction` makes this check.
 
     A message of clingo is an error, also if clingo gives an answer. An example is an
     operation that is not defined for a value, such as ``X + 1`` for a string. clingo
@@ -80,16 +90,44 @@ def derive(
         messages.append(message)
 
     control = clingo.Control(_CLINGO_OPTIONS, logger=keep)
-    _add_facts(control, facts)
     try:
-        control.add(_checked_text(rules))
+        _add_facts(control, facts)
+        control.add(checked_text(rules))
         control.ground()
         answer = _only_answer(control, names)
     except RuntimeError as error:
         raise RulesError(_explained(messages or [str(error)])) from error
+    except MemoryError as error:
+        raise RulesError(NO_MEMORY) from error
     if messages:
         raise RulesError(_explained(messages))
     return answer
+
+
+def parsed(rules: str, file: str) -> list[AST]:
+    """The statements of the rules, as clingo reads them. Nothing is evaluated.
+
+    A message of clingo is an error, and it names ``file``. The caller makes sure that the
+    text includes no other file: clingo opens such a file here.
+    """
+    from clingo.ast import parse_string
+
+    messages: list[str] = []
+    statements: list[AST] = []
+    try:
+        parse_string(
+            checked_text(rules),
+            statements.append,
+            logger=lambda _, message: messages.append(message),
+        )
+    except RuntimeError as error:
+        messages = messages or [str(error)]
+    except MemoryError as error:
+        raise RulesError(f"{file}: {NO_MEMORY}") from error
+    if messages:
+        found = _PLACE.sub(r"line \1: ", messages[0].strip())
+        raise RulesError(f"{file}, {found}")
+    return statements
 
 
 def _add_facts(control: clingo.Control, facts: Iterable[Term]) -> None:
@@ -100,7 +138,7 @@ def _add_facts(control: clingo.Control, facts: Iterable[Term]) -> None:
             arguments = [
                 clingo.Number(value)
                 if isinstance(value, int)
-                else clingo.String(_checked_text(value))
+                else clingo.String(checked_text(value))
                 for value in fact.arguments
             ]
             backend.add_rule([backend.add_atom(clingo.Function(fact.name, arguments))])
@@ -144,7 +182,7 @@ def _value(symbol: clingo.Symbol) -> Value:
     return Term(str(symbol))
 
 
-def _checked_text(text: str) -> str:
+def checked_text(text: str) -> str:
     """The text, if clingo can read all of it.
 
     clingo reads a text up to the first NUL character and ignores the rest without a
@@ -168,4 +206,13 @@ def _explained(messages: Iterable[str]) -> str:
     return f"the rules cannot be evaluated:\n{lines}"
 
 
-__all__ = ["RulesError", "Term", "Value", "derive", "written"]
+__all__ = [
+    "NO_MEMORY",
+    "RulesError",
+    "Term",
+    "Value",
+    "checked_text",
+    "derive",
+    "parsed",
+    "written",
+]

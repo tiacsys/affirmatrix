@@ -86,6 +86,29 @@ The other three documents are not sealed. A whole new set of consistent siblings
 passes the four package checks. The checks that need the case or the bundles are
 there for this reason.
 
+Whose rules
+-----------
+
+Rules of a project can accept what the starter rules block. So some checks are
+stricter for the starter rules: each design edge must be active
+(:need:`SEG-SREQ-556`), and the report must agree with the documents about skipped
+outcomes, revisions and unready edges.
+
+A package with rules records one state for each design edge, and none for another edge.
+``agreement`` checks this (:need:`SEG-SREQ-557`). If the rules of a project accepted a design
+edge that is not active, ``unblocked`` passes and names the edge with its state
+(:need:`SEG-SREQ-530`). It needs only the package.
+
+The manifest claims whose rules it holds, and anyone can change a claim. The verifier does
+not trust it. If the ``verdict.lp`` of the package equals the starter rules of the running
+affirmatrix, all checks for these rules run. Beside the checks, the verification says for
+each file whether it equals the one that affirmatrix ships, the rules of the given case, or
+neither (:need:`SEG-SREQ-528`). It never runs the ``core.lp`` of a package.
+
+The verifier reads only the two files ``core.lp`` and ``verdict.lp`` in the folder of the
+package. A manifest that names another file, or a file that is missing, makes the package
+unreadable. So does a manifest that calls ``core.lp`` rules of the case (:need:`SEG-SREQ-531`).
+
 Affirmations
 -------------
 
@@ -96,7 +119,10 @@ hashes were ever affirmed. The store has no event that revokes an affirmation, s
 one binding event is enough, and an older event made against other content does
 not count against a later one.
 
-A pass shows that the case holds an affirmation for each edge at the recorded
+If the rules of a project judged the package, an edge that the manifest records as not
+active does not fail the check. The detail names it (:need:`SEG-SREQ-530`).
+
+A pass shows that the case holds an affirmation for each other edge at the recorded
 hashes. It does not show who made it. The case is not sealed.
 
 The documentation builds
@@ -134,9 +160,12 @@ execution coverage record and the rebuilt coverage report with the recorded ones
 It mints the snapshot identifier again from the rebuilt scope, with the recorded
 timestamp, and compares that too.
 
-The rebuild takes the design edges of the package as affirmed. A package exists
-only for a scope that the gate found ready, so each design edge was affirmed when
-the package was sealed. A strong edge that the readers supply and the package does
+The rebuild judges with the ``verdict.lp`` of the package, and not with the rules of the
+reader. A package without rules is older. The starter rules were part of affirmatrix then, so they
+judge it. This is the only place where affirmatrix judges with its own copy.
+
+The rebuild gives each design edge the state that the manifest records. An older package
+records no states. Its scope was ready, so each design edge was active. A strong edge that the readers supply and the package does
 not record keeps the state the readers give it. It shows as an unready edge, and
 the rebuilt report then differs from the recorded one. ``affirmations`` shows the
 affirmations separately, against the case.

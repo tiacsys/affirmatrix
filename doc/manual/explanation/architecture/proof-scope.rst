@@ -143,9 +143,11 @@ before any package exists to carry it forward. Two parts, joined by a hyphen:
   and every edge the induced subgraph keeps — evidence included, so a scope
   that differs only in an outcome or a waiver mints a different identifier.
 
+The fingerprint also covers the bytes of the rules that judge the scope. The same scope
+with other rules has another identifier.
+
 The fingerprint is produced by calling
-:func:`affirmatrix.commitment.design_root` with an explicitly empty metadata
-value: this is not a package's sealed root, only a way to fold a node/edge
+:func:`affirmatrix.commitment.design_root` with the rules as its metadata: this is not a package's sealed root, only a way to fold a node/edge
 set into one digest before any package or its real metadata exists, using the
 one commitment primitive general enough to do it. Nothing here re-implements
 hashing of its own — the whole point of routing through the commitment layer

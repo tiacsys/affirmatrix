@@ -25,7 +25,7 @@ def test_every_command_of_the_tutorials_prints_what_the_page_shows(tmp_path: Pat
     reader = tutorials.Reader(tmp_path)
     wrong = []
     count = 0
-    for page in tutorials.STORY:
+    for page in (*tutorials.STORY, *tutorials.AFTERWARDS):
         for step in tutorials.steps(page):
             printed = reader.run(step)
             count += 1

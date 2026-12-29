@@ -12,7 +12,8 @@ rest on an import boundary staying intact:
   what keeps the revisable IRI base out of every hash preimage;
 * ADR-0010 — ``cli/_repository.py`` is the one module the command-line
   adapter may run git from, so it is the only module that may reach
-  ``subprocess``;
+  ``subprocess``. ``_rules_process.py`` is the exception: it starts Python
+  for the rules of a project, and never git;
 * ADR-0021 — ``_rules.py`` is the only module that may reach
   ``clingo``.
 
@@ -30,13 +31,14 @@ import pytest
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2] / "src" / "affirmatrix"
 
-# The seventeen top-level import names: thirteen component keys from the ADR-0004
-# map (its four ``sources.*`` rows share one key) plus the four shared
+# The eighteen top-level import names: thirteen component keys from the ADR-0004
+# map (its four ``sources.*`` rows share one key) plus the five shared
 # internals, which are not components and never requirement subjects.
 COMPONENTS: frozenset[str] = frozenset(
     {
         "_hashing",
         "_rules",
+        "_rules_process",
         "affirmation",
         "case",
         "cli",
@@ -61,6 +63,7 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     # Foundations — no engine dependencies at all.
     "_hashing": frozenset(),
     "_rules": frozenset(),
+    "_rules_process": frozenset({"_rules"}),
     "diagnostics": frozenset(),
     "taxonomy": frozenset(),
     "config": frozenset(),
@@ -79,7 +82,9 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     # The graph.
     "graph": frozenset({"commitment", "diagnostics", "records", "taxonomy"}),
     # Derivations over the graph.
-    "satisfaction": frozenset({"_rules", "diagnostics", "graph", "records", "taxonomy"}),
+    "satisfaction": frozenset(
+        {"_rules", "_rules_process", "diagnostics", "graph", "records", "taxonomy"}
+    ),
     "drift": frozenset({"_rules", "commitment", "diagnostics", "graph", "records", "taxonomy"}),
     # The components an operator drives.
     "gates": frozenset({"diagnostics", "drift", "graph", "records", "satisfaction", "taxonomy"}),
@@ -231,12 +236,12 @@ def test_only_the_hashing_module_imports_hashlib() -> None:
     assert offenders == []
 
 
-def test_only_the_repository_module_imports_subprocess() -> None:
-    """ADR-0010: one adapter module runs git; nothing else may reach ``subprocess``."""
+def test_only_two_modules_import_subprocess() -> None:
+    """ADR-0010: one adapter module runs git, and one shared module evaluates rules."""
     offenders = sorted(
         str(path.relative_to(PACKAGE_ROOT))
         for path in _module_files()
-        if str(path.relative_to(PACKAGE_ROOT)) != "cli/_repository.py"
+        if str(path.relative_to(PACKAGE_ROOT)) not in ("cli/_repository.py", "_rules_process.py")
         and "subprocess" in _imported_targets(ast.parse(path.read_text(encoding="utf-8")), "")
     )
     assert offenders == []

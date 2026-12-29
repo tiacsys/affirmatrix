@@ -20,9 +20,10 @@ from pathlib import Path
 
 import pytest
 
-from affirmatrix import config, graph, records, satisfaction
+from affirmatrix import _rules, config, graph, records, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.records import LinkState, TestResult
+from affirmatrix.satisfaction._facts import facts_of
 from affirmatrix.sources.composed import from_config
 from affirmatrix.sources.store import StoreLoader
 
@@ -51,7 +52,7 @@ EXPIRIES = (
 
 
 def _judged_the_same(built: graph.Graph) -> satisfaction.Verdict:
-    verdict = satisfaction.evaluate(built)
+    verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
     assert verdict == python_rules.evaluate(built)
     return verdict
 
@@ -229,7 +230,9 @@ def test_the_case_of_this_project_gets_the_same_verdict_from_both_rules(uncovere
 )
 def test_an_identifier_is_never_read_as_a_part_of_the_rules(local_id: str) -> None:
     nodes, edges = covered_leaf(local_id)
-    verdict = satisfaction.evaluate(build([*nodes, requirement("y")], edges))
+    verdict = satisfaction.evaluate(
+        build([*nodes, requirement("y")], edges), rules=satisfaction.starter_rules()
+    )
     assert verdict.satisfaction == {local_id: True, "y": False}
 
 
@@ -239,23 +242,28 @@ def test_an_identifier_is_never_read_as_a_part_of_the_rules(local_id: str) -> No
 def test_an_identifier_that_clingo_cannot_read_is_refused(local_id: str, message: str) -> None:
     """clingo ends a text at a NUL character, so two identifiers could become one."""
     with pytest.raises(satisfaction.RulesError, match=message):
-        satisfaction.evaluate(build([requirement(local_id)]))
+        satisfaction.evaluate(build([requirement(local_id)]), rules=satisfaction.starter_rules())
 
 
 def test_the_verdict_lists_the_requirements_in_the_order_of_their_identifiers() -> None:
     names = ["R3", "R1", "R10", "R2"]
-    verdict = satisfaction.evaluate(build([requirement(name) for name in names]))
+    verdict = satisfaction.evaluate(
+        build([requirement(name) for name in names]), rules=satisfaction.starter_rules()
+    )
     assert list(verdict.satisfaction) == sorted(names)
 
 
 def test_satisfied_for_something_that_is_no_requirement_is_ignored() -> None:
-    rules = 'satisfied("R"). satisfied("NOT-THERE"). satisfied(7). satisfied("R", "why").'
+    rules = 'satisfied("R"). satisfied("NOT-THERE"). satisfied(7). blocks("R", "why").'
     verdict = satisfaction.evaluate(build([requirement("R"), requirement("S")]), rules=rules)
     assert verdict.satisfaction == {"R": True, "S": False}
     assert verdict.discarded_outcomes == frozenset()
 
 
 # ── Rules that the engine cannot use ────────────────────────────────────────
+
+# The check of the language refuses most of these rules before the engine gets them. The
+# engine must refuse them too, so these tests go around the check.
 
 
 @pytest.mark.parametrize(
@@ -295,14 +303,14 @@ def test_rules_that_cannot_be_used_raise_an_error_and_print_nothing(
     rules: str, message: str, capfd: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(satisfaction.RulesError, match=message):
-        satisfaction.evaluate(build([requirement("R")]), rules=rules)
+        _rules.derive(rules, facts_of(build([requirement("R")])), ("satisfied",))
     assert capfd.readouterr() == ("", "")
 
 
 def test_a_name_that_no_rule_derives_prints_nothing(capfd: pytest.CaptureFixture[str]) -> None:
     built = build([requirement("R"), requirement("S")], [refines("S", "R")])
-    satisfaction.evaluate(built, rules="satisfied(Item) :- unknown(Item).")
-    satisfaction.evaluate(built)
+    _rules.derive("satisfied(Item) :- unknown(Item).", facts_of(built), ("satisfied",))
+    satisfaction.evaluate(built, rules=satisfaction.starter_rules())
     assert capfd.readouterr() == ("", "")
 
 

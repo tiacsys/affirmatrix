@@ -1,5 +1,9 @@
 % The rules that decide which requirements are satisfied, and what blocks a proof.
 %
+% The file rules/verdict.lp of a case belongs to its project. affirmatrix writes it one
+% time, as a start, and never changes it. Change it where the project decides
+% something else. The history of the case then shows who changed what.
+%
 % affirmatrix reads this file and evaluates it as it is. No other text decides
 % what is satisfied, what blocks a proof, and what is only a note for the reader.
 % The language is Datalog, and clingo evaluates it.
@@ -80,7 +84,10 @@
 % The reason is one of the texts at the end of this file. affirmatrix refuses to give
 % a report if it cannot show a finding that these rules derive.
 %
-% affirmatrix also reads discarded(Outcome): the outcome is not complete evidence.
+% affirmatrix also reads discarded(Outcome): the outcome is not complete evidence. It is
+% no answer of its own. A rule for one of the three answers above must need this name, as
+% the note about incomplete evidence at the end of this file does. That is so for each name
+% in this file: affirmatrix refuses a name that no answer needs.
 
 
 % ---- Stale outcomes: what is left out ----------------------------------------

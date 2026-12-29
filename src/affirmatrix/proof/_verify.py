@@ -26,6 +26,17 @@ Three groups of checks, by what they need:
 ``sibling-digests`` is always ``not made``: a package records no digest of its
 sibling documents, so nothing can be checked against one.
 
+**The rules of the package** judge the rebuilt evidence (SEG-SREQ-524), with the states of
+the design edges that the package records. The rules pass the same check as the rules of a
+case. A package of an earlier version holds no rules and no states. The starter rules
+judged it, as part of affirmatrix, and all its design edges were active.
+
+Some checks hold only for the starter rules, for example that no design edge is
+unready. The verifier leaves them out only if the package says that the rules of a case
+judged it, and if the rules in the package also differ from the starter rules of this
+affirmatrix. So a wrong statement in a package with the starter rules switches no check off.
+``core.lp`` is compared and never evaluated.
+
 The verifier judges a package at the revision the package records. It reads no
 repository, takes no current revision, and writes nothing.
 """
@@ -34,13 +45,14 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from affirmatrix import commitment, gates, graph, records
+from affirmatrix import commitment, drift, gates, graph, records, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.config import Config
 from affirmatrix.diagnostics import Severity
@@ -48,7 +60,7 @@ from affirmatrix.proof import _package
 from affirmatrix.proof._scope import ScopeError, collect_scope
 from affirmatrix.proof._stored import StoredPackage, read_package
 from affirmatrix.records import EdgeRecord, LinkState, RecordSource
-from affirmatrix.satisfaction import RulesError
+from affirmatrix.satisfaction import Rules, RulesError, RulesSource
 from affirmatrix.sources import composed
 from affirmatrix.sources.outcomes import bundle_digest
 
@@ -69,6 +81,8 @@ CHECK_NAMES = (
 
 _BUNDLE_CHECKS = ("bundle-digests", "design-guard", "rebuilt-evidence", "snapshot-id")
 _LISTED_LIMIT = 5
+#: The subject of a finding on everything that was judged. It is the name of no item.
+_WHOLE_SCOPE = gates.Finding(gates.Condition.EMPTY_DESIGN_SET).subject
 _EDGE_SUBJECT = re.compile(r"^(?P<from>.+) -> (?P<to>.+) \((?P<kind>[A-Za-z]+)\)$")
 _TIMESTAMP_FORMAT = "%Y%m%dT%H%M%SZ"
 
@@ -92,11 +106,27 @@ class Check:
 
 
 @dataclass(frozen=True, slots=True)
+class RulesStatement:
+    """One file of rules of a package, and the known rules that have the same bytes.
+
+    ``equals`` holds the rules that this affirmatrix ships, those of the given case, both or none.
+    """
+
+    file: str
+    equals: tuple[RulesSource, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Verification:
-    """All ten checks of one package, in the order of :data:`CHECK_NAMES`."""
+    """All checks of one package, in the order of :data:`CHECK_NAMES`, and its rules.
+
+    ``rules`` is information and fails no check (SEG-SREQ-528). It is empty for a package
+    that holds no rules.
+    """
 
     snapshot_id: str
     checks: tuple[Check, ...]
+    rules: tuple[RulesStatement, ...] = ()
 
     def status_of(self, name: str) -> CheckStatus:
         """The status of the check with this name."""
@@ -120,6 +150,10 @@ class Verification:
                 {"name": check.name, "status": str(check.status), "detail": check.detail}
                 for check in self.checks
             ],
+            "rules": [
+                {"file": one.file, "equals": [str(source) for source in one.equals]}
+                for one in self.rules
+            ],
         }
 
 
@@ -139,14 +173,16 @@ def verify(
     verification runs the operator gives, located by ``config``; without any, the
     four bundle checks are not made. ``builds`` are the names of the documentation
     builds the operator gives; without any, their digests are not checked.
-    ``config`` supplies the readers for the design guard and the rebuild, and
+    ``config`` supplies the readers for the design guard and the rebuild, and the rules of
+    the case for the statement about the rules of the package, and
     ``case`` supplies the review events for the affirmations check; a check
     that needs a missing one is not made, or not judged when it was asked for.
 
     A package that reads but fails a check is a report, never an exception.
     Raises :class:`~affirmatrix.case.AffirmationStoreError` for a package that
     cannot be read, and the source adapters' own errors for a run bundle or a
-    reader that cannot be read.
+    reader that cannot be read. Raises
+    :class:`~affirmatrix.satisfaction.RulesError` if the rules of the case cannot be read.
     """
     stored = read_package(package)
     results = {
@@ -166,7 +202,60 @@ def verify(
     return Verification(
         snapshot_id=str(stored.design["snapshotId"]),
         checks=tuple(results[name] for name in CHECK_NAMES),
+        rules=_rules_statements(stored, config),
     )
+
+
+def _rules_statements(stored: StoredPackage, config: Config | None) -> tuple[RulesStatement, ...]:
+    """What the files of rules in the package equal, whatever the package says about them.
+
+    :implements: SEG-SREQ-528
+    """
+    known = {
+        (drift.RULES_FILE, RulesSource.AFFIRMATRIX): drift.core_rules(),
+        (satisfaction.RULES_FILE, RulesSource.AFFIRMATRIX): satisfaction.starter_rules().content,
+    }
+    if config is not None and config.verdict_rules is not None:
+        of_the_case = satisfaction.rules_for(config.verdict_rules)
+        known[satisfaction.RULES_FILE, RulesSource.CASE] = of_the_case.content
+    return tuple(
+        RulesStatement(
+            file, tuple(source for source in RulesSource if known.get((file, source)) == content)
+        )
+        for file, content in stored.rules.items()
+    )
+
+
+def _judged_by_affirmatrix(stored: StoredPackage) -> bool:
+    """Whether the checks for the starter rules hold for this package.
+
+    The package itself says whose rules it holds, and nothing seals this statement. So the
+    checks are left out only if the statement can be true: the rules differ from those of
+    this affirmatrix.
+    """
+    if not stored.rules:
+        return True
+    if stored.rules[satisfaction.RULES_FILE] == satisfaction.starter_rules().content:
+        return True
+    source = {entry["file"]: entry["source"] for entry in stored.manifest["rules"]}
+    return source[satisfaction.RULES_FILE] != RulesSource.CASE
+
+
+def _recorded_states(stored: StoredPackage) -> dict[tuple[str, str, str], LinkState]:
+    """The state of each design edge that the package records, by its two ends and its kind."""
+    return {
+        (edge["from"], edge["to"], edge["kind"]): LinkState(edge["state"])
+        for edge in stored.manifest.get("designEdgeStates", ())
+    }
+
+
+def _not_active(stored: StoredPackage) -> list[str]:
+    """Each design edge that the package records in another state than active, and the state."""
+    return [
+        f"{from_id} -> {to_id} ({kind}): {state}"
+        for (from_id, to_id, kind), state in _recorded_states(stored).items()
+        if state is not LinkState.ACTIVE
+    ]
 
 
 def _check_root(stored: StoredPackage) -> Check:
@@ -233,13 +322,15 @@ def _check_agreement(stored: StoredPackage) -> Check:
     :implements: SEG-SREQ-265
     :implements: SEG-SREQ-266
     :implements: SEG-SREQ-267
+    :implements: SEG-SREQ-557
     """
     design, record, report = stored.design, stored.record, stored.report
     member = frozenset(stored.manifest["memberScope"])
     held = {outcome["id"]: outcome for outcome in record["outcomes"]}
     waivers = {outcome["waiver"]["id"] for outcome in held.values() if "waiver" in outcome}
     named_outcomes = set(held) | _reported_outcomes(report)
-    problems = []
+    problems = _problems_of_the_states(stored)
+    by_affirmatrix = _judged_by_affirmatrix(stored)
 
     names = [
         *named_outcomes,
@@ -256,7 +347,8 @@ def _check_agreement(stored: StoredPackage) -> Check:
     skipped = {name for name, outcome in held.items() if outcome["result"] == "skipped"}
     excused = {name for name, outcome in held.items() if "waiver" in outcome}
     # A package sealed before the report listed skips carries no such list: no skip is judged.
-    if "skippedOutcomes" in report and skipped != set(report["skippedOutcomes"]):
+    judged_skips = by_affirmatrix and "skippedOutcomes" in report
+    if judged_skips and skipped != set(report["skippedOutcomes"]):
         problems.append(
             "the record and the report differ on the skipped outcomes: "
             f"{_listed(sorted(skipped ^ set(report['skippedOutcomes'])))}"
@@ -274,11 +366,11 @@ def _check_agreement(stored: StoredPackage) -> Check:
     other = sorted(
         name for name, outcome in held.items() if outcome["revision"] != design["revision"]
     )
-    if other:
+    if by_affirmatrix and other:
         problems.append(f"outcomes of another revision than the package: {_listed(other)}")
 
     expected = {node["id"] for node in design["nodeManifest"]} | named_outcomes | waivers
-    if member != expected:
+    if by_affirmatrix and member != expected:
         too_much, too_little = sorted(member - expected), sorted(expected - member)
         problems.append(
             "the member scope is not what the documents name; "
@@ -289,6 +381,32 @@ def _check_agreement(stored: StoredPackage) -> Check:
     return Check(
         "agreement", CheckStatus.PASSED, "the documents agree on the members and the evidence"
     )
+
+
+def _problems_of_the_states(stored: StoredPackage) -> list[str]:
+    """How the recorded states differ from one state for each design edge.
+
+    A package of an earlier version holds no rules and no states.
+    """
+    if not stored.rules and "designEdgeStates" not in stored.manifest:
+        return []
+    design = Counter(
+        (edge["from"], edge["to"], edge["kind"]) for edge in stored.design["designEdges"]
+    )
+    states = Counter(
+        (edge["from"], edge["to"], edge["kind"])
+        for edge in stored.manifest.get("designEdgeStates", ())
+    )
+    found = {
+        "design edges without a recorded state": design.keys() - states.keys(),
+        "recorded states of edges that are no design edges": states.keys() - design.keys(),
+        "edges with several recorded states": {edge for edge, times in states.items() if times > 1},
+    }
+    return [
+        f"{what}: {_listed([f'{start} -> {end} ({kind})' for start, end, kind in sorted(edges)])}"
+        for what, edges in found.items()
+        if edges
+    ]
 
 
 def _reported_outcomes(report: Mapping[str, object]) -> set[str]:
@@ -304,7 +422,9 @@ def _reported_outcomes(report: Mapping[str, object]) -> set[str]:
 
 
 def _subject_names(subject: str) -> list[str]:
-    """The names a diagnostic's subject holds: one name, or the two ends of an edge."""
+    """The names a diagnostic's subject holds: one name, the two ends of an edge, or none."""
+    if subject == _WHOLE_SCOPE:
+        return []
     edge = _EDGE_SUBJECT.match(subject)
     return [edge["from"], edge["to"]] if edge else [subject]
 
@@ -315,14 +435,24 @@ def _check_unblocked(stored: StoredPackage) -> Check:
     :implements: SEG-SREQ-240
     :implements: SEG-SREQ-268
     :implements: SEG-SREQ-269
+    :implements: SEG-SREQ-530
+    :implements: SEG-SREQ-556
+
+    The rules of a project can report an unready edge as a note, so only the rules of
+    affirmatrix make each unready edge a failure. For the rules of a project, the check names
+    each edge that is recorded as not active.
     """
     report = stored.report
     problems = []
     if report["blocked"]:
         problems.append("the report records the scope as blocked")
+    recorded = _not_active(stored)
     unready = [f"{e['from']} -> {e['to']} ({e['kind']})" for e in report["unreadyEdges"]]
-    if unready:
-        problems.append(f"the report lists unready edges: {_listed(unready)}")
+    if _judged_by_affirmatrix(stored):
+        if unready:
+            problems.append(f"the report lists unready edges: {_listed(unready)}")
+        if recorded:
+            problems.append(f"the manifest records edges that are not active: {_listed(recorded)}")
     blocking = [
         f"{finding['condition']} ({finding['subject']})"
         for finding in report["diagnostics"]
@@ -332,7 +462,13 @@ def _check_unblocked(stored: StoredPackage) -> Check:
         problems.append(f"the report holds findings that block: {_listed(blocking)}")
     if problems:
         return Check("unblocked", CheckStatus.FAILED, _joined(problems))
-    return Check("unblocked", CheckStatus.PASSED, "the report records the scope as not blocked")
+    detail = "the report records the scope as not blocked"
+    if recorded:
+        detail += (
+            f"; the rules of the case accepted {len(recorded)} design edges that are not active: "
+            f"{'; '.join(recorded)}"
+        )
+    return Check("unblocked", CheckStatus.PASSED, detail)
 
 
 def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) -> Check:
@@ -341,6 +477,7 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
     :implements: SEG-SREQ-241
     :implements: SEG-SREQ-474
     :implements: SEG-SREQ-484
+    :implements: SEG-SREQ-530
 
     When the package names the last act of the case, the chain of the case has to hold
     this act. Later acts do not matter. The chain itself is checked by the store.
@@ -351,6 +488,9 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
     same edge, made against other content, does not count against it. The check
     asks whether these hashes were affirmed and whether that still stands, so one
     binding event that no later act has taken back is enough.
+
+    The rules of a project can accept an edge that is not active. The check names such an
+    edge with its state, and it asks for no event.
     """
     if case is None:
         return Check(
@@ -381,7 +521,23 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
     standing: dict[tuple[str, str, str], list[records.ReviewEvent]] = {}
     for event in case.standing_review_events():
         standing.setdefault((event.kind, event.from_id, event.to_id), []).append(event)
+    accepted: list[str] = []
     edges = stored.design["designEdges"]
+    if not _judged_by_affirmatrix(stored):
+        accepted = _not_active(stored)
+        states = _recorded_states(stored)
+        edges = [
+            edge
+            for edge in edges
+            if states.get((edge["from"], edge["to"], edge["kind"]), LinkState.ACTIVE)
+            is LinkState.ACTIVE
+        ]
+    named = (
+        f"; the rules of the case accepted {len(accepted)} edges that were not active: "
+        f"{'; '.join(accepted)}"
+        if accepted
+        else ""
+    )
     unbound = []
     for edge in edges:
         held = events.get((edge["kind"], edge["from"], edge["to"]), [])
@@ -406,11 +562,11 @@ def _check_affirmations(stored: StoredPackage, case: AffirmationStore | None) ->
             f"the case does not hold the act {last_act}, which the package names as the last one"
         )
     if problems:
-        return Check("affirmations", CheckStatus.FAILED, "; ".join(problems))
+        return Check("affirmations", CheckStatus.FAILED, _joined(problems) + named)
     return Check(
         "affirmations",
         CheckStatus.PASSED,
-        f"{len(edges)} of {len(edges)} design edges are bound by a review event of the case",
+        f"{len(edges)} of {len(edges)} design edges are bound by a review event of the case{named}",
     )
 
 
@@ -535,31 +691,34 @@ def _check_design_guard(stored: StoredPackage, config: Config) -> Check:
 
 
 @dataclass(frozen=True, slots=True)
-class _AffirmedDesign:
-    """A record source that gives the design edges of a package the state active.
+class _RecordedDesign:
+    """A record source that gives each design edge of a package its recorded state.
 
-    A package exists only for a scope the gate found ready, so each of its
-    design edges was affirmed. The edge hash is made from the node hashes the
-    package records. Every other edge passes through as the source supplies it.
+    :implements: SEG-SREQ-526
+
+    A package that records no states has only active design edges. A state that needs an
+    affirmation also needs a hash, which is made from the node hashes the package records.
+    Every other edge passes through as the source supplies it.
     """
 
     source: RecordSource
-    affirmed: Mapping[tuple[str, str, str], bytes]
+    design: Mapping[tuple[str, str, str], tuple[LinkState, bytes | None]]
 
     def nodes(self) -> Iterator[records.NodeRecord]:
         return self.source.nodes()
 
     def edges(self) -> Iterator[EdgeRecord]:
         for edge in self.source.edges():
-            digest = self.affirmed.get((edge.from_id, edge.to_id, edge.kind))
-            if digest is None:
+            recorded = self.design.get((edge.from_id, edge.to_id, edge.kind))
+            if recorded is None:
                 yield edge
             else:
+                state, digest = recorded
                 yield EdgeRecord(
                     from_id=edge.from_id,
                     to_id=edge.to_id,
                     kind=edge.kind,
-                    state=LinkState.ACTIVE,
+                    state=state,
                     edge_hash=digest,
                 )
 
@@ -569,11 +728,15 @@ def _rebuild(stored: StoredPackage, config: Config, runs: Sequence[str]) -> tupl
 
     :implements: SEG-SREQ-245
     :implements: SEG-SREQ-246
+    :implements: SEG-SREQ-524
+    :implements: SEG-SREQ-525
+    :implements: SEG-SREQ-527
 
     The rebuild judges at the revision the package records, and at the date
     of the snapshot timestamp that the recorded identifier carries. It takes
-    the design edges of the package as affirmed. The snapshot identifier is
-    minted again from the rebuilt scope with the same timestamp.
+    the rules and the states of the design edges from the package. The snapshot
+    identifier is minted again from the rebuilt scope and the rules of the package with
+    the same timestamp.
     """
     design = stored.design
     recorded_id = str(design["snapshotId"])
@@ -595,17 +758,39 @@ def _rebuild(stored: StoredPackage, config: Config, runs: Sequence[str]) -> tupl
             ),
         )
     hashes = {node["id"]: records.digest_from_hex(node["hash"]) for node in design["nodeManifest"]}
-    affirmed = {
-        (edge["from"], edge["to"], edge["kind"]): commitment.edge_hash(
-            edge["from"], edge["to"], edge["kind"], hashes[edge["from"]], hashes[edge["to"]]
+    states = _recorded_states(stored)
+
+    def recorded(from_id: str, to_id: str, kind: str) -> tuple[LinkState, bytes | None]:
+        state = states.get((from_id, to_id, kind), LinkState.ACTIVE)
+        if from_id not in hashes or to_id not in hashes:
+            return LinkState.BROKEN, None
+        if state in (LinkState.PENDING, LinkState.BROKEN):
+            return state, None
+        return state, commitment.edge_hash(from_id, to_id, kind, hashes[from_id], hashes[to_id])
+
+    ends = [(edge["from"], edge["to"], edge["kind"]) for edge in design["designEdges"]]
+    if "designEdgeStates" in stored.manifest and set(states) != set(ends):
+        reason = "not rebuilt: the package does not record the states of exactly its design edges"
+        return (
+            Check("rebuilt-evidence", CheckStatus.NOT_JUDGED, reason),
+            Check("snapshot-id", CheckStatus.NOT_JUDGED, reason),
         )
-        for edge in design["designEdges"]
-    }
-    rebuilt_graph = graph.build(_AffirmedDesign(composed.from_config(config, runs=runs), affirmed))
+    source = composed.from_config(config, runs=runs)
+    rebuilt_graph = graph.build(_RecordedDesign(source, {end: recorded(*end) for end in ends}))
+    rules = satisfaction.starter_rules()
+    if stored.rules:
+        content = stored.rules[satisfaction.RULES_FILE]
+        name = f"{satisfaction.RULES_FILE} in the package"
+        rules = Rules(content, name, RulesSource.CASE)
     try:
-        scope = collect_scope(rebuilt_graph, design["scope"], snapshot_timestamp=timestamp)
+        scope = collect_scope(
+            rebuilt_graph, design["scope"], snapshot_timestamp=timestamp, rules=stored.rules
+        )
         report = gates.package_gate(
-            scope.subgraph, evaluation_date=timestamp.date(), current_revision=design["revision"]
+            scope.subgraph,
+            evaluation_date=timestamp.date(),
+            current_revision=design["revision"],
+            rules=rules,
         )
         record_document = _package.execution_coverage_record_document(
             scope, report, evaluation_date=timestamp.date()
@@ -665,4 +850,4 @@ def _joined(problems: Sequence[str]) -> str:
     return "; ".join(problems)
 
 
-__all__ = ["CHECK_NAMES", "Check", "CheckStatus", "Verification", "verify"]
+__all__ = ["CHECK_NAMES", "Check", "CheckStatus", "RulesStatement", "Verification", "verify"]

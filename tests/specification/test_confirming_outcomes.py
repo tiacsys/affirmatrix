@@ -94,7 +94,12 @@ def _graph(outcomes: dict[str, tuple[bool, bool]]) -> graph.Graph:
 
 
 def _gate(built: graph.Graph) -> gates.CoverageReport:
-    return gates.package_gate(built, evaluation_date=date(2026, 6, 1), current_revision="r1")
+    return gates.package_gate(
+        built,
+        evaluation_date=date(2026, 6, 1),
+        current_revision="r1",
+        rules=satisfaction.starter_rules(),
+    )
 
 
 def test_an_outcome_counts_only_with_both_a_confirms_and_a_witnesses_edge() -> None:
@@ -114,18 +119,20 @@ def test_an_outcome_counts_only_with_both_a_confirms_and_a_witnesses_edge() -> N
     """
     everything = {BOTH: (True, True), CONFIRM_ONLY: (True, False), WITNESS_ONLY: (False, True)}
     built = _graph(everything)
-    verdict = satisfaction.evaluate(built)
+    verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
     assert verdict.discarded_outcomes == {CONFIRM_ONLY, WITNESS_ONLY}
     assert verdict.is_satisfied(LEAF)
 
     incomplete = {name: ends for name, ends in everything.items() if name != BOTH}
     only_incomplete = _graph(incomplete)
-    verdict = satisfaction.evaluate(only_incomplete)
+    verdict = satisfaction.evaluate(only_incomplete, rules=satisfaction.starter_rules())
     assert verdict.discarded_outcomes == {CONFIRM_ONLY, WITNESS_ONLY}
     assert not verdict.is_satisfied(LEAF)
 
     only_confirms = _graph({CONFIRM_ONLY: (True, False)})
-    assert not satisfaction.evaluate(only_confirms).is_satisfied(LEAF)
+    assert not satisfaction.evaluate(
+        only_confirms, rules=satisfaction.starter_rules()
+    ).is_satisfied(LEAF)
 
 
 def test_the_gate_reports_each_discarded_outcome_as_information() -> None:

@@ -55,10 +55,12 @@ Make the proof
 
    $ affirmatrix proof generate --scope WH-NEED-1 --input test-run=runs/3-code-follows
    snapshot: <snapshot>
+   wrote core.lp: …/case/proofs/<snapshot>/core.lp
    wrote coverage_report: …/case/proofs/<snapshot>/coverage_report.jsonld
    wrote design_consistency_proof: …/case/proofs/<snapshot>/design_consistency_proof.jsonld
    wrote evidence_manifest: …/case/proofs/<snapshot>/evidence_manifest.jsonld
    wrote execution_coverage_record: …/case/proofs/<snapshot>/execution_coverage_record.jsonld
+   wrote verdict.lp: …/case/proofs/<snapshot>/verdict.lp
 
 The name of the *snapshot* is the time, and a fingerprint of the content. Yours is
 different. If something had blocked the proof, affirmatrix would have written nothing at
@@ -79,6 +81,10 @@ Look inside
    run bundles: sha256:bbacc8e17eac66c73463a3c3128c673ef9b8e84b2a384ad5ffc5be5f84b47309
    documentation builds: sha256:e322f216711dff79885b0b29932b7eba760065fb2071cfbc567a05a0e429d23c
    last act: fdd1998faa691d616725805be712ba3605dcb67ed7a385ff2d50e6d25b6601e2
+   rules:
+     core.lp: affirmatrix
+     verdict.lp: case
+   design edges not active: 0
    findings: 0
    requirements:
      WH-NEED-1
@@ -97,7 +103,7 @@ Look inside
        implementations: IMPL-temperature_is_valid
        outcomes: 3-code-follows-host-water_heater.unit/TC_OFF_WITHOUT_TEMPERATURE passed
 
-The four files behind this summary are:
+The six files behind this summary are:
 
 - ``design_consistency_proof.jsonld``: every node with its hash and every link. The
   *design root* is one hash over all of them.
@@ -105,6 +111,9 @@ The four files behind this summary are:
 - ``coverage_report.jsonld``: the answer of :cmd:`proof check` at this moment.
 - ``evidence_manifest.jsonld``: the scope, the digests of the test run and of the
   documentation build, and the last act of the case.
+- ``core.lp`` and ``verdict.lp``: the rules that decided. ``affirmatrix`` after a name
+  says that the rules are a part of affirmatrix, and ``case`` that they are the rules of
+  the case. A project can :doc:`change its rules <../howto/bring-your-own-rules>`.
 
 ``total: no`` says that the case has another need, and that this proof does not speak
 about it. A proof always says how much it covers.

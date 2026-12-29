@@ -126,7 +126,7 @@ anything from.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -191,7 +191,11 @@ class Scope:
 
 
 def collect_scope(
-    graph: Graph, requested_ids: Iterable[str], *, snapshot_timestamp: datetime
+    graph: Graph,
+    requested_ids: Iterable[str],
+    *,
+    snapshot_timestamp: datetime,
+    rules: Mapping[str, bytes] | None = None,
 ) -> Scope:
     """Expand a set of requested requirements into the scope that judges them faithfully.
 
@@ -204,6 +208,10 @@ def collect_scope(
     ``snapshot_timestamp`` must be timezone-aware; a naive value is refused
     rather than read against an assumed timezone, the same purity the
     ``evaluation_date`` precedent already keeps for the package gate.
+
+    ``rules`` are the files of rules that judge the scope, by name. The snapshot identifier
+    covers them (SEG-SREQ-522). Without them, the identifier is the one that a package of
+    an earlier version has.
 
     A requested identifier absent from ``graph``, or present as something
     other than a Requirement, is refused loudly with :class:`ScopeError`
@@ -218,7 +226,7 @@ def collect_scope(
         requested_ids=requested,
         member_ids=members,
         total=_is_total(graph, members),
-        snapshot_id=_mint_snapshot_id(subgraph, snapshot_timestamp),
+        snapshot_id=_mint_snapshot_id(subgraph, snapshot_timestamp, rules or {}),
         subgraph=subgraph,
     )
 
@@ -309,14 +317,27 @@ def _is_total(graph: Graph, members: frozenset[str]) -> bool:
     return top_level <= members
 
 
-def _mint_snapshot_id(subgraph: Graph, snapshot_timestamp: datetime) -> str:
-    """Mint this scope's identifier from an explicit timestamp and the subgraph's own content."""
+def _mint_snapshot_id(
+    subgraph: Graph, snapshot_timestamp: datetime, rules: Mapping[str, bytes]
+) -> str:
+    """Mint this scope's identifier from a timestamp, the content of the subgraph and the rules.
+
+    :implements: SEG-SREQ-522
+    """
     members = [subgraph.node(local_id) for local_id in subgraph.node_ids()]
     node_hashes = (commitment.node_hash(node.kind, node.content_hashes) for node in members)
     edge_tuples = ((edge.from_id, edge.to_id, edge.kind) for edge in subgraph.edges)
-    fingerprint = commitment.design_root(b"", node_hashes, edge_tuples)
+    fingerprint = commitment.design_root(_metadata(rules), node_hashes, edge_tuples)
     candidate = f"{_render_timestamp(snapshot_timestamp)}-{records.hex_digest(fingerprint)[:12]}"
     return _checked_as_filename_safe(candidate)
+
+
+def _metadata(rules: Mapping[str, bytes]) -> bytes:
+    """All files of rules as one text of bytes, or nothing for no rules.
+
+    The name and the length stand before each file, so other files give other bytes.
+    """
+    return b"".join(f"{name} {len(rules[name])}\n".encode() + rules[name] for name in sorted(rules))
 
 
 def _render_timestamp(snapshot_timestamp: datetime) -> str:

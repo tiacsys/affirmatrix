@@ -5,6 +5,7 @@ Resource            journey.resource
 *** Variables ***
 ${TWO DOCUMENTS}     ${REPOSITORY}${/}tests${/}scenarios${/}two-documents
 ${OLD_CASE}          ${REPOSITORY}${/}tests${/}fixtures${/}old_case${/}history.stream
+${PROJECT RULES}     ${REPOSITORY}${/}tests${/}scenarios${/}project-rules${/}verdict.lp
 @{NEED_SCOPE}       --scope    WH-NEED-1    --input    test-run=runs/1-start
 # The six links below the need that the water never boils over.
 @{LINKS_BELOW}      ${REFINEMENT}
@@ -231,6 +232,7 @@ the safety manager upgrades the case
     Git    ${CASE}    safety manager    switch    --quiet    case-upgraded
     Copy Files    ${WORKSPACE}${/}configuration${/}*.yaml    ${CASE}
     Affirmatrix    case    init
+    Append To File    ${CASE}${/}affirmatrix.yaml    \nverdict-rules: rules/verdict.lp\n
     Exit Status Should Be    0
     Commit All    ${CASE}    safety manager    Add the configuration
     Read the project into the case    safety manager
@@ -266,3 +268,62 @@ affirmatrix asks for no new review
     FOR    ${state}    IN    @{states.values()}
         Should Be Equal    ${state}    active
     END
+
+# ---- the rules of the project ------------------------------------------------------
+
+a case with an open test failure, which the starter rules block
+    [Documentation]    Every link is affirmed. In the run, the test of the limit failed.
+    The case of the first state, with every link affirmed
+    ${run}=    Set Variable    ${WORKSPACE}${/}runs${/}1-start${/}twister.json
+    ${results}=    Get File    ${run}
+    ${results}=    Evaluate    json.loads($results)    modules=json
+    ${failed}=    Evaluate
+    ...    [case for suite in $results['testsuites'] for case in suite['testcases'] if case['identifier'].endswith('.off_above_limit')]
+    Length Should Be    ${failed}    1
+    Set To Dictionary    ${failed}[0]    status=failed
+    ${results}=    Evaluate    json.dumps($results)    modules=json
+    Create File    ${run}    ${results}
+    ${report}=    Ask for JSON    proof    check    @{NEED_SCOPE}
+    Exit Status Should Be    1
+    Length Should Be    ${report}[unwaivedOutcomes]    1
+    Set Test Variable    ${FAILURE}    ${report}[unwaivedOutcomes][0]
+
+the safety manager gives the project its own rules, in which this failure is only a note
+    Copy File    ${PROJECT RULES}    ${CASE}${/}rules${/}verdict.lp
+    Commit All    ${CASE}    safety manager    Use the rules of the project
+
+affirmatrix does not block the proof, and shows the failure as a note
+    ${report}=    Ask for JSON    proof    check    @{NEED_SCOPE}
+    Exit Status Should Be    0
+    Should Be Equal    ${report}[blocked]    ${False}
+    Length Should Be    ${report}[diagnostics]    1
+    ${note}=    Set Variable    ${report}[diagnostics][0]
+    Should Be Equal    ${note}[severity]    info
+    Should Be Equal    ${note}[condition]    the team has an open test failure
+    Should Be Equal    ${note}[subject]    ${FAILURE}
+
+the proof names the rules that were used
+    [Documentation]    The proof says whose rules they are, holds a copy of them, and is
+    ...    confirmed with them.
+    the safety manager makes the proof and verifies it
+    affirmatrix confirms the proof
+    ${report}=    Ask for JSON    proof    show    ${PACKAGE}
+    ${rules}=    Evaluate    {one['file']: one['source'] for one in $report['rules']}
+    Should Be Equal    ${rules}[verdict.lp]    case
+    ${used}=    Get Binary File    ${PROJECT RULES}
+    ${kept}=    Get Binary File    ${CASE}${/}proofs${/}${PACKAGE}${/}verdict.lp
+    Should Be Equal    ${kept}    ${used}
+
+the safety manager removes the rule that says what blocks
+    ${rules}=    Get File    ${CASE}${/}rules${/}verdict.lp
+    ${shorter}=    Evaluate    re.sub(r'(?m)^blocks\\(.*\\n', '', $rules)    modules=re
+    Should Not Be Equal    ${shorter}    ${rules}
+    Create File    ${CASE}${/}rules${/}verdict.lp    ${shorter}
+    Commit All    ${CASE}    safety manager    Remove a rule
+
+affirmatrix refuses the rules and names what is missing
+    Affirmatrix    proof    check    @{NEED_SCOPE}
+    Show the output
+    Exit Status Should Be    2
+    Should Contain    ${RESULT.stdout}${RESULT.stderr}    blocks
+    Should Not Contain    ${RESULT.stdout}${RESULT.stderr}    blocked:

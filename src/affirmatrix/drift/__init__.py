@@ -90,7 +90,7 @@ from affirmatrix.records import (
 )
 
 #: The rules for the states of the edges, and the names in it that this module uses.
-_RULES_FILE = "core.lp"
+RULES_FILE = "core.lp"
 _LINK = "link"
 _STATE = "state"
 _STATE_NAMES = frozenset(LinkState)
@@ -452,19 +452,19 @@ def _states(comparisons: Mapping[EdgeReference, _Comparison]) -> dict[EdgeRefere
     try:
         statements = _rules.derive(_package_rules(), facts, (_STATE,))[_STATE]
     except RulesError as error:
-        raise DriftError(f"{_RULES_FILE} gives no states: {error}") from error
+        raise DriftError(f"{RULES_FILE} gives no states: {error}") from error
 
     states: dict[EdgeReference, LinkState] = {}
     for arguments in statements:
         edge = references.get(arguments[:-1])
         if edge is None or arguments[-1] not in _STATE_NAMES:
-            raise DriftError(f"{_RULES_FILE} gives a wrong statement: {Term(_STATE, arguments)}")
+            raise DriftError(f"{RULES_FILE} gives a wrong statement: {Term(_STATE, arguments)}")
         if edge in states:
-            raise DriftError(f"{_RULES_FILE} gives more than one state for {_named(edge)}")
+            raise DriftError(f"{RULES_FILE} gives more than one state for {_named(edge)}")
         states[edge] = LinkState(arguments[-1])
     for edge in comparisons:
         if edge not in states:
-            raise DriftError(f"{_RULES_FILE} gives no state for {_named(edge)}")
+            raise DriftError(f"{RULES_FILE} gives no state for {_named(edge)}")
     return states
 
 
@@ -486,7 +486,12 @@ def _package_rules() -> str:
     A marker can only stand in a docstring, so the markers of the requirements that the
     file implements stand here, at the one place where the file enters the program.
     """
-    return resources.files(__name__).joinpath(_RULES_FILE).read_text(encoding="utf-8")
+    return core_rules().decode("utf-8")
+
+
+def core_rules() -> bytes:
+    """The file ``core.lp`` of the installed package, which a proof holds a copy of."""
+    return resources.files(__name__).joinpath(RULES_FILE).read_bytes()
 
 
 def _refuse_cycles(built: graph.Graph, comparisons: Mapping[EdgeReference, _Comparison]) -> None:
