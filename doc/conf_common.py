@@ -43,6 +43,7 @@ def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) 
             "sphinx_needs",
             "sphinx_rtd_dark_mode",  # RTD theme + light/dark switcher (firmhold)
             "need_cards",  # colors of the need cards, and the preview of a link
+            "docrefs",  # no need of another document stays from an earlier build
             "commands",  # the role :cmd: for a command of affirmatrix
         ],
         exclude_patterns=["_build"],
@@ -56,7 +57,10 @@ def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) 
         # -- cross-document wiring, derived from the registry ------------------
         intersphinx_mapping=docrefs.intersphinx_for(registry, folder),
         needs_external_needs=docrefs.external_needs_for(registry, folder),
-        html_context={"reference_groups": docrefs.nav_groups(registry, folder)},
+        html_context={
+            "reference_groups": docrefs.nav_groups(registry, folder),
+            "need_digest": docrefs.need_digest(registry, folder),
+        },
         html_theme="sphinx_rtd_theme",
         html_theme_options={"logo_only": False, "navigation_depth": 2},
         html_static_path=[str(DOC_ROOT / "_static")],

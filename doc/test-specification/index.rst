@@ -1,13 +1,15 @@
 Test Specification
 ==================
 
-Test specifications for the affirmatrix requirements (``SEG-TS-nnn``). Each
-one is the docstring of a test under ``tests/``: its first line is the title,
-the paragraphs beneath it state the claim, and two docstring fields carry its
-identity (``:test-id:``) and the requirements it verifies (``:verifies:``).
-This page is generated from those docstrings at every build, so it always
-shows the tests as they are. The ``verifies`` links point at the requirement
-specification, whose pages show each requirement's tests under "is verified
-by"; the test report links each result back here under "is reported by".
+What the tests of affirmatrix show, with one chapter for each kind of test. The
+results of a test run are in the test report.
 
-.. include:: _generated/specifications.inc
+**Specification tests** (``SEG-TS-nnn``) verify the requirements. Each one is the
+docstring of a test in ``tests/specification/``. Its first line is the title, and the
+text below says what is given and what must come out. The build of this documentation
+reads the docstrings, so the pages always show the tests as they are.
+
+.. toctree::
+   :maxdepth: 2
+
+   specification-tests/index

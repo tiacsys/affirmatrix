@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("docutils")
+pytest.importorskip("sphinx")
 
 from docutils import nodes
 from docutils.core import publish_doctree
@@ -19,8 +19,14 @@ ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "doc" / "_extensions"))
 
 import commands  # noqa: E402
+import testdocs  # noqa: E402
 
-PAGES = sorted((ROOT / "doc").rglob("*.rst"))
+#: The pages in the repository. The build generates others, from texts that are checked here.
+PAGES = sorted(
+    page
+    for page in (ROOT / "doc").rglob("*.rst")
+    if not page.read_text(encoding="utf-8").startswith(testdocs.MARK)
+)
 TESTS = sorted((ROOT / "tests" / "specification").glob("test_*.py"))
 #: Code of a text, which needs no role: a role, a literal and a quoted message.
 _CODE = re.compile(r":\w+:`[^`]*`|``.*?``|\"[^\"]*\"", re.DOTALL)
