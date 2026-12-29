@@ -25,6 +25,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from affirmatrix import config, drift, graph, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.sources import composed
@@ -253,16 +255,18 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
         assert sum(document["satisfaction"].values()) == 18
 
 
-def test_a_package_gains_five_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
-    """The documents of a package equal the golden's, and the manifest gains five fields.
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="a manifest lists no files yet")
+def test_a_package_gains_seven_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
+    """The documents of a package equal the golden's, and the manifest gains seven fields.
 
     For one run and for two runs, the coverage report and the execution
     coverage record are byte for byte the golden's. The evidence manifest has
     every field of the golden's manifest with the same value, but the snapshot
-    identifier, which also depends on the rules. It has exactly five more fields.
+    identifier, which also depends on the rules. It has exactly seven more fields.
     They hold the documentation builds, the last act of affirmation, the rules that
-    judged the package, the states of the design edges, and the digest of each
-    bundle used: one for one run, two for two runs.
+    judged the package, the states of the design edges, the digest of each other
+    file, the versions of the programs, and the digest of each bundle used: one
+    for one run, two for two runs.
 
     :verifies: SEG-SREQ-226
     :test-id: SEG-TS-097
@@ -285,7 +289,7 @@ def test_a_package_gains_five_fields_and_changes_nothing_else(tmp_path: Path, ca
         assert new.pop("snapshotId") == package.name
         assert old.pop("snapshotId") == golden.name
         assert {key: new[key] for key in old} == old
-        named = {"documentationBuilds", "lastAct", "rules", "designEdgeStates"}
+        named = {"documentationBuilds", "lastAct", "rules", "designEdgeStates", "files", "versions"}
         assert named <= set(new)
         (extra,) = set(new) - set(old) - named
         used = [work / "bundles" / "first"]

@@ -11,10 +11,16 @@ second time so that a test never asks the tool for the value it checks.
 The tests call the library as ``affirmatrix.proof.verify(package, config=...,
 bundles=..., case=...)`` and the command line as ``proof show`` and
 ``proof verify``. Both names are read inside test bodies only.
+
+A manifest lists the digest of every other file of its package. These names are fixed
+here: the field ``files`` of the manifest, a list sorted by name with one entry
+``{"file": ..., "digest": "sha256:..."}`` for each file, and the check
+``expected-digest`` of ``proof verify``.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -45,6 +51,8 @@ from .evidence_support import (
 
 #: Every check a report of ``proof verify`` holds, by name.
 CHECK_NAMES = (
+    "sibling-digests",
+    "expected-digest",
     "root",
     "identity",
     "agreement",
@@ -55,12 +63,12 @@ CHECK_NAMES = (
     "design-guard",
     "rebuilt-evidence",
     "snapshot-id",
-    "sibling-digests",
 )
 #: The checks that need run bundles, and the one that needs the case.
 BUNDLE_CHECKS = ("bundle-digests", "design-guard", "rebuilt-evidence", "snapshot-id")
 PACKAGE_CHECKS = ("root", "identity", "agreement", "unblocked")
 
+MANIFEST = "evidence_manifest"
 NODE_IRI = "https://affirmatrix.dev/case/node/"
 DOCUMENTS = (
     "design_consistency_proof",
@@ -135,7 +143,10 @@ def read(package: Path, document: str) -> dict:
 
 
 def edit(package: Path, document: str, change: Callable[[dict], None]) -> None:
-    """Change one document of a package in place, as one hand edit would."""
+    """Change one document of a package in place, and then the list of files that names it.
+
+    So the documents agree about the digests again, and only the change itself differs.
+    """
     path = package / f"{document}.jsonld"
     body = json.loads(path.read_text(encoding="utf-8"))
     change(body)
@@ -143,6 +154,27 @@ def edit(package: Path, document: str, change: Callable[[dict], None]) -> None:
         json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    if document != MANIFEST:
+        list_again(package)
+
+
+def file_digest(path: Path) -> str:
+    """The digest of one file, as a person can calculate it with ``sha256sum``."""
+    return f"sha256:{hashlib.sha256(path.read_bytes()).hexdigest()}"
+
+
+def package_digest(package: Path) -> str:
+    """The digest of a package: the digest of its manifest."""
+    return file_digest(package / f"{MANIFEST}.jsonld")
+
+
+def list_again(package: Path) -> None:
+    """Calculate the list of files in the manifest again, if the manifest holds one."""
+    if "files" not in read(package, MANIFEST):
+        return
+    others = sorted(path for path in package.iterdir() if path.name != f"{MANIFEST}.jsonld")
+    files = [{"file": path.name, "digest": file_digest(path)} for path in others]
+    edit(package, MANIFEST, lambda body: body.update(files=files))
 
 
 def independent_root(package: Path) -> str:
