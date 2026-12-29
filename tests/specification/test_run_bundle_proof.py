@@ -25,8 +25,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 from affirmatrix import config, drift, graph, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.sources import composed
@@ -255,7 +253,6 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
         assert sum(document["satisfaction"].values()) == 18
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="a manifest lists no files yet")
 def test_a_package_gains_seven_fields_and_changes_nothing_else(tmp_path: Path, capsys) -> None:
     """The documents of a package equal the golden's, and the manifest gains seven fields.
 

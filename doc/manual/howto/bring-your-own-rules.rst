@@ -117,6 +117,7 @@ them:
      core.lp: affirmatrix
      verdict.lp: case
    design edges not active: 0
+   versions: affirmatrix …, clingo …
    findings: 2
      info: the requirement has fewer than two tests (WH-REQ-1)
      info: the requirement has fewer than two tests (WH-REQ-2)

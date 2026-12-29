@@ -52,16 +52,6 @@ NEWER_FIELDS = ("files", "rules", "designEdgeStates", "versions")
 #: What the output says without an expected digest.
 UNPROVEN = "nothing shows whether the package is the one that was sent"
 
-no_list_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a manifest lists no files yet"
-)
-no_expected_digest_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="proof verify takes no expected digest"
-)
-not_refused_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="the reader of a package does not look for this"
-)
-
 
 def _ask(capsys, *argv: str) -> support.Answer:
     """The answer of one command, also if the parser of the arguments ends it."""
@@ -114,7 +104,6 @@ def _listed(package: Path) -> dict[str, str]:
 # ── What the generator writes ────────────────────────────────────────────────
 
 
-@no_list_yet
 def test_the_manifest_lists_every_other_file_with_its_digest(tmp_path: Path, capsys) -> None:
     """The manifest lists the name and the SHA-256 of every other file of its package.
 
@@ -157,9 +146,6 @@ def _break_off(monkeypatch: pytest.MonkeyPatch, after: int | None, finished: lis
     monkeypatch.setattr(os, "replace", watched)
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="the files of rules are written after the manifest"
-)
 def test_a_package_that_broke_off_is_no_package(tmp_path: Path, capsys) -> None:
     """A package whose generation broke off cannot be read, whenever it broke off.
 
@@ -196,7 +182,6 @@ def test_a_package_that_broke_off_is_no_package(tmp_path: Path, capsys) -> None:
     assert _verify(capsys, complete).status == 0
 
 
-@no_list_yet
 def test_a_package_records_the_versions_of_the_programs(tmp_path: Path, capsys) -> None:
     """A package records the version of affirmatrix and the version of clingo.
 
@@ -293,7 +278,6 @@ CHANGES = [
 ]
 
 
-@no_list_yet
 @pytest.mark.parametrize("change", CHANGES)
 def test_a_changed_file_is_found_with_the_list_in_the_manifest(
     tmp_path: Path, capsys, change: Callable[[Path], str]
@@ -332,7 +316,6 @@ def test_a_changed_file_is_found_with_the_list_in_the_manifest(
     assert answer.status == 1
 
 
-@no_list_yet
 @pytest.mark.parametrize(
     "change", [*CHANGES, pytest.param(_append(MANIFEST_FILE, b"\n"), id="blank-line-in-manifest")]
 )
@@ -367,7 +350,6 @@ def test_a_change_with_a_new_list_is_found_only_with_the_expected_digest(
     assert answer.status == 1
 
 
-@no_expected_digest_yet
 def test_one_byte_in_any_file_is_found_with_the_expected_digest(tmp_path: Path, capsys) -> None:
     """With its digest, a package passes, and a package with one other byte never passes.
 
@@ -427,7 +409,6 @@ ODD_LISTS: dict[str, tuple[Callable[[list[dict]], object], str]] = {
 }
 
 
-@no_list_yet
 @pytest.mark.parametrize(("change", "name"), ODD_LISTS.values(), ids=ODD_LISTS)
 def test_a_list_that_is_not_the_list_of_the_files_does_not_pass(
     tmp_path: Path, capsys, change: Callable[[list[dict]], object], name: str
@@ -460,7 +441,6 @@ def test_a_list_that_is_not_the_list_of_the_files_does_not_pass(
             _assert_unreadable(answer, name)
 
 
-@no_list_yet
 @pytest.mark.parametrize("file", [CORE, VERDICT, f"{RECORD}.jsonld", MANIFEST_FILE, "notes.txt"])
 def test_a_deleted_file_is_named(tmp_path: Path, capsys, file: str) -> None:
     """A package without one of its files cannot be read, and the message names the file.
@@ -483,7 +463,6 @@ def test_a_deleted_file_is_named(tmp_path: Path, capsys, file: str) -> None:
     _assert_unreadable(_verify(capsys, package), file)
 
 
-@no_expected_digest_yet
 @pytest.mark.parametrize("again", [False, True], ids=["old-list", "new-list"])
 def test_a_wrong_digest_stops_no_other_check(tmp_path: Path, capsys, again: bool) -> None:
     """The verifier makes all other checks if a digest is wrong, so a person sees the change.
@@ -541,7 +520,6 @@ def test_a_package_without_a_list_says_that_its_files_are_not_checked(
     assert answer.status == 0
 
 
-@no_expected_digest_yet
 def test_the_digest_of_an_earlier_package_covers_only_its_manifest(tmp_path: Path, capsys) -> None:
     """The verifier cannot judge an earlier package with the digest of its manifest.
 
@@ -569,7 +547,6 @@ def test_the_digest_of_an_earlier_package_covers_only_its_manifest(tmp_path: Pat
     assert answer.status == 1
 
 
-@no_expected_digest_yet
 def test_a_package_that_was_changed_to_look_old_does_not_pass(tmp_path: Path, capsys) -> None:
     """A package that lost all newer fields does not pass with an expected digest.
 
@@ -607,7 +584,6 @@ def test_a_package_that_was_changed_to_look_old_does_not_pass(tmp_path: Path, ca
         assert answer.status == status
 
 
-@no_list_yet
 @pytest.mark.parametrize(
     "missing",
     [
@@ -681,7 +657,6 @@ def _pipe(package: Path) -> str:
     return "pipe"
 
 
-@not_refused_yet
 @pytest.mark.parametrize(
     "change",
     [
@@ -719,7 +694,6 @@ def test_a_package_with_anything_but_regular_files_is_refused(
     assert name in answer.text
 
 
-@not_refused_yet
 @pytest.mark.parametrize(
     ("document", "field", "spelled"),
     [
@@ -764,7 +738,6 @@ def test_a_document_that_gives_a_field_two_times_is_refused(
 # ── The command line ─────────────────────────────────────────────────────────
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="no command reports the digest")
 def test_proof_generate_reports_the_digest_of_the_package(tmp_path: Path, capsys) -> None:
     """Proof generate reports the digest of the package in its text and in its JSON form.
 
@@ -790,7 +763,6 @@ def test_proof_generate_reports_the_digest_of_the_package(tmp_path: Path, capsys
     assert document.get("digest") == digest == package_digest(package)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="no command reports the digest")
 def test_proof_show_reports_the_digest_and_that_it_checked_no_file(tmp_path: Path, capsys) -> None:
     """Proof show reports the digest of a package, and that it did not check the files.
 
@@ -817,7 +789,41 @@ def test_proof_show_reports_the_digest_and_that_it_checked_no_file(tmp_path: Pat
         assert (document["digest"], document["filesChecked"]) == (digest, False)
 
 
-@no_expected_digest_yet
+def test_proof_show_reports_the_recorded_versions(tmp_path: Path, capsys) -> None:
+    """Proof show reports the versions that a package records, and not the running ones.
+
+    :cmd:`proof show` reads a new package, and a copy whose manifest records other versions of
+    affirmatrix and clingo. The JSON form holds both versions as the manifest records them.
+    The text has one line that starts with ``versions:`` and holds each program with its
+    version. For a package of an earlier version, the JSON form has ``null``, and the line
+    says ``not recorded``.
+
+    :verifies: SEG-SREQ-559
+    :test-id: SEG-TS-777
+    """
+    _, package = _package(tmp_path, capsys)
+    other = copy_package(package, tmp_path, "other")
+    edit(other, MANIFEST, lambda body: body.update(versions={"affirmatrix": "7.1", "clingo": "8"}))
+
+    def shown(one: Path) -> tuple[dict | None, str]:
+        document = _ask(capsys, "proof", "show", "--json", str(one)).document
+        text = _ask(capsys, "proof", "show", str(one)).out
+        (line,) = [line for line in text.splitlines() if line.startswith("versions:")]
+        return document["versions"], line
+
+    for one in (package, other):
+        recorded = read(one, MANIFEST)["versions"]
+        versions, line = shown(one)
+        assert versions == recorded
+        assert set(versions) == {"affirmatrix", "clingo"}
+        for program, version in recorded.items():
+            assert f"{program} {version}" in line
+
+    versions, line = shown(golden_copy(tmp_path))
+    assert versions is None
+    assert "not recorded" in line
+
+
 def test_proof_verify_compares_with_exactly_the_digest_that_is_given(
     tmp_path: Path, capsys
 ) -> None:
@@ -855,7 +861,6 @@ def test_proof_verify_compares_with_exactly_the_digest_that_is_given(
 GOOD_DIGITS = "0123456789abcdef" * 4
 
 
-@no_expected_digest_yet
 @pytest.mark.parametrize(
     "text",
     [
@@ -901,7 +906,6 @@ def test_an_expected_digest_that_is_no_digest_is_refused(tmp_path: Path, capsys,
     assert "unreadable-package" not in answer.text
 
 
-@no_expected_digest_yet
 def test_proof_verify_says_that_no_digest_was_given(tmp_path: Path, capsys) -> None:
     """Proof verify says without an expected digest that nothing shows whose package it is.
 
@@ -928,7 +932,6 @@ def test_proof_verify_says_that_no_digest_was_given(tmp_path: Path, capsys) -> N
     assert UNPROVEN not in _ask(capsys, "proof", "verify", str(package), "--expect", digest).text
 
 
-@no_list_yet
 def test_another_version_is_stated_and_fails_nothing(tmp_path: Path, capsys) -> None:
     """The verifier states both versions if a program has another version than the recorded one.
 

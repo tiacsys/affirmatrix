@@ -26,7 +26,7 @@ def _case_with(tmp_path: Path, *names: str) -> AffirmationStore:
 
 
 def test_a_package_directory_reads_with_no_case() -> None:
-    documents = read_package_directory(_golden())
+    documents = read_package_directory(_golden()).documents
 
     assert set(documents) == {
         "design_consistency_proof",

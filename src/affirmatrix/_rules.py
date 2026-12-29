@@ -63,6 +63,13 @@ class Term(NamedTuple):
 NO_MEMORY = "the rules need more memory than there is"
 
 
+def engine_version() -> str:
+    """The version of clingo, as clingo itself gives it."""
+    import clingo
+
+    return clingo.__version__
+
+
 def written(value: Value) -> str:
     """The value as a message shows it: a text has quotation marks."""
     return repr(value) if isinstance(value, str) else str(value)

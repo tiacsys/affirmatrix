@@ -57,7 +57,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from affirmatrix import _rules, _rules_process
-from affirmatrix._rules import RulesError, Term, Value, written
+from affirmatrix._rules import RulesError, Term, Value, engine_version, written
 from affirmatrix.graph import Graph
 from affirmatrix.satisfaction import _language
 from affirmatrix.satisfaction._facts import facts_of
@@ -258,6 +258,7 @@ __all__ = [
     "Value",
     "Verdict",
     "derive",
+    "engine_version",
     "evaluate",
     "rules_for",
     "starter_rules",

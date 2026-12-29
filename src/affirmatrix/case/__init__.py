@@ -75,7 +75,10 @@ document faces).
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import stat
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from importlib import resources
@@ -83,7 +86,7 @@ from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 
-from affirmatrix import taxonomy
+from affirmatrix import _hashing, taxonomy
 from affirmatrix.case import (
     _acts,
     _atomic,
@@ -107,6 +110,7 @@ from affirmatrix.records import (
     NodeRecord,
     ReviewEvent,
     Withdrawal,
+    hex_digest,
 )
 
 _PACKAGE_DATA = resources.files(__package__)
@@ -720,10 +724,18 @@ class AffirmationStore:
 
         :implements: SEG-SREQ-019
         :implements: SEG-SREQ-520
+        :implements: SEG-SREQ-535
 
         All documents are validated before anything of the package is written. ``files``
         maps a file name to its bytes, which are written as they are. Returns the path of
         each document and of each file, by name.
+
+        The manifest is written last (SEG-SREQ-535), so a directory without it is a package
+        whose generation broke off. An earlier package with the same identifier loses its
+        manifest if one of its other files changes, but only after all new content is on the
+        disk. A directory that holds any other file is refused, because no manifest would list
+        this file. So is one with a link or a directory in the place of a file. An error of
+        the system is an :class:`AffirmationStoreError` too.
 
         A case holds its own copy of the schemas. If the copy is older than the document, the
         refusal names the command that refreshes it.
@@ -744,11 +756,21 @@ class AffirmationStore:
                     "affirmatrix; 'affirmatrix case refresh' replaces it"
                 ) from error
             path = _layout.proof_document(self.root, snapshot_id, name)
-            payloads[name] = path, _documents.serialized(document, _layout.PROOF_CONTEXT)
+            payloads[name] = path, package_document(document)
         for name, content in files.items():
             payloads[name] = _layout.proof_file(self.root, snapshot_id, name), content
-        for path, payload in payloads.values():
-            _atomic.replace_file(path, payload)
+        # The sort keeps the order of the others, and the manifest comes last.
+        ordered = sorted(payloads.items(), key=lambda one: one[0] == _layout.MANIFEST_DOCUMENT)
+        directory = _layout.resolved_under(self.root, _layout.PROOFS_DIRECTORY, snapshot_id)
+        try:
+            outdated = _outdated_manifest(directory, [one for _, one in ordered])
+            _atomic.replace_files([one for _, one in ordered], without=outdated)
+        except OSError as error:
+            with contextlib.suppress(OSError):
+                directory.rmdir()  # Only an empty directory goes away.
+            raise AffirmationStoreError(
+                f"the package in {directory} cannot be written: {error}"
+            ) from error
         return MappingProxyType({name: path for name, (path, _) in payloads.items()})
 
     def read_proof_document(self, snapshot_id: str, document_name: str) -> Mapping[str, object]:
@@ -941,11 +963,66 @@ class AffirmationStore:
         _atomic.replace_file(document, _documents.collection(remaining, _layout.COLLECTION_CONTEXT))
 
 
-def read_package_directory(directory: Path) -> Mapping[str, Mapping[str, object]]:
-    """The four documents of an evidence package in any directory, keyed by document name.
+def _outdated_manifest(directory: Path, payloads: Iterable[tuple[Path, bytes]]) -> Path | None:
+    """The manifest of an earlier package in this directory, if its other files will change.
+
+    Changes nothing. Refuses a directory with anything that the new package cannot replace.
+    """
+    if not directory.is_dir():
+        return None
+    manifest = directory / f"{_layout.MANIFEST_DOCUMENT}{_layout.DOCUMENT_SUFFIX}"
+    contents = {path.name: payload for path, payload in payloads}
+    for entry in sorted(directory.iterdir()):
+        if entry.is_symlink() or not entry.is_file():
+            problem = "which is no regular file"
+        elif entry.name not in contents and entry != manifest:
+            problem = "which is no file of the package"
+        else:
+            continue
+        raise AffirmationStoreError(
+            f"the directory {directory} holds {entry.name!r}, {problem}; remove it and generate "
+            "the package again"
+        )
+    unchanged = all(
+        (directory / name).is_file() and (directory / name).read_bytes() == payload
+        for name, payload in contents.items()
+        if name != manifest.name
+    )
+    return None if unchanged else manifest
+
+
+def package_document(document: Mapping[str, object]) -> bytes:
+    """The bytes of one document of an evidence package, as the store writes them."""
+    return _documents.serialized(document, _layout.PROOF_CONTEXT)
+
+
+def file_digest(content: bytes) -> str:
+    """The digest of a file, as a package and its assessor write it: ``sha256:`` and 64 digits."""
+    return f"sha256:{hex_digest(_hashing.content_hash(content))}"
+
+
+@dataclass(frozen=True, slots=True)
+class PackageDirectory:
+    """What the directory of an evidence package holds.
+
+    ``documents`` maps the name of each document to its fields. ``contents`` maps the name of
+    every file to its bytes, and the documents were parsed from these bytes.
+    """
+
+    documents: Mapping[str, Mapping[str, object]]
+    contents: Mapping[str, bytes]
+
+
+def read_package_directory(directory: Path) -> PackageDirectory:
+    """The files of an evidence package in any directory, and its four documents.
 
     :implements: SEG-SREQ-254
     :implements: SEG-SREQ-270
+    :implements: SEG-SREQ-540
+
+    Reads each file one time. So a digest of the bytes and the fields of a document always
+    belong together, also if somebody changes the file at the same time. A directory with
+    anything other than regular files is refused.
 
     The reader of a package that lies outside any case, or inside one that is
     not at hand. It needs no case and no store: each document is validated
@@ -957,13 +1034,48 @@ def read_package_directory(directory: Path) -> Mapping[str, Mapping[str, object]
         raise AffirmationStoreError(f"{directory} is not a directory, so it holds no package")
     with resources.as_file(_PACKAGE_DATA / _layout.SCHEMA_DIRECTORY) as schema_directory:
         schemas = _validation.load(Path(schema_directory))
+    contents = _regular_files(directory)
     documents: dict[str, Mapping[str, object]] = {}
     for name, schema_name in sorted(_layout.PROOF_DOCUMENT_SCHEMAS.items()):
         path = directory / f"{name}{_layout.DOCUMENT_SUFFIX}"
-        document = _documents.read_document(path)
+        if path.name not in contents:
+            raise AffirmationStoreError(f"{path} does not hold a proof document")
+        document = _documents.parsed_document(contents[path.name], path)
         _validation.validate_entry(schemas, document, schema_name, f"proof document {path}")
         documents[name] = document
-    return MappingProxyType(documents)
+    return PackageDirectory(MappingProxyType(documents), MappingProxyType(contents))
+
+
+def _regular_files(directory: Path) -> dict[str, bytes]:
+    """The bytes of every file in a directory, by name, or a refusal for anything else.
+
+    The file is opened without a wait, and the question what it is goes to the open file. So a
+    named pipe cannot make this function wait, also if it takes the place of a file.
+    """
+    # Windows has only the last option, and there it is necessary for the bytes as they are.
+    options = ("O_NOFOLLOW", "O_NONBLOCK", "O_BINARY")
+    flags = os.O_RDONLY | sum(getattr(os, option, 0) for option in options)
+    contents = {}
+    try:
+        for path in sorted(directory.iterdir()):
+            if path.is_symlink() or not path.is_file():
+                raise _irregular(path)
+            with open(os.open(path, flags), "rb") as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    raise _irregular(path)
+                contents[path.name] = stream.read()
+    except (OSError, MemoryError) as error:
+        raise AffirmationStoreError(
+            f"the package in {directory} cannot be read: {error or 'too little memory'}"
+        ) from error
+    return contents
+
+
+def _irregular(path: Path) -> AffirmationStoreError:
+    return AffirmationStoreError(
+        f"the package in {path.parent} holds {path.name!r}, which is no regular file. A package "
+        "holds no link, no directory and no other special file"
+    )
 
 
 def _packaged_schemas() -> list[Traversable]:
@@ -999,7 +1111,10 @@ __all__ = [
     "RULES_ENTRY",
     "RULES_FILE",
     "ForkedChainError",
+    "PackageDirectory",
     "Rechained",
+    "file_digest",
+    "package_document",
     "read_package_directory",
     "upgrade",
 ]

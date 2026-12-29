@@ -44,12 +44,7 @@ from .proof_verify_support import (
     without_event,
 )
 
-no_seal_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a manifest lists no files yet"
-)
 
-
-@no_seal_yet
 def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
     tmp_path: Path, capsys
 ) -> None:
@@ -384,7 +379,6 @@ def test_proof_show_and_proof_verify_write_nothing(tmp_path: Path, capsys) -> No
     assert snapshot(tmp_path) == before
 
 
-@no_seal_yet
 def test_proof_verify_judges_a_package_named_by_path_with_no_configuration_and_no_case(
     tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
 ) -> None:

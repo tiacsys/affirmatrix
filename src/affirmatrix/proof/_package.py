@@ -88,10 +88,11 @@ from datetime import date, datetime
 from pathlib import Path
 from types import MappingProxyType
 
-from affirmatrix import commitment, drift, gates, records, satisfaction
+from affirmatrix import case, commitment, drift, gates, records, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.graph import Graph
 from affirmatrix.proof._scope import Scope, ScopeError, collect_scope
+from affirmatrix.proof._versions import running_versions
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.satisfaction import Rules, RulesSource
 
@@ -174,6 +175,11 @@ class Package:
     def __post_init__(self) -> None:
         object.__setattr__(self, "rules", MappingProxyType(dict(self.rules)))
         object.__setattr__(self, "documents", MappingProxyType(dict(self.documents)))
+
+    @property
+    def digest(self) -> str:
+        """The digest of the package: that of its manifest, which lists all other files."""
+        return case.file_digest(case.package_document(self.documents[EVIDENCE_MANIFEST]))
 
 
 def check_readiness(
@@ -263,19 +269,41 @@ def assemble(
     if report.blocked:
         raise GenerationRefused(scope, report)
     _refuse_absent_ends(scope)
-    documents = {
+    siblings = {
         DESIGN_CONSISTENCY_PROOF: _design_consistency_proof_document(scope, current_revision),
         EXECUTION_COVERAGE_RECORD: execution_coverage_record_document(
             scope, report, evaluation_date=evaluation_date
         ),
         COVERAGE_REPORT: coverage_report_document(report),
-        EVIDENCE_MANIFEST: _evidence_manifest_document(
+    }
+    held = _rule_files(rules)
+    files = {f"{name}.jsonld": case.package_document(body) for name, body in siblings.items()}
+    manifest = {
+        **_evidence_manifest_document(
             scope, current_revision, evidence_bundles or {}, documentation_builds, last_act, rules
         ),
+        **_seal({**files, **held}),
     }
-    return Package(
-        scope=scope, coverage_report=report, documents=documents, rules=_rule_files(rules)
-    )
+    documents = {**siblings, EVIDENCE_MANIFEST: manifest}
+    return Package(scope=scope, coverage_report=report, documents=documents, rules=held)
+
+
+def _seal(files: Mapping[str, bytes]) -> Mapping[str, object]:
+    """What the manifest says about all other files, and about the programs that made them.
+
+    :implements: SEG-SREQ-534
+    :implements: SEG-SREQ-536
+
+    The snapshot identifier covers neither, so the same case that is judged with another
+    version is the same proof.
+    """
+    return {
+        "files": [
+            {"file": name, "digest": case.file_digest(content)}
+            for name, content in sorted(files.items())
+        ],
+        "versions": dict(running_versions()),
+    }
 
 
 def _refuse_absent_ends(scope: Scope) -> None:

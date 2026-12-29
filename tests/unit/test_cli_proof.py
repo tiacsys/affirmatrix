@@ -280,6 +280,7 @@ def test_proof_verify_does_not_judge_the_evidence_if_the_rules_cannot_be_evaluat
     """The checks that need no rules still give their answer."""
     sealed = proof_verify_support.seal(tmp_path, capsys)
     (sealed.package / "verdict.lp").write_text("satisfied(", encoding="utf-8")
+    proof_verify_support.list_again(sealed.package)
 
     status, document = proof_verify_support.verify_cli(
         capsys,

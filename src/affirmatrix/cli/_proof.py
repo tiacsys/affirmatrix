@@ -52,6 +52,12 @@ def add_verify_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="check that the case holds a review event for every design edge",
     )
+    parser.add_argument(
+        "--expect",
+        action="append",
+        metavar="DIGEST",
+        help="the digest that the package has to have: sha256: and 64 hexadecimal digits",
+    )
 
 
 def handle_check(args: argparse.Namespace, config: Config, store: AffirmationStore) -> int:
@@ -115,6 +121,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     :implements: SEG-SREQ-510
     :implements: SEG-SREQ-516
     :implements: SEG-SREQ-518
+    :implements: SEG-SREQ-545
     """
     built, current, error_status = _build(args, config, store)
     if built is None:
@@ -168,6 +175,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     written = proof.persist(package, write_store)
     report = {
         "snapshotId": package.scope.snapshot_id,
+        "digest": package.digest,
         "documents": {name: str(written[name]) for name in package.documents},
         "rules": {name: str(written[name]) for name in package.rules},
     }
@@ -177,6 +185,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
         print(f"snapshot: {package.scope.snapshot_id}")
         for name, path in sorted(written.items()):
             print(f"wrote {name}: {path}")
+        print(f"digest: {package.digest}")
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
@@ -187,6 +196,8 @@ def handle_show(args: argparse.Namespace, config: Config | None, store: Affirmat
     :implements: SEG-SREQ-252
     :implements: SEG-SREQ-253
     :implements: SEG-SREQ-263
+    :implements: SEG-SREQ-546
+    :implements: SEG-SREQ-559
 
     Reads the documents and the rules of the package and nothing else: no run bundle,
     no current stream, and no configuration beyond the case root that names the
@@ -213,6 +224,9 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
     :implements: SEG-SREQ-261
     :implements: SEG-SREQ-262
     :implements: SEG-SREQ-263
+    :implements: SEG-SREQ-547
+    :implements: SEG-SREQ-548
+    :implements: SEG-SREQ-549
 
     Gives the verifier exactly the verification runs whose location the command
     line gives. A run that only the local layer locates is not used: it is the last
@@ -220,8 +234,21 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
     case of the invocation when the affirmations are asked for. It resolves no
     revision: the verifier judges at the revision the package records. A check
     that failed gives status 1, whatever else was not judged; a check that was
-    asked for and not judged gives status 2; otherwise status 0.
+    asked for and not judged gives status 2; otherwise status 0. An expected digest in
+    another form is refused before anything of the package is read. A part of a digest is no
+    digest, because somebody can make another package for a short part.
     """
+    given = args.expect or []
+    if len(given) > 1:
+        raise _judgement.JudgementError(
+            f"--expect is given {len(given)} times, and a package has only one digest"
+        )
+    expected = given[0] if given else None
+    if expected is not None and not proof.is_digest(expected):
+        raise _judgement.JudgementError(
+            f"--expect {expected!r} is no digest of a package. A digest is sha256: and 64 "
+            "hexadecimal digits in small letters, as proof generate prints it"
+        )
     directory = resolve_package(args.package, store)
     try:
         report = proof.verify(
@@ -230,6 +257,7 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
             runs=() if config is None else _judgement.runs_given(config),
             builds=() if config is None else _judgement.builds_given(config),
             case=store if args.affirmations else None,
+            expected_digest=expected,
         )
     except (SourceError, graph.GraphError, RulesError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
@@ -240,6 +268,11 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
         print(f"snapshot: {report.snapshot_id}")
         for check in report.checks:
             print(f"  {check.name:<17} {check.status:<11} {check.detail}".rstrip())
+        for one in report.versions:
+            print(
+                f"  {one.program:<17} the package records version {one.recorded!a}, and this is "
+                f"version {one.running!a}"
+            )
         for one in report.rules:
             print(f"  {one.file:<17} {_equal_rules(one)}")
     if report.failed:
@@ -290,9 +323,15 @@ def resolve_package(name: str, store: AffirmationStore) -> Path:
     )
 
 
+def _printable(text: str) -> str:
+    """A text of a package, without a sign that could change the look of the report."""
+    return text if text.isprintable() else ascii(text)
+
+
 def _print_summary(summary: proof.Summary) -> None:
     """The human-readable report of ``proof show``."""
     print(f"snapshot: {summary.snapshot_id}")
+    print(f"digest: {summary.digest} (the files are not checked against it)")
     print(f"revision: {summary.revision}")
     print(f"design root: {summary.design_root}")
     print(f"requested scope: {', '.join(summary.requested_scope)}")
@@ -311,6 +350,9 @@ def _print_summary(summary: proof.Summary) -> None:
     print(f"design edges not active: {'not recorded' if edges is None else len(edges)}")
     for edge in edges or ():
         print(f"  {edge['from']} -> {edge['to']} ({edge['kind']}): {edge['state']}")
+    versions = summary.versions or {}
+    listed = ", ".join(f"{name} {_printable(one)}" for name, one in sorted(versions.items()))
+    print(f"versions: {listed or 'not recorded'}")
     print(f"findings: {len(summary.findings)}")
     for finding in summary.findings:
         print(f"  {finding['severity']}: {finding['condition']} ({finding['subject']})")

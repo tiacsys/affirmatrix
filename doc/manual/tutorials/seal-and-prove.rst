@@ -61,9 +61,11 @@ Make the proof
    wrote evidence_manifest: …/case/proofs/<snapshot>/evidence_manifest.jsonld
    wrote execution_coverage_record: …/case/proofs/<snapshot>/execution_coverage_record.jsonld
    wrote verdict.lp: …/case/proofs/<snapshot>/verdict.lp
+   digest: <digest>
 
 The name of the *snapshot* is the time, and a fingerprint of the content. Yours is
-different. If something had blocked the proof, affirmatrix would have written nothing at
+different. The *digest* is one hash for the whole package, and you need it when you send the
+proof. If something had blocked the proof, affirmatrix would have written nothing at
 all.
 
 Look inside
@@ -73,6 +75,7 @@ Look inside
 
    $ affirmatrix proof show <snapshot>
    snapshot: <snapshot>
+   digest: <digest> (the files are not checked against it)
    revision: ef6c8f74b7f7288ba05506ecbef898474fbca8f8
    design root: aaf79d82479c7981a73daa5c6701442f9235fdb460cc2fb32ad970aa7f70bb51
    requested scope: WH-NEED-1
@@ -85,6 +88,7 @@ Look inside
      core.lp: affirmatrix
      verdict.lp: case
    design edges not active: 0
+   versions: affirmatrix …, clingo …
    findings: 0
    requirements:
      WH-NEED-1
@@ -110,7 +114,8 @@ The six files behind this summary are:
 - ``execution_coverage_record.jsonld``: the test results.
 - ``coverage_report.jsonld``: the answer of :cmd:`proof check` at this moment.
 - ``evidence_manifest.jsonld``: the scope, the digests of the test run and of the
-  documentation build, and the last act of the case.
+  documentation build, and the last act of the case. It also lists the five other files, each
+  with its digest, and the versions of the programs that judged the case.
 - ``core.lp`` and ``verdict.lp``: the rules that decided. ``affirmatrix`` after a name
   says that the rules are a part of affirmatrix, and ``case`` that they are the rules of
   the case. A project can :doc:`change its rules <../howto/bring-your-own-rules>`.
@@ -127,6 +132,27 @@ As with an affirmation, the files are a draft until you commit them:
 
    $ git -C case add -A
    $ git -C case commit -q -m "Prove that the water does not boil over"
+
+Send the proof
+--------------
+
+Somebody can change a file on its way to the reader. The digest finds this. It is the
+SHA-256 of the manifest, and the manifest holds the digests of all other files. So one other
+byte in any file gives another digest, or a file that does not agree with the manifest.
+
+But anybody can calculate a new digest for a changed package. So send two things on two
+ways:
+
+- the directory ``case/proofs/<snapshot>``, for example as an archive
+- the digest, in a way that nobody can change together with the package: on paper, in a
+  signed message, or by telephone
+
+Always send the whole digest, not only its first digits. :cmd:`proof show` prints it again
+at any time, as long as the files have the same bytes.
+
+git can convert the line ends of the files when somebody clones the case, for example with
+``core.autocrlf=true`` on Windows. The files then have other bytes, and the digest does not
+fit a genuine package. So send the directory as an archive, or turn this conversion off.
 
 What a proof does not say
 -------------------------

@@ -7,6 +7,7 @@ directory. What differs from machine to machine stands on the page as a placehol
 
 - ``<snapshot>``, ``<commit>``, ``<date>``, ``<your name>`` and ``<your e-mail>`` match any
   text. A command with ``<snapshot>`` gets the last value that the output had for it.
+- ``<digest>`` matches the digest of a package, and a command gets its last value too.
 - ``…`` inside a line matches any text, and alone on a line any number of lines.
 
 A block of another language, such as ``sh``, is not run.
@@ -35,7 +36,9 @@ STORY = (
 #: Pages outside the tutorials whose commands continue the story after its last page.
 AFTERWARDS = ("../howto/bring-your-own-rules",)
 _BLOCK = ".. code-block:: console"
-_PLACEHOLDER = re.compile(r"<(snapshot|commit|date|your name|your e-mail)>|…")
+_PLACEHOLDER = re.compile(r"<(snapshot|digest|commit|date|your name|your e-mail)>|…")
+#: The placeholders whose value a later command gets, and what they match.
+_NOTED = {"snapshot": r"[^\s/']+", "digest": r"sha256:[0-9a-f]{64}"}
 
 
 @dataclass(frozen=True)
@@ -123,11 +126,11 @@ class Reader:
         return _lines(completed.stdout.decode("utf-8"))
 
     def matches(self, step: Step, printed: list[str]) -> bool:
-        """Whether the page shows what the command printed. The snapshot is noted."""
+        """Whether the page shows what the command printed. It notes the snapshot and the digest."""
         expected = "\n".join(line.expandtabs() for line in step.expected)
         found = re.fullmatch(_pattern(expected), "\n".join(printed))
-        if found is not None and found.groupdict().get("snapshot"):
-            self.noted["snapshot"] = found["snapshot"]
+        if found is not None:
+            self.noted |= {name: value for name, value in found.groupdict().items() if value}
         return found is not None
 
     def _environment(self) -> dict[str, str]:
@@ -156,7 +159,7 @@ def _lines(text: str) -> list[str]:
 
 
 def _pattern(expected: str) -> str:
-    pattern, position, named = "", 0, False
+    pattern, position, named = "", 0, set()
     for found in _PLACEHOLDER.finditer(expected):
         pattern += re.escape(expected[position : found.start()])
         alone = (
@@ -166,10 +169,11 @@ def _pattern(expected: str) -> str:
         )
         if alone:
             pattern += r"(?s:.*)"
-        elif found[1] == "snapshot" and not named:
-            pattern, named = pattern + r"(?P<snapshot>[^\s/']+)", True
-        elif found[1] == "snapshot":
-            pattern += r"(?P=snapshot)"
+        elif found[1] in named:
+            pattern += f"(?P={found[1]})"
+        elif found[1] in _NOTED:
+            pattern += f"(?P<{found[1]}>{_NOTED[found[1]]})"
+            named.add(found[1])
         else:
             pattern += r".*?"
         position = found.end()

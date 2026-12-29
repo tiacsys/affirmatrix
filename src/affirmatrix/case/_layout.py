@@ -109,6 +109,9 @@ PROOF_DOCUMENT_SCHEMAS: MappingProxyType[str, str] = MappingProxyType(
     }
 )
 
+#: The document that names all other files of a package. It is written last (SEG-SREQ-535).
+MANIFEST_DOCUMENT = "evidence_manifest"
+
 #: The separators a single path segment may not contain. The forward slash is
 #: listed whatever the platform, and so is the backslash: a case is written on
 #: one machine and read on another, so a name that is one segment here must be
@@ -251,6 +254,7 @@ __all__ = [
     "FORMER_EVENT_SCHEMA",
     "NODE_DOCUMENTS",
     "NODE_SCHEMAS",
+    "MANIFEST_DOCUMENT",
     "PROOF_CONTEXT",
     "PROOF_DOCUMENT_SCHEMAS",
     "SCHEMA_DIRECTORY",

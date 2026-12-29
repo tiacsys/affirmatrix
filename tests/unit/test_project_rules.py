@@ -20,7 +20,7 @@ from specification import project_rules_support as support
 from specification.evidence_support import Session
 from specification.heater_support import git
 from specification.project_rules_support import CORE, LENIENT, RULES_FILE, STRICT, VERDICT
-from specification.proof_verify_support import copy_package, edit
+from specification.proof_verify_support import copy_package, edit, list_again
 
 MANIFEST = "evidence_manifest"
 
@@ -248,6 +248,7 @@ def test_the_verifier_says_that_the_rules_need_too_much_memory(
     with (package / VERDICT).open("a", encoding="utf-8") as rules:
         rules.write(f"all({', '.join(names)}) :- {conditions}.\n")
         rules.write(f'note(scope, "x") :- all({", ".join("_" * len(names))}).\n')
+    list_again(package)
     arguments = ["proof", "verify", str(package), "--json", *opened.evidence_args()]
     done = subprocess.run(
         [sys.executable, "-c", LIMITED, *arguments], capture_output=True, text=True, check=False

@@ -1,8 +1,9 @@
 """The proof verifier — an evidence package, checked.
 
-A package is sealed by its design root alone. The other three documents are
-not sealed, and a package handed to an assessor comes without its case, its run
-bundles and the readers that made it. So the verifier makes a fixed list of
+The design root seals the design, and the manifest lists the digest of every other
+file. Somebody who changes a package can calculate both again. A package that an
+assessor gets comes without its case, its run bundles and the readers that made it.
+So the verifier makes a fixed list of
 named checks (:data:`CHECK_NAMES`), and each one reports one of four statuses.
 
 * ``passed`` and ``failed`` are verdicts.
@@ -10,9 +11,11 @@ named checks (:data:`CHECK_NAMES`), and each one reports one of four statuses.
   not reach a verdict, because an input it needs is missing or does not match.
 * ``not made`` means the operator did not ask, so nothing was tried.
 
-Three groups of checks, by what they need:
+Four groups of checks, by what they need:
 
-* **The package alone:** ``root``, ``identity``, ``agreement``, ``unblocked``.
+* **The digest that the operator expects:** ``expected-digest``. Only this check finds a
+  change by somebody who also calculated the list in the manifest again.
+* **The package alone:** ``sibling-digests``, ``root``, ``identity``, ``agreement``, ``unblocked``.
   They are always made, with no configuration, no case and no run bundle.
 * **The case:** ``affirmations``, made when a case is given.
 * **The run bundles:** ``bundle-digests``, ``design-guard``, ``rebuilt-evidence``
@@ -23,8 +26,9 @@ Three groups of checks, by what they need:
   rebuild takes the design edges of the package as affirmed, because the
   affirmations are the case's to show. The ``affirmations`` check shows them.
 
-``sibling-digests`` is always ``not made``: a package records no digest of its
-sibling documents, so nothing can be checked against one.
+``sibling-digests`` is ``not made`` for a package of an earlier version, whose manifest
+lists no files. A digest that is wrong stops no other check, so a person sees what the
+change was (SEG-SREQ-543).
 
 **The rules of the package** judge the rebuilt evidence (SEG-SREQ-524), with the states of
 the design edges that the package records. The rules pass the same check as the rules of a
@@ -58,7 +62,8 @@ from affirmatrix.config import Config
 from affirmatrix.diagnostics import Severity
 from affirmatrix.proof import _package
 from affirmatrix.proof._scope import ScopeError, collect_scope
-from affirmatrix.proof._stored import StoredPackage, read_package
+from affirmatrix.proof._stored import MANIFEST_FILE, StoredPackage, read_package
+from affirmatrix.proof._versions import running_versions
 from affirmatrix.records import EdgeRecord, LinkState, RecordSource
 from affirmatrix.satisfaction import Rules, RulesError, RulesSource
 from affirmatrix.sources import composed
@@ -66,6 +71,8 @@ from affirmatrix.sources.outcomes import bundle_digest
 
 #: Every check the verifier reports, in the order it reports them.
 CHECK_NAMES = (
+    "sibling-digests",
+    "expected-digest",
     "root",
     "identity",
     "agreement",
@@ -76,7 +83,6 @@ CHECK_NAMES = (
     "design-guard",
     "rebuilt-evidence",
     "snapshot-id",
-    "sibling-digests",
 )
 
 _BUNDLE_CHECKS = ("bundle-digests", "design-guard", "rebuilt-evidence", "snapshot-id")
@@ -84,7 +90,13 @@ _LISTED_LIMIT = 5
 #: The subject of a finding on everything that was judged. It is the name of no item.
 _WHOLE_SCOPE = gates.Finding(gates.Condition.EMPTY_DESIGN_SET).subject
 _EDGE_SUBJECT = re.compile(r"^(?P<from>.+) -> (?P<to>.+) \((?P<kind>[A-Za-z]+)\)$")
+_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _TIMESTAMP_FORMAT = "%Y%m%dT%H%M%SZ"
+
+
+def is_digest(text: str) -> bool:
+    """Whether a text has the form of a digest of a package."""
+    return _DIGEST.fullmatch(text) is not None
 
 
 class CheckStatus(StrEnum):
@@ -117,16 +129,26 @@ class RulesStatement:
 
 
 @dataclass(frozen=True, slots=True)
+class VersionDifference:
+    """A program that had another version when the package was made."""
+
+    program: str
+    recorded: str
+    running: str
+
+
+@dataclass(frozen=True, slots=True)
 class Verification:
     """All checks of one package, in the order of :data:`CHECK_NAMES`, and its rules.
 
     ``rules`` is information and fails no check (SEG-SREQ-528). It is empty for a package
-    that holds no rules.
+    that holds no rules. ``versions`` is information too (SEG-SREQ-544).
     """
 
     snapshot_id: str
     checks: tuple[Check, ...]
     rules: tuple[RulesStatement, ...] = ()
+    versions: tuple[VersionDifference, ...] = ()
 
     def status_of(self, name: str) -> CheckStatus:
         """The status of the check with this name."""
@@ -154,6 +176,10 @@ class Verification:
                 {"file": one.file, "equals": [str(source) for source in one.equals]}
                 for one in self.rules
             ],
+            "versions": [
+                {"program": one.program, "recorded": one.recorded, "running": one.running}
+                for one in self.versions
+            ],
         }
 
 
@@ -164,10 +190,12 @@ def verify(
     runs: Sequence[str] = (),
     builds: Sequence[str] = (),
     case: AffirmationStore | None = None,
+    expected_digest: str | None = None,
 ) -> Verification:
     """Check the evidence package in a directory, and report every check by name.
 
     :implements: SEG-SREQ-236
+    :implements: SEG-SREQ-543
 
     ``package`` is the directory of a package. ``runs`` are the names of the
     verification runs the operator gives, located by ``config``; without any, the
@@ -177,6 +205,8 @@ def verify(
     the case for the statement about the rules of the package, and
     ``case`` supplies the review events for the affirmations check; a check
     that needs a missing one is not made, or not judged when it was asked for.
+    ``expected_digest`` is the digest that the package has to have. It came to the operator
+    on another way than the package.
 
     A package that reads but fails a check is a report, never an exception.
     Raises :class:`~affirmatrix.case.AffirmationStoreError` for a package that
@@ -185,7 +215,10 @@ def verify(
     :class:`~affirmatrix.satisfaction.RulesError` if the rules of the case cannot be read.
     """
     stored = read_package(package)
+    siblings = _check_siblings(stored)
     results = {
+        "sibling-digests": siblings,
+        "expected-digest": _check_expected(stored, siblings, expected_digest),
         "root": _check_root(stored),
         "identity": _check_identity(stored, package),
         "agreement": _check_agreement(stored),
@@ -193,16 +226,100 @@ def verify(
         "affirmations": _check_affirmations(stored, case),
         "build-digests": _build_digests(stored, config, builds),
         **_bundle_checks(stored, config, runs),
-        "sibling-digests": Check(
-            "sibling-digests",
-            CheckStatus.NOT_MADE,
-            "the package records no digest of a sibling document",
-        ),
     }
     return Verification(
         snapshot_id=str(stored.design["snapshotId"]),
         checks=tuple(results[name] for name in CHECK_NAMES),
         rules=_rules_statements(stored, config),
+        versions=_other_versions(stored),
+    )
+
+
+def _check_siblings(stored: StoredPackage) -> Check:
+    """The files beside the manifest are exactly the listed ones, with the listed digests.
+
+    :implements: SEG-SREQ-537
+    :implements: SEG-SREQ-538
+
+    A listed file that is absent does not come here, because such a package cannot be read.
+    """
+    name = "sibling-digests"
+    if "files" not in stored.manifest:
+        return Check(
+            name,
+            CheckStatus.NOT_MADE,
+            "the manifest lists no files, so nothing shows whether they changed",
+        )
+    listed = {entry["file"]: entry["digest"] for entry in stored.manifest["files"]}
+    held = {file: digest for file, digest in stored.digests.items() if file != MANIFEST_FILE}
+    changed = [file for file in sorted(held) if file in listed and held[file] != listed[file]]
+    additional = [file for file in sorted(held) if file not in listed]
+    problems = [
+        f"{what}: {', '.join(_printable(file) for file in files)}"
+        for what, files in (
+            ("files with another digest than the manifest lists", changed),
+            ("files that the manifest does not list", additional),
+        )
+        if files
+    ]
+    if problems:
+        return Check(name, CheckStatus.FAILED, _joined(problems))
+    return Check(
+        name, CheckStatus.PASSED, f"the {len(held)} other files are the ones the manifest lists"
+    )
+
+
+def _check_expected(stored: StoredPackage, siblings: Check, expected: str | None) -> Check:
+    """The package is the one whose digest the operator expects.
+
+    :implements: SEG-SREQ-541
+    :implements: SEG-SREQ-542
+    :implements: SEG-SREQ-549
+
+    The digest is that of the manifest. So it says something about the other files only if
+    they are the ones that the manifest lists.
+    """
+    name = "expected-digest"
+    if expected is None:
+        return Check(
+            name,
+            CheckStatus.NOT_MADE,
+            "no digest was given, so nothing shows whether the package is the one that was sent",
+        )
+    if stored.digest != expected:
+        return Check(
+            name,
+            CheckStatus.FAILED,
+            f"the package has the digest {stored.digest}, and {expected} was expected",
+        )
+    if siblings.status is CheckStatus.NOT_MADE:
+        return Check(
+            name,
+            CheckStatus.NOT_JUDGED,
+            "the manifest has the expected digest and lists no files, so the digest covers only "
+            "the manifest",
+        )
+    if siblings.status is not CheckStatus.PASSED:
+        return Check(
+            name,
+            CheckStatus.FAILED,
+            "the manifest has the expected digest, but the other files are not the ones it lists",
+        )
+    return Check(name, CheckStatus.PASSED, "the package has the expected digest")
+
+
+def _other_versions(stored: StoredPackage) -> tuple[VersionDifference, ...]:
+    """The programs whose running version is not the one that the package records.
+
+    :implements: SEG-SREQ-544
+    """
+    recorded = stored.manifest.get("versions")
+    if recorded is None:
+        return ()
+    return tuple(
+        VersionDifference(program, recorded[program], version)
+        for program, version in running_versions().items()
+        if recorded[program] != version
     )
 
 
@@ -229,7 +346,7 @@ def _rules_statements(stored: StoredPackage, config: Config | None) -> tuple[Rul
 def _judged_by_affirmatrix(stored: StoredPackage) -> bool:
     """Whether the checks for the starter rules hold for this package.
 
-    The package itself says whose rules it holds, and nothing seals this statement. So the
+    The package itself says whose rules it holds, and nothing in the package proves it. So the
     checks are left out only if the statement can be true: the rules differ from those of
     this affirmatrix.
     """
@@ -839,6 +956,11 @@ def _plain(document: Mapping[str, object]) -> object:
     return json.loads(json.dumps(document))
 
 
+def _printable(name: str) -> str:
+    """The name of a file, without a sign that could change the look of the report."""
+    return name if name.isprintable() else ascii(name)
+
+
 def _listed(names: Sequence[str]) -> str:
     """The first few names, and how many more there are."""
     shown = ", ".join(names[:_LISTED_LIMIT])
@@ -850,4 +972,13 @@ def _joined(problems: Sequence[str]) -> str:
     return "; ".join(problems)
 
 
-__all__ = ["CHECK_NAMES", "Check", "CheckStatus", "RulesStatement", "Verification", "verify"]
+__all__ = [
+    "CHECK_NAMES",
+    "Check",
+    "CheckStatus",
+    "RulesStatement",
+    "Verification",
+    "VersionDifference",
+    "is_digest",
+    "verify",
+]

@@ -13,7 +13,7 @@ An assessor trusts the package, not the sender
     ...
     ...    :test-id: SEG-SC-010
     ...    :verifies: SEG-US-033, SEG-US-034, SEG-US-035, SEG-US-036
-    [Tags]    SEG-SC-010    SEG-US-033    SEG-US-034    SEG-US-035    SEG-US-036    target
+    [Tags]    SEG-SC-010    SEG-US-033    SEG-US-034    SEG-US-035    SEG-US-036
     Given a proof package that the safety manager has sent
     When the assessor verifies the package with only the package and the tool
     Then affirmatrix confirms the package, and names the checks that need more than the package
@@ -42,7 +42,7 @@ An assessor receives a proof that someone has changed
     ...
     ...    :test-id: SEG-SC-019
     ...    :verifies: SEG-US-044
-    [Tags]    SEG-SC-019    SEG-US-044    target
+    [Tags]    SEG-SC-019    SEG-US-044
     Given a proof package, and its digest that the safety manager has sent separately
     When the assessor verifies the package with this digest
     Then affirmatrix confirms that it is the package of the safety manager
