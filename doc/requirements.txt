@@ -1,5 +1,5 @@
 # Exact versions for building the documentation and making its test run,
-# in CI and locally: the runtime dependencies, the test runner and the
+# in CI and locally: the runtime dependencies, the test runners and the
 # documentation stack, with everything they pull in. Install affirmatrix
 # itself on top with `pip install --no-deps .`. The ranges these satisfy are
 # in pyproject.toml.
@@ -30,6 +30,7 @@ pyyaml==6.0.3
 referencing==0.37.0
 requests==2.34.2
 requests-file==2.1.0
+robotframework==7.4.2
 roman-numerals==4.1.0
 rpds-py==2026.6.3
 snowballstemmer==3.1.1

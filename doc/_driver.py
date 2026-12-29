@@ -30,8 +30,8 @@ Commands:
   python -m doc check-site DIR --base-url URL
   python -m doc clean [DOC ...]
 
-The test report shows one pytest run: ``--test-run DIR``, else the
-environment variable ``AFFIRMATRIX_TEST_RUN``, else ``build/test-run``.
+The test report shows one run of the tests and the journeys: ``--test-run DIR``,
+else the environment variable ``AFFIRMATRIX_TEST_RUN``, else ``build/test-run``.
 ``test-run`` makes such a run, in the shape of a run bundle.
 """
 
@@ -190,41 +190,60 @@ def _cap_memory() -> None:
     resource.setrlimit(resource.RLIMIT_AS, (RUN_MEMORY_BYTES, RUN_MEMORY_BYTES))
 
 
-def cmd_test_run(args: argparse.Namespace) -> None:
-    """Run the test suite once and record it in the shape of a run bundle.
+def _run(cmd: list[str]) -> int:
+    """Run one test runner with the memory cap and the time limit: its exit status."""
+    try:
+        return subprocess.run(
+            cmd, cwd=REPO_ROOT, preexec_fn=_cap_memory, timeout=RUN_TIMEOUT_SECONDS
+        ).returncode
+    except subprocess.TimeoutExpired:
+        sys.exit(f"{cmd[2]} took longer than {RUN_TIMEOUT_SECONDS} s and was stopped")
 
-    The directory holds ``junit.xml`` (pytest's own JUnit report), the
-    checkout's revision and dirty flag (``affirmatrix.sha``,
-    ``affirmatrix.dirty``, empty when clean), the run name and the command.
-    The revision is taken before the run, so it names what was tested.
+
+def _affirmatrix() -> str:
+    """The installed command, which the journeys run: beside this Python, or on the path."""
+    beside = Path(sys.executable).with_name("affirmatrix")
+    found = str(beside) if beside.is_file() else shutil.which("affirmatrix")
+    return found or sys.exit("the command affirmatrix is not installed")
+
+
+def cmd_test_run(args: argparse.Namespace) -> None:
+    """Run the tests and the journeys once, recorded in the shape of a run bundle.
+
+    The directory holds ``junit.xml`` (pytest's own JUnit report),
+    ``robot/output.xml`` (the results of Robot Framework), the checkout's
+    revision and dirty flag (``affirmatrix.sha``, ``affirmatrix.dirty``, empty
+    when clean), the run name and the commands. The revision is taken before
+    the run, so it names what was tested. The journeys run also when a test
+    failed, and the exit status is that of the first run that failed.
     """
     out = Path(args.output).resolve() if args.output else TEST_RUN
     out.mkdir(parents=True, exist_ok=True)
     commit = _checkout_record()
     revision = commit["affirmatrix.sha"]
-    cmd = [
-        sys.executable,
-        "-m",
-        "pytest",
-        "-q",
-        "-o",
-        "addopts=",
+    robot = out / "robot"
+    # No result of an earlier run may stay, if a run stops before it writes its own.
+    (out / "junit.xml").unlink(missing_ok=True)
+    (robot / "output.xml").unlink(missing_ok=True)
+    tests = [
+        *(sys.executable, "-m", "pytest", "-q", "-o", "addopts="),
         f"--junitxml={out / 'junit.xml'}",
     ]
-    try:
-        proc = subprocess.run(
-            cmd, cwd=REPO_ROOT, preexec_fn=_cap_memory, timeout=RUN_TIMEOUT_SECONDS
-        )
-        code = proc.returncode
-    except subprocess.TimeoutExpired:
-        sys.exit(f"the test run took longer than {RUN_TIMEOUT_SECONDS} s and was stopped")
+    journeys = [
+        *(sys.executable, "-m", "robot", "--listener", "tests/scenarios/targets.py"),
+        *("--variable", f"AFFIRMATRIX:{_affirmatrix()}"),
+        *("--outputdir", str(robot), "--log", "NONE", "--report", "NONE", "tests/scenarios"),
+    ]
+    codes = {"pytest": _run(tests), "robot": _run(journeys)}
     for file, text in commit.items():
         (out / file).write_text(text, encoding="utf-8")
     name = args.name or f"pytest-{revision.strip()[:12] or 'unknown'}"
     (out / "run.name").write_text(name + "\n", encoding="utf-8")
-    (out / "command.txt").write_text(" ".join(cmd[1:]) + "\n", encoding="utf-8")
-    print(f"test run recorded in {out} (pytest exit {code})")
-    raise SystemExit(code)
+    commands = "".join(" ".join(cmd[1:]) + "\n" for cmd in (tests, journeys))
+    (out / "command.txt").write_text(commands, encoding="utf-8")
+    shown = ", ".join(f"{runner} exit {code}" for runner, code in codes.items())
+    print(f"test run recorded in {out} ({shown})")
+    raise SystemExit(next(filter(None, codes.values()), 0))
 
 
 def cmd_live(args: argparse.Namespace) -> None:
@@ -382,7 +401,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     p_build.set_defaults(func=cmd_build)
 
-    p_run = sub.add_parser("test-run", help="run the tests once, recorded for the test report")
+    p_run = sub.add_parser(
+        "test-run", help="run the tests and the journeys once, recorded for the test report"
+    )
     p_run.add_argument(
         "--output", metavar="DIR", help="where to record it (default build/test-run)"
     )

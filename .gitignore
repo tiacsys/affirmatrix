@@ -24,4 +24,5 @@ doc/**/_build/
 
 # Pages generated at build time from the tests and the test run
 doc/*/_generated/
+doc/test-specification/journeys/
 doc/test-specification/specification-tests/

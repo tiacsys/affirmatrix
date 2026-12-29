@@ -52,6 +52,8 @@ docs = [
     "sphinx-autobuild",
     "sphinx-rtd-theme",
     "sphinx-rtd-dark-mode",
+    # The documentation shows the scenarios and their results.
+    { include-group = "scenarios" },
 ]
 scenarios = [
     "robotframework>=7.4",

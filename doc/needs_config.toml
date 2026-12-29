@@ -4,7 +4,7 @@
 # Need types follow the SEG ID conventions (design of record):
 #   SEG-US-nnn (user story), SEG-UN-nnn (user need),
 #   SEG-SYS-nnn (system requirement), SEG-SREQ-nnn (software requirement),
-#   SEG-TS-nnn (test specification). Link types carry the SEG edge vocabulary;
+#   SEG-TS-nnn (test specification), SEG-SC-nnn (journey). Link types carry the SEG edge vocabulary;
 #   sphinx-needs gives them navigation semantics only — the verdict semantics
 #   live in the affirmatrix engine (that split is the point of the tool).
 
@@ -48,6 +48,13 @@ color = "#DCB239"
 style = "node"
 
 [[needs.types]]
+directive = "journey"
+title = "Journey"
+prefix = "SEG-SC-"
+color = "#4A9DB5"
+style = "node"
+
+[[needs.types]]
 directive = "outcome"
 title = "Test Outcome"
 prefix = "SEG-OUT-"
@@ -59,13 +66,13 @@ style = "node"
 # test needs as external needs without dropping these keys.
 
 [needs.fields.nodeid]
-description = "the pytest node id of the test"
+description = "the file and the name of the test or the journey"
 nullable = true
 schema = { type = "string" }
 parse_dynamic_functions = false
 
 [needs.fields.result]
-description = "the result of the test case in the run"
+description = "the result of the test or the journey in the run"
 nullable = true
 schema = { type = "string" }
 parse_dynamic_functions = false
