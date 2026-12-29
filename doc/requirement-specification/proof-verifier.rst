@@ -52,10 +52,10 @@ checks the affirmations separately, against the case.
    :refines: SEG-SREQ-236, SEG-UN-094
 
    The proof verifier shall report whether every outcome and every finding
-   that the documents of an evidence package name is a member of the
-   package's scope, and whether the execution coverage record and the
-   coverage report agree on which outcomes are set aside, skipped and
-   excused.
+   that the documents of an evidence package name is a member of the package's
+   scope, and whether the execution coverage record and the coverage report
+   agree on which outcomes are set aside and excused and, where the rules of
+   affirmatrix judged the package, on which outcomes are skipped.
 
 .. sreq:: A package records an unblocked scope
    :id: SEG-SREQ-240
@@ -169,9 +169,9 @@ checks the affirmations separately, against the case.
    :id: SEG-SREQ-265
    :refines: SEG-SREQ-236, SEG-UN-094
 
-   The proof verifier shall report whether every outcome in the execution
-   coverage record of an evidence package carries the revision the package
-   records.
+   Where the rules of affirmatrix judged an evidence package, the proof
+   verifier shall report whether every outcome in the execution coverage
+   record of that package carries the revision the package records.
 
 .. sreq:: No outcome of the record is also stale
    :id: SEG-SREQ-266
@@ -185,17 +185,19 @@ checks the affirmations separately, against the case.
    :id: SEG-SREQ-267
    :refines: SEG-SREQ-236, SEG-UN-092
 
-   The proof verifier shall report whether the member scope of an evidence
-   package is exactly the nodes of its design consistency proof, the
-   outcomes of its execution coverage record and its coverage report, and
-   the waivers its execution coverage record names.
+   Where the rules of affirmatrix judged an evidence package, the proof
+   verifier shall report whether the member scope of that package is exactly
+   the nodes of its design consistency proof, the outcomes of its execution
+   coverage record and its coverage report, and the waivers its execution
+   coverage record names.
 
 .. sreq:: A package lists no unready edge
    :id: SEG-SREQ-268
    :refines: SEG-SREQ-236, SEG-UN-092
 
-   The proof verifier shall report whether the coverage report of an
-   evidence package lists any unready edge.
+   Where the rules of affirmatrix judged an evidence package, the proof
+   verifier shall report whether the coverage report of that package lists any
+   unready edge.
 
 .. sreq:: A package holds no finding that blocks
    :id: SEG-SREQ-269
@@ -212,6 +214,13 @@ and not with the rules of the case or of its own version. It does not trust thes
 rules: they pass the same checks as the rules of a case. A package of an earlier
 version holds no rules. The rules of affirmatrix judged it, and the verifier
 judges it with them.
+
+Some checks of the documents compare the package with what the rules of
+affirmatrix always give, for example a note for each skipped outcome. The rules
+of a case can leave such a note out, or accept an edge that is not active. So
+the verifier makes these checks only if the package does not say that the rules
+of a case judged it. The check for findings that block
+(:need:`SEG-SREQ-269`) is made for every package.
 
 .. sreq:: The rebuilt evidence is judged with the rules of the package
    :id: SEG-SREQ-524

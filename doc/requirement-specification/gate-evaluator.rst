@@ -9,8 +9,13 @@ that would otherwise pass in silence — a scope with nothing in it to seal.
 
 A skipped outcome is the runner's statement that the test did not run under
 one configuration. It is not a verdict on the implementation. The graph
-records the skip so that it mirrors the run faithfully. The gate judges the
-skip as absence of evidence and reports it.
+records the skip so that it mirrors the run faithfully. The rules of
+affirmatrix judge the skip as absence of evidence and report it.
+
+A requirement that starts with "Where the rules of affirmatrix apply" describes
+the rules in the installed package (:doc:`satisfaction-evaluator`). The rules of
+a project can block for other reasons, or not block at all. The other
+requirements on this page hold for all rules.
 
 Waivers
 -------
@@ -19,30 +24,33 @@ Waivers
    :id: SEG-SREQ-129
    :refines: SEG-SYS-006
 
-   The gate evaluator shall let a valid waiver, and only a valid waiver,
-   excuse a failing outcome, that is, an outcome whose result is failed or
-   error.
+   Where the rules of affirmatrix apply, the gate evaluator shall let a valid
+   waiver, and only a valid waiver, excuse a failing outcome, that is, an
+   outcome whose result is failed or error.
 
 .. sreq:: A waiver is valid only when unexpired and its approver is authorised
    :id: SEG-SREQ-059
    :refines: SEG-SREQ-129
 
-   The gate evaluator shall treat an excusing waiver as valid only when it has
-   not expired and its recorded approver is authorised to grant it.
+   Where the rules of affirmatrix apply, the gate evaluator shall treat an
+   excusing waiver as valid only when it has not expired and its recorded
+   approver is authorised to grant it.
 
 .. sreq:: An unexcused or invalidly waived failure blocks
    :id: SEG-SREQ-060
    :refines: SEG-SREQ-129
 
-   If a failing outcome is not excused by a valid waiver, then the gate
-   evaluator shall report that outcome as blocking.
+   Where the rules of affirmatrix apply, if a failing outcome is not excused
+   by a valid waiver, then the gate evaluator shall report that outcome as
+   blocking.
 
 .. sreq:: A validly excused failure only informs
    :id: SEG-SREQ-061
    :refines: SEG-SREQ-129, SEG-UN-023
 
-   If a failing outcome is excused by a valid waiver, then the gate
-   evaluator shall report that outcome as informational.
+   Where the rules of affirmatrix apply, if a failing outcome is excused by a
+   valid waiver, then the gate evaluator shall report that outcome as
+   informational.
 
 Staleness
 ---------
@@ -53,25 +61,25 @@ The gate decides staleness from the revision it is given.
    :id: SEG-SREQ-130
    :refines: SEG-SYS-006, SEG-UN-080
 
-   The gate evaluator shall set aside, in a way its report shows, every
-   outcome recorded against a revision other than the current one it is
-   given.
+   Where the rules of affirmatrix apply, the gate evaluator shall set aside,
+   in a way its report shows, every outcome recorded against a revision other
+   than the current one it is given.
 
 .. sreq:: A stale outcome is not evidence
    :id: SEG-SREQ-063
    :refines: SEG-SREQ-130
 
-   The gate evaluator shall treat an outcome whose recorded revision differs
-   from the current revision it is given as absent when it judges the
-   specification that outcome confirms.
+   Where the rules of affirmatrix apply, the gate evaluator shall treat an
+   outcome whose recorded revision differs from the current revision it is
+   given as absent when it judges the specification that outcome confirms.
 
 .. sreq:: A stale outcome is reported
    :id: SEG-SREQ-067
    :refines: SEG-SREQ-130, SEG-UN-029
 
-   The gate evaluator shall report an outcome whose recorded revision
-   differs from the current revision it is given as an informational
-   finding in its report.
+   Where the rules of affirmatrix apply, the gate evaluator shall report an
+   outcome whose recorded revision differs from the current revision it is
+   given as an informational finding in its report.
 
 The report and its vocabulary
 -----------------------------
@@ -96,22 +104,23 @@ The report and its vocabulary
    :id: SEG-SREQ-043
    :refines: SEG-SREQ-131, SEG-UN-030, SEG-UN-097
 
-   The gate evaluator shall list in its report every strong edge in scope that
-   is not active.
+   Where the rules of affirmatrix apply, the gate evaluator shall list in its
+   report every strong edge in scope that is not active.
 
 .. sreq:: Gaps are reported where coverage is missing
    :id: SEG-SREQ-044
    :refines: SEG-SREQ-131, SEG-UN-030, SEG-UN-083, SEG-UN-084, SEG-UN-097
 
-   The gate evaluator shall report a coverage gap at the requirement that
-   lacks coverage, never at a requirement that it refines.
+   Where the rules of affirmatrix apply, the gate evaluator shall report a
+   coverage gap at the requirement that lacks coverage, never at a requirement
+   that it refines.
 
 .. sreq:: An empty design set cannot be sealed
    :id: SEG-SREQ-045
    :refines: SEG-SREQ-131
 
-   If a scope's design set is empty, then the gate evaluator shall report that
-   scope as blocked.
+   Where the rules of affirmatrix apply, if a scope's design set is empty,
+   then the gate evaluator shall report that scope as blocked.
 
 .. sreq:: Diagnostic conditions are a closed vocabulary
    :id: SEG-SREQ-064
@@ -131,16 +140,16 @@ The report and its vocabulary
    :id: SEG-SREQ-199
    :refines: SEG-SREQ-131, SEG-UN-023
 
-   The gate evaluator shall report each outcome whose result is skipped as an
-   informational finding in its report.
+   Where the rules of affirmatrix apply, the gate evaluator shall report each
+   outcome whose result is skipped as an informational finding in its report.
 
 .. sreq:: A discarded outcome is reported as information
    :id: SEG-SREQ-356
    :refines: SEG-SREQ-131, SEG-UN-023
 
-   The gate evaluator shall report each outcome that the satisfaction
-   evaluator discards as incomplete evidence as an informational finding
-   in its report.
+   Where the rules of affirmatrix apply, the gate evaluator shall report each
+   outcome that the satisfaction evaluator discards as incomplete evidence as
+   an informational finding in its report.
 
 The rules
 ---------

@@ -25,8 +25,9 @@ time a verdict needs it.
    :id: SEG-SYS-002
    :refines: SEG-UN-019
 
-   affirmatrix shall determine the satisfaction of every requirement in the
-   graph by transitive closure over the refines relation.
+   Where the rules of affirmatrix apply, affirmatrix shall determine the
+   satisfaction of every requirement in the graph by transitive closure over
+   the refines relation.
 
 .. sys:: Suspicion derived from current content
    :id: SEG-SYS-003

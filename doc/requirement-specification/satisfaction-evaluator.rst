@@ -12,6 +12,11 @@ The rules are a program that a person can read, not a part of the Python code
 (ADR-0021). The entry point ``satisfied`` is the name under which the program
 gives its answer for a requirement.
 
+*The rules of affirmatrix* are the rules in the file of the installed package
+(:need:`SEG-SREQ-498`). They apply unless a case names rules of its own. A
+requirement that starts with "Where the rules of affirmatrix apply" describes
+them. The rules of a project can give another answer.
+
 A skipped outcome is the runner's statement that the test did not run under
 one configuration. It adds no evidence and takes none away. A specification
 that every run skipped has no evidence, so its leaf is not satisfied.
@@ -20,22 +25,23 @@ that every run skipped has no evidence, so its leaf is not satisfied.
    :id: SEG-SREQ-006
    :refines: SEG-SYS-002, SEG-UN-084
 
-   The satisfaction evaluator shall report a leaf requirement as satisfied
-   when, and only when, it carries at least one active verifies edge, at least
-   one active implements edge, and every test specification named by a
-   verifies edge — whatever that edge's own state — has at least one
-   confirming outcome whose result is not skipped, and every confirming
-   outcome whose result is not skipped either passed or is excused by a
-   waiver.
+   Where the rules of affirmatrix apply, the satisfaction evaluator shall
+   report a leaf requirement as satisfied when, and only when, it carries at
+   least one active verifies edge, at least one active implements edge, and
+   every test specification named by a verifies edge — whatever that edge's
+   own state — has at least one confirming outcome whose result is not
+   skipped, and every confirming outcome whose result is not skipped either
+   passed or is excused by a waiver.
 
 .. sreq:: Non-leaf satisfaction rule
    :id: SEG-SREQ-007
    :refines: SEG-SYS-002
 
-   The satisfaction evaluator shall report a non-leaf requirement as satisfied
-   when, and only when, every requirement refining it is satisfied and every
-   verifies or implements edge it carries is active, regardless of whether the
-   outcomes of the specifications those edges name have passed.
+   Where the rules of affirmatrix apply, the satisfaction evaluator shall
+   report a non-leaf requirement as satisfied when, and only when, every
+   requirement refining it is satisfied and every verifies or implements edge
+   it carries is active, regardless of whether the outcomes of the
+   specifications those edges name have passed.
 
 .. sreq:: Satisfaction is evaluated over the whole graph
    :id: SEG-SREQ-008
@@ -62,9 +68,10 @@ that every run skipped has no evidence, so its leaf is not satisfied.
    :id: SEG-SREQ-355
    :refines: SEG-SYS-002, SEG-UN-084
 
-   The satisfaction evaluator shall count a test outcome as a confirming
-   outcome of a test specification only when the outcome has a Confirms
-   edge to that specification and a Witnesses edge to an implementation.
+   Where the rules of affirmatrix apply, the satisfaction evaluator shall
+   count a test outcome as a confirming outcome of a test specification only
+   when the outcome has a Confirms edge to that specification and a Witnesses
+   edge to an implementation.
 
 .. sreq:: The rules of satisfaction are in one file of the package
    :id: SEG-SREQ-498
