@@ -1,10 +1,11 @@
-"""The rules engine of the satisfaction evaluator, and the comparison with Python.
+"""The rules engine of satisfaction and of the package gate, and the comparison with Python.
 
 The first part compares the rules in ``verdict.lp`` with the rules in Python
 (``python_rules``) on generated graphs, on the fixture stores and on the case of this
 project, if the checkout has it. The fixture in ``conftest.py`` compares the two for
 every other graph that a developer test evaluates. The second part covers what the
-engine does with identifiers and with rules that it cannot use.
+engine does with identifiers and with rules that it cannot use. ``test_gate_findings``
+compares the reports of the package gate on the same graphs.
 """
 
 from __future__ import annotations
@@ -35,6 +36,19 @@ RUN_BUNDLE = REPOSITORY / "tests" / "fixtures" / "run_bundles" / "clean"
 
 GENERATED_GRAPHS = 1_500
 
+#: The day and the revision for which the gate judges the generated graphs. The waivers
+#: expire around this day, also in another month and in another year.
+TODAY = date(2026, 3, 1)
+REVISION = "r1"
+EXPIRIES = (
+    date(2025, 12, 31),
+    date(2026, 2, 28),
+    TODAY,
+    date(2026, 3, 2),
+    date(2026, 11, 1),
+    date(2027, 1, 1),
+)
+
 
 def _judged_the_same(built: graph.Graph) -> satisfaction.Verdict:
     verdict = satisfaction.evaluate(built)
@@ -45,7 +59,7 @@ def _judged_the_same(built: graph.Graph) -> satisfaction.Verdict:
 # ── The rules in the file and the rules in Python ───────────────────────────
 
 
-def _node(local_id: str, kind: str, chance: random.Random) -> records.NodeRecord:
+def _node(local_id: str, kind: str, chance: random.Random, disorder: float) -> records.NodeRecord:
     names = {
         "Requirement": ("contentHash",),
         "Implementation": ("apiHash", "bodyHash"),
@@ -56,10 +70,13 @@ def _node(local_id: str, kind: str, chance: random.Random) -> records.NodeRecord
     anchor = records.ContentAnchor(b"\x01" * 32, "repository", "a.txt", "file")
     fields: dict = {}
     if kind == "TestOutcome":
-        result = chance.choices(tuple(TestResult), weights=(6, 1, 1, 2))[0]
-        fields = {"result": result, "revision": "r1"}
+        result = TestResult.PASSED
+        if chance.random() < min(1, 4 * disorder):
+            result = chance.choices(tuple(TestResult), weights=(6, 1, 1, 2))[0]
+        revision = REVISION if chance.random() >= disorder else chance.choice(("r0", "R1"))
+        fields = {"result": result, "revision": revision}
     if kind == "Waiver":
-        fields = {"expiry": date(2099, 1, 1), "approver": "A. Reviewer"}
+        fields = {"expiry": chance.choice(EXPIRIES), "approver": "A. Reviewer"}
     return records.NodeRecord(local_id, kind, dict.fromkeys(names, anchor), **fields)
 
 
@@ -99,11 +116,11 @@ def _generated(chance: random.Random) -> graph.Graph:
                     link("Confirms", outcome, test)
                 if chance.random() >= disorder:
                     link("Witnesses", outcome, code)
-                if chance.random() < 0.3:
+                for number in range(chance.choices((0, 1, 2, 3), weights=(6, 2, 2, 1))[0]):
                     waiver = chance.choices(("Waiver", "Implementation", None), (6, 1, 1))[0]
                     if waiver is not None:
-                        kinds[f"{outcome}/W"] = waiver
-                    link("Excuses", f"{outcome}/W", outcome)
+                        kinds[f"{outcome}/W{number}"] = waiver
+                    link("Excuses", f"{outcome}/W{number}", outcome)
 
     # Links between items that do not fit, and links from an item that is absent. The
     # sorted order of the items keeps the refines relation without a cycle.
@@ -116,9 +133,17 @@ def _generated(chance: random.Random) -> graph.Graph:
     if chance.random() < disorder:
         kinds["STRAY"] = "Implementation"
         link("Refines", chance.choice(("ABSENT", "STRAY")), chance.choice(names))
+    if chance.random() < disorder:
+        repeated = chance.choice(edges) if edges else None
+        if repeated is not None:
+            link(repeated.kind, repeated.from_id, repeated.to_id)
+    if chance.random() < disorder / 10:
+        kinds = {name: kind for name, kind in kinds.items() if kind != "Requirement"}
 
     absent = {name for name in kinds if chance.random() < disorder / 5}
-    nodes = [_node(name, kind, chance) for name, kind in kinds.items() if name not in absent]
+    nodes = [
+        _node(name, kind, chance, disorder) for name, kind in kinds.items() if name not in absent
+    ]
     return build(nodes, edges)
 
 

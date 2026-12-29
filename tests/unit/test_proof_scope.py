@@ -450,3 +450,28 @@ def test_collect_scope_leaves_the_input_graph_unchanged() -> None:
 
     assert built.edges == edges_before
     assert built.node_ids() == node_ids_before
+
+
+def test_a_strong_edge_to_an_absent_node_stays_in_the_subgraph_once() -> None:
+    """The absent end is no member. An end that exists outside the scope is cut."""
+    source = Source(
+        [requirement("child"), requirement("parent"), implementation("impl"), requirement("other")],
+        [
+            edge("Refines", "child", "parent"),
+            edge("Refines", "child", "GONE-PARENT"),
+            edge("Refines", "GONE-CHILD", "child"),
+            edge("Implements", "impl", "child"),
+            edge("Implements", "impl", "GONE-TARGET"),
+            edge("Implements", "impl", "other"),
+            edge("Refines", "GONE-OTHER", "parent"),
+        ],
+    )
+    scope = proof.collect_scope(graph.build(source), {"child"}, snapshot_timestamp=TIMESTAMP)
+
+    assert scope.member_ids == {"child", "impl"}
+    assert sorted((e.from_id, e.to_id) for e in scope.subgraph.edges) == [
+        ("GONE-CHILD", "child"),
+        ("child", "GONE-PARENT"),
+        ("impl", "GONE-TARGET"),
+        ("impl", "child"),
+    ]

@@ -178,9 +178,8 @@ def test_a_valid_waiver_changes_nothing_for_a_skipped_outcome() -> None:
     assert report == _gate(without_waiver)
     assert report.excused_outcomes == frozenset()
     assert report.skipped_outcomes == {"run-1/TS-1"}
-    assert satisfaction.leaf_satisfied(with_waiver, LEAF) == satisfaction.leaf_satisfied(
-        without_waiver, LEAF
-    )
+    verdict = satisfaction.evaluate(with_waiver)
+    assert verdict.satisfaction == satisfaction.evaluate(without_waiver).satisfaction
 
 
 def test_a_skipped_outcome_is_reported_as_information() -> None:
@@ -219,7 +218,7 @@ def test_a_skipped_outcome_beside_a_passed_one_leaves_the_leaf_satisfied() -> No
     """
     built = _leaf_graph({"run-1/TS-1": TestResult.PASSED, "run-2/TS-1": TestResult.SKIPPED})
 
-    assert satisfaction.leaf_satisfied(built, LEAF)
+    assert satisfaction.evaluate(built).is_satisfied(LEAF)
 
 
 def test_a_leaf_whose_only_outcome_was_skipped_is_not_satisfied() -> None:
@@ -238,7 +237,7 @@ def test_a_leaf_whose_only_outcome_was_skipped_is_not_satisfied() -> None:
 
     report = _gate(built)
 
-    assert not satisfaction.leaf_satisfied(built, LEAF)
+    assert not satisfaction.evaluate(built).is_satisfied(LEAF)
     assert report.coverage_gaps == {LEAF}
     assert report.blocked
     assert [(d.condition, d.subject) for d in report.diagnostics if d.severity.blocks_package] == [
@@ -259,7 +258,7 @@ def test_a_failed_outcome_excused_by_a_valid_waiver_satisfies_the_leaf() -> None
     """
     built = _leaf_graph({"run-1/TS-1": TestResult.FAILED}, waived=("run-1/TS-1",))
 
-    assert satisfaction.leaf_satisfied(built, LEAF)
+    assert satisfaction.evaluate(built).is_satisfied(LEAF)
 
 
 def test_a_stale_skipped_outcome_is_reported_once_as_stale() -> None:

@@ -69,10 +69,10 @@ def test_a_leaf_is_satisfied_when_the_test_passed_on_every_board(tmp_path: Path)
     assert support.edge_pairs(extractor, "Confirms") == sorted(
         (_outcome(board), support.SPECIFICATION) for board in BOARDS
     )
-    assert satisfaction.leaf_satisfied(support.built_graph(extractor), support.REQUIREMENT)
+    assert satisfaction.evaluate(support.built_graph(extractor)).is_satisfied(support.REQUIREMENT)
 
     two = _extractor(tmp_path / "two", _on_each_board("passed", "passed"))
-    assert satisfaction.leaf_satisfied(support.built_graph(two), support.REQUIREMENT)
+    assert satisfaction.evaluate(support.built_graph(two)).is_satisfied(support.REQUIREMENT)
 
 
 def test_a_leaf_is_not_satisfied_when_the_test_failed_on_one_board(tmp_path: Path) -> None:
@@ -89,7 +89,7 @@ def test_a_leaf_is_not_satisfied_when_the_test_failed_on_one_board(tmp_path: Pat
     :test-id: SEG-TS-332
     """
     control = _extractor(tmp_path / "control", _on_each_board("passed", "passed", "passed"))
-    assert satisfaction.leaf_satisfied(support.built_graph(control), support.REQUIREMENT)
+    assert satisfaction.evaluate(support.built_graph(control)).is_satisfied(support.REQUIREMENT)
 
     for failing in range(len(BOARDS)):
         statuses = ["passed"] * len(BOARDS)
@@ -98,7 +98,7 @@ def test_a_leaf_is_not_satisfied_when_the_test_failed_on_one_board(tmp_path: Pat
         built = support.built_graph(extractor)
 
         assert len(support.outcome_ids(extractor)) == len(BOARDS)
-        assert not satisfaction.leaf_satisfied(built, support.REQUIREMENT), failing
+        assert not satisfaction.evaluate(built).is_satisfied(support.REQUIREMENT), failing
         report = support.package_report(built)
         assert report.blocked, failing
         assert report.unwaived_outcomes == {_outcome(BOARDS[failing])}, failing
@@ -124,10 +124,10 @@ def test_a_board_that_skipped_the_test_adds_no_obligation(tmp_path: Path) -> Non
         extractor = _extractor(tmp_path / f"skip-{skipping}", _on_each_board(*statuses))
         built = support.built_graph(extractor)
 
-        assert satisfaction.leaf_satisfied(built, support.REQUIREMENT), skipping
+        assert satisfaction.evaluate(built).is_satisfied(support.REQUIREMENT), skipping
         report = support.package_report(built)
         assert report.skipped_outcomes == {_outcome(BOARDS[skipping])}, skipping
         assert not report.blocked, skipping
 
     pair = _extractor(tmp_path / "pair", _on_each_board("skipped", "passed"))
-    assert satisfaction.leaf_satisfied(support.built_graph(pair), support.REQUIREMENT)
+    assert satisfaction.evaluate(support.built_graph(pair)).is_satisfied(support.REQUIREMENT)

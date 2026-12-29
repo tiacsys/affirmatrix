@@ -607,7 +607,9 @@ def _rebuild(stored: StoredPackage, config: Config, runs: Sequence[str]) -> tupl
         report = gates.package_gate(
             scope.subgraph, evaluation_date=timestamp.date(), current_revision=design["revision"]
         )
-        record_document = _package.execution_coverage_record_document(scope, report)
+        record_document = _package.execution_coverage_record_document(
+            scope, report, evaluation_date=timestamp.date()
+        )
     except (ScopeError, RulesError, ValueError) as error:
         reason = f"the rebuild is not possible: {error}"
         return (

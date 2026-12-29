@@ -15,15 +15,17 @@ deferred, and the release gate needs a sealed package and a release to check.
 The gate judges and reports; it does not enforce. It takes the graph the
 caller built as its scope and does no scope collection of its own — walking
 strong edges to decide what is reachable is the proof generator's item
-(SEG-SREQ-036); iteration 0 hands it the whole graph. Every finding becomes a
-:class:`~affirmatrix.diagnostics.Diagnostic`, and :class:`CoverageReport`'s
-``diagnostics`` and ``blocked`` are derived views over the same eight typed
-findings — never a second telling that could disagree with the first. Every
-gate condition here — an unready edge, a coverage gap, an empty design set —
-is a warning: it blocks the package, never a commit, because a
-commit-blocking error arrives only with the extractors. A discarded outcome,
-a stale one and a skipped one are all informational: visible in the report,
-blocking nothing by themselves.
+(SEG-SREQ-036). Every finding becomes a
+:class:`~affirmatrix.diagnostics.Diagnostic`.
+
+**The conditions are rules in the file** ``verdict.lp`` **of**
+:mod:`affirmatrix.satisfaction` (ADR-0021, SEG-SREQ-501). The rules derive
+``blocks(Item, Reason)`` for a finding that blocks, and ``note(Item, Reason)`` for a
+finding that only informs. This module gives the rules the graph, the current
+revision and the day, and puts each finding in its place in the report. It decides no
+condition and no severity. A finding with ``blocks`` is a warning: it blocks the
+package, never a commit. A finding with ``note`` is information. If the report has no
+place for a finding, the gate gives no report (SEG-SREQ-504).
 
 **The closed condition vocabulary (SEG-SREQ-064, SEG-SREQ-065).** Every
 diagnostic this gate reports carries one of eight fixed :class:`Condition`
@@ -42,87 +44,49 @@ in the component the two requirements name, rather than in
 vocabulary with no component's conditions in it, never a requirement
 subject, and declaring a gate's own closed set there would make it one.
 
-A coverage gap is attributed to the requirement whose *own* direct coverage
-fails, never to an ancestor because a descendant failed, by re-asking
-:mod:`affirmatrix.satisfaction`'s leaf and non-leaf predicates with a
-requirement's own refiners forced satisfied — which isolates exactly the
-edges that requirement itself carries. A scope whose design set is empty — no
-Requirement node in it at all — is reported blocked rather than vacuously
-ready (SEG-SREQ-045): sealing emptiness is a gate decision, not a hashing one.
+**Links with an absent end.** A strong link with an end that is absent from the graph
+is broken, whatever its record says, and it blocks (SEG-SREQ-043). An evidence link with
+an absent end is left out before the rules run: it is no evidence, and nobody can affirm
+it.
 
-**Staleness (SEG-SREQ-063, SEG-SREQ-067).** ``package_gate`` takes the
-current revision of the implementation repository as an explicit keyword,
-exactly like ``evaluation_date`` — an external input, never read from the
-graph. A ``TestOutcome`` whose recorded revision differs is stale, and is cut
-out of the graph before any other finding is computed: :meth:`Graph.restricted_to`
-(already built for exactly this — the proof generator's scope cuts use it the
-same way) removes the node and, with it, every edge that touched it, so
-:mod:`affirmatrix.satisfaction` sees a graph with no stale outcome in it at
-all and stays exactly as pure and revision-unaware as before — this gate
-supplies it a *view*, not a revision-aware question. A stale-only
-specification therefore reads as an ordinary coverage gap; a fresh sibling
-outcome keeps it covered. The cut is uniform, not limited to coverage: a
-stale outcome is equally absent from the waiver seam below, so it is reported
-exactly once, as the stale finding, never doubled with a discard, a skipped
-or a failing-outcome finding for the same underlying reason. (Reading past
-SEG-SREQ-063's own words, which speak only of judging the specification a
-stale outcome confirms — deliberate, so one telling never disagrees with
-another.)
-
-**The waiver seam.** A failing outcome is one whose result is failed or error
-(SEG-SREQ-129). Each one is a finding of its own (SEG-SREQ-060,
-SEG-SREQ-061), whether or not the outcome is otherwise complete evidence. It
-can double up with a :attr:`~affirmatrix.diagnostics.Severity.INFO` discard
-finding on the same outcome. This is deliberate: the two findings report
-different facts that are both true of one subject. A valid waiver excuses a
-failing outcome and nothing else, so the seam never looks at a skipped
-outcome. Excusal is resolved the way :mod:`affirmatrix.satisfaction` resolves
-it — presence of a Waiver record reached through an incoming ``Excuses`` edge
-(Waiver to TestOutcome, per ``case/schema/edge-excuses.schema.json``), never
-the edge's own state — but this module asks the question itself rather than reusing
-satisfaction's private predicate, so that a swappable satisfaction engine
-never has to answer more than the two questions this gate actually borrows
-(see the module's read for what those are).
-
-**Skipped outcomes (SEG-SREQ-199).** A skipped outcome is absence of
-evidence, not a verdict on the implementation. The gate lists each one as an
-:attr:`~affirmatrix.diagnostics.Severity.INFO` finding and never blocks on it.
-A waiver adds no finding for a skipped outcome and changes nothing about it.
-:mod:`affirmatrix.satisfaction` does not count a skipped outcome as coverage
-(SEG-SREQ-006), so a leaf whose only outcome was skipped is still a coverage
-gap, and that gap blocks. The skipped finding does not. The stale cut comes
-first, so a skipped outcome from another revision is reported once, as stale.
+**Staleness (SEG-SREQ-063, SEG-SREQ-067).** :func:`package_gate` takes the current
+revision of the implementation repository as an explicit keyword, exactly like
+``evaluation_date``: an external input, never read from the graph. The rules leave
+an outcome of another revision out of everything else, so it is reported once, as
+the stale finding. This is more than SEG-SREQ-063 says, which speaks only of the
+specification that the outcome confirms.
 
 **SEG-SREQ-059, only half realized.** A waiver is valid only when unexpired
-*and* its approver is authorised — this gate checks only the first half. The
-second needs a roster of authorised approvers that does not exist yet in any
-ratified requirement, so this gate is not entitled to check it, and
-SEG-SREQ-059 itself carries no ``:implements:`` marker anywhere in this
-codebase: marking it would claim a check this code does not perform. Until an
-authorisation roster is realized, an outcome excused by an unexpired waiver
-from an unauthorised approver reads here as validly excused; that is the
-residue, stated rather than hidden.
+*and* its approver is authorised. The rules check only the first half. The
+second needs a roster of authorised approvers that does not exist yet, so
+SEG-SREQ-059 carries no ``:implements:`` marker: it would claim a check that
+nothing here performs. Until then, an unexpired waiver from an unauthorised
+approver excuses an outcome.
 
 Iteration-0 backlog item B15.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
+from typing import NamedTuple
 
 from affirmatrix import satisfaction, taxonomy
 from affirmatrix.diagnostics import Diagnostic, Severity
 from affirmatrix.graph import Graph
-from affirmatrix.records import EdgeRecord, LinkState, NodeRecord, TestResult
+from affirmatrix.records import EdgeRecord, LinkState
+from affirmatrix.satisfaction import RulesError, Term, Value
 
 _REQUIREMENT = "Requirement"
-_REFINES = "Refines"
 _TEST_OUTCOME = "TestOutcome"
-_WAIVER = "Waiver"
-_EXCUSES = "Excuses"
-_FAILING_RESULTS = frozenset({TestResult.FAILED, TestResult.ERROR})
+
+#: The entry points of the rules, and the item that stands for the whole scope.
+_BLOCKS = "blocks"
+_NOTE = "note"
+_LINK = "link"
+_SCOPE = Term("scope")
 
 
 class Condition(StrEnum):
@@ -146,18 +110,78 @@ class Condition(StrEnum):
     STALE_OUTCOME = "outcome's recorded revision differs from the current revision"
 
 
+#: The places of the report, in the order in which it lists the findings: the condition,
+#: and the kind of node that its item must be. Two conditions have no node as item.
+_NODE_KINDS: dict[Condition, str | None] = {
+    Condition.UNREADY_EDGE: None,
+    Condition.COVERAGE_GAP: _REQUIREMENT,
+    Condition.EMPTY_DESIGN_SET: None,
+    Condition.UNWAIVED_FAILING_OUTCOME: _TEST_OUTCOME,
+    Condition.DISCARDED_OUTCOME: _TEST_OUTCOME,
+    Condition.EXCUSED_FAILING_OUTCOME: _TEST_OUTCOME,
+    Condition.SKIPPED_OUTCOME: _TEST_OUTCOME,
+    Condition.STALE_OUTCOME: _TEST_OUTCOME,
+}
+_CONDITIONS = frozenset(_NODE_KINDS)
+#: The severity of a finding in a report that nobody took from the rules.
+_USUAL_SEVERITY = {
+    condition: Severity.WARNING
+    if condition
+    in (
+        Condition.UNREADY_EDGE,
+        Condition.COVERAGE_GAP,
+        Condition.EMPTY_DESIGN_SET,
+        Condition.UNWAIVED_FAILING_OUTCOME,
+    )
+    else Severity.INFO
+    for condition in _NODE_KINDS
+}
+_POSITIONS = {condition: position for position, condition in enumerate(_NODE_KINDS)}
+
+
+class Finding(NamedTuple):
+    """One finding of the rules: the condition, and the item on which it was found.
+
+    The item is a link for an unready edge, nothing for the whole scope, and the
+    identifier of a node for every other condition.
+    """
+
+    condition: Condition
+    item: str | EdgeRecord | None = None
+
+    @property
+    def subject(self) -> str:
+        """The item, as a diagnostic names it."""
+        if self.item is None:
+            return "the scope"
+        if isinstance(self.item, EdgeRecord):
+            return f"{self.item.from_id} -> {self.item.to_id} ({self.item.kind})"
+        return self.item
+
+    @property
+    def detail(self) -> str:
+        """What varies between two findings with this condition: the state of a link.
+
+        :implements: SEG-SREQ-065
+        """
+        return self.item.state.value if isinstance(self.item, EdgeRecord) else ""
+
+    @property
+    def order(self) -> tuple[int, tuple[str, ...]]:
+        """The place in the report: by condition, then by kind and ends, or by identifier."""
+        if isinstance(self.item, EdgeRecord):
+            return _POSITIONS[self.condition], (self.item.kind, self.item.from_id, self.item.to_id)
+        return _POSITIONS[self.condition], (self.item or "",)
+
+
 @dataclass(frozen=True, slots=True)
 class CoverageReport:
-    """The package gate's report: eight typed findings, and two derived views.
+    """The package gate's report: eight typed findings, and the severity of each one.
 
-    ``unready_edges``, ``coverage_gaps``, ``stale_outcomes``,
-    ``discarded_outcomes``, ``unwaived_outcomes``, ``excused_outcomes``,
-    ``skipped_outcomes`` and ``design_set_empty`` are what :func:`package_gate`
-    actually found. ``unwaived_outcomes`` and ``excused_outcomes`` hold failing
-    outcomes only. ``diagnostics`` and ``blocked`` are computed from those
-    eight and nothing else, so the report cannot disagree with itself about
-    what blocks: there is only one place severity is decided, and both views
-    read it from there.
+    ``severities`` holds what the rules gave: a finding under ``blocks`` is a warning, and
+    a finding under ``note`` is information. A finding that is not in it has the usual
+    severity of its condition. That is only for a report that is built by hand:
+    :func:`package_gate` gives the severity of every finding.
     """
 
     unready_edges: tuple[EdgeRecord, ...]
@@ -168,106 +192,47 @@ class CoverageReport:
     excused_outcomes: frozenset[str]
     skipped_outcomes: frozenset[str]
     design_set_empty: bool
+    severities: frozenset[tuple[Finding, Severity]] = frozenset()
 
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "unready_edges", tuple(self.unready_edges))
-        object.__setattr__(self, "coverage_gaps", frozenset(self.coverage_gaps))
-        object.__setattr__(self, "stale_outcomes", frozenset(self.stale_outcomes))
-        object.__setattr__(self, "discarded_outcomes", frozenset(self.discarded_outcomes))
-        object.__setattr__(self, "unwaived_outcomes", frozenset(self.unwaived_outcomes))
-        object.__setattr__(self, "excused_outcomes", frozenset(self.excused_outcomes))
-        object.__setattr__(self, "skipped_outcomes", frozenset(self.skipped_outcomes))
+    @property
+    def findings(self) -> tuple[Finding, ...]:
+        """Every finding of the eight fields, in the order of the report."""
+        edges = (Finding(Condition.UNREADY_EDGE, edge) for edge in self.unready_edges)
+        whole = [Finding(Condition.EMPTY_DESIGN_SET)] if self.design_set_empty else []
+        items = {
+            Condition.COVERAGE_GAP: self.coverage_gaps,
+            Condition.UNWAIVED_FAILING_OUTCOME: self.unwaived_outcomes,
+            Condition.DISCARDED_OUTCOME: self.discarded_outcomes,
+            Condition.EXCUSED_FAILING_OUTCOME: self.excused_outcomes,
+            Condition.SKIPPED_OUTCOME: self.skipped_outcomes,
+            Condition.STALE_OUTCOME: self.stale_outcomes,
+        }
+        named = (Finding(condition, item) for condition in items for item in items[condition])
+        return tuple(sorted((*edges, *whole, *named), key=lambda finding: finding.order))
 
     @property
     def diagnostics(self) -> tuple[Diagnostic, ...]:
-        """Every typed finding, as one flat sequence of diagnostics.
+        """Every finding, as one flat sequence of diagnostics in the order of the report.
 
-        Gate conditions — an unready edge, a coverage gap, an empty design
-        set, an unwaived failing outcome — are all
-        :attr:`~affirmatrix.diagnostics.Severity.WARNING`. A discarded
-        outcome, a stale outcome, a skipped outcome, and a validly excused
-        failing outcome are all :attr:`~affirmatrix.diagnostics.Severity.INFO`.
-        Every diagnostic's condition is one member of :class:`Condition`
-        (SEG-SREQ-064); whatever varies by occurrence travels on ``detail``
-        instead (SEG-SREQ-065).
-
-        :implements: SEG-SREQ-060
-        :implements: SEG-SREQ-061
         :implements: SEG-SREQ-064
-        :implements: SEG-SREQ-065
-        :implements: SEG-SREQ-067
-        :implements: SEG-SREQ-199
+
+        Every condition is one member of :class:`Condition`, and whatever varies by
+        occurrence is in ``detail`` (SEG-SREQ-065). If the rules give one finding under
+        both entry points, it is listed two times, first as a warning.
         """
-        return (
-            tuple(
-                Diagnostic(
-                    severity=Severity.WARNING,
-                    condition=Condition.UNREADY_EDGE,
-                    subject=_edge_subject(edge),
-                    detail=edge.state.value,
-                )
-                for edge in self.unready_edges
-            )
-            + tuple(
-                Diagnostic(
-                    severity=Severity.WARNING,
-                    condition=Condition.COVERAGE_GAP,
-                    subject=local_id,
-                )
-                for local_id in sorted(self.coverage_gaps)
-            )
-            + (
-                (
-                    Diagnostic(
-                        severity=Severity.WARNING,
-                        condition=Condition.EMPTY_DESIGN_SET,
-                        subject="the scope",
-                    ),
-                )
-                if self.design_set_empty
-                else ()
-            )
-            + tuple(
-                Diagnostic(
-                    severity=Severity.WARNING,
-                    condition=Condition.UNWAIVED_FAILING_OUTCOME,
-                    subject=local_id,
-                )
-                for local_id in sorted(self.unwaived_outcomes)
-            )
-            + tuple(
-                Diagnostic(
-                    severity=Severity.INFO,
-                    condition=Condition.DISCARDED_OUTCOME,
-                    subject=local_id,
-                )
-                for local_id in sorted(self.discarded_outcomes)
-            )
-            + tuple(
-                Diagnostic(
-                    severity=Severity.INFO,
-                    condition=Condition.EXCUSED_FAILING_OUTCOME,
-                    subject=local_id,
-                )
-                for local_id in sorted(self.excused_outcomes)
-            )
-            + tuple(
-                Diagnostic(
-                    severity=Severity.INFO,
-                    condition=Condition.SKIPPED_OUTCOME,
-                    subject=local_id,
-                )
-                for local_id in sorted(self.skipped_outcomes)
-            )
-            + tuple(
-                Diagnostic(
-                    severity=Severity.INFO,
-                    condition=Condition.STALE_OUTCOME,
-                    subject=local_id,
-                )
-                for local_id in sorted(self.stale_outcomes)
-            )
+        return tuple(
+            Diagnostic(severity, finding.condition, finding.subject, finding.detail)
+            for finding in self.findings
+            for severity in self._severities_of(finding)
         )
+
+    def _severities_of(self, finding: Finding) -> list[Severity]:
+        given = [
+            severity
+            for severity in (Severity.WARNING, Severity.INFO)
+            if (finding, severity) in self.severities
+        ]
+        return given or [_USUAL_SEVERITY[finding.condition]]
 
     @property
     def blocked(self) -> bool:
@@ -278,193 +243,122 @@ class CoverageReport:
         return any(diagnostic.severity.blocks_package for diagnostic in self.diagnostics)
 
 
-def package_gate(graph: Graph, *, evaluation_date: date, current_revision: str) -> CoverageReport:
+def package_gate(
+    graph: Graph, *, evaluation_date: date, current_revision: str, rules: str | None = None
+) -> CoverageReport:
     """Evaluate the package gate over a scope, judging and reporting only.
 
-    :implements: SEG-SREQ-043
-    :implements: SEG-SREQ-044
-    :implements: SEG-SREQ-045
-    :implements: SEG-SREQ-063
+    :implements: SEG-SREQ-502
+    :implements: SEG-SREQ-503
+    :implements: SEG-SREQ-504
 
     ``graph`` is the scope the caller built; the gate does no scope collection
-    of its own, so an iteration-0 caller hands it the whole graph and a later
-    caller a reachability subset through the same function — scope collection
-    (SEG-SREQ-036) is the proof generator's to build, not this one's.
+    of its own (SEG-SREQ-036).
 
     ``evaluation_date`` is the caller-supplied "today" a waiver's expiry is
-    judged against (SEG-SREQ-059's expiry half). Required and never defaulted:
-    a gate that read the system clock itself could not repeat its own verdict
-    on a later call over the same graph, and the caller-supplied-metadata
-    precedent the commitment layer already sets — an opaque value the caller
-    provides rather than the layer discovering it — is exactly what keeps
-    this function pure.
+    judged against (SEG-SREQ-059's expiry half), and ``current_revision`` is the
+    current revision of the implementation repository, against which the revision of
+    every test outcome is compared. Both are required and never defaulted: a gate that
+    read the clock or a repository itself could not repeat its own verdict on a later
+    call over the same graph.
 
-    ``current_revision`` is the same kind of explicit external input, never
-    read from the graph: the current revision of the implementation
-    repository, against which every ``TestOutcome``'s own recorded revision
-    is compared. A stale outcome — recorded revision differing from this one
-    — is cut out of ``graph`` before every other finding is computed, so it
-    is absent for coverage and for the waiver seam alike and surfaces exactly
-    once, as the stale finding (see the module docstring's staleness
-    section). The skipped outcomes are asked of that same cut graph, and they
-    stay in it. :mod:`affirmatrix.satisfaction` leaves them out of coverage
-    itself. The waiver seam looks at failing outcomes only.
+    ``rules`` is the text of a program in the language of ``verdict.lp``. Without it,
+    the rules of affirmatrix apply. Raises
+    :class:`~affirmatrix.satisfaction.RulesError` if the rules cannot be evaluated, if
+    they do not give exactly one answer, or if they derive a finding that the report
+    cannot show. Raises ``ValueError`` if one of the two inputs is ``None``: without a
+    revision, no outcome is stale for the rules, and an old result would count as evidence.
     """
-    stale = _stale_outcomes(graph, current_revision)
-    judged = graph.restricted_to(graph.node_ids() - stale)
-    requirements = judged.nodes_of_kind(_REQUIREMENT)
-    verdict = satisfaction.evaluate(judged)
-    unwaived, excused = _failing_outcomes(judged, evaluation_date)
+    if current_revision is None or evaluation_date is None:
+        raise ValueError("the package gate needs a current revision and an evaluation date")
+    judged = _judged(graph)
+    answer = satisfaction.derive(
+        judged,
+        (_BLOCKS, _NOTE),
+        rules=rules,
+        current_revision=current_revision,
+        evaluation_date=evaluation_date,
+    )
+    severities = frozenset(
+        (finding, severity)
+        for entry, severity in ((_BLOCKS, Severity.WARNING), (_NOTE, Severity.INFO))
+        for arguments in answer[entry]
+        for finding in _shown(judged, entry, arguments)
+    )
+    found = {finding for finding, _ in severities}
+
+    def items(condition: Condition) -> frozenset[str]:
+        return frozenset(finding.item for finding in found if finding.condition is condition)
+
     return CoverageReport(
-        unready_edges=_unready_edges(judged),
-        coverage_gaps=_coverage_gaps(judged, requirements),
-        stale_outcomes=stale,
-        discarded_outcomes=verdict.discarded_outcomes,
-        unwaived_outcomes=unwaived,
-        excused_outcomes=excused,
-        skipped_outcomes=_skipped_outcomes(judged),
-        design_set_empty=not requirements,
-    )
-
-
-def _stale_outcomes(graph: Graph, current_revision: str) -> frozenset[str]:
-    """Every test outcome whose recorded revision differs from ``current_revision``.
-
-    :implements: SEG-SREQ-063
-
-    Asked of the full, unjudged graph — this is what :func:`package_gate`
-    cuts *out* before it asks anything else, so the function must see the
-    outcomes it is about to remove.
-    """
-    return frozenset(
-        outcome.local_id
-        for outcome in graph.nodes_of_kind(_TEST_OUTCOME)
-        if outcome.revision != current_revision
-    )
-
-
-def _unready_edges(graph: Graph) -> tuple[EdgeRecord, ...]:
-    """Every strong edge in scope that is not active, deterministically ordered.
-
-    Evidence edges never appear: only :func:`taxonomy.propagating_edge_kinds`
-    counts, and every one of the five non-active states is listed — pending
-    and broken included, neither of which affirmation can resolve.
-    """
-    strong = taxonomy.propagating_edge_kinds()
-    unready = [
-        edge for edge in graph.edges if edge.kind in strong and edge.state is not LinkState.ACTIVE
-    ]
-    unready.sort(key=lambda edge: (edge.kind, edge.from_id, edge.to_id))
-    return tuple(unready)
-
-
-def _coverage_gaps(graph: Graph, requirements: tuple[NodeRecord, ...]) -> frozenset[str]:
-    """Every requirement whose own direct coverage fails.
-
-    Each requirement is judged on its own edges alone: a requirement with
-    refiners has its children forced satisfied before asking
-    :func:`~affirmatrix.satisfaction.non_leaf_satisfied`, which isolates
-    exactly the direct verifies/implements edges this requirement itself
-    carries — a descendant's own failure surfaces as that descendant's own
-    gap and never climbs to an ancestor that carries none of its own.
-    """
-    gaps: set[str] = set()
-    for requirement in requirements:
-        refiners = _refiners(graph, requirement.local_id)
-        covered = (
-            satisfaction.non_leaf_satisfied(
-                graph, requirement.local_id, dict.fromkeys(refiners, True)
+        unready_edges=tuple(
+            sorted(
+                (e for e in judged.edges if Finding(Condition.UNREADY_EDGE, e) in found),
+                key=lambda edge: (edge.kind, edge.from_id, edge.to_id),
             )
-            if refiners
-            else satisfaction.leaf_satisfied(graph, requirement.local_id)
-        )
-        if not covered:
-            gaps.add(requirement.local_id)
-    return frozenset(gaps)
-
-
-def _refiners(graph: Graph, local_id: str) -> tuple[str, ...]:
-    """The nodes that declare themselves refinements of this requirement."""
-    return tuple(edge.from_id for edge in graph.incoming(local_id, _REFINES))
-
-
-def _failing_outcomes(graph: Graph, evaluation_date: date) -> tuple[frozenset[str], frozenset[str]]:
-    """Every failing outcome, split by whether a valid waiver excuses it.
-
-    :implements: SEG-SREQ-060
-    :implements: SEG-SREQ-061
-
-    A failing outcome is one whose result is failed or error. A passed outcome
-    has nothing to excuse. A waiver changes nothing for a skipped outcome, so
-    it never reaches the split. The outcome's own evidentiary completeness
-    does not matter here. That boundary belongs to
-    :mod:`affirmatrix.satisfaction`'s discard rule. An outcome can therefore
-    appear here and among ``discarded_outcomes`` at once.
-    """
-    unwaived: set[str] = set()
-    excused: set[str] = set()
-    for outcome in graph.nodes_of_kind(_TEST_OUTCOME):
-        if outcome.result not in _FAILING_RESULTS:
-            continue
-        waiver = _excusing_waiver(graph, outcome.local_id)
-        if waiver is not None and _waiver_unexpired(waiver, evaluation_date):
-            excused.add(outcome.local_id)
-        else:
-            unwaived.add(outcome.local_id)
-    return frozenset(unwaived), frozenset(excused)
-
-
-def _skipped_outcomes(graph: Graph) -> frozenset[str]:
-    """Every outcome whose result is skipped.
-
-    A skip is absence of evidence, so this function only names it for the
-    report. It asks nothing about waivers, because a waiver excuses a failing
-    outcome and no other (SEG-SREQ-129). It asks nothing about completeness
-    either. A skipped outcome without a witnessed implementation is therefore
-    listed here and among ``discarded_outcomes``.
-    """
-    return frozenset(
-        outcome.local_id
-        for outcome in graph.nodes_of_kind(_TEST_OUTCOME)
-        if outcome.result is TestResult.SKIPPED
+        ),
+        coverage_gaps=items(Condition.COVERAGE_GAP),
+        stale_outcomes=items(Condition.STALE_OUTCOME),
+        discarded_outcomes=items(Condition.DISCARDED_OUTCOME),
+        unwaived_outcomes=items(Condition.UNWAIVED_FAILING_OUTCOME),
+        excused_outcomes=items(Condition.EXCUSED_FAILING_OUTCOME),
+        skipped_outcomes=items(Condition.SKIPPED_OUTCOME),
+        design_set_empty=Finding(Condition.EMPTY_DESIGN_SET) in found,
+        severities=severities,
     )
 
 
-def _excusing_waiver(graph: Graph, outcome_id: str) -> NodeRecord | None:
-    """The Waiver record excusing this outcome, present in the graph, if any.
+def _judged(graph: Graph) -> Graph:
+    """The graph that the rules judge: see "Links with an absent end" in the module docstring."""
+    strong = taxonomy.propagating_edge_kinds()
+    return graph.with_edges(
+        replace(edge, state=LinkState.BROKEN) if graph.has_absent_end(edge) else edge
+        for edge in graph.edges
+        if edge.kind in strong or not graph.has_absent_end(edge)
+    )
 
-    Walks the outcome's incoming ``Excuses`` edges (Waiver to TestOutcome, per
-    ``case/schema/edge-excuses.schema.json``) to the Waiver record each names.
-    Presence through the edge, not the edge alone: an excusing edge whose
-    Waiver record is absent from the graph excuses nothing, and the edge's own
-    state is never read — it is evidence and can never be affirmed active.
+
+def _shown(graph: Graph, entry: str, arguments: tuple[Value, ...]) -> list[Finding]:
+    """The findings of the report for one statement of the rules.
+
+    A statement for which the report has no place is an error, never left out.
     """
-    for edge in graph.incoming(outcome_id, _EXCUSES):
-        try:
-            waiver = graph.node(edge.from_id)
-        except KeyError:
-            continue
-        if waiver.kind == _WAIVER:
-            return waiver
-    return None
+    found = _found(graph, arguments)
+    if not found:
+        raise RulesError(
+            f"the report of the package gate cannot show the finding {Term(entry, arguments)}. "
+            "A finding needs an item of the graph and a reason that fits this item"
+        )
+    return found
 
 
-def _waiver_unexpired(waiver: NodeRecord, evaluation_date: date) -> bool:
-    """SEG-SREQ-059's expiry half: valid only while not yet expired.
+def _found(graph: Graph, arguments: tuple[Value, ...]) -> list[Finding]:
+    """The findings for one statement of the rules, or none if the report has no place for it.
 
-    Valid through its expiry date, inclusive: a waiver expiring on
-    ``evaluation_date`` still excuses that day's evaluation.
-
-    The approver-authorisation half is deferred until an authorisation roster
-    exists; see the module's read. SEG-SREQ-059 stays unmarked here because
-    this checks only half of what it demands.
+    One link can have several records, because the graph builder does not refuse a
+    repeated link. The records that are not active are then the finding.
     """
-    return waiver.expiry >= evaluation_date
+    if len(arguments) != 2 or arguments[1] not in _CONDITIONS:
+        return []
+    item, condition = arguments[0], Condition(arguments[1])
+    if condition is Condition.EMPTY_DESIGN_SET:
+        return [Finding(condition)] if item == _SCOPE else []
+    if condition is Condition.UNREADY_EDGE:
+        edges = _records_of_link(graph, item)
+        unready = [edge for edge in edges if edge.state is not LinkState.ACTIVE]
+        return [Finding(condition, edge) for edge in unready or edges]
+    try:
+        kind = graph.node(item).kind
+    except KeyError:
+        return []
+    return [Finding(condition, item)] if kind == _NODE_KINDS[condition] else []
 
 
-def _edge_subject(edge: EdgeRecord) -> str:
-    """One edge, named for a diagnostic's subject."""
-    return f"{edge.from_id} -> {edge.to_id} ({edge.kind})"
+def _records_of_link(graph: Graph, item: Value) -> list[EdgeRecord]:
+    if not isinstance(item, Term) or item.name != _LINK or len(item.arguments) != 3:
+        return []
+    from_id, kind, to_id = item.arguments
+    return [edge for edge in graph.outgoing(from_id, kind) if edge.to_id == to_id]
 
 
-__all__ = ["Condition", "CoverageReport", "package_gate"]
+__all__ = ["Condition", "CoverageReport", "Finding", "package_gate"]

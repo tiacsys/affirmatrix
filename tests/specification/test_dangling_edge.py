@@ -16,22 +16,45 @@ dangling evidence edge is a Confirms edge to a specification the store does not
 hold. No test reads a name the code does not have today, except inside a test
 body, so this module collects before the code carries the change.
 
-A proof scope is collected over the nodes that are present, so a dangling edge
-never lies in the scope of a command-line proof check. The proof test therefore
-builds its graph from literal records and calls the gate directly.
+The last tests show what a dangling edge does to a proof. A strong edge that
+touches a member of the scope blocks the proof if one of its ends is absent from
+the whole graph. An end that exists outside the requested scope does not block it.
+A dangling Witnesses edge makes its outcome incomplete, and does not count as
+evidence.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
-from affirmatrix import drift, gates, graph, records
+import pytest
+
+import affirmed_edges
+from affirmatrix import drift, gates, graph, proof, records
 from affirmatrix.records import LinkState
 
-from .evidence_support import make_world, run
+from . import rules_support as support
+from .evidence_support import World, make_world, run
+
+ABSENT = "ABSENT"
+
+#: Each strong kind, with the absent node at each of its two ends.
+STRONG_ENDS = [
+    ("Refines", ABSENT, "{requirement}"),
+    ("Refines", "{requirement}", ABSENT),
+    ("Verifies", ABSENT, "{requirement}"),
+    ("Verifies", "{specification}", ABSENT),
+    ("Implements", ABSENT, "{requirement}"),
+    ("Implements", "{implementation}", ABSENT),
+]
+each_strong_end = pytest.mark.parametrize(
+    ("kind", "from_end", "to_end"),
+    STRONG_ENDS,
+    ids=[f"{kind}-{'from' if start == ABSENT else 'to'}" for kind, start, _ in STRONG_ENDS],
+)
 
 
 class Source:
@@ -330,3 +353,233 @@ def test_case_sync_keeps_a_dangling_edge_which_is_pending_when_the_node_returns(
     assert run(capsys, "case", "sync", *world.args())[0] == 0
     assert stored() == before
     assert state() == "pending"
+
+
+# ── A link with an absent end, and the proof ────────────────────────────────
+
+
+def _ready(built: graph.Graph, scope: str) -> gates.CoverageReport:
+    """The report of the gate for the scope of one requirement."""
+    _, report = proof.check_readiness(
+        built,
+        [scope],
+        snapshot_timestamp=datetime(2026, 6, 1, tzinfo=UTC),
+        evaluation_date=support.EVALUATION_DATE,
+        current_revision=support.CURRENT_REVISION,
+    )
+    return report
+
+
+def _unready(report: gates.CoverageReport) -> list[tuple[str, str | None, bool]]:
+    """Each finding on a strong link: its subject, its detail and whether it blocks."""
+    return [
+        (d.subject, d.detail, d.severity.blocks_package)
+        for d in report.diagnostics
+        if d.condition is gates.Condition.UNREADY_EDGE
+    ]
+
+
+@each_strong_end
+def test_a_strong_link_with_an_absent_end_blocks_the_gate(
+    kind: str, from_end: str, to_end: str
+) -> None:
+    """A strong link that touches the scope blocks the gate if one of its ends is absent.
+
+    A graph has one covered requirement, and the package gate does not block it.
+    Then the graph gets one more strong link, in the state broken. One end of the
+    link is the requirement, its test specification or its implementation. The
+    graph holds no node for the other end. The gate lists the link as a blocking
+    finding with the detail broken, and the report is blocked. The result is the
+    same for the whole graph and for the scope of the requirement. This holds for
+    Refines, Verifies and Implements, and for each of the two ends.
+
+    :verifies: SEG-SREQ-043
+    :test-id: SEG-TS-673
+    """
+    names = {
+        "requirement": "SREQ-1",
+        "specification": "SREQ-1/spec",
+        "implementation": "SREQ-1/code",
+    }
+    start, end = from_end.format(**names), to_end.format(**names)
+    nodes, links = support.covered("SREQ-1")
+    assert not support.gate(support.build(nodes, links)).blocked
+
+    built = support.build(nodes, [*links, support.link(kind, start, end, LinkState.BROKEN)])
+
+    for report in (support.gate(built), _ready(built, "SREQ-1")):
+        assert _unready(report) == [(f"{start} -> {end} ({kind})", "broken", True)]
+        assert report.blocked
+
+
+def test_a_requirement_without_evidence_blocks_if_its_only_child_is_absent() -> None:
+    """A requirement without evidence blocks the gate if its only child is absent.
+
+    A graph has one requirement without a test and without an implementation. The
+    one Refines link to this requirement is broken, because the graph holds no node
+    for the child. The package gate lists the link as a blocking finding with the
+    detail broken, and the report is blocked. The result is the same for the whole
+    graph and for the scope of the requirement.
+
+    :verifies: SEG-SREQ-043
+    :test-id: SEG-TS-674
+    """
+    link = support.link("Refines", ABSENT, "SREQ-1", LinkState.BROKEN)
+    built = support.build([support.requirement("SREQ-1")], [link])
+
+    for report in (support.gate(built), _ready(built, "SREQ-1")):
+        assert report.blocked
+        assert _unready(report) == [(f"{ABSENT} -> SREQ-1 (Refines)", "broken", True)]
+
+
+def _affirmed_world(tmp_path: Path, capsys) -> World:
+    """A case with one covered requirement, and every strong link affirmed and committed."""
+    world = make_world(tmp_path)
+    assert run(capsys, "case", "sync", *world.args())[0] == 0
+    for kind in ("Verifies", "Implements"):
+        reasons = ["--role", "fixture-reviewer", "--reason", "a synthetic affirmation"]
+        revision = ["--revision", world.head]
+        affirm = ["edge", "affirm", *world.args(), "--kind", kind, *reasons, *revision]
+        assert run(capsys, *affirm)[0] == 0
+    affirmed_edges.commit_case(world.case)
+    return world
+
+
+def _add_link(world: World, kind: str, start: str, end: str) -> None:
+    """Add one link to the current stream."""
+    path = world.store / "edges" / "coverage.toml"
+    text = path.read_text(encoding="utf-8")
+    pair = json.dumps([start, end])
+    if f"{kind} = [" in text:
+        text = text.replace(f"{kind} = [", f"{kind} = [{pair}, ")
+    else:
+        text += f"{kind} = [{pair}]\n"
+    path.write_text(text, encoding="utf-8")
+
+
+def _packages(world: World) -> list[Path]:
+    return sorted((world.case / "proofs").glob("*"))
+
+
+@each_strong_end
+def test_proof_check_and_proof_generate_refuse_a_scope_with_an_absent_end(
+    tmp_path: Path, capsys, kind: str, from_end: str, to_end: str
+) -> None:
+    """proof check and proof generate refuse a scope with a strong link that has an absent end.
+
+    A case has one covered requirement, and each of its strong links is affirmed.
+    :cmd:`proof check` for this requirement exits with status 0. Then the current
+    stream gets one more strong link. One end of the link is the requirement, its
+    test specification or its implementation. The stream holds no node for the
+    other end. :cmd:`proof check` exits with status 1, and its machine-readable
+    report is blocked and lists the link with the state broken. :cmd:`proof generate`
+    exits with status 1, and it names the link as a finding. The case holds no
+    evidence package. This holds for Refines, Verifies and Implements, and for each
+    of the two ends.
+
+    :verifies: SEG-SREQ-043
+    :verifies: SEG-SREQ-046
+    :test-id: SEG-TS-675
+    """
+    names = {"requirement": "SREQ-1", "specification": "TS-1", "implementation": "pkg.fn"}
+    start, end = from_end.format(**names), to_end.format(**names)
+    world = _affirmed_world(tmp_path, capsys)
+    arguments = [*world.args(), "--scope", "SREQ-1"]
+    assert run(capsys, "proof", "check", *arguments)[0] == 0
+
+    _add_link(world, kind, start, end)
+
+    status, out = run(capsys, "proof", "check", "--json", *arguments)
+    assert status == 1
+    report = json.loads(out)
+    assert report["blocked"]
+    assert report["unreadyEdges"] == [{"from": start, "to": end, "kind": kind, "state": "broken"}]
+
+    status, out = run(capsys, "proof", "generate", *arguments)
+    assert status == 1
+    assert f"{start} -> {end} ({kind})" in out
+    assert _packages(world) == []
+
+
+def test_a_link_that_leaves_a_partial_scope_does_not_block_it() -> None:
+    """A strong link does not block a partial scope if its other end exists outside the scope.
+
+    A graph has a parent and a covered child. The Refines link between them is
+    pending. The implementation and the test specification of the child also have a
+    pending link to another requirement. The parent also has a broken Refines link
+    from a child that is absent from the graph. The scope of the covered child
+    holds neither the parent nor the other requirement. The report of the package
+    gate for this scope has no finding, and it is not blocked.
+
+    :verifies: SEG-SREQ-043
+    :test-id: SEG-TS-676
+    """
+    nodes, links = support.covered("SREQ-1")
+    nodes += [support.requirement("SYS-1"), support.requirement("SREQ-2")]
+    links += [
+        support.link("Refines", "SREQ-1", "SYS-1", LinkState.PENDING),
+        support.link("Implements", "SREQ-1/code", "SREQ-2", LinkState.PENDING),
+        support.link("Verifies", "SREQ-1/spec", "SREQ-2", LinkState.PENDING),
+        support.link("Refines", ABSENT, "SYS-1", LinkState.BROKEN),
+    ]
+
+    report = _ready(support.build(nodes, links), "SREQ-1")
+
+    assert report.diagnostics == ()
+    assert not report.blocked
+
+
+def test_an_outcome_that_witnesses_an_absent_implementation_is_no_evidence() -> None:
+    """The gate discards an outcome if the implementation that it witnesses is absent.
+
+    A graph has one leaf with an active Verifies link and an active Implements
+    link. The one outcome of its test specification passed. The Witnesses link of
+    this outcome leads to an implementation that is absent from the graph. The
+    package gate reports the outcome as discarded, and it reports a coverage gap at
+    the leaf. The report has no other finding, and it is blocked. The result is the
+    same for the whole graph and for the scope of the leaf.
+
+    :verifies: SEG-SREQ-355
+    :test-id: SEG-TS-677
+    """
+    nodes, links = support.covered("SREQ-1")
+    links = [link for link in links if link.kind != "Witnesses"]
+    links.append(support.link("Witnesses", "SREQ-1/outcome", ABSENT, LinkState.BROKEN))
+    built = support.build(nodes, links)
+
+    for report in (support.gate(built), _ready(built, "SREQ-1")):
+        assert support.blocking(report) == [(gates.Condition.COVERAGE_GAP, "SREQ-1")]
+        assert support.informing(report) == [(gates.Condition.DISCARDED_OUTCOME, "SREQ-1/outcome")]
+        assert report.blocked
+
+
+def test_a_requirement_whose_only_parent_is_absent_counts_as_top_level() -> None:
+    """A proof is not total if it lacks a requirement whose parents are all absent.
+
+    A graph has two covered requirements. The first one refines nothing. The second
+    one refines a parent that is absent from the graph. The scope of the first
+    requirement is not blocked, and its evidence package says that the scope is not
+    total. The scope of both requirements is total. The gate blocks it, and the only
+    finding is the broken Refines link to the absent parent.
+
+    :verifies: SEG-SREQ-039
+    :test-id: SEG-TS-694
+    """
+    nodes, links = support.covered("SREQ-1")
+    more_nodes, more_links = support.covered("SREQ-9")
+    broken = support.link("Refines", "SREQ-9", ABSENT, LinkState.BROKEN)
+    built = support.build([*nodes, *more_nodes], [*links, *more_links, broken])
+    inputs = {
+        "snapshot_timestamp": datetime(2026, 6, 1, tzinfo=UTC),
+        "evaluation_date": support.EVALUATION_DATE,
+        "current_revision": support.CURRENT_REVISION,
+    }
+
+    package = proof.assemble(built, ["SREQ-1"], **inputs)
+    assert package.documents[proof.EVIDENCE_MANIFEST]["total"] is False
+
+    scope, report = proof.check_readiness(built, ["SREQ-1", "SREQ-9"], **inputs)
+    assert scope.total
+    assert report.blocked
+    assert _unready(report) == [(f"SREQ-9 -> {ABSENT} (Refines)", "broken", True)]
+    assert len(report.diagnostics) == 1

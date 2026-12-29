@@ -195,6 +195,12 @@ Refines :need:`SEG-US-007`.
 
    A user needs to see the findings that only inform.
 
+.. un:: The rules that decide what blocks a proof
+   :id: SEG-UN-103
+   :refines: SEG-US-007
+
+   A user needs to see the rules that decide what blocks a proof.
+
 Produce a proof that others verify without trust in me
 ------------------------------------------------------
 

@@ -750,6 +750,15 @@ def test_current_revision_is_required_and_keyword_only() -> None:
 # --- the waiver seam (SEG-SREQ-060, SEG-SREQ-061) -------------------------------
 
 
+@pytest.mark.parametrize("missing", ["current_revision", "evaluation_date"])
+def test_the_gate_refuses_to_judge_without_a_revision_or_a_day(missing: str) -> None:
+    """Without the refusal, an outcome of an old revision would count as evidence."""
+    nodes, edges = leaf_fixture()
+    inputs = {"evaluation_date": EVALUATION_DATE, "current_revision": CURRENT_REVISION}
+    with pytest.raises(ValueError, match="needs a current revision and an evaluation date"):
+        gates.package_gate(graph.build(Source(nodes, edges)), **{**inputs, missing: None})
+
+
 def failing_leaf_fixture() -> tuple[list[records.NodeRecord], list[records.EdgeRecord]]:
     """A leaf fixture like :func:`leaf_fixture`, but its one outcome failed."""
     nodes, edges = leaf_fixture()

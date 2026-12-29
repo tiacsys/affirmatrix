@@ -557,6 +557,34 @@ def test_an_excused_failing_outcome_carries_its_waiver_id_and_a_copy_of_its_expi
     assert entry["waiver"] == {"id": "WVR-1", "expiry": "2099-03-04"}
 
 
+@pytest.mark.parametrize("order", [(1, 2, 3), (3, 2, 1), (2, 3, 1)])
+def test_an_excused_outcome_carries_the_valid_waiver_with_the_smallest_identifier(
+    order: tuple[int, ...],
+) -> None:
+    """The first waiver is expired. The order of the links does not matter."""
+    expiries = {1: date(2000, 1, 1), 2: date(2099, 3, 4), 3: date(2099, 5, 6)}
+    nodes = [
+        requirement("SREQ-1"),
+        specification("TS-1"),
+        implementation("pkg.fn"),
+        outcome("run-1/TS-1", result=TestResult.FAILED),
+        *(waiver(f"WVR-{number}", expiry=expiries[number]) for number in order),
+    ]
+    edges = [
+        edge("Verifies", "TS-1", "SREQ-1"),
+        edge("Implements", "pkg.fn", "SREQ-1"),
+        edge("Confirms", "run-1/TS-1", "TS-1"),
+        edge("Witnesses", "run-1/TS-1", "pkg.fn"),
+        *(
+            edge("Excuses", f"WVR-{number}", "run-1/TS-1", state=LinkState.PENDING)
+            for number in order
+        ),
+    ]
+    package = assembled(nodes, edges, {"SREQ-1"})
+    (entry,) = package.documents[proof.EXECUTION_COVERAGE_RECORD]["outcomes"]
+    assert entry["waiver"] == {"id": "WVR-2", "expiry": "2099-03-04"}
+
+
 # ── The coverage report document ────────────────────────────────────────────
 
 
