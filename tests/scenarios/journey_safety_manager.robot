@@ -14,7 +14,7 @@ A safety manager goes from an empty case to a proof
     ...    :test-id: SEG-SC-005
     ...    :verifies: SEG-US-001, SEG-US-002, SEG-US-003, SEG-US-004, SEG-US-007, SEG-US-008, SEG-US-009, SEG-US-010, SEG-US-013
     [Tags]    SEG-SC-005    SEG-US-001    SEG-US-002    SEG-US-003    SEG-US-004
-    ...    SEG-US-007    SEG-US-008    SEG-US-009    SEG-US-010    SEG-US-013
+    ...    SEG-US-007    SEG-US-008    SEG-US-009    SEG-US-010    SEG-US-013    target
     Given the project of the water heater, without a case
     When the safety manager starts a case and brings the project into it
     Then affirmatrix reports that the case is consistent
@@ -77,7 +77,7 @@ A safety manager uses the rules of the project
     ...
     ...    :test-id: SEG-SC-018
     ...    :verifies: SEG-US-043
-    [Tags]    SEG-SC-018    SEG-US-043
+    [Tags]    SEG-SC-018    SEG-US-043    target
     Given a case with an open test failure, which the starter rules block
     When the safety manager gives the project its own rules, in which this failure is only a note
     Then affirmatrix does not block the proof, and shows the failure as a note

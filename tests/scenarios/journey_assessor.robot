@@ -13,7 +13,7 @@ An assessor trusts the package, not the sender
     ...
     ...    :test-id: SEG-SC-010
     ...    :verifies: SEG-US-033, SEG-US-034, SEG-US-035, SEG-US-036
-    [Tags]    SEG-SC-010    SEG-US-033    SEG-US-034    SEG-US-035    SEG-US-036
+    [Tags]    SEG-SC-010    SEG-US-033    SEG-US-034    SEG-US-035    SEG-US-036    target
     Given a proof package that the safety manager has sent
     When the assessor verifies the package with only the package and the tool
     Then affirmatrix confirms the package, and names the checks that need more than the package
