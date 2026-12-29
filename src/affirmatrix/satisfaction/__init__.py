@@ -2,10 +2,18 @@
 
 A pure, deterministic, side-effect-free predicate over the typed graph, behind
 one interface: evaluation repeats (SEG-SREQ-009) and leaves the graph unchanged
-(SEG-SREQ-010). The leaf and non-leaf rules (SEG-SREQ-006, SEG-SREQ-007) are
-written as small named predicates rather than woven into imperative gate code,
-so that a user-definable satisfaction rule would be a substitution here rather
-than a rewrite everywhere.
+(SEG-SREQ-010).
+
+**The rules are in the file** ``verdict.lp`` **beside this module** (ADR-0021).
+:func:`evaluate` gives the graph and the text of this file to the rules engine
+and reads the answer. No Python code here decides a verdict.
+
+:func:`leaf_satisfied` and :func:`non_leaf_satisfied` state the leaf and
+non-leaf rules (SEG-SREQ-006, SEG-SREQ-007) a second time, in Python. They are
+not the source of the verdict. The package gate still asks them which
+requirement has a gap of its own, and the developer tests compare them with
+the rules in the file. They leave this package when the gate also uses the
+rules.
 
 Coverage is evaluated over the whole graph, never a partial scope
 (SEG-SREQ-008): a parent cannot be declared satisfied while a child sits
@@ -28,8 +36,9 @@ A skipped outcome is absence of evidence. It does not cover a specification
 and it does not fail one. The leaf rule leaves it out before it judges the
 outcomes that remain (SEG-SREQ-006).
 
-The evaluator may assume an acyclic refines relation: cycle *reporting* is the
-graph builder's (SEG-SREQ-004), so the recursion terminates by precondition.
+The evaluator assumes an acyclic refines relation, and the graph builder
+refuses every other one (SEG-SREQ-004). The rules do not find a cycle: they
+could report all requirements of a cycle as satisfied.
 
 Iteration-0 backlog item B12 (SEG-SYS-002 and its decomposition).
 """
@@ -38,13 +47,14 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from importlib import resources
 from types import MappingProxyType
 
 from affirmatrix.graph import Graph
 from affirmatrix.records import EdgeRecord, LinkState, TestResult
+from affirmatrix.satisfaction._engine import RulesError, derive, facts_of
 
 _REQUIREMENT = "Requirement"
-_TEST_OUTCOME = "TestOutcome"
 _WAIVER = "Waiver"
 _REFINES = "Refines"
 _VERIFIES = "Verifies"
@@ -52,6 +62,10 @@ _IMPLEMENTS = "Implements"
 _CONFIRMS = "Confirms"
 _WITNESSES = "Witnesses"
 _EXCUSES = "Excuses"
+
+_RULES_FILE = "verdict.lp"
+_SATISFIED = "satisfied"
+_DISCARDED = "discarded"
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,29 +99,55 @@ class Verdict:
         return self.satisfaction[local_id]
 
 
-def evaluate(graph: Graph) -> Verdict:
+def evaluate(graph: Graph, rules: str | None = None) -> Verdict:
     """Every requirement's satisfaction, decided over the whole graph.
 
     :implements: SEG-SREQ-008
     :implements: SEG-SREQ-009
     :implements: SEG-SREQ-010
+    :implements: SEG-SREQ-499
+    :implements: SEG-SREQ-500
 
-    Iterative post-order over the refines relation, memoised across roots: a
-    shared child is judged once, and a deep decomposition cannot exhaust the
-    interpreter stack — the depth here is the caller's decomposition, not
-    ours. Termination rests on the builder's acyclicity guarantee
-    (SEG-SREQ-004). The function only reads: determinism and graph
-    immutability are consequences of there being nothing else it does.
+    ``rules`` is the text of a program in the language of ``verdict.lp``.
+    Without it, the rules of affirmatrix apply. A requirement is satisfied if
+    the rules derive ``satisfied`` for it, and all others are not satisfied.
+    ``satisfied`` for anything that is not a requirement of the graph is
+    ignored. The discarded outcomes are the items for which the rules derive
+    ``discarded``. Rules that do not define this name discard nothing.
 
-    A graph with no requirement nodes yields an empty verdict rather than a
-    refusal — an empty scope is the gate evaluator's alarm to raise
-    (SEG-SREQ-045), not this component's.
+    The function raises :class:`RulesError` if the rules cannot be evaluated,
+    or if they do not give exactly one answer.
+
+    The verdict lists the requirements in the order of their identifiers, so
+    nothing depends on the order in which the engine finds them. A graph with
+    no requirement nodes yields an empty verdict rather than a refusal: an
+    empty scope is the gate evaluator's alarm to raise (SEG-SREQ-045).
     """
-    requirement_ids = frozenset(node.local_id for node in graph.nodes_of_kind(_REQUIREMENT))
-    verdicts: dict[str, bool] = {}
-    for root_id in sorted(requirement_ids):
-        _judge_subtree(graph, root_id, requirement_ids, verdicts)
-    return Verdict(satisfaction=verdicts, discarded_outcomes=_discarded(graph))
+    answer = derive(
+        _package_rules() if rules is None else rules,
+        facts_of(graph),
+        (_SATISFIED, _DISCARDED),
+    )
+    requirement_ids = sorted(node.local_id for node in graph.nodes_of_kind(_REQUIREMENT))
+    return Verdict(
+        satisfaction={local_id: local_id in answer[_SATISFIED] for local_id in requirement_ids},
+        discarded_outcomes=answer[_DISCARDED],
+    )
+
+
+def _package_rules() -> str:
+    """The rules of affirmatrix: the text of ``verdict.lp`` in the installed package.
+
+    :implements: SEG-SREQ-006
+    :implements: SEG-SREQ-007
+    :implements: SEG-SREQ-355
+    :implements: SEG-SREQ-498
+
+    The file implements the leaf rule, the non-leaf rule and the rule for
+    confirming outcomes. A marker can only stand in a docstring, so the markers
+    stand here, at the one place where the file enters the program.
+    """
+    return resources.files(__name__).joinpath(_RULES_FILE).read_text(encoding="utf-8")
 
 
 def leaf_satisfied(graph: Graph, local_id: str) -> bool:
@@ -118,7 +158,9 @@ def leaf_satisfied(graph: Graph, local_id: str) -> bool:
     every confirming outcome whose result is not skipped either passed or
     excused by a waiver.
 
-    :implements: SEG-SREQ-006
+    This is not the source of the verdict: :func:`evaluate` uses the rules in
+    ``verdict.lp``. The package gate still calls this function, and the
+    developer tests compare it with the rules.
 
     Every specification a verifies edge names is a verifying specification,
     whatever the edge's state: the state gates whether the edge counts as
@@ -155,7 +197,9 @@ def non_leaf_satisfied(graph: Graph, local_id: str, child_satisfaction: Mapping[
     verifies or implements edge it carries is active, regardless of whether
     the outcomes of the specifications those edges name have passed.
 
-    :implements: SEG-SREQ-007
+    This is not the source of the verdict: :func:`evaluate` uses the rules in
+    ``verdict.lp``. The package gate still calls this function, and the
+    developer tests compare it with the rules.
 
     The children's verdicts are taken as given, which is what keeps this a
     predicate rather than a traversal. A refiner absent from those verdicts —
@@ -168,34 +212,6 @@ def non_leaf_satisfied(graph: Graph, local_id: str, child_satisfaction: Mapping[
         return False
     direct = graph.incoming(local_id, _VERIFIES) + graph.incoming(local_id, _IMPLEMENTS)
     return all(_active(edge) for edge in direct)
-
-
-def _judge_subtree(
-    graph: Graph,
-    root_id: str,
-    requirement_ids: frozenset[str],
-    verdicts: dict[str, bool],
-) -> None:
-    """Judge one requirement and everything under it, iteratively, into ``verdicts``."""
-    stack = [root_id]
-    while stack:
-        current = stack[-1]
-        if current in verdicts:
-            stack.pop()
-            continue
-        waiting = [
-            child
-            for child in _refiners(graph, current)
-            if child in requirement_ids and child not in verdicts
-        ]
-        if waiting:
-            stack.extend(sorted(waiting))
-            continue
-        stack.pop()
-        if _refiners(graph, current):
-            verdicts[current] = non_leaf_satisfied(graph, current, verdicts)
-        else:
-            verdicts[current] = leaf_satisfied(graph, current)
 
 
 def _refiners(graph: Graph, local_id: str) -> frozenset[str]:
@@ -218,8 +234,6 @@ def _active(edge: EdgeRecord) -> bool:
 
 def _specification_confirmed(graph: Graph, spec_id: str) -> bool:
     """Whether this specification's evidence satisfies the leaf rule.
-
-    :implements: SEG-SREQ-006
 
     At least one evidence-valid outcome that was not skipped must confirm this
     specification. Every one that does must either have passed or be excused
@@ -244,8 +258,6 @@ def _specification_confirmed(graph: Graph, spec_id: str) -> bool:
 
 def _excused(graph: Graph, outcome_id: str) -> bool:
     """Whether a waiver excuses this outcome.
-
-    :implements: SEG-SREQ-006
 
     Presence, not state: the excusing edge (``Excuses``, Waiver to
     TestOutcome, per ``case/schema/edge-excuses.schema.json``) is evidence,
@@ -310,18 +322,4 @@ def _skipped(graph: Graph, outcome_id: str) -> bool:
     return node.result is TestResult.SKIPPED
 
 
-def _discarded(graph: Graph) -> frozenset[str]:
-    """Every incomplete outcome in the graph, wherever it hangs.
-
-    Whole-graph like the verdict itself: an incomplete outcome on a
-    specification nobody verifies yet is still worth naming, because the next
-    verifies edge would otherwise inherit an invisible gap.
-    """
-    return frozenset(
-        node.local_id
-        for node in graph.nodes_of_kind(_TEST_OUTCOME)
-        if not _is_evidence(graph, node.local_id)
-    )
-
-
-__all__ = ["Verdict", "evaluate", "leaf_satisfied", "non_leaf_satisfied"]
+__all__ = ["RulesError", "Verdict", "evaluate", "leaf_satisfied", "non_leaf_satisfied"]

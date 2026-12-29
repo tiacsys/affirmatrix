@@ -18,6 +18,7 @@ from affirmatrix import drift, graph, proof
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import _builds, _judgement, _outcome, _repository
 from affirmatrix.config import Config
+from affirmatrix.satisfaction import RulesError
 from affirmatrix.sources import SourceError, composed
 
 
@@ -75,7 +76,7 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
             evaluation_date=_judgement.resolve_evaluation_date(args.evaluation_date),
             current_revision=gate_revision,
         )
-    except proof.ScopeError as error:
+    except (proof.ScopeError, RulesError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     document = proof.coverage_report_document(report)
@@ -131,7 +132,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
             documentation_builds=documentation_builds,
             last_act=next(reversed(store.acts()), None),
         )
-    except proof.ScopeError as error:
+    except (proof.ScopeError, RulesError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     except proof.GenerationRefused as refusal:

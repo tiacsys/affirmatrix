@@ -23,10 +23,13 @@ classifiers = [
 # the validator must resolve a local schema set offline. ``jsonschema`` is the
 # reference implementation an auditor is most likely to reach for, which is the
 # point: the tool and the auditor must arrive at the same verdict.
+#
+# ``clingo`` evaluates the rules that decide what is satisfied (ADR-0021).
 dependencies = [
     "jsonschema>=4.23",
     "referencing>=0.35",
     "pyyaml>=6",
+    "clingo>=5.8,<6",
 ]
 
 [project.scripts]

@@ -43,3 +43,17 @@ A requirements engineer and a software maintainer review at the same time
     Then no file of the case is in conflict
     And affirmatrix shows one line of affirmations, the later one behind the first
     And affirmatrix still names who affirmed each link, and when
+
+A requirements engineer sees at a glance what waits
+    [Documentation]    One requirement has changed. The requirements engineer sees where in the
+    ...    tree the waiting links are and why they wait, and reads on what ground each link was
+    ...    affirmed before.
+    ...
+    ...    :test-id: SEG-SC-020
+    ...    :verifies: SEG-US-014, SEG-US-015
+    [Tags]    SEG-SC-020    SEG-US-014    SEG-US-015    target
+    Given a case in which one requirement has changed since its affirmation
+    When the requirements engineer asks for the tree of the links that need an affirmation
+    Then affirmatrix shows only the branches that lead to these links, and names the changed requirement
+    When the requirements engineer looks at one of these links
+    Then affirmatrix shows in which role and for which reason it was last affirmed

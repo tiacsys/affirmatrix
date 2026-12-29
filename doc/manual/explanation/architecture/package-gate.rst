@@ -184,10 +184,11 @@ The seam: two questions, not three
 ------------------------------------
 
 :mod:`affirmatrix.satisfaction` is built to stay swappable for a
-configurable rule engine: the leaf and non-leaf rules are small named
-predicates rather than logic woven into this gate, so a replacement
-evaluator is a substitution, not a rewrite. What makes that swap mechanical
-is a contract on how few questions this gate is allowed to ask across the
+configurable rule engine: the leaf and non-leaf rules are not woven into this
+gate. The whole-graph verdict already comes from the rules in ``verdict.lp``
+(see :doc:`rules-engine`). The gate still asks the same rules in Python for
+its second question, until it also uses the engine. What makes that swap
+mechanical is a contract on how few questions this gate is allowed to ask across the
 seam. There are exactly **two**:
 
 1. *The whole-graph verdict* — :func:`affirmatrix.satisfaction.evaluate`,
@@ -198,8 +199,10 @@ seam. There are exactly **two**:
    own refiners forced satisfied, which is how "Gaps land at the leaf" above
    isolates one requirement's direct edges from its descendants'.
 
-Every rule-content change belongs inside satisfaction's own named
-predicates, never restated imperatively here. That includes excusal: whether
+Every rule-content change belongs inside satisfaction, never restated
+imperatively here. Until the gate uses the engine, such a change goes into
+``verdict.lp`` and also into the named predicates in Python, and the developer
+tests compare the two. That includes excusal: whether
 a waiver excuses an outcome is presence of a Waiver record reached through an
 incoming ``Excuses`` edge, and satisfaction already answers exactly that
 question for its own universal (:need:`SEG-SREQ-006`). This gate does **not** call

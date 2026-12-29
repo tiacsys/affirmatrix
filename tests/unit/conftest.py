@@ -9,8 +9,31 @@ from pathlib import Path
 import pytest
 
 import case_configuration
+from affirmatrix import satisfaction
+from affirmatrix.graph import Graph
+
+from . import python_rules
 
 WOULD_BE_STORE = Path(__file__).resolve().parents[1] / "fixtures" / "would_be_store"
+
+
+@pytest.fixture(autouse=True)
+def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compare each verdict that a developer test asks for with the rules in Python.
+
+    The comparison covers every graph that a test, the package gate or a command
+    evaluates in this process with the rules of affirmatrix. If the two answers
+    differ, the evaluation fails.
+    """
+    evaluate = satisfaction.evaluate
+
+    def compared(graph: Graph, rules: str | None = None) -> satisfaction.Verdict:
+        verdict = evaluate(graph, rules)
+        if rules is None:
+            assert verdict == python_rules.evaluate(graph), "verdict.lp and Python disagree"
+        return verdict
+
+    monkeypatch.setattr(satisfaction, "evaluate", compared)
 
 
 @pytest.fixture

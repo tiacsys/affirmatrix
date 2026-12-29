@@ -164,6 +164,13 @@ Refines :need:`SEG-US-006`.
 
    A user needs to see the reason why a requirement is not satisfied.
 
+.. un:: The rules that decide whether a requirement is satisfied
+   :id: SEG-UN-102
+   :refines: SEG-US-006
+
+   A user needs to see the rules that decide whether a requirement is
+   satisfied.
+
 Know what blocks a proof of a scope
 -----------------------------------
 

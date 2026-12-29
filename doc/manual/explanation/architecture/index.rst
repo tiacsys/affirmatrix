@@ -8,8 +8,8 @@ what drift detection covers follows it.
 
 The component pages are grouped by the layers of the architecture, the same
 groups as in the requirement specification. Integrity is the layer a shape
-check (SHACL) can cover later. Verdict is the layer a Datalog engine can take
-over later. Proof packages the evidence and recomputes it. The command line
+check (SHACL) can cover later. In the verdict layer, a Datalog engine evaluates
+the rules of satisfaction, and it can take over the rest later. Proof packages the evidence and recomputes it. The command line
 is the interface. Some layers have no page yet. The backlog page, at the end,
 says what is in scope to build.
 
@@ -47,6 +47,7 @@ module realizes.
    :caption: 4. Verdict
 
    drift-derivation
+   rules-engine
    package-gate
 
 .. toctree::

@@ -48,6 +48,7 @@ from affirmatrix.proof import _package
 from affirmatrix.proof._scope import ScopeError, collect_scope
 from affirmatrix.proof._stored import StoredPackage, read_package
 from affirmatrix.records import EdgeRecord, LinkState, RecordSource
+from affirmatrix.satisfaction import RulesError
 from affirmatrix.sources import composed
 from affirmatrix.sources.outcomes import bundle_digest
 
@@ -607,7 +608,7 @@ def _rebuild(stored: StoredPackage, config: Config, runs: Sequence[str]) -> tupl
             scope.subgraph, evaluation_date=timestamp.date(), current_revision=design["revision"]
         )
         record_document = _package.execution_coverage_record_document(scope, report)
-    except (ScopeError, ValueError) as error:
+    except (ScopeError, RulesError, ValueError) as error:
         reason = f"the rebuild is not possible: {error}"
         return (
             Check("rebuilt-evidence", CheckStatus.NOT_JUDGED, reason),

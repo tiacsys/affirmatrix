@@ -12,7 +12,9 @@ rest on an import boundary staying intact:
   what keeps the revisable IRI base out of every hash preimage;
 * ADR-0010 — ``cli/_repository.py`` is the one module the command-line
   adapter may run git from, so it is the only module that may reach
-  ``subprocess``.
+  ``subprocess``;
+* ADR-0021 — ``satisfaction/_engine.py`` is the only module that may reach
+  ``clingo``.
 
 Prose cannot enforce any of that, so this module parses ``src/affirmatrix``
 with ``ast`` and compares each component's direct imports against a declared
@@ -236,6 +238,16 @@ def test_only_the_repository_module_imports_subprocess() -> None:
         and "subprocess" in _imported_targets(ast.parse(path.read_text(encoding="utf-8")), "")
     )
     assert offenders == []
+
+
+def test_only_the_rules_engine_imports_clingo() -> None:
+    """ADR-0021: one module evaluates rules; nothing else may reach ``clingo``."""
+    importers = {
+        str(path.relative_to(PACKAGE_ROOT))
+        for path in _module_files()
+        if "clingo" in _imported_targets(ast.parse(path.read_text(encoding="utf-8")), "")
+    }
+    assert importers == {"satisfaction/_engine.py"}
 
 
 def test_the_commitment_layer_is_a_leaf(edges: dict[str, set[str]]) -> None:

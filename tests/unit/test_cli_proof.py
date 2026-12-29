@@ -6,12 +6,15 @@ import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
+
 import affirmed_edges
 import case_configuration
-from affirmatrix import case, commitment, drift, graph, proof, taxonomy
+from affirmatrix import case, commitment, drift, graph, proof, satisfaction, taxonomy
 from affirmatrix.cli import main
 from affirmatrix.records import EdgeRecord, LinkState
 from affirmatrix.sources.store import StoreLoader
+from specification import proof_verify_support
 
 REVISION = "a" * 40
 
@@ -245,6 +248,49 @@ def test_proof_generate_refused_renders_the_gates_diagnostics(tmp_path: Path, ca
     out = capsys.readouterr().out
     assert status == 1
     assert "refused" in out
+
+
+@pytest.mark.parametrize("verb", ["check", "generate"])
+def test_an_identifier_that_the_rules_engine_cannot_read_is_a_refusal(
+    tmp_path: Path, capsys, verb: str
+) -> None:
+    """A test outcome has a NUL character in its identifier, and the verb gives no traceback."""
+    store_root = _minimal_store(tmp_path / "store")
+    for name in ("nodes/test_outcomes.toml", "edges/coverage.toml"):
+        file = store_root / name
+        text = file.read_text(encoding="utf-8")
+        file.write_text(text.replace("run-1/", "run\\u0000-1/"), encoding="utf-8")
+    case_root = tmp_path / "case"
+    _ready_case(case_root, store_root)
+    places = ["--case", str(case_root), "--current", str(store_root)]
+
+    status = main(["proof", verb, *places, "--scope", "SREQ-1", "--revision", REVISION])
+
+    assert status == 2
+    assert "cannot read a NUL character: 'run\\x00-1/TS-1'" in capsys.readouterr().out
+    assert not any((case_root / "proofs").iterdir())
+
+
+def test_proof_verify_does_not_judge_the_evidence_if_the_rules_cannot_be_evaluated(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The checks that need no rules still give their answer."""
+    sealed = proof_verify_support.seal(tmp_path, capsys)
+    monkeypatch.setattr(satisfaction, "_package_rules", lambda: "satisfied(")
+
+    status, document = proof_verify_support.verify_cli(
+        capsys,
+        sealed.opened,
+        sealed.package,
+        *proof_verify_support.bundle_args(sealed.opened, *sealed.opened.bundles),
+    )
+
+    found = {check["name"]: check for check in document["checks"]}
+    assert status == 2
+    for name in ("rebuilt-evidence", "snapshot-id"):
+        assert found[name]["status"] == "not judged"
+        assert "the rules cannot be evaluated" in found[name]["detail"]
+    assert {found[name]["status"] for name in ("root", "bundle-digests")} == {"passed"}
 
 
 def test_no_configured_value_reaches_the_design_root(tmp_path: Path) -> None:

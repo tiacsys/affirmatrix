@@ -8,6 +8,10 @@ refines — together with the properties that make the answer worth having. It
 reads the whole graph rather than a scope, it repeats, and it changes
 nothing.
 
+The rules are a program that a person can read, not a part of the Python code
+(ADR-0021). The entry point ``satisfied`` is the name under which the program
+gives its answer for a requirement.
+
 A skipped outcome is the runner's statement that the test did not run under
 one configuration. It adds no evidence and takes none away. A specification
 that every run skipped has no evidence, so its leaf is not satisfied.
@@ -61,3 +65,25 @@ that every run skipped has no evidence, so its leaf is not satisfied.
    The satisfaction evaluator shall count a test outcome as a confirming
    outcome of a test specification only when the outcome has a Confirms
    edge to that specification and a Witnesses edge to an implementation.
+
+.. sreq:: The rules of satisfaction are in one file of the package
+   :id: SEG-SREQ-498
+   :refines: SEG-SYS-002, SEG-UN-102
+
+   The satisfaction evaluator shall hold the rules that decide satisfaction in
+   one file of the installed package, in the form in which it evaluates them.
+
+.. sreq:: The entry point satisfied gives the satisfied requirements
+   :id: SEG-SREQ-499
+   :refines: SEG-SYS-002
+
+   The satisfaction evaluator shall report a requirement as satisfied when,
+   and only when, the rules that it evaluates derive the entry point
+   ``satisfied`` for that requirement.
+
+.. sreq:: Satisfaction of a deep refinement tree
+   :id: SEG-SREQ-500
+   :refines: SEG-SYS-002
+
+   The satisfaction evaluator shall determine the satisfaction of every
+   requirement in a graph with up to 5,000 levels of refinement.

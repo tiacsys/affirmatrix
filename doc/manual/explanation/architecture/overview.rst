@@ -166,8 +166,9 @@ detail.
      - Records to the in-memory graph; refuses what would make it unsound.
    * - satisfaction evaluator
      - ``satisfaction``
-     - Requirement coverage by transitive closure, as a pure predicate.
-       See :doc:`package-gate` for how the gate consumes it.
+     - Requirement coverage by transitive closure, as a pure predicate. The
+       rules are a program in one file. See :doc:`rules-engine`, and
+       :doc:`package-gate` for how the gate consumes it.
    * - suspect detector
      - ``drift``
      - Derives each edge's state from the recorded and current streams.
@@ -213,6 +214,7 @@ things:
 - ``_hashing`` is the only module that imports the hash library.
 - ``cli/_repository.py`` is the only module that imports ``subprocess``, so the
   six repository reads are the only place git is run.
+- ``satisfaction/_engine.py`` is the only module that imports ``clingo``.
 - The record sources and the affirmation store sit below the graph and never
   import it; the store also never imports ``proof`` or ``affirmation``, which
   depend on it instead.
