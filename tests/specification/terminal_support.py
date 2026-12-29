@@ -35,8 +35,6 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-import pytest
-
 import case_configuration
 from affirmatrix import case
 from affirmatrix.cli import main
@@ -62,11 +60,6 @@ _COLOUR_VARIABLES = (
     "COLUMNS",
     "XDG_CONFIG_HOME",
 )
-
-
-def not_yet(reason: str, *, raises: type[Exception] = AssertionError) -> pytest.MarkDecorator:
-    """The mark of a specification that affirmatrix does not meet yet."""
-    return pytest.mark.xfail(reason=reason, raises=raises, strict=True)
 
 
 # --- one command in a terminal ------------------------------------------------------
@@ -100,12 +93,18 @@ def _collect(reader: int, parts: list[bytes]) -> None:
 
 
 def command(
-    home: Path, *argv: str, terminal: bool = True, errors: bool = False, **variables: str
+    home: Path,
+    *argv: str,
+    terminal: bool = True,
+    errors: bool = False,
+    shell: str = "",
+    **variables: str,
 ) -> Answer:
     """Run affirmatrix for a person with this home directory, and with these variables.
 
     ``terminal`` says whether the output is a terminal, and ``errors`` whether the error
-    output is one. The working directory is the home directory.
+    output is one. ``shell`` holds redirections of a shell, such as ``>&-`` for a closed
+    output. The working directory is the home directory.
     """
     home.mkdir(exist_ok=True)
     environment = {k: v for k, v in os.environ.items() if k not in _COLOUR_VARIABLES}
@@ -118,9 +117,10 @@ def command(
         **variables,
     }
     program = "import sys; from affirmatrix.cli import main; sys.exit(main())"
+    redirect = ["sh", "-c", f'exec "$@" {shell}', "sh"] if shell else []
     ends = [_open(terminal), _open(errors)]
     process = subprocess.Popen(
-        [sys.executable, "-c", program, *argv],
+        [*redirect, sys.executable, "-c", program, *argv],
         cwd=home,
         env=environment,
         stdin=subprocess.DEVNULL,

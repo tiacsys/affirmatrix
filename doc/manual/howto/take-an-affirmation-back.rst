@@ -37,6 +37,7 @@ it, and the reason:
 .. code-block:: text
 
    IMPL-heater_is_on --[Implements]--> WH-REQ-3 (pending) [needs affirmation]
+     affirmed, as software maintainer: The code does what the requirements say.
      recorded in the case history as: <name> <e-mail>, authored <date>
        commit <id> "Affirm the code"
        signature: none

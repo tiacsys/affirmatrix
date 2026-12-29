@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from affirmatrix import case
-from affirmatrix.cli import _edge, _selector, main
+from affirmatrix.cli import _colour, _edge, _selector, main
 from affirmatrix.sources.store import StoreLoader
 
 
@@ -27,7 +27,9 @@ def _rows(*edges: tuple[str, str]) -> list[dict[str, object]]:
 def test_a_header_counts_its_links_in_the_singular_and_the_plural(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    _edge._print_groups(_rows(("A", "X"), ("B", "X"), ("A", "Y")), _selector.Selector())
+    _edge._print_groups(
+        _rows(("A", "X"), ("B", "X"), ("A", "Y")), _selector.Selector(), _colour.OFF
+    )
 
     out = capsys.readouterr().out
     assert out.startswith("A: 2 links need an affirmation (--from A)\n")
@@ -40,7 +42,7 @@ def test_the_selection_of_a_group_has_a_fixed_order_and_is_quoted(
 ) -> None:
     selector = _selector.Selector(kind="Refines", to_id="it's", below="TOP")
 
-    _edge._print_groups(_rows(("A B", "it's")), selector)
+    _edge._print_groups(_rows(("A B", "it's")), selector, _colour.OFF)
 
     header = capsys.readouterr().out.splitlines()[0]
     assert header == (

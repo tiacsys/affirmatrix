@@ -10,14 +10,12 @@ case is the one of ``terminal_support``, with links in every state.
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
 from . import extraction_support as base
 from . import terminal_support as terminal
-from .terminal_support import not_yet
 
 pytestmark = base.requires_git
 
@@ -51,7 +49,6 @@ def _both(home: Path, world: terminal.World, command: tuple[str, ...]):
     return terminal.command(home, *argv), terminal.command(home, *argv, terminal=False)
 
 
-@not_yet("the output has no colours")
 @pytest.mark.parametrize(
     "options", [(), ("--needs-affirmation",)], ids=["all", "needs affirmation"]
 )
@@ -73,7 +70,6 @@ def test_edge_show_marks_the_changed_ends(options, world, home) -> None:
     assert terminal.pieces(shown.out) == marks
 
 
-@not_yet("the output has no colours")
 def test_edge_show_colours_the_lines_of_a_difference(world, home) -> None:
     """edge show prints the removed lines of a difference in red, and the added lines in green.
 
@@ -93,7 +89,41 @@ def test_edge_show_colours_the_lines_of_a_difference(world, home) -> None:
     assert terminal.pieces(shown.out) == marks
 
 
-@not_yet("the output has no colours")
+def test_a_hash_on_one_side_only_is_a_change(tmp_path: Path) -> None:
+    """A hash that only the affirmation or only the end holds counts as a change.
+
+    An item was a function at the last affirmation of its link, and now it is a test. The
+    affirmation holds the two hashes of a function, and the item holds the two hashes of a
+    test. In a terminal, :cmd:`edge show` and :cmd:`graph status` print the identifier of the
+    item in yellow, and the verbose forms also the lines of these four hashes.
+
+    :verifies: SEG-SREQ-564
+    :test-id: SEG-TS-829
+    """
+    world = terminal.build(tmp_path)
+    base.write(
+        world.store,
+        "nodes/implementations.toml",
+        'kind = "TestSpecification"\n[nodes]\n'
+        '"pkg.fn" = { specHash = "code/api.txt", implHash = "code/api.txt" }\n',
+    )
+
+    short, verbose, shown = (
+        terminal.pieces(terminal.command(tmp_path / "home", *argv, *world.place).out)
+        for argv in (STATUS, (*STATUS, *VERBOSE), (*SHOW, *terminal.selection(terminal.CODE)))
+    )
+
+    assert ("pkg.fn", "yellow") in short
+    for pieces in (verbose, shown):
+        at = pieces.index(("pkg.fn", "yellow"))
+        # The other end has changed too, so its identifier is the next piece.
+        lines = pieces[at + 2 : at + 6]
+        assert all(line.startswith("from ") for line, _ in lines)
+        words = [line.rpartition(" ")[2] for line, _ in lines]
+        assert sorted(words) == ["(currentOnly)"] * 2 + ["(recordedOnly)"] * 2
+        assert [colour for _, colour in lines] == ["yellow"] * 4
+
+
 @pytest.mark.parametrize("options", [(), VERBOSE], ids=["short", "verbose"])
 def test_graph_status_marks_the_changed_ends(options, world, home) -> None:
     """graph status marks the changed ends, and dims a link that is transitively suspect.
@@ -113,7 +143,6 @@ def test_graph_status_marks_the_changed_ends(options, world, home) -> None:
     assert terminal.pieces(shown.out) == marks
 
 
-@not_yet("the output has no colours")
 @pytest.mark.parametrize("command", COMMANDS, ids=" ".join)
 def test_the_text_is_the_same_with_colours(command, world, home) -> None:
     """The colours add no other sign to the output, and take none away.
@@ -156,7 +185,6 @@ def test_a_person_can_turn_the_colours_off(variables, command, world, home) -> N
     assert "\x1b" not in shown.out
 
 
-@not_yet("the output has no colours")
 def test_an_empty_no_color_does_not_count(world, home) -> None:
     """The output has colours if the variable NO_COLOR is empty.
 
@@ -190,6 +218,25 @@ def test_the_machine_readable_report_has_no_colours(command, world, home) -> Non
     assert "\x1b" not in shown.out and json.loads(shown.out)["edges"]
 
 
+@pytest.mark.parametrize("command", [SHOW, STATUS], ids=" ".join)
+def test_a_closed_output_has_no_colours_and_stops_no_command(command, world, home) -> None:
+    """A command with a closed standard output ends as it does with a pipe.
+
+    The standard output of :cmd:`edge show` and of :cmd:`graph status` is closed, and the
+    error output is a terminal. Each command ends with the exit status that it has with a
+    pipe, and it prints nothing.
+
+    :verifies: SEG-SREQ-565
+    :test-id: SEG-TS-830
+    """
+    argv = (*command, *world.place)
+    without = terminal.command(home, *argv, terminal=False)
+
+    shown = terminal.command(home, *argv, errors=True, shell=">&-")
+
+    assert shown == terminal.Answer(without.status, "", "")
+
+
 def test_a_terminal_for_the_errors_gives_no_colours(world, home) -> None:
     """The output has no colours if only the error output is a terminal.
 
@@ -207,21 +254,12 @@ def test_a_terminal_for_the_errors_gives_no_colours(world, home) -> None:
     assert "\x1b" not in shown.out + shown.err
 
 
-#: From this version, the parser of the options in Python has colours of its own.
-own_colours = pytest.mark.xfail(
-    sys.version_info >= (3, 14),
-    reason="the help and the usage message have the colours of Python",
-    raises=AssertionError,
-    strict=True,
-)
-
-
 @pytest.mark.parametrize(
     ("argv", "status"),
     [
         pytest.param((*SHOW, "--from", "NOBODY"), 2, id="no match"),
-        pytest.param((*SHOW, "--no-such-option"), 2, id="unknown option", marks=own_colours),
-        pytest.param((*SHOW, "--help"), 0, id="help", marks=own_colours),
+        pytest.param((*SHOW, "--no-such-option"), 2, id="unknown option"),
+        pytest.param((*SHOW, "--help"), 0, id="help"),
         pytest.param(("config", "show"), 0, id="config show"),
         pytest.param(("node", "show", "TOP"), 0, id="node show"),
     ],

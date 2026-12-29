@@ -24,6 +24,20 @@ NEGATIVE = 1
 #: The command could not judge the request at all.
 INDETERMINATE = 2
 
+#: Each control sign and its escaped form. :func:`escaped` says which signs these are.
+_ESCAPES = {
+    number: chr(number).encode("unicode_escape").decode("ascii")
+    for number in (
+        *range(0x20),
+        *range(0x7F, 0xA0),
+        0x061C,
+        *range(0x200E, 0x2010),
+        *range(0x2028, 0x202F),
+        *range(0x2066, 0x206A),
+        *range(0xD800, 0xE000),
+    )
+}
+
 _STATUSES = frozenset({POSITIVE, NEGATIVE, INDETERMINATE})
 
 
@@ -72,6 +86,18 @@ def render_refusal(message: str, *, as_json: bool, stream: TextIO | None = None)
         print(message, file=stream if stream is not None else sys.stdout)
 
 
+def escaped(text: str) -> str:
+    """The text on one line, with its control signs in escaped form, such as ``\\x1b``.
+
+    :implements: SEG-SREQ-563
+
+    The control signs are those of the Unicode categories ``Cc``, which holds the line end,
+    ``Zl``, ``Zp`` and ``Cs``, and those with the property ``Bidi_Control``. A sign of the
+    category ``Cs`` is half a sign, and no output can encode it.
+    """
+    return text.translate(_ESCAPES)
+
+
 def hash_display(digest_hex: str, *, verbose: bool) -> str:
     """A digest truncated for display, or shown in full under ``-v``.
 
@@ -102,6 +128,7 @@ __all__ = [
     "POSITIVE",
     "anchor_display",
     "counts_display",
+    "escaped",
     "exit_for",
     "hash_display",
     "render_json",

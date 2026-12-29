@@ -4,8 +4,9 @@
 affirmed edge it also renders what changed in each end
 (:mod:`affirmatrix.cli._changes`), and for an edge that is not affirmed the
 current content of both ends (:mod:`affirmatrix.cli._content`). For every edge
-that has a last affirmation it also says who recorded that affirmation, as the
-history of the case says (:mod:`affirmatrix.cli._provenance`). ``edge affirm``
+that has a last affirmation it also gives the role and the reason of that
+affirmation, and says who recorded it, as the history of the case says
+(:mod:`affirmatrix.cli._provenance`). ``edge affirm``
 records an affirmation over every affirmable member of a selection. ``edge show
 --needs-affirmation`` shows those members only, grouped by their source.
 """
@@ -23,6 +24,8 @@ from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import (
     _builds,
     _changes,
+    _colour,
+    _comparison,
     _content,
     _extraction,
     _judgement,
@@ -45,6 +48,9 @@ _STATE_REASONS = {
     LinkState.TRANSITIVELY_SUSPECT: "it clears by recomputation, not by a new affirmation",
     LinkState.BROKEN: "an endpoint is missing from the current records",
 }
+
+#: The indentation of the further lines of a reason, deeper than each line about a judgement.
+_REASON_INDENT = " " * 8
 
 
 def add_show_arguments(parser: argparse.ArgumentParser) -> None:
@@ -99,14 +105,15 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     :implements: SEG-SREQ-389
     :implements: SEG-SREQ-392
     :implements: SEG-SREQ-482
+    :implements: SEG-SREQ-560
 
     With ``--needs-affirmation`` the selection is narrowed to its affirmable
     edges before anything is read about them.
 
-    Every row whose edge has a last affirmation also carries the provenance
-    of that affirmation, whatever the state of the edge. The review events are
-    read once, and the history of the case is searched once for the whole
-    selection. A file is read once. What the history holds, and what the
+    Every row whose edge has a last affirmation also carries the role, the
+    reason and the provenance of that affirmation, whatever the state of the
+    edge. The review events are read once, and the history of the case is
+    searched once for the whole selection. A file is read once. What the history holds, and what the
     content repositories give, never change the exit status.
     """
     built, current, error_status = _build(args, config, store)
@@ -137,12 +144,13 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
         )
         for edge in matched
     ]
+    colours = _colour.of_output(as_json=args.json)
     if args.json:
         _outcome.render_json({"edges": rows})
     elif args.needs_affirmation:
-        _print_groups(rows, selector)
+        _print_groups(rows, selector, colours)
     else:
-        _print_shown(rows, set())
+        _print_shown(rows, set(), colours)
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
@@ -390,6 +398,8 @@ def _shown(
     act, latest = latest_events.get(reference, (None, None))
     if act is not None:
         row["act"] = act
+        row["role"] = latest.role
+        row["reason"] = latest.reason
         row[_provenance.KEY] = history.provenance(act_paths[act])
     if reference in withdrawn:
         taken_back, withdrawal = withdrawn[reference]
@@ -413,7 +423,7 @@ def _shown(
                 current_to=built.node(edge.to_id),
                 event=latest,
             )
-            row["comparison"] = _rendered_comparison(comparison, verbose=verbose)
+            row[_comparison.KEY] = _comparison.rows(comparison, verbose=verbose)
             if verbose:
                 row[_changes.KEY] = {
                     "from": changes.entry(comparison.from_hashes, latest.from_source_revision),
@@ -422,23 +432,9 @@ def _shown(
     return row
 
 
-def _rendered_comparison(comparison, *, verbose: bool) -> list[dict[str, object]]:
-    rows = []
-    for side, hashes in (("from", comparison.from_hashes), ("to", comparison.to_hashes)):
-        for item in hashes:
-            rows.append(
-                {
-                    "endpoint": side,
-                    "name": item.name,
-                    "status": item.status.value,
-                    "recorded": _outcome.anchor_display(item.recorded, verbose=verbose),
-                    "current": _outcome.anchor_display(item.current, verbose=verbose),
-                }
-            )
-    return rows
-
-
-def _print_groups(rows: list[dict[str, object]], selector: _selector.Selector) -> None:
+def _print_groups(
+    rows: list[dict[str, object]], selector: _selector.Selector, colours: _colour.Colours
+) -> None:
     """The rows by their source, each group under the selection that shows its edges.
 
     :implements: SEG-SREQ-390
@@ -456,7 +452,7 @@ def _print_groups(rows: list[dict[str, object]], selector: _selector.Selector) -
         links = "link needs" if len(members) == 1 else "links need"
         selection = _selection(dataclasses.replace(selector, from_id=source))
         print(f"{source}: {len(members)} {links} an affirmation ({selection})")
-        _print_shown(members, shown)
+        _print_shown(members, shown, colours)
 
 
 def _selection(selector: _selector.Selector) -> str:
@@ -472,28 +468,51 @@ def _selection(selector: _selector.Selector) -> str:
     )
 
 
-def _print_shown(rows: list[dict[str, object]], shown: set[Hashable]) -> None:
+def _print_shown(
+    rows: list[dict[str, object]], shown: set[Hashable], colours: _colour.Colours
+) -> None:
     """The rows as text. ``shown`` holds the differences and contents already printed."""
     for row in rows:
         tag = f" [{row['tag']}]" if row.get("tag") else ""
-        print(f"{row['from']} --[{row['kind']}]--> {row['to']} ({row['state']}){tag}")
-        if _provenance.KEY in row:
+        print(f"{_comparison.head(row, colours)} ({row['state']}){tag}")
+        if "act" in row:
+            for line in _judgement_lines("affirmed", row):
+                print(line)
             for line in _provenance.text_lines(row[_provenance.KEY]):
                 print(line)
         if withdrawal := row.get("withdrawal"):
-            print(f"  withdrawn, as {withdrawal['role']}: {withdrawal['reason']}")
+            for line in _judgement_lines("withdrawn", withdrawal):
+                print(line)
             for line in _provenance.text_lines(withdrawal[_provenance.KEY]):
                 print(f"  {line}")
-        for item in row.get("comparison", []) or []:
-            recorded = item["recorded"] if item["recorded"] is not None else "—"
-            current = item["current"] if item["current"] is not None else "—"
-            print(f"  {item['endpoint']} {item['name']}: {recorded} → {current} ({item['status']})")
+        for line in _comparison.text_lines(row, colours):
+            print(line)
         for end, entry in (row.get(_changes.KEY) or {}).items():
-            for line in _changes.text_lines(end, entry, shown):
+            for line in _changes.text_lines(end, entry, shown, colours):
                 print(line)
         for end, items in (row.get(_content.KEY) or {}).items():
             for line in _content.text_lines(end, str(row[end]), items, shown):
                 print(line)
+
+
+def _judgement_lines(verb: str, judgement: Mapping[str, object]) -> list[str]:
+    """The role and the full reason of an affirmation or of a withdrawal.
+
+    :implements: SEG-SREQ-482
+    :implements: SEG-SREQ-560
+    :implements: SEG-SREQ-561
+    :implements: SEG-SREQ-562
+
+    A person wrote both texts. The escaped signs and the deep indentation keep a line end
+    in them from starting a line that looks like one of affirmatrix. A terminal can still
+    wrap a long line at any place.
+    """
+    start = f"  {verb}, as {_outcome.escaped(str(judgement['role']))}"
+    reason = str(judgement["reason"])
+    if not reason.strip():
+        return [f"{start}, without a reason"]
+    first, *further = map(_outcome.escaped, reason.split("\n"))
+    return [f"{start}: {first}", *(_REASON_INDENT + line if line else "" for line in further)]
 
 
 __all__ = [

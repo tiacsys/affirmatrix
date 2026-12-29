@@ -9,6 +9,7 @@ to no terminal, so it has no colours.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -22,7 +23,6 @@ from affirmatrix.cli import main
 from . import extraction_support as base
 from . import terminal_support as world_support
 from .evidence_support import run
-from .terminal_support import not_yet
 
 pytestmark = base.requires_git
 
@@ -36,6 +36,8 @@ CONTROLS = [
 DIRECTIONS = [
     chr(n) for n in (0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A))
 ]
+#: The signs that some programs show as the end of a line.
+SEPARATORS = ["\u2028", "\u2029"]
 
 
 @pytest.fixture
@@ -72,7 +74,6 @@ def _row(world: world_support.World, capsys, link: world_support.Link = LINK) ->
     return row
 
 
-@not_yet("edge show does not name the role and the reason of an affirmation")
 @pytest.mark.parametrize("option", [(), ("--verbose",), ("--needs-affirmation",)], ids=" ".join)
 def test_edge_show_names_the_role_and_the_reason_in_every_state(option, world, capsys) -> None:
     """edge show names the role and the reason of the last affirmation, whatever the state.
@@ -95,7 +96,6 @@ def test_edge_show_names_the_role_and_the_reason_in_every_state(option, world, c
         assert below[world_support.head(link)] == f"  affirmed, as {world_support.ROLE}: {first}"
 
 
-@not_yet("edge show does not name the role and the reason of an affirmation")
 def test_only_the_last_affirmation_is_shown(world, capsys) -> None:
     """edge show names the last affirmation of a link, and its withdrawal under it.
 
@@ -133,7 +133,6 @@ def test_a_link_without_an_affirmation_has_no_role_and_no_reason(world, capsys) 
     assert not {"role", "reason"} & _row(world, capsys, world_support.PENDING).keys()
 
 
-@not_yet("edge show does not name the role and the reason of an affirmation")
 @pytest.mark.parametrize("reason", ["", " \t\n  "], ids=["empty", "white space"])
 def test_edge_show_says_that_there_is_no_reason(reason: str, world, capsys) -> None:
     """edge show says that a link was affirmed without a reason.
@@ -152,7 +151,6 @@ def test_edge_show_says_that_there_is_no_reason(reason: str, world, capsys) -> N
     assert _row(world, capsys)["reason"] == reason
 
 
-@not_yet("edge show prints the lines of a reason without a space before them")
 def test_the_further_lines_of_a_reason_are_indented(world, capsys) -> None:
     """The further lines of a reason stand deeper than its first line.
 
@@ -193,14 +191,16 @@ def _escaped(sign: str) -> str:
     return rf"\\(?:[xu]0*{number}{letter.get(sign, '')})"
 
 
-@not_yet("edge show prints the control signs of a role and of a reason")
 @pytest.mark.parametrize("verb", [_affirm, _withdraw], ids=["affirmation", "withdrawal"])
-@pytest.mark.parametrize("signs", [CONTROLS, DIRECTIONS], ids=["control", "direction"])
+@pytest.mark.parametrize(
+    "signs", [CONTROLS, DIRECTIONS, SEPARATORS], ids=["control", "direction", "separator"]
+)
 def test_control_signs_are_shown_in_escaped_form(signs: list[str], verb, world, capsys) -> None:
     """edge show writes the control signs of a role and of a reason in escaped form.
 
-    The role and the reason of an affirmation or of a withdrawal hold every control sign,
-    or every sign that turns the direction of a text. The text of :cmd:`edge show` holds none
+    The role and the reason of an affirmation or of a withdrawal hold every sign that steers
+    a terminal, every sign that turns the direction of a text, or the two signs that separate
+    lines and paragraphs in Unicode. The text of :cmd:`edge show` holds none
     of these signs. In their places it has a backslash and the number or the letter of the
     sign.
 
@@ -218,7 +218,32 @@ def test_control_signs_are_shown_in_escaped_form(signs: list[str], verb, world, 
     assert any(re.search(f"Role {pattern}: Reason {pattern}$", line) for line in lines)
 
 
-@not_yet("edge show prints the control signs of a role and of a reason")
+def test_half_a_sign_is_shown_in_escaped_form(world, capsys) -> None:
+    """edge show writes half a sign of a role and of a reason in escaped form.
+
+    A person wrote an act by hand. Its role and its reason hold the first and the last
+    character of the category ``Cs``, which are halves of a sign and which no output can
+    show. The text of :cmd:`edge show` has a backslash and the number in their places.
+
+    :verifies: SEG-SREQ-563
+    :test-id: SEG-TS-831
+    """
+    acts = world.case / "acts"
+    before = set(acts.iterdir())
+    _affirm(world, "Read HALVES.", "Reader HALVES")
+    (act,) = set(acts.iterdir()) - before
+    text = act.read_text(encoding="utf-8").replace("HALVES", "<\\ud800><\\udfff>")
+    act.unlink()
+    name = hashlib.sha256(text.encode()).hexdigest()
+    (acts / f"{name}.jsonld").write_text(text, encoding="utf-8")
+
+    lines = _shown(world, capsys)
+
+    line = "  affirmed, as Reader <\\ud800><\\udfff>: Read <\\ud800><\\udfff>."
+    assert lines[1] == line
+    assert _row(world, capsys)["reason"] == "Read <\ud800><\udfff>."
+
+
 def test_a_line_end_in_a_role_starts_no_line(world, capsys) -> None:
     """A line end in a role is shown in escaped form, and starts no new line.
 
@@ -238,7 +263,6 @@ def test_a_line_end_in_a_role_starts_no_line(world, capsys) -> None:
     )
 
 
-@not_yet("edge show does not name the role and the reason of an affirmation")
 def test_a_long_reason_is_not_cut(world, capsys) -> None:
     """edge show prints a very long reason in full.
 
@@ -254,7 +278,6 @@ def test_a_long_reason_is_not_cut(world, capsys) -> None:
     assert _shown(world, capsys)[1] == f"  affirmed, as Reviewer: {reason}"
 
 
-@not_yet("the report has no role and no reason of an affirmation", raises=KeyError)
 def test_the_report_holds_the_exact_role_and_reason(world, capsys) -> None:
     """The machine-readable report holds a role and a reason exactly as the act holds them.
 

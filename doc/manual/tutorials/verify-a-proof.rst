@@ -117,6 +117,7 @@ With the case, the documentation build and the test run, almost every check can 
 
    $ affirmatrix edge show --kind Implements --to WH-REQ-1
    IMPL-heater_is_on --[Implements]--> WH-REQ-1 (active)
+     affirmed, as software maintainer: The function has the new limit, and still warms cold water.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the changed code"
        signature: none

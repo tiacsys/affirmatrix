@@ -13,7 +13,8 @@ verb's outcome is the library's alone to decide (SEG-SREQ-068); this package
 renders that outcome and does no judgement of its own. One shared outcome
 vocabulary (:mod:`affirmatrix.cli._outcome`), one edge selection grammar
 (:mod:`affirmatrix.cli._selector`), one judgement-inputs resolver
-(:mod:`affirmatrix.cli._judgement`), and one module per noun. The one module
+(:mod:`affirmatrix.cli._judgement`), one place that decides about colours
+(:mod:`affirmatrix.cli._colour`), and one module per noun. The one module
 that runs git is :mod:`affirmatrix.cli._repository`, and its description lists
 each read. It never writes. One read finds the commit that recorded a review
 event. ``edge show`` reports the facts of that commit for every edge that has a last affirmation
@@ -27,6 +28,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 from affirmatrix import config as _config
 from affirmatrix import proof
@@ -102,6 +104,20 @@ def _load(case: Path, given: Mapping[str, Path], *, required: bool) -> _config.C
         return None
 
 
+class _Parser(argparse.ArgumentParser):
+    """A parser whose help and messages have no colours. Each subparser gets this class.
+
+    :implements: SEG-SREQ-564
+
+    From version 3.14, Python colours them by itself. No option of the constructor is
+    common to all versions, so the attribute is set.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.color = False
+
+
 def _global_options() -> argparse.ArgumentParser:
     """``--case`` as a parent every leaf subparser shares.
 
@@ -127,7 +143,7 @@ def _global_options() -> argparse.ArgumentParser:
 def build_parser() -> argparse.ArgumentParser:
     """The parser of the command line, with every noun and verb."""
     globals_ = _global_options()
-    parser = argparse.ArgumentParser(prog="affirmatrix", parents=[globals_])
+    parser = _Parser(prog="affirmatrix", parents=[globals_])
     parser.add_argument("--version", action="store_true", help="print the version and exit")
     parser.set_defaults(needs_configuration=True)
     nouns = parser.add_subparsers(dest="noun")

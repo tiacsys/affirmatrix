@@ -18,7 +18,6 @@ import pytest
 from . import extraction_support as base
 from . import terminal_support as terminal
 from .evidence_support import snapshot
-from .terminal_support import not_yet
 
 pytestmark = base.requires_git
 
@@ -55,7 +54,6 @@ def _has_colours(answer: terminal.Answer, colours: dict[str, str]) -> None:
     assert terminal.pieces(answer.out) == marks
 
 
-@not_yet("affirmatrix reads no settings file")
 @pytest.mark.parametrize(
     "colours",
     [COLOURS[n : n + 4] for n in range(0, len(COLOURS), 4)],
@@ -84,7 +82,6 @@ def test_the_file_gives_the_colour_of_each_meaning(colours, world, home) -> None
     assert terminal.plain(shown.out) == without.out
 
 
-@not_yet("affirmatrix reads no settings file")
 @pytest.mark.parametrize("meaning", MEANINGS)
 def test_a_meaning_without_an_entry_keeps_its_default(meaning: str, world, home) -> None:
     """A meaning that the settings file does not name keeps its default colour.
@@ -103,7 +100,6 @@ def test_a_meaning_without_an_entry_keeps_its_default(meaning: str, world, home)
     assert shown.err == ""
 
 
-@not_yet("the output has no colours")
 @pytest.mark.parametrize("text", [None, "version: 1\n"], ids=["no file", "version only"])
 def test_the_defaults_need_no_file(text: str | None, world, home) -> None:
     """The default colours apply without a settings file, and there is no message.
@@ -125,7 +121,6 @@ def test_the_defaults_need_no_file(text: str | None, world, home) -> None:
     assert snapshot(home) == before
 
 
-@not_yet("affirmatrix reads no settings file")
 @pytest.mark.parametrize(
     ("value", "colour"),
     [
@@ -159,7 +154,6 @@ def test_the_place_of_the_file(value: str | None, colour: str, world, home) -> N
     assert shown.err == ""
 
 
-@not_yet("affirmatrix reads no settings file")
 def test_the_file_can_be_a_link_to_a_file(world, home) -> None:
     """The settings file can be a symbolic link to a file in another directory.
 
@@ -188,7 +182,6 @@ def _one_warning(answer: terminal.Answer, path: Path, *entries: str) -> None:
     assert answer.err[:-1].isprintable()
 
 
-@not_yet("affirmatrix reads no settings file")
 @pytest.mark.parametrize(
     ("wrong", "entries"),
     [
@@ -227,7 +220,6 @@ def test_a_wrong_entry_gives_one_warning(wrong: str, entries: list[str], world, 
     _has_colours(shown, {"changed": "blue"})
 
 
-@not_yet("affirmatrix reads no settings file")
 @pytest.mark.parametrize("version", ["2", "0", "'1'", "true", "one", "[1]"])
 def test_an_unknown_version_gives_one_warning(version: str, world, home) -> None:
     """A settings file of an unknown version gives one warning and the default colours.
@@ -254,7 +246,20 @@ def _no_rights(path: Path) -> None:
     path.chmod(0)
 
 
+def _aliases(path: Path) -> None:
+    """Small tables that merge the table before them many times. A load takes years."""
+    lines = ["a0: &a0 {x: 1}"]
+    lines += [f"a{n}: &a{n} {{<<: [{', '.join([f'*a{n - 1}'] * 9)}]}}" for n in range(1, 15)]
+    path.write_text(_settings({"changed": "blue"}) + "\n".join(lines) + "\n")
+
+
 UNREADABLE = {
+    "too large": lambda path: path.write_text(_settings({"changed": "blue"}) + "#" * 65536),
+    "an alias": lambda path: path.write_text(
+        "version: 1\ncolors: {changed: &one blue, added: *one}\n"
+    ),
+    "merged tables": _aliases,
+    "a link to nothing": lambda path: path.symlink_to("no-such-file"),
     "wrong YAML": lambda path: path.write_text("version: 1\ncolors: {changed: blue\n"),
     "not UTF-8": lambda path: path.write_bytes(b"version: 1\ncolors: {changed: '\xff\xfe'}\n"),
     "a list": lambda path: path.write_text("- version\n- colors\n"),
@@ -268,13 +273,13 @@ UNREADABLE = {
 }
 
 
-@not_yet("affirmatrix reads no settings file")
 @pytest.mark.parametrize("shape", UNREADABLE)
 def test_an_unreadable_file_gives_one_warning(shape: str, world, home) -> None:
     """A settings file that cannot be read gives one warning and the default colours.
 
-    The file holds no valid YAML, no text, no table, or the call of a Python function. Or it
-    has no read permission, or a folder or a named pipe stands in its place. :cmd:`edge show`
+    The file holds no valid YAML, no text, no table, an alias, or the call of a Python
+    function. Or it is larger than 64 KiB, or it has no read permission. Or a folder, a named
+    pipe or a link to an absent file stands in its place. :cmd:`edge show`
     ends, and it prints one line on the error output, which names the file. All default
     colours apply. The Python function is not called.
 
@@ -327,6 +332,30 @@ def test_the_file_is_not_read_without_colours(
     )
 
     assert (shown.status, shown.err) == (0, "")
+
+
+@pytest.mark.parametrize("shell", ["2>&-", "2>/dev/full"], ids=["closed", "full"])
+def test_a_warning_that_cannot_be_written_changes_nothing(shell: str, world, home) -> None:
+    """A warning that cannot be written changes neither the output nor the exit status.
+
+    The settings file has a wrong entry. The error output of :cmd:`edge show` is closed, or
+    each write to it fails. The output in the terminal has the right colours, and the exit
+    status is the one of a run without a warning.
+
+    :verifies: SEG-SREQ-569
+    :verifies: SEG-SREQ-567
+    :test-id: SEG-TS-832
+    """
+    if "full" in shell and not Path("/dev/full").exists():
+        pytest.skip("this system has no device that is always full")
+    terminal.write_settings(home, _settings({"changed": "blue", "added": "orange"}))
+    warned = _show(home, world)
+    assert warned.err
+
+    shown = terminal.command(home, *SHOW, *world.place, shell=shell)
+
+    assert shown == terminal.Answer(0, warned.out, "")
+    _has_colours(shown, {"changed": "blue"})
 
 
 @pytest.mark.parametrize(
