@@ -4,3 +4,13 @@
 table.need.need.need[class*=" needs_layout_zdocs"] tr.meta .needs_data {
     overflow-wrap: anywhere;
 }
+
+/* The test specification: a requirement above the cards of its tests. A line separates
+   it from the tests of the requirement before it. The colors come from the need cards. */
+.rst-content .rubric.requirement-group {
+    margin: 2.5rem 0 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--zd-border);
+    font-size: 1.1rem;
+    line-height: 1.4;
+}

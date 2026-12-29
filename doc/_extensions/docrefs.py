@@ -12,6 +12,7 @@ still builds standalone.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -71,6 +72,19 @@ def external_needs_for(registry: dict, me: str) -> list[dict]:
                 }
             )
     return entries
+
+
+def exported_needs(document: str) -> dict | None:
+    """The needs that a document exported in the build before, or ``None`` without one."""
+    deploy = _deploy_dir()
+    path = deploy / document / "html" / "needs.json" if deploy else None
+    return _needs(path) if path and path.is_file() else None
+
+
+def _needs(path: str | Path) -> dict:
+    with open(path, encoding="utf-8") as fh:
+        exported = json.load(fh)
+    return exported["versions"][exported["current_version"]]["needs"]
 
 
 def nav_groups(registry: dict, me: str) -> list[dict]:

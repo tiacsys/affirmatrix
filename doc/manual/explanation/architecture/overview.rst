@@ -347,9 +347,9 @@ the edge it names.
 
 **The docstring is the test specification.** A verification test's docstring
 states the claim in prose and carries its markers, and that docstring is the
-specification. The document under ``doc/test-specification/`` will be rendered
-from the docstrings and is a placeholder today; it is never a second text to
-keep in step. Developer tests under ``tests/unit/`` are a
+specification. The document under ``doc/test-specification/`` is generated from
+the docstrings, in the order of the requirement specification; it is never a
+second text to keep in step. Developer tests under ``tests/unit/`` are a
 different artifact: they drive the design and are not graph participants
 (ADR-0006).
 
