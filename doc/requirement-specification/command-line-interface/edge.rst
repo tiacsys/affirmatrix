@@ -287,6 +287,64 @@ act of its own, and the affirmation stays in the chain.
    edges of the case and from the affirmed edges that the sources no longer
    supply, without reading a source.
 
+The role and the reason of an affirmation
+-----------------------------------------
+
+Before a person affirms a link again, the earlier judgement helps: in which role
+was the link affirmed, and on what ground? :cmd:`edge show` gives the answer
+directly under the link, also without the verbose rendering. If the last
+affirmation is withdrawn, the lines of the withdrawal follow
+(:need:`SEG-SREQ-482`).
+
+A person writes the reason, so it can hold any text. The rules below keep this
+text apart from the text of affirmatrix. A *control sign* is one of these
+characters:
+
+- A character of the Unicode category ``Cc``, for example the escape sign that
+  starts a colour code
+- A character of the categories ``Zl`` or ``Zp``, which some programs show as the
+  end of a line
+- A character of the category ``Cs``, which no output can show
+- A character with the property ``Bidi_Control``, which can turn the direction of
+  a text around
+
+A terminal can wrap a long line, and affirmatrix does not prevent that. The
+machine-readable report holds the role and the reason exactly as the act
+holds them.
+
+.. sreq:: edge show reports the role and the reason of the last affirmation
+   :id: SEG-SREQ-560
+   :refines: SEG-SREQ-084, SEG-UN-113, SEG-UN-114
+
+   The command-line interface shall have :cmd:`edge show` report, for every edge
+   a selection includes that has a last affirmation, whatever its current state,
+   the role and the full reason of that affirmation.
+
+.. sreq:: edge show says that an affirmation has no reason
+   :id: SEG-SREQ-561
+   :refines: SEG-SREQ-560
+
+   If the reason of an edge's last affirmation is empty or white space, then the
+   command-line interface shall have the text rendering of :cmd:`edge show` state
+   that the edge was affirmed without a reason.
+
+.. sreq:: The further lines of a reason are indented
+   :id: SEG-SREQ-562
+   :refines: SEG-SREQ-560, SEG-SREQ-482
+
+   Where the reason of an affirmation or of a withdrawal has several lines, the
+   command-line interface shall have the text rendering of :cmd:`edge show`
+   indent each further line deeper than the line on which the reason starts.
+
+.. sreq:: Control signs in a role or a reason are shown in escaped form
+   :id: SEG-SREQ-563
+   :refines: SEG-SREQ-560, SEG-SREQ-482
+
+   If the role or the reason of an affirmation or of a withdrawal holds a control
+   sign other than a line end of the reason, then the command-line interface
+   shall have the text rendering of :cmd:`edge show` show that sign in escaped
+   form.
+
 Who recorded an affirmation
 ---------------------------
 

@@ -8,7 +8,8 @@ case, the graph, an edge, a node, a package — one page per noun, one requireme
 per verb, stating what that verb is for. One shared page then covers
 everything every verb obeys alike: how an outcome is reported, how an edge
 selection is built, how a judgement's inputs are supplied, and that every
-write stays a draft until the operator commits it.
+write stays a draft until the operator commits it. A last page says which
+places of the output have a colour, and how a person chooses these colours.
 
 .. toctree::
    :maxdepth: 1
@@ -21,3 +22,4 @@ write stays a draft until the operator commits it.
    proof
    documentation-builds
    common
+   colours

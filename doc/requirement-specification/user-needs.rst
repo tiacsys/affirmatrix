@@ -429,6 +429,18 @@ Refines :need:`SEG-US-015`.
 
    A user needs to see the links of a selection that cannot be affirmed.
 
+.. un:: The role in which a link was last affirmed
+   :id: SEG-UN-113
+   :refines: SEG-US-015, SEG-US-017
+
+   A user needs to see the role in which a link was last affirmed.
+
+.. un:: The reason for the last affirmation of a link
+   :id: SEG-UN-114
+   :refines: SEG-US-015, SEG-US-017
+
+   A user needs to see the reason for the last affirmation of a link.
+
 Affirm a group of related links in one act
 ------------------------------------------
 
@@ -471,6 +483,19 @@ Refines :need:`SEG-US-017`.
 
    A user needs to see for a suspect link, whether its own ends changed or a
    link that it rests on.
+
+.. un:: The end of a link that changed since the last affirmation
+   :id: SEG-UN-115
+   :refines: SEG-US-017, SEG-US-018
+
+   A user needs to see the end of a link that changed since the last
+   affirmation.
+
+.. un:: The colours that mark a change
+   :id: SEG-UN-116
+   :refines: SEG-US-017, SEG-US-018
+
+   A user needs to input the colours that mark a change.
 
 See what changed in a requirement since its last affirmation
 ------------------------------------------------------------
