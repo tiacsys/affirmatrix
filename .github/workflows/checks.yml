@@ -82,7 +82,16 @@ jobs:
           python -m pip install --group scenarios
 
       - name: Run the tests
-        run: python -m pytest
+        run: python -m pytest --junitxml=build/reports/pytest/results.xml
+
+      # The report matters most when a test has failed.
+      - name: Keep the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-${{ matrix.python-version }}
+          path: build/reports/pytest/results.xml
+          if-no-files-found: error
 
   scenarios:
     name: Scenarios
