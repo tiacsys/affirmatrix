@@ -152,6 +152,51 @@
       },
       "uniqueItems": true,
       "description": "The state of every design edge when the scope was judged (SEG-SREQ-523). The design root does not cover it. Optional, so that a package written before the states were recorded still reads. Its edges were all active."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "digest"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the file in the directory of this manifest."
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "The SHA-256 of the bytes of the file."
+          }
+        }
+      },
+      "uniqueItems": true,
+      "description": "Every other file of the package with its digest, sorted by name (SEG-SREQ-534). The digest of this manifest is the digest of the package, so the manifest cannot hold it. Optional, so that a package written before the files were listed still reads."
+    },
+    "versions": {
+      "type": "object",
+      "required": [
+        "affirmatrix",
+        "clingo"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "affirmatrix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clingo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The program that evaluated the rules."
+        }
+      },
+      "description": "The versions of the programs that made and judged the package (SEG-SREQ-536). The snapshot identifier does not cover them. Optional, so that a package written before they were recorded still reads."
     }
   }
 }

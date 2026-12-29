@@ -145,8 +145,8 @@ same evidence again and compute the verdict again.
 
 The digests stand beside the design root and are not part of it. The root
 binds the design alone, so a package over the same design, scope and revision
-has the same root with one run or with two, and the digests are not sealed:
-nobody signs which bundles were used. The property is optional in the manifest
+has the same root with one run or with two. The digest of the package covers them
+(`The digest of the package`_), but nobody signs which bundles were used. The property is optional in the manifest
 schema, so a package written before run bundles were recorded still reads; the
 generator always writes it.
 
@@ -186,6 +186,28 @@ one, and the verifier needs its state to judge again.
 The design root does not cover the rules. It says what the design is, not how it was
 judged. The snapshot identifier covers the rules (:doc:`proof-scope`).
 
+The digest of the package
+-------------------------
+
+The field ``files`` of the manifest lists every other file of the package with the SHA-256 of
+its bytes, sorted by name (:need:`SEG-SREQ-534`). The digest of the package is the SHA-256 of
+the manifest itself, written ``sha256:`` and 64 small hexadecimal digits. So this one value
+covers every byte of the package. ``sha256sum evidence_manifest.jsonld`` gives the same digits
+without affirmatrix.
+
+The manifest cannot hold its own digest. :cmd:`proof generate` prints it, and
+:class:`~affirmatrix.proof.Package` gives it as ``digest``. It protects the package only if it
+reaches the assessor on another way than the package. :doc:`proof-verifier` says what it shows
+and what it does not show.
+
+The field ``versions`` records the versions of affirmatrix and of clingo, which evaluated the
+rules (:need:`SEG-SREQ-536`). The version of affirmatrix is what ``affirmatrix --version``
+prints. An installation from a working tree can give a development version, and this version
+does not name a commit.
+
+The snapshot identifier and the design root cover neither field. The same case, judged with
+another version, is the same proof. But its digest is another one.
+
 A link to an absent item
 ------------------------
 
@@ -201,7 +223,20 @@ Persisting a package
 :meth:`affirmatrix.case.AffirmationStore.write_package`, under
 ``proofs/{snapshot_id}/``. It validates all documents against the case's own schemas
 before it writes the first file. So a case with an old schema copy refuses the whole
-package, and the message names :cmd:`case refresh`. The four schemas are seeded into a
+package, and the message names :cmd:`case refresh`.
+
+It writes the manifest last (:need:`SEG-SREQ-535`). A directory without a manifest is no
+package, so nobody can read a package whose generation broke off.
+
+The directory can already hold a package with other content. ``persist`` first writes all new
+content to temporary files. Only then it deletes the old manifest and renames the files, the
+manifest last. So a full disk leaves the old package as it was.
+
+``persist`` refuses a directory with a file that does not belong to a package, for example the
+temporary file of a killed command. The manifest would not list this file. It also refuses a
+link or a directory in the place of a file. Both refusals come before the first change.
+
+The four schemas are seeded into a
 fresh case alongside the record schemas already there. Generation changes nothing about the
 graph it read or the store's node, edge and review-event streams — every
 document lands under its own snapshot directory and nowhere else.

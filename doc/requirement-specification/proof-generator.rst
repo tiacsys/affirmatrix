@@ -194,3 +194,44 @@ rules (:need:`SEG-SREQ-133`), and the snapshot identifier does.
    The starter rules let only active design edges into a package. The
    rules of a case can accept other states. Without the recorded states, nobody
    can judge such a package again.
+
+The digest of a package
+-----------------------
+
+The evidence manifest lists every other file of the package with its SHA-256.
+*The digest of the package* is the SHA-256 of the bytes of the manifest. It is
+written as ``sha256:`` and 64 hexadecimal digits in small letters. If one byte of
+one file changes, either the list or the digest does not match any more.
+
+A package cannot hold its own digest. Everybody who changes a package can also
+calculate the list again. So the digest protects a package only if it reaches the
+assessor on another way than the package. It does not show who made the package.
+
+The snapshot identifier does not cover the digests and the versions. The same
+case, judged with another version of a program, is the same proof.
+
+.. sreq:: The manifest lists every other file of the package
+   :id: SEG-SREQ-534
+   :refines: SEG-SYS-005, SEG-SYS-017, SEG-UN-111
+
+   The proof generator shall record in the evidence manifest the name and the
+   SHA-256 of the bytes of every other file of the evidence package.
+
+.. sreq:: The manifest is written last
+   :id: SEG-SREQ-535
+   :refines: SEG-SREQ-534
+
+   The proof generator shall write the evidence manifest of a package only
+   after every other file of the package is complete.
+
+.. note::
+
+   A directory without a manifest is no package. So a package is never read if
+   its generation broke off.
+
+.. sreq:: Packages record the versions of the programs that judged them
+   :id: SEG-SREQ-536
+   :refines: SEG-SYS-005, SEG-UN-112
+
+   The proof generator shall record in every evidence package the version of
+   affirmatrix and the version of the program that evaluated the rules.

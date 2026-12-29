@@ -117,6 +117,7 @@ them:
      core.lp: affirmatrix
      verdict.lp: case
    design edges not active: 0
+   versions: affirmatrix …, clingo …
    findings: 2
      info: the requirement has fewer than two tests (WH-REQ-1)
      info: the requirement has fewer than two tests (WH-REQ-2)
@@ -144,8 +145,9 @@ legal, and affirmatrix accepts them. So an assessor looks at the rules themselve
 
 - **Whose rules are these?** :cmd:`proof show` repeats what the package claims. The last two
   lines of :cmd:`proof verify` compare the content, so read those.
-- **Are they the rules of the proof?** The design root does not cover the rules. Ask for
-  the run bundles: with them, the check ``snapshot-id`` covers the rules too.
+- **Are they the rules of the proof?** The design root does not cover the rules. The digest of
+  the package does, so give it to :cmd:`proof verify` with ``--expect``. Also ask for the run
+  bundles: with them, the check ``snapshot-id`` covers the rules too.
 - **What is different?** Compare ``verdict.lp`` of the package with the file of the
   affirmatrix release that the project started from. Ask for the reason of each
   difference.

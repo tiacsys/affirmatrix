@@ -51,12 +51,13 @@ def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
     """Proof verify names each check with its status, and names each check it did not make.
 
     For a generated package named with no run bundle and no request for the
-    affirmations, the machine-readable report holds eleven checks by name: root,
-    identity, agreement, unblocked, affirmations, build-digests, bundle-digests,
-    design-guard, rebuilt-evidence, snapshot-id and sibling-digests. The
-    first four are passed, and the other seven are not made. With the clean
+    affirmations, the machine-readable report holds twelve checks by name:
+    sibling-digests, expected-digest, root, identity, agreement, unblocked,
+    affirmations, build-digests, bundle-digests, design-guard, rebuilt-evidence
+    and snapshot-id. The checks sibling-digests, root, identity, agreement and
+    unblocked are passed, and the other seven are not made. With the clean
     bundle and the request for the affirmations, every check is passed but
-    build-digests and sibling-digests, which are still not made. In the
+    build-digests and expected-digest, which are still not made. In the
     human-readable report one line starts with each name and holds the
     status. For a copy whose root is wrong, the line of the root check holds
     the word failed.
@@ -69,8 +70,8 @@ def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
     bare = verify_cli(capsys, opened, sealed.package.name)[1]
     assert [check["name"] for check in bare["checks"]] == list(CHECK_NAMES)
     found = cli_statuses(bare)
-    assert {found[name] for name in PACKAGE_CHECKS} == {"passed"}
-    not_made = ("affirmations", "build-digests", *BUNDLE_CHECKS, "sibling-digests")
+    assert {found[name] for name in ("sibling-digests", *PACKAGE_CHECKS)} == {"passed"}
+    not_made = ("affirmations", "build-digests", *BUNDLE_CHECKS, "expected-digest")
     assert {found[name] for name in not_made} == {"not made"}
 
     full = cli_statuses(
@@ -84,9 +85,9 @@ def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
     )
     assert {name for name, status in full.items() if status == "passed"} == set(CHECK_NAMES) - {
         "build-digests",
-        "sibling-digests",
+        "expected-digest",
     }
-    assert full["build-digests"] == full["sibling-digests"] == "not made"
+    assert full["build-digests"] == full["expected-digest"] == "not made"
 
     _, text = run(
         capsys,
@@ -96,7 +97,7 @@ def test_proof_verify_names_every_check_and_the_checks_it_did_not_make(
         sealed.package.name,
         *bundle_args(opened, *opened.bundles),
     )
-    skipped = ("affirmations", "build-digests", "sibling-digests")
+    skipped = ("affirmations", "build-digests", "expected-digest")
     for name in CHECK_NAMES:
         assert ("not made" if name in skipped else "passed") in line_of(text, name), name
     wrong = copy_package(sealed.package, tmp_path, "root")
@@ -386,9 +387,9 @@ def test_proof_verify_judges_a_package_named_by_path_with_no_configuration_and_n
     A generated package is copied to a place outside its case. The working
     directory is empty: it holds no configuration file and no case, and the call
     names neither. Given only the path of the copy, :cmd:`proof verify` exits
-    with status 0. The checks named root, identity, agreement and unblocked are
-    passed, and the other seven are not made. The directory is still empty
-    afterwards.
+    with status 0. The checks named sibling-digests, root, identity, agreement
+    and unblocked are passed, and the other seven are not made. The directory is
+    still empty afterwards.
 
     :verifies: SEG-SREQ-270
     :test-id: SEG-TS-159
@@ -403,8 +404,7 @@ def test_proof_verify_judges_a_package_named_by_path_with_no_configuration_and_n
 
     assert status == 0, out
     found = cli_statuses(json.loads(out))
-    assert {found[name] for name in PACKAGE_CHECKS} == {"passed"}
-    assert {name for name, state in found.items() if state == "not made"} == set(CHECK_NAMES) - set(
-        PACKAGE_CHECKS
-    )
+    made = {"sibling-digests", *PACKAGE_CHECKS}
+    assert {found[name] for name in made} == {"passed"}
+    assert {name for name, state in found.items() if state == "not made"} == set(CHECK_NAMES) - made
     assert list(empty.iterdir()) == []

@@ -95,7 +95,8 @@ affirmatrix confirms the proof
     The statuses of the checks should be    ${CHECKS}
     ...    root=passed    identity=passed    agreement=passed    unblocked=passed
     ...    affirmations=passed    build-digests=passed    bundle-digests=passed    design-guard=passed
-    ...    rebuilt-evidence=passed    snapshot-id=passed    sibling-digests=not made
+    ...    rebuilt-evidence=passed    snapshot-id=passed    sibling-digests=passed
+    ...    expected-digest=not made
 
 the safety manager looks at the history of the case
     ${history}=    Git    ${CASE}    safety manager    log    --reverse    --format\=%an: %s

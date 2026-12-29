@@ -96,6 +96,13 @@ The verbs that ask the gate, generate a package, and show or verify one.
    :cmd:`proof check` name the file of rules that is not committed, beside the
    verdict that it reports.
 
+.. sreq:: proof generate reports the digest of the package
+   :id: SEG-SREQ-545
+   :refines: SEG-SREQ-092, SEG-SYS-017, SEG-UN-108
+
+   The command-line interface shall have :cmd:`proof generate` report the digest
+   of the package that it generated, also in its machine-readable output.
+
 .. sreq:: Generation defaults to the case
    :id: SEG-SREQ-093
    :refines: SEG-SREQ-092, SEG-UN-001, SEG-UN-027
@@ -173,6 +180,22 @@ The verbs that ask the gate, generate a package, and show or verify one.
    The command-line interface shall have :cmd:`proof show` report each design edge
    that an evidence package records as not active, with its state.
 
+.. sreq:: proof show reports the digest of the package
+   :id: SEG-SREQ-546
+   :refines: SEG-SREQ-247, SEG-UN-108
+
+   The command-line interface shall have :cmd:`proof show` report the digest of
+   an evidence package, and that it did not check the files of the package
+   against it.
+
+.. sreq:: proof show reports the versions that a package records
+   :id: SEG-SREQ-559
+   :refines: SEG-SREQ-247, SEG-UN-112
+
+   The command-line interface shall have :cmd:`proof show` report the version of
+   affirmatrix and the version of the program that evaluated the rules, as an
+   evidence package records them, or that the package does not record them.
+
 .. sreq:: A legacy package says its digests are not recorded
    :id: SEG-SREQ-251
    :refines: SEG-SREQ-247
@@ -223,6 +246,29 @@ The verbs that ask the gate, generate a package, and show or verify one.
    Where an invocation of :cmd:`proof verify` gives the locations of
    documentation builds, the command-line interface shall give exactly
    those builds to the proof verifier.
+
+.. sreq:: The expected digest is named at invocation
+   :id: SEG-SREQ-547
+   :refines: SEG-SREQ-255, SEG-SYS-017, SEG-UN-109
+
+   Where an invocation of :cmd:`proof verify` gives an expected digest, the
+   command-line interface shall give exactly this digest to the proof verifier.
+
+.. sreq:: An expected digest that is no digest is refused
+   :id: SEG-SREQ-548
+   :refines: SEG-SREQ-547, SEG-UN-086
+
+   If the expected digest is anything other than ``sha256:`` and 64 hexadecimal
+   digits in small letters, then the command-line interface shall exit with
+   status 2, a request it could not judge, before it reads the package.
+
+.. sreq:: proof verify says that no expected digest was given
+   :id: SEG-SREQ-549
+   :refines: SEG-SREQ-255, SEG-UN-110
+
+   While an invocation of :cmd:`proof verify` gives no expected digest, the
+   command-line interface shall state, also in its machine-readable output, that
+   nothing shows whether the package is the one that was sent.
 
 .. sreq:: Affirmations are checked on request
    :id: SEG-SREQ-258

@@ -6,7 +6,8 @@ Verifying a proof
    - The committed proof of :doc:`seal-and-prove`.
 
 Change seats. You are an assessor now. A company sent you a directory with six files, and
-your job is not to take their word for it.
+your job is not to take their word for it. The safety manager also told you the digest of
+the package, on another way.
 
 Take the package
 ----------------
@@ -23,6 +24,8 @@ Check the package alone
 
    $ affirmatrix proof verify ../assessor/<snapshot>
    snapshot: <snapshot>
+     sibling-digests   passed      the 5 other files are the ones the manifest lists
+     expected-digest   not made    no digest was given, so nothing shows whether the package is the one that was sent
      root              passed      the recorded root is aaf79d82479c7981a73daa5c6701442f9235fdb460cc2fb32ad970aa7f70bb51
      identity          passed      the documents and the directory name the snapshot <snapshot>
      agreement         passed      the documents agree on the members and the evidence
@@ -33,20 +36,48 @@ Check the package alone
      design-guard      not made    the check needs run bundles, and none is given
      rebuilt-evidence  not made    the check needs run bundles, and none is given
      snapshot-id       not made    the check needs run bundles, and none is given
-     sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
      verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    0
 
-affirmatrix calculates the design root again from the nodes and the links in the package.
-It also makes sure that the four documents agree with each other. For the other checks it needs
+affirmatrix compares each file with the list in the manifest. It calculates the design root
+again from the nodes and the links in the package. It also makes sure that the four documents
+agree with each other. For the other checks it needs
 more than the package, and it says so. A check that was ``not made`` never counts as
 passed.
 
 The last two lines are no checks. They say whose rules decided: the rules in this package
 are those of affirmatrix. If a line says
 anything else, :doc:`../howto/bring-your-own-rules` says what to ask.
+
+Is it the package that was sent?
+--------------------------------
+
+The line ``expected-digest`` says what is still open: until now, you compared the package only
+with itself. Somebody who changed a file could also change the list. So give the digest that
+the safety manager told you:
+
+.. code-block:: console
+
+   $ affirmatrix proof verify ../assessor/<snapshot> --expect <digest>
+   snapshot: <snapshot>
+     sibling-digests   passed      the 5 other files are the ones the manifest lists
+     expected-digest   passed      the package has the expected digest
+   …
+   $ echo $?
+   0
+
+Now you know that no file changed since somebody calculated this digest. Do not take the
+digest from the package, or from the message that brought it. It would only show that the
+package agrees with itself.
+
+If the check fails for a package that you took from a clone of the case, git possibly converted
+its line ends. Ask for the directory as an archive, or clone again with
+``core.autocrlf=false``.
+
+The digest does not say who made the package, or whether its content is true. You know who
+made it only because you know who gave you the digest.
 
 Ask for the case and the test run
 ---------------------------------
@@ -59,6 +90,8 @@ With the case, the documentation build and the test run, almost every check can 
    $ affirmatrix proof verify <snapshot> --affirmations \
        --input docs-build=generated --input test-run=runs/3-code-follows
    snapshot: <snapshot>
+     sibling-digests   passed      the 5 other files are the ones the manifest lists
+     expected-digest   not made    no digest was given, so nothing shows whether the package is the one that was sent
      root              passed      the recorded root is aaf79d82479c7981a73daa5c6701442f9235fdb460cc2fb32ad970aa7f70bb51
      identity          passed      the documents and the directory name the snapshot <snapshot>
      agreement         passed      the documents agree on the members and the evidence
@@ -69,7 +102,6 @@ With the case, the documentation build and the test run, almost every check can 
      design-guard      passed      the readers supply the design of the package
      rebuilt-evidence  passed      the outcomes and findings rebuilt from the run bundles equal the recorded ones
      snapshot-id       passed      the rebuilt scope mints the snapshot <snapshot>
-     sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
      verdict.lp        equals the starter rules of affirmatrix and the rules of the case
 
@@ -105,6 +137,8 @@ package:
    $ perl -pi -e 's/"hash": "6/"hash": "0/' ../assessor/<snapshot>/design_consistency_proof.jsonld
    $ affirmatrix proof verify ../assessor/<snapshot>
    snapshot: <snapshot>
+     sibling-digests   failed      files with another digest than the manifest lists: design_consistency_proof.jsonld
+     expected-digest   not made    no digest was given, so nothing shows whether the package is the one that was sent
      root              failed      the design recomputes to 6a3d…e77f, and the package records aaf79d82479c7981a73daa5c6701442f9235fdb460cc2fb32ad970aa7f70bb51
      identity          passed      the documents and the directory name the snapshot <snapshot>
      agreement         passed      the documents agree on the members and the evidence
@@ -115,14 +149,14 @@ package:
      design-guard      not made    the check needs run bundles, and none is given
      rebuilt-evidence  not made    the check needs run bundles, and none is given
      snapshot-id       not made    the check needs run bundles, and none is given
-     sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
      verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    1
 
-The calculated root is not the recorded one any more. The check does not say which side is
-wrong. It says that you cannot rely on this package.
+Two checks fail. The file is not the one in the list, and the calculated root is not the
+recorded one any more. The checks do not say which side is wrong. They say that you cannot
+rely on this package.
 
 Now a better forgery. Take a new copy, and let the package name another test run than the
 one that it was made with:
@@ -131,9 +165,11 @@ one that it was made with:
 
    $ rm -r ../assessor/<snapshot>
    $ cp -r case/proofs/<snapshot> ../assessor/
-   $ perl -pi -e 's/sha256:b/sha256:0/' ../assessor/<snapshot>/evidence_manifest.jsonld
+   $ perl -pi -e 's/sha256:bbacc8e1/sha256:0bacc8e1/' ../assessor/<snapshot>/evidence_manifest.jsonld
    $ affirmatrix proof verify ../assessor/<snapshot>
    snapshot: <snapshot>
+     sibling-digests   passed      the 5 other files are the ones the manifest lists
+     expected-digest   not made    no digest was given, so nothing shows whether the package is the one that was sent
      root              passed      the recorded root is aaf79d82479c7981a73daa5c6701442f9235fdb460cc2fb32ad970aa7f70bb51
      identity          passed      the documents and the directory name the snapshot <snapshot>
      agreement         passed      the documents agree on the members and the evidence
@@ -144,13 +180,14 @@ one that it was made with:
      design-guard      not made    the check needs run bundles, and none is given
      rebuilt-evidence  not made    the check needs run bundles, and none is given
      snapshot-id       not made    the check needs run bundles, and none is given
-     sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
      verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    0
    $ affirmatrix proof verify ../assessor/<snapshot> --input test-run=runs/3-code-follows
    snapshot: <snapshot>
+     sibling-digests   passed      the 5 other files are the ones the manifest lists
+     expected-digest   not made    no digest was given, so nothing shows whether the package is the one that was sent
      root              passed      the recorded root is aaf79d82479c7981a73daa5c6701442f9235fdb460cc2fb32ad970aa7f70bb51
      identity          passed      the documents and the directory name the snapshot <snapshot>
      agreement         passed      the documents agree on the members and the evidence
@@ -161,15 +198,28 @@ one that it was made with:
      design-guard      passed      the readers supply the design of the package
      rebuilt-evidence  not judged  not rebuilt: the run bundles are not the listed ones
      snapshot-id       not judged  not rebuilt: the run bundles are not the listed ones
-     sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
      verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    1
 
-The package alone does not show it, because nothing in the package has a digest of this
-file. The line ``sibling-digests`` tells you so. With the test run, the check fails. So ask
-for the test run and for the case, not only for the package.
+The package alone does not show it. The manifest lists all other files, but nothing in the
+package has a digest of the manifest. With the test run, the check ``bundle-digests`` fails.
+The digest of the safety manager also finds this forgery, and it needs no test run:
+
+.. code-block:: console
+
+   $ affirmatrix proof verify ../assessor/<snapshot> --expect <digest>
+   snapshot: <snapshot>
+     sibling-digests   passed      the 5 other files are the ones the manifest lists
+     expected-digest   failed      the package has the digest sha256:…, and <digest> was expected
+   …
+   $ echo $?
+   1
+
+The two ways answer different questions. The digest shows that the package is the one that
+the safety manager sent. The test run and the case show that the package tells the truth
+about them. So ask for all three.
 
 What you know now
 -----------------

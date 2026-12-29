@@ -88,8 +88,11 @@ from affirmatrix.proof._verify import (
     CheckStatus,
     RulesStatement,
     Verification,
+    VersionDifference,
+    is_digest,
     verify,
 )
+from affirmatrix.proof._versions import affirmatrix_version, running_versions
 
 __all__ = [
     "CHECK_NAMES",
@@ -108,12 +111,16 @@ __all__ = [
     "StoredPackage",
     "Summary",
     "Verification",
+    "VersionDifference",
+    "affirmatrix_version",
     "assemble",
     "check_readiness",
     "collect_scope",
     "coverage_report_document",
+    "is_digest",
     "persist",
     "read_package",
+    "running_versions",
     "summarize",
     "verify",
 ]

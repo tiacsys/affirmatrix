@@ -26,10 +26,10 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
-from importlib import metadata
 from pathlib import Path
 
 from affirmatrix import config as _config
+from affirmatrix import proof
 from affirmatrix.case import AffirmationStore, AffirmationStoreError
 from affirmatrix.cli import (
     _builds,
@@ -242,9 +242,10 @@ def build_parser() -> argparse.ArgumentParser:
     proof_check_verb.set_defaults(handler=_proof.handle_check)
 
     proof_generate_verb = proof_verbs.add_parser("generate", parents=[globals_])
+    _add_json(proof_generate_verb)
     _proof.add_generate_arguments(proof_generate_verb)
     _judgement.add_input_argument(proof_generate_verb)
-    proof_generate_verb.set_defaults(handler=_proof.handle_generate, json=False)
+    proof_generate_verb.set_defaults(handler=_proof.handle_generate)
 
     proof_show_verb = proof_verbs.add_parser("show", parents=[globals_])
     _add_json(proof_show_verb)
@@ -268,16 +269,13 @@ def _version() -> str:
     which a caller running ``main`` in-process for its return value cannot
     observe.
     """
-    try:
-        return metadata.version("affirmatrix")
-    except metadata.PackageNotFoundError:
-        return "unknown"
+    return proof.affirmatrix_version()
 
 
 def _add_json(parser: argparse.ArgumentParser, *, verbose: str | None = None) -> None:
     """Register ``--json`` (SEG-SREQ-098), and ``-v`` where a verb renders hashes.
 
-    Read-only verbs only: a write verb's own subparser never calls this, so
+    Only the verbs with a report call this. A write verb without one never does, so
     its namespace gets ``json=False`` from :func:`build_parser`'s own
     defaults instead of a flag nobody asked to see the shape of.
     """

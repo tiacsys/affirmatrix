@@ -20,6 +20,7 @@ how a case describes itself; the schemas describe the entries inside.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date
 from operator import itemgetter
@@ -625,8 +626,33 @@ def read_document(path: Path) -> Entry:
     if not path.exists():
         raise AffirmationStoreError(f"{path} does not hold a proof document")
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        content = path.read_bytes()
+    except OSError as error:
+        raise AffirmationStoreError(f"{path} cannot be read as a document: {error}") from error
+    return parsed_document(content, path)
+
+
+def parsed_document(content: bytes, path: Path) -> Entry:
+    """The fields of the proof document that ``content`` holds. ``path`` is only for messages.
+
+    :implements: SEG-SREQ-550
+
+    JSON lets an object give one field two times, and a program then takes the last value. A
+    person can read the first one, so such a document is refused.
+    """
+
+    def fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        held = dict(pairs)
+        if len(held) < len(pairs):
+            twice = next(name for name, times in Counter(n for n, _ in pairs).items() if times > 1)
+            raise AffirmationStoreError(
+                f"{path} gives the field {twice!r} two times in one object, and only one can count"
+            )
+        return held
+
+    try:
+        raw = json.loads(content.decode("utf-8"), object_pairs_hook=fields)
+    except (ValueError, RecursionError) as error:
         raise AffirmationStoreError(f"{path} cannot be read as a document: {error}") from error
     if not isinstance(raw, dict) or _CONTEXT not in raw:
         raise AffirmationStoreError(f"{path} is not a proof document: it carries no {_CONTEXT!r}")

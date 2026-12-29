@@ -1,14 +1,14 @@
 The proof verifier
 ===================
 
-A package is sealed by its design root, and the other three documents are
-not. A package that goes to an assessor comes without its case, its run bundles
-and the readers that made it. So the proof verifier makes a fixed list of named
+The design root seals the design, and the evidence manifest lists the digest of every other
+file. But somebody who changes a package can calculate both again. A package that goes to an
+assessor comes without its case, its run bundles and the readers that made it. So the proof verifier makes a fixed list of named
 checks, and each check says what it found. It names every check it did not make.
 A pass then never says more than the package supports (:need:`SEG-SREQ-236`).
 
 :func:`affirmatrix.proof.verify` reads one package directory and returns a
-:class:`~affirmatrix.proof.Verification` with ten
+:class:`~affirmatrix.proof.Verification` with twelve
 :class:`~affirmatrix.proof.Check` values, always in the same order. The command
 line page shows how :cmd:`proof verify` prints them
 (:doc:`command-line-interface`).
@@ -31,12 +31,16 @@ A check that fails or is not judged has a ``detail`` that names the subject: a
 digest, a node, or both ends of an edge. The verifier raises no error for a
 package that reads but fails a check.
 
-The ten checks
----------------
+The twelve checks
+-----------------
 
 ======================  ==========================  ===============================================
 Check                   Needs                       What it asks
 ======================  ==========================  ===============================================
+``sibling-digests``     the package                 Are the other files exactly the ones that the
+                                                    manifest lists? (:need:`SEG-SREQ-537`)
+``expected-digest``     an expected digest          Is the package the one with this digest?
+                                                    (:need:`SEG-SREQ-541`)
 ``root``                the package                 Does the design recompute to the recorded root?
                                                     (:need:`SEG-SREQ-237`)
 ``identity``            the package                 Do the documents and the directory name one
@@ -64,14 +68,64 @@ Check                   Needs                       What it asks
                                                     (:need:`SEG-SREQ-245`)
 ``snapshot-id``         run bundles, configuration  Does the rebuilt scope mint the recorded
                                                     identifier? (:need:`SEG-SREQ-246`)
-``sibling-digests``     nothing                     Always ``not made``: a package records no digest
-                                                    of its sibling documents.
 ======================  ==========================  ===============================================
 
-The first four checks need nothing but the package. They are always made, with no
-configuration, no case and no run bundle (:need:`SEG-SREQ-270`). Without a case,
+The checks ``sibling-digests``, ``root``, ``identity``, ``agreement`` and ``unblocked`` need
+nothing but the package. They are always made, with no
+configuration, no case and no run bundle (:need:`SEG-SREQ-270`). Without an
+expected digest, ``expected-digest`` is not made. Without a case,
 ``affirmations`` is not made. Without documentation builds, ``build-digests`` is not
 made. Without run bundles, the four bundle checks are not made.
+
+The digest of the package
+-------------------------
+
+The digest of a package is the SHA-256 of its manifest (:doc:`proof-package`). An operator
+who got this digest on another way than the package gives it to the verifier.
+
+What a pass of ``expected-digest`` shows:
+   No byte of any file changed since somebody calculated this digest.
+
+What it does not show:
+   It does not show who made the package, because anybody can calculate a digest. It does not
+   show that the content is true: a wrong package has a digest too. The other checks and the
+   person who gave the digest have to answer these questions.
+
+The check passes only if ``sibling-digests`` passes too, because the digest covers the other
+files only through the list. Without an expected digest it is not made, and its detail says
+that nothing shows whether the package is the one that was sent (:need:`SEG-SREQ-549`).
+
+A digest that is wrong stops no other check (:need:`SEG-SREQ-543`). So a person can see what
+the change did.
+
+A package of an earlier version lists no files. ``sibling-digests`` is then not made
+(:need:`SEG-SREQ-538`). ``expected-digest`` is not judged for the right digest, because it
+covers only the manifest (:need:`SEG-SREQ-542`). Somebody can take the list out of a newer
+package to make it look old, and only the expected digest finds this. The verifier refuses a
+manifest that holds some of the newer fields and not all of them (:need:`SEG-SREQ-539`).
+
+What the verifier refuses to read
+---------------------------------
+
+The verifier reads each file one time. It calculates the digest from the same bytes that it
+parses, so nobody can exchange a file between the two. It refuses these packages with a
+message that names the file:
+
+- a directory with a symbolic link, a directory or a named pipe in it
+  (:need:`SEG-SREQ-540`)
+- a document that gives one field of an object two times (:need:`SEG-SREQ-550`). A person can
+  read the first value, and a program takes the last one.
+- a manifest that lists a path, itself, a file two times, or a file that is absent
+
+A file that the manifest does not list is no reason to refuse. It fails ``sibling-digests``,
+also if the operating system made it, such as ``.DS_Store``.
+
+The versions
+------------
+
+The package records the versions of affirmatrix and clingo. If a running version differs, the
+verification states both (:need:`SEG-SREQ-544`). This fails no check. It can explain why the
+rebuilt evidence differs.
 
 The root
 ---------
@@ -82,9 +136,9 @@ hashes and the design edges from the design consistency proof and from nothing
 else. The generator and the verifier share this one function, so they cannot
 drift apart.
 
-The other three documents are not sealed. A whole new set of consistent siblings
-passes the four package checks. The checks that need the case or the bundles are
-there for this reason.
+The root covers the design alone. A new set of consistent siblings passes this check and the
+other checks of the package. The expected digest, the case and the run bundles are there for
+this reason.
 
 Whose rules
 -----------

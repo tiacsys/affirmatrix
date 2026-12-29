@@ -42,7 +42,7 @@ An assessor receives a proof that someone has changed
     ...
     ...    :test-id: SEG-SC-019
     ...    :verifies: SEG-US-044
-    [Tags]    SEG-SC-019    SEG-US-044    target
+    [Tags]    SEG-SC-019    SEG-US-044
     Given a proof package, and its digest that the safety manager has sent separately
     When the assessor verifies the package with this digest
     Then affirmatrix confirms that it is the package of the safety manager

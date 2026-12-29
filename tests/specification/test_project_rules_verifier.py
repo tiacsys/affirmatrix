@@ -157,11 +157,16 @@ def _one_more_comment(package: Path) -> None:
     path.write_bytes(path.read_bytes() + b"% one more line\n")
 
 
+def _forget_the_newer_fields(manifest: dict) -> None:
+    for field in ("rules", "designEdgeStates", "files", "versions"):
+        manifest.pop(field, None)
+
+
 def _without_rules(package: Path) -> None:
     """The package looks like one of an earlier version."""
     for file in (CORE, VERDICT):
         (package / file).unlink()
-    edit(package, MANIFEST, lambda body: (body.pop("rules"), body.pop("designEdgeStates")))
+    edit(package, MANIFEST, _forget_the_newer_fields)
 
 
 @pytest.mark.parametrize(
@@ -519,9 +524,9 @@ def test_a_package_that_names_rules_it_does_not_hold_cannot_be_read(
     """
     opened = support.judged_case(tmp_path, capsys)
     package = copy_package(support.generate(capsys, opened), tmp_path, "faulty")
+    assert support.verify(capsys, opened, package).status == 0
     for path in (package.parent / "outside.lp", package / "other.lp"):
         path.write_bytes((package / VERDICT).read_bytes())
-    assert support.verify(capsys, opened, package).status == 0
 
     change(package)
 
