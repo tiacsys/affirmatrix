@@ -7,5 +7,6 @@ Information-oriented. (Diátaxis: reference.)
    :maxdepth: 1
 
    configuration
+   colours
    project-rules
    glossary

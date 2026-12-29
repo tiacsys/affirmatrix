@@ -20,6 +20,8 @@ from affirmatrix import config
 
 DOCUMENTATION = Path(__file__).resolve().parents[2] / "doc"
 PAGES = ("manual", "requirement-specification")
+#: The personal settings file is no configuration of a case, and the loader never reads it.
+PERSONAL = "affirmatrix/settings.yaml"
 _DIRECTIVE = re.compile(r"^(?P<indent>\s*)\.\. code-block::\s+ya?ml\s*$")
 
 
@@ -50,6 +52,7 @@ def _examples() -> list[tuple[str, str, str]]:
         (f"{page.relative_to(DOCUMENTATION)}:{index}", caption, block)
         for page in pages
         for index, (caption, block) in enumerate(_blocks(page), 1)
+        if not caption.endswith(PERSONAL)
     ]
 
 
@@ -84,7 +87,8 @@ def test_every_configuration_example_of_the_pages_loads(
     block whose caption names the local layer is written to that file, beside a project
     layer that declares the inputs it locates. Loading raises no configuration error,
     so that no example holds a key that the loader refuses. This is tried for each
-    YAML block of each page, one at a time.
+    YAML block of each page, one at a time. A block whose caption names the personal
+    settings file is left out, because the loader does not read that file.
 
     :verifies: SEG-SREQ-376
     :test-id: SEG-TS-443

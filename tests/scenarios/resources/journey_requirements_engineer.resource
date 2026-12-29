@@ -166,6 +166,30 @@ affirmatrix still names who affirmed each link, and when
     ${expected}=    Create List    ${implementation}[author][date]    ${refinement}[author][date]
     Lists Should Be Equal    ${dates.split()}    ${expected}
 
+a case in which one requirement has changed since its affirmation
+    [Documentation]    Every link is affirmed. Then the limit in one requirement changes, and
+    ...    the case has the change. Nobody has affirmed the links of this requirement again.
+    The case of the first state, with every link affirmed
+    Bring the example to state 2-limit-lowered
+    Read the project into the case    requirements engineer
+
+the requirements engineer looks at one of these links
+    Affirmatrix    edge    show    @{THE_REFINEMENT}
+    Show the output
+    Exit Status Should Be    0
+
+affirmatrix shows in which role and for which reason it was last affirmed
+    [Documentation]    The role and the reason come from the last review of the link that the
+    ...    case holds.
+    ${reviews}=    Reviews in the case
+    ${of the link}=    Evaluate
+    ...    [one for one in $reviews if one['seg:from'].endswith('/WH-REQ-1') and one['seg:to'].endswith('/WH-NEED-1')]
+    ${last}=    Set Variable    ${of the link}[-1]
+    Should Be Equal    ${last}[seg:affirmingRole]    requirements engineer
+    ${line}=    Set Variable    affirmed, as ${last}[seg:affirmingRole]: ${last}[seg:reason]
+    ${lines}=    Evaluate    [line.strip() for line in $RESULT.stdout.splitlines()]
+    Should Be Equal    ${lines}[1]    ${line}
+
 Work in
     [Documentation]    The next steps of a journey are done in this workspace.
     [Arguments]    ${workspace}

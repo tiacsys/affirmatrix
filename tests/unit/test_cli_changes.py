@@ -17,7 +17,7 @@ import pytest
 
 import case_configuration
 from affirmatrix import drift
-from affirmatrix.cli import _changes, _repository
+from affirmatrix.cli import _changes, _colour, _repository
 from affirmatrix.records import ContentAnchor
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not on PATH")
@@ -111,7 +111,7 @@ def test_a_changed_end_with_no_configured_repository_says_so(tmp_path: Path) -> 
 
     assert entry["files"] is None
     assert entry["error"] == "elsewhere: no repository is configured for it"
-    (line,) = _changes.text_lines("to", entry, set())
+    (line,) = _changes.text_lines("to", entry, set(), _colour.OFF)
     assert line == (
         f"  before-content @ to (revision {repo.revision}): not available: "
         "elsewhere: no repository is configured for it"
@@ -145,7 +145,9 @@ def test_a_present_path_that_leads_out_of_the_repository_is_not_read(
     (item,) = entry["files"]
     assert item["diff"] is None
     assert item["error"] == f"{path}: the path leads out of the repository"
-    assert "not for the report" not in "\n".join(_changes.text_lines("to", entry, set()))
+    assert "not for the report" not in "\n".join(
+        _changes.text_lines("to", entry, set(), _colour.OFF)
+    )
 
 
 def test_a_present_file_that_is_a_pipe_is_not_opened(tmp_path: Path) -> None:
@@ -189,8 +191,8 @@ def test_a_moved_file_is_shown_once_and_named_by_its_present_path(tmp_path: Path
     moved = _hash("contentHash", _anchor("a"), _anchor("b"))
     shown: set[_changes.Differences] = set()
 
-    first = _changes.text_lines("to", repo.entry(moved), shown)
-    further = _changes.text_lines("to", repo.entry(moved), shown)
+    first = _changes.text_lines("to", repo.entry(moved), shown, _colour.OFF)
+    further = _changes.text_lines("to", repo.entry(moved), shown, _colour.OFF)
 
     assert f"    --- a ({repo.revision[:12]})" in first
     assert further == [first[0], "    same differences as above: b"]
@@ -208,6 +210,6 @@ def test_the_same_path_in_two_repositories_is_two_files(tmp_path: Path) -> None:
     for name in repositories:
         anchor = _anchor("a", repository=name)
         entry = changes.entry((_hash("contentHash", anchor, anchor),), "HEAD")
-        lines = _changes.text_lines("to", entry, shown)
+        lines = _changes.text_lines("to", entry, shown, _colour.OFF)
 
         assert "    +new" in lines

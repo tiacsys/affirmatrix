@@ -121,6 +121,7 @@ The file does not say who you are. That is the job of the commit:
 
    $ affirmatrix edge show --kind Refines --from WH-REQ-1
    WH-REQ-1 --[Refines]--> WH-NEED-1 (transitivelySuspect)
+     affirmed, as requirements engineer: Each requirement serves its need.
      recorded in the case history: not committed
      from contentHash: a458…9550 → a458…9550 (matching)
      to contentHash: 3b13…5e16 → 3b13…5e16 (matching)
@@ -128,6 +129,7 @@ The file does not say who you are. That is the job of the commit:
    $ git -C case commit -q -m "Affirm the refinements"
    $ affirmatrix edge show --kind Refines --from WH-REQ-1
    WH-REQ-1 --[Refines]--> WH-NEED-1 (transitivelySuspect)
+     affirmed, as requirements engineer: Each requirement serves its need.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the refinements"
        signature: none

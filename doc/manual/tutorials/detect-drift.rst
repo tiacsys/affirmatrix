@@ -82,6 +82,7 @@ Review what changed
    $ affirmatrix edge show --needs-affirmation -v
    IMPL-heater_is_on: 1 link needs an affirmation (--from IMPL-heater_is_on)
    IMPL-heater_is_on --[Implements]--> WH-REQ-1 (directlyOutdated) [needs re-affirmation]
+     affirmed, as software maintainer: The code does what the requirements say.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the code"
        signature: none
@@ -104,6 +105,7 @@ Review what changed
 
    WH-REQ-1: 1 link needs an affirmation (--from WH-REQ-1)
    WH-REQ-1 --[Refines]--> WH-NEED-1 (doublyOutdated) [needs re-affirmation]
+     affirmed, as requirements engineer: Each requirement serves its need.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the refinements"
        signature: none
@@ -115,6 +117,7 @@ Review what changed
 
    TC_OFF_ABOVE_LIMIT: 1 link needs an affirmation (--from TC_OFF_ABOVE_LIMIT)
    TC_OFF_ABOVE_LIMIT --[Verifies]--> WH-REQ-1 (directlyOutdated) [needs re-affirmation]
+     affirmed, as test engineer: Each test checks its requirement.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the tests"
        signature: none
@@ -225,6 +228,7 @@ Review the function. The difference and both requirements are in one report:
    $ affirmatrix edge show --needs-affirmation --from IMPL-heater_is_on -v
    IMPL-heater_is_on: 2 links need an affirmation (--from IMPL-heater_is_on)
    IMPL-heater_is_on --[Implements]--> WH-REQ-1 (directlyOutdated) [needs re-affirmation]
+     affirmed, as software maintainer: The code does what the requirements say.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the code"
        signature: none
@@ -256,6 +260,7 @@ Review the function. The difference and both requirements are in one report:
         .. requirement:: The heater is off without a valid temperature
            :id: WH-REQ-2
    IMPL-heater_is_on --[Implements]--> WH-REQ-3 (directlyOutdated) [needs re-affirmation]
+     affirmed, as software maintainer: The code does what the requirements say.
      recorded in the case history as: <your name> <your e-mail>, authored <date>
        commit <commit> "Affirm the code"
        signature: none

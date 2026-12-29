@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from affirmatrix import drift
-from affirmatrix.cli import _repository
+from affirmatrix.cli import _colour, _repository
 from affirmatrix.config import Config
 from affirmatrix.records import ContentAnchor
 
@@ -163,7 +163,9 @@ def _difference(old: bytes, new: bytes, before: str, after: str, revision: str) 
     )
 
 
-def text_lines(end: str, entry: Mapping[str, Any], shown: set[Hashable]) -> list[str]:
+def text_lines(
+    end: str, entry: Mapping[str, Any], shown: set[Hashable], colours: _colour.Colours
+) -> list[str]:
     """The lines that the text report prints for one end, indented under the edge line.
 
     :implements: SEG-SREQ-385
@@ -197,8 +199,19 @@ def text_lines(end: str, entry: Mapping[str, Any], shown: set[Hashable]) -> list
                 lines.append(f"    same differences as above: {item['after']}")
             else:
                 shown.add(differences)
-                lines.extend(f"    {line}" for line in item["diff"].split("\n")[:-1])
+                lines.extend(f"    {line}" for line in _coloured(item["diff"], colours))
     return lines
+
+
+def _coloured(difference: str, colours: _colour.Colours) -> list[str]:
+    """The lines of a difference, with each removed and each added line in its colour.
+
+    The first two lines are the header. A removed line can also start with ``---``, so only
+    its place tells the header from it.
+    """
+    meanings = {"-": _colour.REMOVED, "+": _colour.ADDED}
+    lines = difference.split("\n")[:-1]
+    return lines[:2] + [colours.paint(meanings.get(line[:1], ""), line) for line in lines[2:]]
 
 
 __all__ = ["KEY", "ContentChanges", "Differences", "text_lines"]

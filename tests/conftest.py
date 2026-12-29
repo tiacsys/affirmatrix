@@ -33,3 +33,14 @@ def _builds_without_a_record_are_current(
         return settle(config, accepted)
 
     monkeypatch.setattr(_builds, "settle", lenient)
+
+
+@pytest.fixture(autouse=True)
+def _no_colours_of_the_person(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test has no colours in the terminal of the person who runs it.
+
+    affirmatrix reads the settings file only while colour is on. So no test reads the file
+    of this person, also when the output of the tests is not captured. A test about colours
+    sets the environment itself.
+    """
+    monkeypatch.setenv("NO_COLOR", "1")

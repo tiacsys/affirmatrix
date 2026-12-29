@@ -68,3 +68,12 @@ def test_anchor_display_truncates_unless_verbose() -> None:
     anchor = ContentAnchor(bytes.fromhex("abcd" + "00" * 28 + "ef12"), "r", "p", "file")
     assert _outcome.anchor_display(anchor, verbose=False) == "abcd…ef12"
     assert _outcome.anchor_display(anchor, verbose=True) == anchor.digest.hex()
+
+
+def test_control_signs_are_escaped_and_all_others_stay() -> None:
+    """SEG-SREQ-563."""
+    assert _outcome.escaped("a\tb\nc\x1b[1m\x85\u202e\u2066") == (
+        "a\\tb\\nc\\x1b[1m\\x85\\u202e\\u2066"
+    )
+    assert _outcome.escaped("\u2028\u2029\ud800\udfff") == "\\u2028\\u2029\\ud800\\udfff"
+    assert _outcome.escaped("°C → „ä“ \\n 日本 👍") == "°C → „ä“ \\n 日本 👍"

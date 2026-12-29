@@ -14,10 +14,13 @@ from collections import Counter
 
 from affirmatrix import drift, graph, taxonomy
 from affirmatrix.case import AffirmationStore
-from affirmatrix.cli import _judgement, _outcome
+from affirmatrix.cli import _colour, _comparison, _judgement, _outcome
 from affirmatrix.config import Config
 from affirmatrix.records import EdgeRecord, EdgeReference, LinkState, NodeRecord, RecordSource
 from affirmatrix.sources import SourceError
+
+#: The states of an edge with an end that changed since the last affirmation.
+_WITH_A_CHANGED_END = frozenset({LinkState.DIRECTLY_OUTDATED, LinkState.DOUBLY_OUTDATED})
 
 _SUSPECT_OR_BROKEN = frozenset(
     {
@@ -112,6 +115,10 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
     a strong edge that is suspect or broken, for a vanished strong edge that
     had been affirmed, and for a dangling evidence edge. A vanished edge that
     was never affirmed, and an outcome at any revision, never turn it.
+
+    The verbose form compares the ends of each affirmed edge with the last affirmation.
+    The short form needs only the changed ends, for the colours. So it compares the edges
+    whose state says that an end has changed, and only while colour is on.
     """
     try:
         runs, missing = _judgement.split_runs(args.current, config)
@@ -135,9 +142,19 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
             return _outcome.exit_for(_outcome.INDETERMINATE)
     strong = taxonomy.propagating_edge_kinds()
     strong_edges = [edge for edge in built.edges if edge.kind in strong]
-    # Read at the first affirmed edge of a verbose run, and then kept.
+    colours = _colour.of_output(as_json=args.json)
+    # Read at the first affirmed edge that is compared, and then kept.
     latest_events = functools.cache(store.latest_review_events)
-    rows = [_status_row(built, edge, latest_events, verbose=args.verbose) for edge in strong_edges]
+    rows = [
+        _status_row(
+            built,
+            edge,
+            latest_events,
+            compared=args.verbose or (colours.on and edge.state in _WITH_A_CHANGED_END),
+            verbose=args.verbose,
+        )
+        for edge in strong_edges
+    ]
     vanished_rows = [
         _vanished_row(edge)
         for edge in sorted(derivation.vanished, key=lambda e: (e.from_id, e.to_id, e.kind))
@@ -150,7 +167,7 @@ def handle_status(args: argparse.Namespace, config: Config, store: AffirmationSt
             {"edges": rows, "evidence": evidence, "runsWithoutLocation": list(missing)}
         )
     else:
-        _print_status(rows)
+        _print_status(rows, colours, verbose=args.verbose)
         print(
             f"evidence: {evidence['current']} at the current revision, "
             f"{evidence['stale']} at another revision, {evidence['dangling']} dangling"
@@ -212,7 +229,7 @@ def _vanished_row(edge: EdgeRecord) -> dict[str, object]:
     }
 
 
-def _status_row(built, edge, latest_events, *, verbose: bool) -> dict[str, object]:
+def _status_row(built, edge, latest_events, *, compared: bool, verbose: bool) -> dict[str, object]:
     row: dict[str, object] = {
         "from": edge.from_id,
         "to": edge.to_id,
@@ -220,7 +237,7 @@ def _status_row(built, edge, latest_events, *, verbose: bool) -> dict[str, objec
         "state": edge.state.value,
     }
     affirmed = edge.edge_hash is not None and edge.state is not LinkState.BROKEN
-    if verbose and affirmed:
+    if compared and affirmed:
         reference = EdgeReference(kind=edge.kind, from_id=edge.from_id, to_id=edge.to_id)
         _, latest = latest_events().get(reference, (None, None))
         if latest is not None:
@@ -230,32 +247,26 @@ def _status_row(built, edge, latest_events, *, verbose: bool) -> dict[str, objec
                 current_to=built.node(edge.to_id),
                 event=latest,
             )
-            row["comparison"] = [
-                {
-                    "endpoint": side,
-                    "name": item.name,
-                    "status": item.status.value,
-                    "recorded": _outcome.anchor_display(item.recorded, verbose=verbose),
-                    "current": _outcome.anchor_display(item.current, verbose=verbose),
-                }
-                for side, hashes in (("from", comparison.from_hashes), ("to", comparison.to_hashes))
-                for item in hashes
-            ]
+            row[_comparison.KEY] = _comparison.rows(comparison, verbose=verbose)
     return row
 
 
-def _print_status(rows: list[dict[str, object]]) -> None:
+def _print_status(
+    rows: list[dict[str, object]], colours: _colour.Colours, *, verbose: bool
+) -> None:
     for row in rows:
-        head = f"{row['from']} --[{row['kind']}]--> {row['to']}"
+        head = _comparison.head(row, colours)
         if "state" not in row:
             affirmed = "was affirmed" if row["affirmed"] else "never affirmed"
             print(f"{head}  vanished from the current stream, {affirmed}")
             continue
-        print(f"{head} ({row['state']})")
-        for item in row.get("comparison", []) or []:
-            recorded = item["recorded"] if item["recorded"] is not None else "—"
-            current = item["current"] if item["current"] is not None else "—"
-            print(f"  {item['endpoint']} {item['name']}: {recorded} → {current} ({item['status']})")
+        line = f"{head} ({row['state']})"
+        if row["state"] == LinkState.TRANSITIVELY_SUSPECT.value:
+            line = colours.paint(_colour.MATCHING, line)
+        print(line)
+        if verbose:
+            for line in _comparison.text_lines(row, colours):
+                print(line)
 
 
 __all__ = [
