@@ -14,11 +14,14 @@ affirmation of a link. A changed end is yellow, so you see in a long list where 
    * - ``changed``
      - ``yellow``
      - The identifier of an end that changed, and each comparison line with a status
-       other than ``matching``
+       other than ``matching``. In the tree of :cmd:`edge show --tree`, each place in the
+       line of the link that names this end
    * - ``matching``
      - ``dim``
      - Each comparison line with the status ``matching``, and in :cmd:`graph status`
-       each link with the state ``transitivelySuspect``
+       each link with the state ``transitivelySuspect``. In
+       :cmd:`edge show --tree --needs-affirmation`, each link that is there only because
+       it leads to one that needs an affirmation, unless it is ``broken``
    * - ``removed``
      - ``red``
      - A removed line of a difference in :cmd:`edge show -v`
@@ -34,12 +37,13 @@ have no changed end: a link that nobody affirmed, a link whose affirmation was w
 and a broken link. If an item changed its kind and all its hashes match, its links are
 outdated without a yellow end.
 
-A ``transitivelySuspect`` link is dim because there is nothing to affirm on it. Look at the
-links below it. When they are active again, so is this one. Until then it still makes the
-exit status of :cmd:`graph status` negative.
+In :cmd:`graph status`, a ``transitivelySuspect`` link is dim because there is nothing to
+affirm on it. Look at the links below it. When they are active again, so is this one.
+Until then it still makes the exit status of :cmd:`graph status` negative.
 
 Only the short form of :cmd:`graph status` shows something by its colour alone: which end
-changed. With ``-v`` the comparison lines say it in words, as in :cmd:`edge show`. In a
+changed. With ``-v`` the comparison lines say it in words, as in :cmd:`edge show`. The
+tree says it with the word ``changed``, and each link in it has its state. In a
 difference, the signs ``-`` and ``+`` say the same as red and green.
 
 When there are colours

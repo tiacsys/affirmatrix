@@ -219,6 +219,11 @@ class RequirementsReader:
             first_line=line if type(line) is int and line > 0 else None,
         )
 
+    def title(self, local_id: str) -> str | None:
+        """The title of one requirement, or ``None`` for a need of another type."""
+        need = self._needs.get(local_id)
+        return need["title"] if need is not None and need.get("type") in self.types else None
+
     def content(self, local_id: str, hash_name: str) -> bytes | None:
         """The canonical form from which the reader computed the hash of one requirement.
 

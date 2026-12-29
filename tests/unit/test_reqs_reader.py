@@ -146,3 +146,11 @@ def test_an_unreadable_or_non_json_export_is_refused_not_raised_raw(tmp_path: Pa
     text.write_text("not json", encoding="utf-8")
     with pytest.raises(ReaderError):
         _reader(text)
+
+
+def test_only_a_requirement_has_a_title(tmp_path: Path) -> None:
+    """A need of another type is no requirement, so the reader gives no title for it."""
+    export = _export(tmp_path, _need("A", title="First"), _need("B", title="Note", type="note"))
+    reader = _reader(export)
+
+    assert [reader.title(one) for one in ("A", "B", "C")] == ["First", None, None]

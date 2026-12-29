@@ -28,6 +28,7 @@ What happens to the link
 ------------------------
 
 The link is ``pending`` again, and :cmd:`affirmatrix edge show --needs-affirmation` lists it.
+With ``--tree`` you also see which needs it leads to.
 Links that depend on it are ``transitivelySuspect``. They need no new review: they are active
 again when this link is.
 

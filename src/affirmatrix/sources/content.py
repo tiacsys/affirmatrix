@@ -861,6 +861,19 @@ class CSourceExtractor:
                 raise ExtractorError(f"{path} cannot be read: {cause}") from cause
         return files[path]
 
+    def title(self, local_id: str) -> str | None:
+        """The title of one need of the exports, or ``None``.
+
+        The exports of the test specifications have the symbol in another field, so the
+        check of the export does not cover their titles. Only a text counts as a title.
+        """
+        for stream in self._streams:
+            need = stream.needs.get(local_id)
+            if need is not None:
+                title = need.get("title")
+                return title if isinstance(title, str) else None
+        return None
+
     def content(self, local_id: str, hash_name: str) -> bytes | None:
         """The bytes of the span that one hash of one node covers.
 

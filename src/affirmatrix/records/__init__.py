@@ -8,7 +8,8 @@ exchanges, and the protocol that yields them.
   read face of the affirmation store. Swapping iteration 0's store loader for
   the real extractors is an adapter change, not a rewrite. A second, separate
   protocol, :class:`ContentSource`, belongs to the sources that read content: it
-  hands back the bytes behind one hash.
+  hands back the bytes behind one hash. A third one, :class:`TitleSource`,
+  belongs to the sources that know the titles of their nodes.
 * **Two roles.** A record stream is either *recorded* — what the affirmation
   store holds, edge records carrying the hash and state they were last
   affirmed with — or *current*, what a producer derives from today's content.
@@ -535,6 +536,20 @@ class ContentSource(Protocol):
         ...
 
 
+@runtime_checkable
+class TitleSource(Protocol):
+    """A record source that knows the titles of its nodes.
+
+    A title is for a reader. It is not in a record and in no hash on its own, so it has a
+    protocol of its own, as the content has. A caller treats a source that fails the test
+    ``isinstance(source, TitleSource)`` like one that answers ``None``.
+    """
+
+    def title(self, local_id: str) -> str | None:
+        """The title of a node that this source supplies, or ``None`` if it has none."""
+        ...
+
+
 __all__ = [
     "ContentAnchor",
     "ContentSource",
@@ -546,6 +561,7 @@ __all__ = [
     "ReviewEvent",
     "SourceRole",
     "TestResult",
+    "TitleSource",
     "Withdrawal",
     "digest_from_hex",
     "hex_digest",

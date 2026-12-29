@@ -3,7 +3,8 @@ Colours and Personal Settings
 
 In a terminal, colours lead the eye to what changed. The words of the output are
 the same with and without them. Without colours, the comparison lines of
-:cmd:`edge show` and of the verbose :cmd:`graph status` say which end changed.
+:cmd:`edge show` and of the verbose :cmd:`graph status` say which end changed, and
+so does each line of the tree of :cmd:`edge show`.
 
 Where the output has colours
 ----------------------------
@@ -24,12 +25,16 @@ link has none.
    * - ``changed``
      - ``yellow``
      - :cmd:`edge show` and :cmd:`graph status`: the identifier of a changed end,
-       and each comparison line with a status other than ``matching``.
+       and each comparison line with a status other than ``matching``. The tree of
+       :cmd:`edge show`: the identifier of a changed end, wherever the line of the
+       link names it.
    * - ``matching``
      - ``dim``
      - :cmd:`edge show` and :cmd:`graph status`: each comparison line with the
        status ``matching``. :cmd:`graph status`: the line of a link with the state
-       ``transitivelySuspect``.
+       ``transitivelySuspect``. The tree of :cmd:`edge show`: the line of a link
+       on the way (:need:`SEG-SREQ-576`), but not if the link is ``broken``, because
+       a broken link needs attention too.
    * - ``removed``
      - ``red``
      - :cmd:`edge show`: each removed line of a line difference.

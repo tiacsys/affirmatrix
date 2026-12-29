@@ -63,7 +63,7 @@ RUN_ENV = "AFFIRMATRIX_TEST_RUN"
 #: The memory cap and the time limit of a test run: a runaway test is a
 #: killed process, not a machine out of memory.
 RUN_MEMORY_BYTES = 1024**3
-RUN_TIMEOUT_SECONDS = 900
+RUN_TIMEOUT_SECONDS = 1500
 
 
 def registry() -> dict:

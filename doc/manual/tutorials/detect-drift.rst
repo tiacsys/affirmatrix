@@ -77,6 +77,26 @@ Bring the change into the case and commit it. This affirms nothing:
 Review what changed
 -------------------
 
+First look where the three links are. The option ``--tree`` shows them under the need to
+which they lead:
+
+.. code-block:: console
+
+   $ affirmatrix edge show --tree --needs-affirmation
+   WH-NEED-1 The water does not boil over
+   └── WH-REQ-1 The heater is off above the limit (doublyOutdated, changed: WH-REQ-1)
+       ├── IMPL-heater_is_on heater_is_on Implements (directlyOutdated, changed: WH-REQ-1)
+       └── TC_OFF_ABOVE_LIMIT The heater is off at 91 °C Verifies (directlyOutdated, changed: WH-REQ-1)
+   3 links, 3 need an affirmation
+
+Each line is one link, from its own item to the item above it. All three links wait for the
+same reason: ``WH-REQ-1`` changed. The other need and its links are not in this tree,
+because nothing waits there. Begin with the item that changed: the reason for all three
+links is there.
+
+With ``-v`` in place of ``--tree``, you see the change itself. The options ``--from`` and
+``--to`` select one link by its two items. Without them, you see all three:
+
 .. code-block:: console
 
    $ affirmatrix edge show --needs-affirmation -v
@@ -219,7 +239,24 @@ There is one link more to review than you might expect. The function also implem
 make sure that this is still true.
 
 Two links are ``transitivelySuspect``. Their own ends did not change, but they rest on
-the links that wait. You do not affirm them.
+the links that wait. You do not affirm them. The tree shows them on the way to the links
+that wait:
+
+.. code-block:: console
+
+   $ affirmatrix edge show --tree --needs-affirmation
+   WH-NEED-1 The water does not boil over
+   └── WH-REQ-1 The heater is off above the limit (transitivelySuspect)
+       ├── IMPL-heater_is_on heater_is_on Implements (directlyOutdated, changed: IMPL-heater_is_on, WH-REQ-1)
+       └── TC_OFF_ABOVE_LIMIT The heater is off at 86 °C Verifies (directlyOutdated, changed: TC_OFF_ABOVE_LIMIT, WH-REQ-1)
+   WH-NEED-2 The water is warm
+   └── WH-REQ-3 The heater warms cold water (transitivelySuspect)
+       └── IMPL-heater_is_on heater_is_on Implements (directlyOutdated, changed: IMPL-heater_is_on)
+   5 links, 3 need an affirmation
+
+In a terminal, the lines of the links that wait for nothing are dim. In a larger case, an
+item can stand under several items. Its branch is then written out one time, and its other
+lines end with "(see above)": look for the same identifier further up.
 
 Review the function. The difference and both requirements are in one report:
 
