@@ -68,14 +68,16 @@ Four things stand around the tool.
   (:doc:`case-store`). The store never runs git; the commit is a separate act
   by someone entitled to make it, and the working tree is the review surface
   between the two. The command-line adapter reads the history of the case, to
-  say which commit recorded an affirmation (:doc:`command-line-interface`). It
-  never writes to that history.
+  say which commit recorded an affirmation, and to make sure that the rules of a project
+  are committed (:doc:`command-line-interface`). It never writes to that history.
 - **The source repositories.** Where requirements, code and test results live.
   The library never opens one. The command-line adapter reads them for exactly
-  four purposes: discovering the revision a working tree is at, checking that
+  six purposes: discovering the revision a working tree is at, checking that
   the paths an endpoint's anchors name match their committed content, recovering
-  the bytes an anchor named at a past revision, and reading the bytes the file
-  of a present anchor holds now. The last two show a reviewer what changed since
+  the bytes an anchor named at a past revision, reading the bytes the file
+  of a present anchor holds now, reading the source files at the commit of a
+  documentation build, and finding the full form of an abbreviated commit hash. The
+  third and the fourth show a reviewer what changed since
   a judgement. The first two also give the extraction revision that
   :cmd:`case sync` and :cmd:`edge affirm` record with each node record. The
   adapter never writes to a repository. It runs every git call with optional
@@ -183,7 +185,7 @@ detail.
        :doc:`package-gate`.
    * - proof generator
      - ``proof``
-     - Collects a scope, assembles the four documents, seals the package. See
+     - Collects a scope, assembles the four documents, adds the rules, seals the package. See
        :doc:`proof-scope` and :doc:`proof-package`.
    * - affirmation store
      - ``case``
@@ -201,8 +203,8 @@ detail.
 Four modules are shared internals, not components, and never a requirement's
 subject: ``_hashing`` (the byte framing and the content hash), ``identity``
 (minting absolute identifiers), ``diagnostics`` (the severity model and the
-record a finding travels in) and ``_rules`` (the engine that evaluates the rules, see
-:doc:`rules-engine`).
+record a finding travels in), ``_rules`` (the engine that evaluates the rules, see
+:doc:`rules-engine`) and ``_rules_process`` (the same in a child process).
 
 The layering is a property the test suite enforces, not a convention. The
 developer test ``tests/unit/test_import_layering.py`` parses the source tree
@@ -213,8 +215,9 @@ things:
   engine, so its independence from configuration, identity and the graph is
   checkable rather than promised.
 - ``_hashing`` is the only module that imports the hash library.
-- ``cli/_repository.py`` is the only module that imports ``subprocess``, so the
-  six repository reads are the only place git is run.
+- ``cli/_repository.py`` is the only module that runs git. Only one other module
+  starts a process: ``_rules_process.py`` runs the rules of a project in a second
+  Python, so that they can be stopped.
 - ``_rules.py`` is the only module that imports ``clingo``.
 - The record sources and the affirmation store sit below the graph and never
   import it; the store also never imports ``proof`` or ``affirmation``, which
@@ -224,7 +227,7 @@ things:
   preimage.
 - Nothing imports ``cli``.
 
-Above those rules the direction runs upward: ``_hashing``, ``_rules`` and
+Above those rules the direction runs upward: ``_hashing``, ``_rules``, ``_rules_process`` and
 ``commitment``; the shared lower layers; the sources and the store; the graph;
 satisfaction and drift; gates, proof and affirmation; the command line last.
 

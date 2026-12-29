@@ -6,8 +6,8 @@ There are two kinds of upgrade:
 * *The case has the format of an earlier version.* Every command refuses it and names
   :cmd:`case upgrade`. Follow `A case of the earlier format`_.
 * *The case has the present format, and a schema is out of date.* A new release can add a
-  field to the records it writes, and :cmd:`case sync` refuses it. Follow `A new
-  schema`_.
+  field to the documents it writes. Then :cmd:`case sync` or :cmd:`proof generate`
+  refuses. Follow `A new schema`_.
 
 Run every command from the directory that holds the case. The examples name the
 case ``case/``.
@@ -115,6 +115,12 @@ A new schema
 The case keeps its own copy of the schemas, and that copy refuses every field it
 does not know. So a case that an older release wrote needs a schema refresh
 before its first sync with the new release.
+
+The same is true for a proof. The evidence manifest of a package now names the rules that
+decided. :cmd:`proof generate` refuses a case whose copy of
+``evidence_manifest.schema.json`` does not know this field. It writes nothing, and the
+message names :cmd:`case refresh`. Do the steps 1 to 3 below. The packages that the case
+already holds stay valid.
 
 These steps use one such field as their example: ``seg:extractedFrom``, the
 extraction revision on each node record

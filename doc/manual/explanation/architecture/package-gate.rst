@@ -73,14 +73,22 @@ things:
 3. It puts each finding in its place in the report.
 
 The item is the identifier of a node, ``link("FROM", "Type", "TO")`` or the constant
-``scope``. The reason is the text of a :class:`~affirmatrix.gates.Condition`. If the
-report has no place for a finding, the gate raises
+``scope``. If the report has no place for a finding, the gate raises
 :class:`~affirmatrix.satisfaction.RulesError` and gives no report
-(:need:`SEG-SREQ-504`). That is so for an unknown reason, for an item in another form,
-for an item that is absent from the graph, and for a reason that does not fit the item.
+(:need:`SEG-SREQ-504`). That is so for an item in another form, for an item that is absent
+from the graph, and for a reason of affirmatrix that does not fit the item.
 
-The argument ``rules`` of ``package_gate`` replaces the text of the file. No command
-uses it yet.
+A reason of affirmatrix that states a fact must also be true (:need:`SEG-SREQ-554`). The gate
+compares it with the graph, for example the revision of an outcome that a rule calls stale.
+So the rules of a project decide what blocks, but they cannot say something false with the
+words of affirmatrix. A false note can also not remove an outcome from the package. That the
+coverage is incomplete is a judgement, and the gate does not check it.
+
+The argument ``rules`` of ``package_gate`` replaces the rules of the file. The proof commands
+give it the rules that the case names (:doc:`rules-engine`). The rules of affirmatrix use
+only the texts of :class:`~affirmatrix.gates.Condition` as reasons. The rules of a project
+can also use a text of their own. The report shows it unchanged, after the findings
+of affirmatrix (:need:`SEG-SREQ-517`).
 
 Eight findings, two derived views
 ---------------------------------
@@ -104,7 +112,7 @@ Two findings can name the same outcome. An incomplete outcome that is also faili
 unwaived has a discard finding and a blocking one. Each states a different fact. A
 stale outcome is the exception: see "Staleness" below.
 
-Every diagnostic's ``condition`` is one member of
+With the rules of affirmatrix, every diagnostic's ``condition`` is one member of
 :class:`~affirmatrix.gates.Condition`, a closed, eight-member vocabulary
 (:need:`SEG-SREQ-064`) — never a sentence assembled for the occurrence. What varies
 from one occurrence of a condition to the next travels on ``detail`` instead
