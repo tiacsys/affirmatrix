@@ -12,13 +12,16 @@ an implementation revision.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
+import os
+import sys
+from collections.abc import Sequence
+from pathlib import Path, PurePosixPath
 
-from affirmatrix import drift, graph, proof
+from affirmatrix import drift, graph, proof, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import _builds, _judgement, _outcome, _repository
-from affirmatrix.config import Config
-from affirmatrix.satisfaction import RulesError
+from affirmatrix.config import PROJECT_FILE, Config, named_rules
+from affirmatrix.satisfaction import Rules, RulesError, RulesSource
 from affirmatrix.sources import SourceError, composed
 
 
@@ -59,6 +62,12 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
     :implements: SEG-SREQ-091
     :implements: SEG-SREQ-229
     :implements: SEG-SREQ-231
+    :implements: SEG-SREQ-510
+    :implements: SEG-SREQ-516
+    :implements: SEG-SREQ-519
+
+    Rules that are not committed are named on the error output, because the output with
+    ``--json`` is exactly the report of the gate.
     """
     built, _, error_status = _build(args, config, store)
     if built is None:
@@ -69,12 +78,16 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     try:
+        rules = satisfaction.rules_for(config.verdict_rules)
+        if (reason := _not_committed(config, rules)) is not None:
+            print(f"note: {reason}; proof generate needs committed rules", file=sys.stderr)
         _, report = proof.check_readiness(
             built,
             args.scope,
             snapshot_timestamp=_judgement.resolve_timestamp(args.timestamp),
             evaluation_date=_judgement.resolve_evaluation_date(args.evaluation_date),
             current_revision=gate_revision,
+            rules=rules,
         )
     except (proof.ScopeError, RulesError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
@@ -100,6 +113,9 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     :implements: SEG-SREQ-437
     :implements: SEG-SREQ-472
     :implements: SEG-SREQ-231
+    :implements: SEG-SREQ-510
+    :implements: SEG-SREQ-516
+    :implements: SEG-SREQ-518
     """
     built, current, error_status = _build(args, config, store)
     if built is None:
@@ -122,6 +138,9 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     try:
+        rules = satisfaction.rules_for(config.verdict_rules)
+        if (reason := _not_committed(config, rules)) is not None:
+            raise _judgement.JudgementError(f"{reason}; commit the rules before you make a proof")
         package = proof.assemble(
             built,
             args.scope,
@@ -131,8 +150,9 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
             evidence_bundles=composed.evidence_bundles(current.stream),
             documentation_builds=documentation_builds,
             last_act=next(reversed(store.acts()), None),
+            rules=rules,
         )
-    except (proof.ScopeError, RulesError) as error:
+    except (proof.ScopeError, RulesError, _judgement.JudgementError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     except proof.GenerationRefused as refusal:
@@ -149,7 +169,8 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
     written = proof.persist(package, write_store)
     report = {
         "snapshotId": package.scope.snapshot_id,
-        "documents": {name: str(path) for name, path in written.items()},
+        "documents": {name: str(written[name]) for name in package.documents},
+        "rules": {name: str(written[name]) for name in package.rules},
     }
     if args.json:
         _outcome.render_json(report)
@@ -168,7 +189,7 @@ def handle_show(args: argparse.Namespace, config: Config | None, store: Affirmat
     :implements: SEG-SREQ-253
     :implements: SEG-SREQ-263
 
-    Reads the four documents of the package and nothing else: no run bundle,
+    Reads the documents and the rules of the package and nothing else: no run bundle,
     no current stream, and no configuration beyond the case root that names the
     package by identifier. Exits with status 0 whatever the package records.
     """
@@ -211,7 +232,7 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
             builds=() if config is None else _judgement.builds_given(config),
             case=store if args.affirmations else None,
         )
-    except (SourceError, graph.GraphError) as error:
+    except (SourceError, graph.GraphError, RulesError) as error:
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     if args.json:
@@ -220,11 +241,21 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
         print(f"snapshot: {report.snapshot_id}")
         for check in report.checks:
             print(f"  {check.name:<17} {check.status:<11} {check.detail}".rstrip())
+        for one in report.rules:
+            print(f"  {one.file:<17} {_equal_rules(one.equals)}")
     if report.failed:
         return _outcome.exit_for(_outcome.NEGATIVE)
     if report.unjudged:
         return _outcome.exit_for(_outcome.INDETERMINATE)
     return _outcome.exit_for(_outcome.POSITIVE)
+
+
+def _equal_rules(sources: Sequence[RulesSource]) -> str:
+    """What the text report of ``proof verify`` says about one file of rules."""
+    if not sources:
+        return "equals neither the rules of affirmatrix nor the rules of a given case"
+    names = {RulesSource.AFFIRMATRIX: "affirmatrix", RulesSource.CASE: "the case"}
+    return f"equals the rules of {' and the rules of '.join(names[one] for one in sources)}"
 
 
 def resolve_package(name: str, store: AffirmationStore) -> Path:
@@ -270,6 +301,9 @@ def _print_summary(summary: proof.Summary) -> None:
     listed = "not recorded" if builds is None else ", ".join(builds) or "none"
     print(f"documentation builds: {listed}")
     print(f"last act: {summary.last_act or 'not recorded'}")
+    print(f"rules:{'' if summary.rules else ' none'}")
+    for entry in summary.rules:
+        print(f"  {entry['file']}: {entry['source']}")
     print(f"findings: {len(summary.findings)}")
     for finding in summary.findings:
         print(f"  {finding['severity']}: {finding['condition']} ({finding['subject']})")
@@ -323,6 +357,42 @@ def _refuse_uncommitted_acts(store: AffirmationStore) -> None:
             f"the last commit of the case does not hold {', '.join(drafts)}; commit the "
             "affirmations first, and publish them before you make a proof"
         )
+
+
+def _not_committed(config: Config, rules: Rules) -> str | None:
+    """Why the last commit of the case does not hold the rules that judge it, or ``None``.
+
+    :implements: SEG-SREQ-518
+    :implements: SEG-SREQ-519
+
+    The commit has to name the file in its own ``affirmatrix.yaml``, and to hold it with the
+    bytes that judge the scope. The question is asked of the commit alone, so a staged
+    change, a change that git hides and a changed symbolic link all count as not committed.
+    The rules of affirmatrix need no commit.
+    """
+    file = config.verdict_rules
+    if file is None:
+        return None
+    try:
+        _repository.check_own_repository(config.case)
+        if not _repository.has_commits(config.case):
+            return f"the case has no commit, so the rules in {file} are not committed"
+        project = _repository.read_committed_file(config.case, "HEAD", PurePosixPath(PROJECT_FILE))
+        named = None if project is None else named_rules(config.case, project)
+        if named is None or _inside(config.case, named) != _inside(config.case, file):
+            return f"the last commit of the case does not name {file} as the file of its rules"
+        held = _repository.read_committed_file(config.case, "HEAD", _inside(config.case, file))
+    except _repository.RepositoryError as error:
+        return f"the rules in {file} are not committed: {error}"
+    if held != rules.content:
+        return f"the last commit of the case does not hold {file} with its present content"
+    return None
+
+
+def _inside(case: Path, file: Path) -> PurePosixPath:
+    """The path of a file from the root of its case, without a look at the file."""
+    path = os.path.relpath(os.path.abspath(file), os.path.abspath(case))
+    return PurePosixPath(Path(path).as_posix())
 
 
 def _build(args: argparse.Namespace, config: Config, store: AffirmationStore):

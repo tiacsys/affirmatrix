@@ -75,6 +75,7 @@ document faces).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from importlib import resources
@@ -688,6 +689,47 @@ class AffirmationStore:
         _atomic.replace_file(path, _documents.serialized(document, _layout.PROOF_CONTEXT))
         return path
 
+    def write_package(
+        self,
+        snapshot_id: str,
+        documents: Mapping[str, Mapping[str, object]],
+        files: Mapping[str, bytes],
+    ) -> Mapping[str, Path]:
+        """Write the documents and the files of rules of one evidence package.
+
+        :implements: SEG-SREQ-019
+        :implements: SEG-SREQ-520
+
+        All documents are validated before anything of the package is written. ``files``
+        maps a file name to its bytes, which are written as they are. Returns the path of
+        each document and of each file, by name.
+
+        A case holds its own copy of the schemas. If the copy is older than the document, the
+        refusal names the command that refreshes it.
+        """
+        schemas = self._prepared()
+        payloads = {}
+        for name, document in documents.items():
+            schema_name = _layout.PROOF_DOCUMENT_SCHEMAS[name]
+            label = f"proof document {name!r}"
+            try:
+                _validation.validate_entry(schemas, document, schema_name, label)
+            except AffirmationStoreError as error:
+                packaged = json.loads(_packaged_schema(schema_name).read_text(encoding="utf-8"))
+                if schemas.schemas[schema_name] == packaged:
+                    raise
+                raise AffirmationStoreError(
+                    f"{error}. The case at {self.root} holds another version of this schema than "
+                    "affirmatrix; 'affirmatrix case refresh' replaces it"
+                ) from error
+            path = _layout.proof_document(self.root, snapshot_id, name)
+            payloads[name] = path, _documents.serialized(document, _layout.PROOF_CONTEXT)
+        for name, content in files.items():
+            payloads[name] = _layout.proof_file(self.root, snapshot_id, name), content
+        for path, payload in payloads.values():
+            _atomic.replace_file(path, payload)
+        return MappingProxyType({name: path for name, (path, _) in payloads.items()})
+
     def read_proof_document(self, snapshot_id: str, document_name: str) -> Mapping[str, object]:
         """Read one document of an evidence package back, as it was written.
 
@@ -907,6 +949,10 @@ def _packaged_schemas() -> list[Traversable]:
     """The schema files the package carries, in file-name order."""
     directory = _PACKAGE_DATA / _layout.SCHEMA_DIRECTORY
     return sorted(directory.iterdir(), key=lambda source: source.name)
+
+
+def _packaged_schema(schema_name: str) -> Traversable:
+    return _PACKAGE_DATA / _layout.SCHEMA_DIRECTORY / schema_name
 
 
 def _seed(target: Path, source: Traversable) -> None:

@@ -38,13 +38,6 @@ from .project_rules_support import (
 
 LINE = 41
 
-no_rules_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a case cannot name rules of its own"
-)
-no_check_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="nothing checks the rules before they run"
-)
-
 
 @pytest.fixture(scope="module")
 def _made() -> dict[str, Session]:
@@ -115,7 +108,6 @@ note(scope, "every form of a rule") :- whole(scope), zero(0), not circle.
 """
 
 
-@no_rules_yet
 def test_rules_with_everything_that_the_language_holds_are_accepted(check) -> None:
     """Rules that use every form of the language are accepted and give their answer.
 
@@ -234,7 +226,6 @@ REFUSED = [
 ]
 
 
-@no_rules_yet
 @pytest.mark.parametrize(
     ("text", "constructs"), [pytest.param(one[1], one[2:], id=one[0]) for one in REFUSED]
 )
@@ -256,7 +247,6 @@ def test_a_construct_outside_the_language_is_refused(
     _assert_refused(check(_with_line(text)), *constructs)
 
 
-@no_rules_yet
 @pytest.mark.parametrize("content", ['chosen("A").\n', "% only a comment\n", ""])
 def test_a_file_that_the_rules_include_is_refused(check, tmp_path, content: str) -> None:
     """Rules that include another file are refused, whatever the other file holds.
@@ -289,7 +279,6 @@ except satisfaction.RulesError as refused:
 """
 
 
-@no_check_yet
 @pytest.mark.parametrize(
     "text",
     ["grows(X+1) :- grows(X).", "grows(Y) :- grows(X), Y = X+1."],
@@ -325,7 +314,6 @@ def test_rules_that_never_end_are_refused_and_do_not_run(text: str) -> None:
     assert re.search(rf"\b{LINE}\b", done.stdout)
 
 
-@no_rules_yet
 @pytest.mark.parametrize(
     "line",
     [b'chosen("A" .', b'chosen("A").\0', b'chosen("\xff").', b'"text"', b'chosen("A")'],
@@ -353,7 +341,6 @@ SATISFIED = 'satisfied(Item) :- node(Item, "Requirement").\n'
 BLOCKS = 'blocks(Item, "an error") :- result(Item, "error").\n'
 
 
-@no_rules_yet
 @pytest.mark.parametrize(
     ("rules", "missing"),
     [
@@ -390,7 +377,6 @@ def test_rules_without_an_entry_point_are_refused(check, rules: str, missing: se
     assert named == missing, answer.text
 
 
-@no_rules_yet
 @pytest.mark.parametrize(
     ("text", "name"),
     [
@@ -431,7 +417,6 @@ def test_rules_that_define_an_input_are_refused(check, text: str, name: str) -> 
     _assert_refused(check(_with_line(text)), name)
 
 
-@no_rules_yet
 @pytest.mark.parametrize(
     ("text", "name"),
     [
@@ -505,7 +490,6 @@ def test_rules_without_exactly_one_answer_give_no_verdict(text: str) -> None:
 # ── The rules of affirmatrix as a start ──────────────────────────────────────
 
 
-@no_rules_yet
 def test_a_copy_of_the_rules_of_affirmatrix_is_accepted_and_judges_as_they_do(check) -> None:
     """A copy of the rules of affirmatrix passes the check and gives the same report.
 

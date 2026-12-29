@@ -22,12 +22,6 @@ from .evidence_support import OTHER_REVISION, recipe_digest
 from .project_rules_support import CORE, LENIENT, STRICT, VERDICT
 from .proof_verify_support import copy_package, edit, golden_copy, independent_root, read
 
-no_rules_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a case cannot name rules of its own"
-)
-not_in_the_package = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a package does not hold the rules"
-)
 MANIFEST, RECORD, REPORT = "evidence_manifest", "execution_coverage_record", "coverage_report"
 
 
@@ -35,7 +29,6 @@ def _statuses(answer: support.Answer) -> dict[str, str]:
     return {name: check["status"] for name, check in support.checks(answer).items()}
 
 
-@no_rules_yet
 def test_the_rules_of_the_package_judge_the_rebuilt_evidence(tmp_path: Path, capsys) -> None:
     """The verifier judges the rebuilt evidence with the rules in the package.
 
@@ -67,7 +60,6 @@ def test_the_rules_of_the_package_judge_the_rebuilt_evidence(tmp_path: Path, cap
     assert answer.status == 1
 
 
-@not_in_the_package
 @pytest.mark.parametrize(
     ("rules", "reason"),
     [
@@ -106,7 +98,6 @@ def test_refused_rules_in_a_package_leave_its_evidence_unjudged(
     assert answer.status != 0
 
 
-@no_rules_yet
 def test_the_rebuilt_evidence_is_judged_with_the_recorded_states_of_the_edges(
     tmp_path: Path, capsys
 ) -> None:
@@ -159,7 +150,6 @@ def _without_rules(package: Path) -> None:
     edit(package, MANIFEST, lambda body: (body.pop("rules"), body.pop("designEdgeStates")))
 
 
-@not_in_the_package
 @pytest.mark.parametrize(
     "change",
     [
@@ -198,7 +188,6 @@ def test_the_rules_in_a_package_count_for_its_snapshot_identifier(
     assert answer.status == 1
 
 
-@not_in_the_package
 def test_the_verifier_states_whose_rules_a_package_holds(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
@@ -292,7 +281,6 @@ def _add_an_unready_edge(package: Path) -> None:
     edit(package, REPORT, lambda body: body["unreadyEdges"].append(entry))
 
 
-@not_in_the_package
 @pytest.mark.parametrize(
     ("change", "check"),
     [

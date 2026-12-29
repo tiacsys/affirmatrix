@@ -16,10 +16,6 @@ from affirmatrix import config
 
 from .project_rules_support import KEY, LENIENT, RULES_FILE, name_rules, write_rules
 
-not_carried = pytest.mark.xfail(
-    strict=True, raises=config.ConfigError, reason="the loader does not know the key verdict-rules"
-)
-
 
 def _case(tmp_path: Path) -> Path:
     """A case with a configuration, which names no rules."""
@@ -29,7 +25,6 @@ def _case(tmp_path: Path) -> Path:
     return tmp_path / "case"
 
 
-@not_carried
 def test_the_loader_carries_the_file_of_rules_that_the_project_layer_names(tmp_path: Path) -> None:
     """The loader carries the file that the project layer names as the rules of the case.
 
@@ -53,7 +48,6 @@ def test_the_loader_carries_the_file_of_rules_that_the_project_layer_names(tmp_p
     assert config.load(case).verdict_rules.samefile(path)
 
 
-@not_carried
 @pytest.mark.parametrize(
     "name",
     [

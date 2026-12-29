@@ -1,6 +1,6 @@
 """A package read back from a directory, and what it says about itself.
 
-:func:`read_package` reads the four documents of an evidence package from any
+:func:`read_package` reads the four documents and the rules of an evidence package from any
 directory, with or without a case, and :func:`summarize` states what they
 record. Neither judges anything. The verifier (:mod:`affirmatrix.proof._verify`)
 and ``proof show`` both start here, so they read a package the same way.
@@ -9,35 +9,43 @@ and ``proof show`` both start here, so they read a package the same way.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from affirmatrix import case
+from affirmatrix import case, drift, satisfaction
+
+#: The files of rules that a package holds. An older package holds none of them.
+_RULE_FILES = (drift.RULES_FILE, satisfaction.RULES_FILE)
 
 
 @dataclass(frozen=True, slots=True)
 class StoredPackage:
     """The four documents of one evidence package, as written, valid against the schemas.
 
-    Each document is the plain mapping the file holds, without its ``@context``.
+    Each document is the plain mapping the file holds, without its ``@context``. ``rules``
+    holds the bytes of each file of rules, by name, and nothing for a package of an earlier
+    version.
     """
 
     design: Mapping[str, object]
     record: Mapping[str, object]
     report: Mapping[str, object]
     manifest: Mapping[str, object]
+    rules: Mapping[str, bytes] = field(default_factory=dict)
 
 
 def read_package(directory: Path) -> StoredPackage:
-    """Read the four documents of the package in ``directory``.
+    """Read the four documents and the rules of the package in ``directory``.
 
     :implements: SEG-SREQ-254
     :implements: SEG-SREQ-270
+    :implements: SEG-SREQ-531
 
     Needs no case and no configuration: the documents are checked against the
     schemas the tool carries. Raises :class:`~affirmatrix.case.AffirmationStoreError`
     for a directory that holds no package, a document that is missing, is not
-    JSON or is not valid. Writes nothing.
+    JSON or is not valid, and for a file of rules that the manifest names and the package
+    does not hold. Writes nothing.
     """
     documents = case.read_package_directory(directory)
     return StoredPackage(
@@ -45,7 +53,43 @@ def read_package(directory: Path) -> StoredPackage:
         record=documents["execution_coverage_record"],
         report=documents["coverage_report"],
         manifest=documents["evidence_manifest"],
+        rules=_read_rules(directory, documents["evidence_manifest"]),
     )
+
+
+def _read_rules(directory: Path, manifest: Mapping[str, object]) -> Mapping[str, bytes]:
+    """The files of rules that the manifest names, which are both files or none.
+
+    The names in the manifest are compared and never used as a path. So a manifest cannot
+    make this function read a file outside the package.
+    """
+    named = [entry["file"] for entry in manifest.get("rules", ())]
+    if "rules" not in manifest:
+        return {}
+    for name in named:
+        if name not in _RULE_FILES:
+            raise case.AffirmationStoreError(
+                f"the package in {directory} names the file of rules {name!r}, and a package "
+                f"holds only {' and '.join(_RULE_FILES)}"
+            )
+    if sorted(named) != sorted(_RULE_FILES):
+        raise case.AffirmationStoreError(
+            f"the package in {directory} must name {' and '.join(_RULE_FILES)} one time each as "
+            f"its files of rules, and it names {', '.join(named) or 'none'}"
+        )
+    held = {}
+    for name in _RULE_FILES:
+        path = directory / name
+        if path.is_symlink() or not path.is_file():
+            raise case.AffirmationStoreError(
+                f"the package in {directory} names the file of rules {name}, and it does not hold "
+                "this file"
+            )
+        try:
+            held[name] = path.read_bytes()
+        except OSError as error:
+            raise case.AffirmationStoreError(f"{path} cannot be read: {error}") from error
+    return held
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +116,7 @@ class Summary:
     run_bundles: tuple[str, ...] | None
     documentation_builds: tuple[str, ...] | None
     last_act: str | None
+    rules: tuple[Mapping[str, str], ...]
     findings: tuple[Mapping[str, object], ...]
     requirements: tuple[RequirementEntry, ...]
 
@@ -92,6 +137,7 @@ class Summary:
                 None if self.documentation_builds is None else list(self.documentation_builds)
             ),
             "lastAct": self.last_act,
+            "rules": [dict(entry) for entry in self.rules],
             "findings": [dict(finding) for finding in self.findings],
             "requirements": [
                 {
@@ -112,6 +158,7 @@ def summarize(stored: StoredPackage) -> Summary:
     :implements: SEG-SREQ-250
     :implements: SEG-SREQ-251
     :implements: SEG-SREQ-475
+    :implements: SEG-SREQ-529
 
     Reads the four documents and nothing else: no run bundle, no current
     stream, no case. It states what is recorded and does not judge it, so a
@@ -156,6 +203,7 @@ def summarize(stored: StoredPackage) -> Summary:
         run_bundles=None if bundles is None else tuple(bundles),
         documentation_builds=None if builds is None else tuple(builds),
         last_act=manifest.get("lastAct"),
+        rules=tuple(manifest.get("rules", ())),
         findings=tuple(stored.report["diagnostics"]),
         requirements=tuple(entries),
     )

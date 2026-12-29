@@ -82,26 +82,35 @@ def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     evaluate = satisfaction.evaluate
 
-    def compared(graph: Graph, rules: str | None = None) -> satisfaction.Verdict:
+    def compared(
+        graph: Graph, rules: satisfaction.Rules | str | None = None
+    ) -> satisfaction.Verdict:
         verdict = evaluate(graph, rules)
-        if rules is None:
+        if _of_affirmatrix(rules):
             assert verdict == python_rules.evaluate(graph), "verdict.lp and Python disagree"
         return verdict
 
     package_gate = gates.package_gate
 
     def compared_gate(
-        graph: Graph, *, evaluation_date: date, current_revision: str, rules: str | None = None
+        graph: Graph, *, evaluation_date: date, current_revision: str, rules=None
     ) -> gates.CoverageReport:
         inputs = {"evaluation_date": evaluation_date, "current_revision": current_revision}
         report = package_gate(graph, **inputs, rules=rules)
-        if rules is None:
+        if _of_affirmatrix(rules):
             expected = python_rules.report_document(graph, **inputs)
             assert proof.coverage_report_document(report) == expected
         return report
 
     monkeypatch.setattr(satisfaction, "evaluate", compared)
     monkeypatch.setattr(gates, "package_gate", compared_gate)
+
+
+def _of_affirmatrix(rules: satisfaction.Rules | str | None) -> bool:
+    return rules is None or (
+        isinstance(rules, satisfaction.Rules)
+        and rules.source is satisfaction.RulesSource.AFFIRMATRIX
+    )
 
 
 @pytest.fixture

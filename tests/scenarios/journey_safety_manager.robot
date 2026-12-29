@@ -77,7 +77,7 @@ A safety manager uses the rules of the project
     ...
     ...    :test-id: SEG-SC-018
     ...    :verifies: SEG-US-043
-    [Tags]    SEG-SC-018    SEG-US-043    target
+    [Tags]    SEG-SC-018    SEG-US-043
     Given a case with an open test failure, which the rules of affirmatrix block
     When the safety manager gives the project its own rules, in which this failure is only a note
     Then affirmatrix does not block the proof, and shows the failure as a note

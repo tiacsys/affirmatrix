@@ -5,7 +5,7 @@ Verifying a proof
 
    - The committed proof of :doc:`seal-and-prove`.
 
-Change seats. You are an assessor now. A company sent you a directory with four files, and
+Change seats. You are an assessor now. A company sent you a directory with six files, and
 your job is not to take their word for it.
 
 Take the package
@@ -34,13 +34,18 @@ Check the package alone
      rebuilt-evidence  not made    the check needs run bundles, and none is given
      snapshot-id       not made    the check needs run bundles, and none is given
      sibling-digests   not made    the package records no digest of a sibling document
+     core.lp           equals the rules of affirmatrix
+     verdict.lp        equals the rules of affirmatrix
    $ echo $?
    0
 
 affirmatrix calculates the design root again from the nodes and the links in the package.
-It also makes sure that the four files agree with each other. For the other checks it needs
+It also makes sure that the four documents agree with each other. For the other checks it needs
 more than the package, and it says so. A check that was ``not made`` never counts as
 passed.
+
+The last two lines are no checks. They say whose rules decided: the rules in this package
+are those of affirmatrix.
 
 Ask for the case and the test run
 ---------------------------------
@@ -64,6 +69,8 @@ With the case, the documentation build and the test run, almost every check can 
      rebuilt-evidence  passed      the outcomes and findings rebuilt from the run bundles equal the recorded ones
      snapshot-id       passed      the rebuilt scope mints the snapshot <snapshot>
      sibling-digests   not made    the package records no digest of a sibling document
+     core.lp           equals the rules of affirmatrix
+     verdict.lp        equals the rules of affirmatrix
 
 - ``affirmations``: an act in the case binds every link of the proof.
 - ``build-digests`` and ``bundle-digests``: these are the documentation build and the test
@@ -108,6 +115,8 @@ package:
      rebuilt-evidence  not made    the check needs run bundles, and none is given
      snapshot-id       not made    the check needs run bundles, and none is given
      sibling-digests   not made    the package records no digest of a sibling document
+     core.lp           equals the rules of affirmatrix
+     verdict.lp        equals the rules of affirmatrix
    $ echo $?
    1
 
@@ -135,6 +144,8 @@ one that it was made with:
      rebuilt-evidence  not made    the check needs run bundles, and none is given
      snapshot-id       not made    the check needs run bundles, and none is given
      sibling-digests   not made    the package records no digest of a sibling document
+     core.lp           equals the rules of affirmatrix
+     verdict.lp        equals the rules of affirmatrix
    $ echo $?
    0
    $ affirmatrix proof verify ../assessor/<snapshot> --input test-run=runs/3-code-follows
@@ -150,6 +161,8 @@ one that it was made with:
      rebuilt-evidence  not judged  not rebuilt: the run bundles are not the listed ones
      snapshot-id       not judged  not rebuilt: the run bundles are not the listed ones
      sibling-digests   not made    the package records no digest of a sibling document
+     core.lp           equals the rules of affirmatrix
+     verdict.lp        equals the rules of affirmatrix
    $ echo $?
    1
 

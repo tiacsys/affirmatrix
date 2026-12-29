@@ -88,22 +88,21 @@ from datetime import date, datetime
 from pathlib import Path
 from types import MappingProxyType
 
-from affirmatrix import commitment, gates, records
+from affirmatrix import commitment, drift, gates, records, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.graph import Graph
 from affirmatrix.proof._scope import Scope, collect_scope
 from affirmatrix.records import EdgeRecord, NodeRecord
+from affirmatrix.satisfaction import Rules, RulesSource
 
 _REQUIREMENT = "Requirement"
 _TEST_SPECIFICATION = "TestSpecification"
 _IMPLEMENTATION = "Implementation"
 _TEST_OUTCOME = "TestOutcome"
-_WAIVER = "Waiver"
 _REFINES = "Refines"
 _VERIFIES = "Verifies"
 _IMPLEMENTS = "Implements"
 _CONFIRMS = "Confirms"
-_EXCUSES = "Excuses"
 
 #: The design node kinds a design consistency proof's node manifest carries
 #: — never an evidence kind.
@@ -162,15 +161,18 @@ class Package:
     Always complete — a ``Package`` only ever exists for a scope
     :func:`assemble` did not refuse, so ``documents`` maps every one of the
     four document names above to that document's body, ready to persist
-    unchanged. There is no partial ``Package``: a blocked scope never
+    unchanged. ``rules`` holds the two files of rules that judged the scope, by name
+    (SEG-SREQ-520). There is no partial ``Package``: a blocked scope never
     produces one at all (see :class:`GenerationRefused`).
     """
 
     scope: Scope
     coverage_report: gates.CoverageReport
     documents: Mapping[str, Mapping[str, object]]
+    rules: Mapping[str, bytes]
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "rules", MappingProxyType(dict(self.rules)))
         object.__setattr__(self, "documents", MappingProxyType(dict(self.documents)))
 
 
@@ -181,6 +183,7 @@ def check_readiness(
     snapshot_timestamp: datetime,
     evaluation_date: date,
     current_revision: str,
+    rules: Rules | None = None,
 ) -> tuple[Scope, gates.CoverageReport]:
     """Collect a scope and judge it — a blocked judgement is returned, never raised.
 
@@ -188,13 +191,26 @@ def check_readiness(
     :func:`assemble` composes exactly this call and then decides what to do
     with the result. Raises whatever :func:`~affirmatrix.proof.collect_scope`
     raises for a requested scope it cannot collect; otherwise always
-    returns, blocked or not.
+    returns, blocked or not. ``rules`` are the rules that judge the scope, from
+    :func:`affirmatrix.satisfaction.rules_for`. Without them, the rules of affirmatrix do.
+    Raises :class:`~affirmatrix.satisfaction.RulesError` for rules that cannot judge it.
     """
-    scope = collect_scope(graph, requested_ids, snapshot_timestamp=snapshot_timestamp)
+    rules = rules or satisfaction.rules_for(None)
+    scope = collect_scope(
+        graph, requested_ids, snapshot_timestamp=snapshot_timestamp, rules=_rule_files(rules)
+    )
     report = gates.package_gate(
-        scope.subgraph, evaluation_date=evaluation_date, current_revision=current_revision
+        scope.subgraph,
+        evaluation_date=evaluation_date,
+        current_revision=current_revision,
+        rules=rules,
     )
     return scope, report
+
+
+def _rule_files(rules: Rules) -> dict[str, bytes]:
+    """The files of rules of a package that ``rules`` judge, by name."""
+    return {drift.RULES_FILE: drift.core_rules(), satisfaction.RULES_FILE: rules.content}
 
 
 def assemble(
@@ -207,6 +223,7 @@ def assemble(
     evidence_bundles: Mapping[str, str] | None = None,
     documentation_builds: Iterable[str] = (),
     last_act: str | None = None,
+    rules: Rules | None = None,
 ) -> Package:
     """Collect a scope, judge it, and build its documents — or refuse.
 
@@ -226,18 +243,20 @@ def assemble(
     case, which the manifest records beside the design root and not in it: an affirmation
     outside the scope does not change the root.
 
-    Composes :func:`check_readiness`. When the judgement is blocked, raises
+    Composes :func:`check_readiness`, which gets ``rules``. When the judgement is blocked, raises
     :class:`GenerationRefused` at this one point, before any document body
     is built — the whole of SEG-SREQ-046's first half, and SEG-SREQ-048's
     boundary: this is the only place a scope is ever refused, and it is
     refused if and only if the gate's own report says it is blocked.
     """
+    rules = rules or satisfaction.rules_for(None)
     scope, report = check_readiness(
         graph,
         requested_ids,
         snapshot_timestamp=snapshot_timestamp,
         evaluation_date=evaluation_date,
         current_revision=current_revision,
+        rules=rules,
     )
     if report.blocked:
         raise GenerationRefused(scope, report)
@@ -248,14 +267,16 @@ def assemble(
         ),
         COVERAGE_REPORT: coverage_report_document(report),
         EVIDENCE_MANIFEST: _evidence_manifest_document(
-            scope, current_revision, evidence_bundles or {}, documentation_builds, last_act
+            scope, current_revision, evidence_bundles or {}, documentation_builds, last_act, rules
         ),
     }
-    return Package(scope=scope, coverage_report=report, documents=documents)
+    return Package(
+        scope=scope, coverage_report=report, documents=documents, rules=_rule_files(rules)
+    )
 
 
 def persist(package: Package, store: AffirmationStore) -> Mapping[str, Path]:
-    """Write a package's four documents under its snapshot directory.
+    """Write a package's four documents and its files of rules under its snapshot directory.
 
     :implements: SEG-SREQ-041
 
@@ -268,14 +289,8 @@ def persist(package: Package, store: AffirmationStore) -> Mapping[str, Path]:
     store's node, edge and review-event streams: every document here is
     written under ``proofs/{snapshot_id}/`` alone.
     """
-    return MappingProxyType(
-        {
-            name: store.write_proof_document(
-                package.scope.snapshot_id, name, package.documents[name]
-            )
-            for name in _DOCUMENT_NAMES
-        }
-    )
+    documents = {name: package.documents[name] for name in _DOCUMENT_NAMES}
+    return store.write_package(package.scope.snapshot_id, documents, package.rules)
 
 
 def _canonical_metadata(*, requested_ids: Iterable[str], revision: str) -> bytes:
@@ -399,7 +414,12 @@ def execution_coverage_record_document(
             "confirms": _confirmed_specification(scope.subgraph, node.local_id),
         }
         if node.local_id in report.excused_outcomes:
-            waiver = _excusing_waiver(scope.subgraph, node.local_id, evaluation_date)
+            waiver = gates.excusing_waiver(scope.subgraph, node.local_id, evaluation_date)
+            if waiver is None:
+                raise ValueError(
+                    f"outcome {node.local_id!r} is reported excused, and the scope holds no valid "
+                    "waiver for it, which the package gate rules out"
+                )
             entry["waiver"] = {"id": waiver.local_id, "expiry": waiver.expiry.isoformat()}
         outcomes.append(entry)
     return {"outcomes": outcomes}
@@ -431,29 +451,6 @@ def _confirmed_specification(subgraph: Graph, outcome_id: str) -> str:
             "one confirmed specification per outcome and refuses the ambiguous case"
         )
     return targets[0]
-
-
-def _excusing_waiver(subgraph: Graph, outcome_id: str, evaluation_date: date) -> NodeRecord:
-    """The Waiver record that excuses this outcome, which the coverage report found excused.
-
-    The report does not say which waiver it is. So this function reads the ``Excuses``
-    links to the outcome (Waiver to TestOutcome, per
-    ``case/schema/edge-excuses.schema.json``). Of the waivers that are still valid on
-    ``evaluation_date``, it takes the one with the smallest identifier, so the record does
-    not depend on the order of the links. An expired waiver excuses nothing, so the record
-    must not name it.
-    """
-    for waiver_id in sorted({edge.from_id for edge in subgraph.incoming(outcome_id, _EXCUSES)}):
-        try:
-            waiver = subgraph.node(waiver_id)
-        except KeyError:
-            continue
-        if waiver.kind == _WAIVER and waiver.expiry >= evaluation_date:
-            return waiver
-    raise ValueError(
-        f"outcome {outcome_id!r} is reported excused but no valid waiver record excusing it is "
-        "present in the scope, which the coverage report's own finding rules out"
-    )
 
 
 def coverage_report_document(report: gates.CoverageReport) -> Mapping[str, object]:
@@ -496,11 +493,14 @@ def _evidence_manifest_document(
     evidence_bundles: Mapping[str, str],
     documentation_builds: Iterable[str],
     last_act: str | None,
+    rules: Rules,
 ) -> Mapping[str, object]:
     """The evidence manifest: the package's scope, its totality, and its siblings.
 
     :implements: SEG-SREQ-037
     :implements: SEG-SREQ-039
+    :implements: SEG-SREQ-521
+    :implements: SEG-SREQ-523
 
     Scope (SEG-SREQ-037) and the partial-vs-total signal (SEG-SREQ-039) both
     live here, on the package's own binder document, rather than on the
@@ -508,7 +508,9 @@ def _evidence_manifest_document(
     coverage report's eight typed findings are exactly, and only, the gate's own
     findings. The single ``revision`` is the one source revision a
     single-repository layout has, where a multi-repository layout would
-    anchor one per repository.
+    anchor one per repository. The manifest also says whose rules judged the scope, and in
+    which state each design edge was: the rules of a project can accept an edge that is not
+    active.
     """
     return {
         "snapshotId": scope.snapshot_id,
@@ -528,6 +530,16 @@ def _evidence_manifest_document(
         ),
         "documentationBuilds": sorted(set(documentation_builds)),
         **({} if last_act is None else {"lastAct": last_act}),
+        "rules": [
+            {"file": drift.RULES_FILE, "source": str(RulesSource.AFFIRMATRIX)},
+            {"file": satisfaction.RULES_FILE, "source": str(rules.source)},
+        ],
+        "designEdgeStates": [
+            {"from": from_id, "to": to_id, "kind": kind, "state": str(state)}
+            for kind, from_id, to_id, state in dict.fromkeys(
+                (edge.kind, edge.from_id, edge.to_id, edge.state) for edge in _design_edges(scope)
+            )
+        ],
     }
 
 

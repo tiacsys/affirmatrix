@@ -30,7 +30,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 import affirmed_edges
-from affirmatrix import case, commitment, gates, graph, proof, records
+from affirmatrix import case, commitment, drift, gates, graph, proof, records, satisfaction
 from affirmatrix.proof import _package
 from affirmatrix.records import LinkState, TestResult
 
@@ -346,7 +346,10 @@ def test_check_readiness_agrees_with_collect_scope_and_package_gate() -> None:
         current_revision=CURRENT_REVISION,
     )
 
-    independently_collected = proof.collect_scope(built, {"SREQ-1"}, snapshot_timestamp=TIMESTAMP)
+    rules = {"core.lp": drift.core_rules(), "verdict.lp": satisfaction.rules_for(None).content}
+    independently_collected = proof.collect_scope(
+        built, {"SREQ-1"}, snapshot_timestamp=TIMESTAMP, rules=rules
+    )
     independently_judged = gates.package_gate(
         independently_collected.subgraph,
         evaluation_date=EVALUATION_DATE,
@@ -359,7 +362,7 @@ def test_check_readiness_agrees_with_collect_scope_and_package_gate() -> None:
 # ── Persisting a ready package ──────────────────────────────────────────────
 
 
-def test_persisting_a_ready_package_writes_all_four_documents_under_its_snapshot(
+def test_persisting_a_ready_package_writes_all_its_files_under_its_snapshot(
     tmp_path,
 ) -> None:
     nodes, edges = ready_fixture()
@@ -371,10 +374,44 @@ def test_persisting_a_ready_package_writes_all_four_documents_under_its_snapshot
         proof.EXECUTION_COVERAGE_RECORD,
         proof.COVERAGE_REPORT,
         proof.EVIDENCE_MANIFEST,
+        "core.lp",
+        "verdict.lp",
     }
     for path in written.values():
         assert path.is_file()
         assert path.parent.name == package.scope.snapshot_id
+
+
+def test_an_older_schema_in_the_case_is_refused_before_anything_is_written(tmp_path) -> None:
+    """The refusal names the command that replaces the schemas, and then the write works."""
+    nodes, edges = ready_fixture()
+    package = assembled(nodes, edges, {"SREQ-1"})
+    store = case.AffirmationStore(root=tmp_path / "case")
+    store.initialize()
+    path = store.root / "schema" / "evidence_manifest.schema.json"
+    schema = json.loads(path.read_text(encoding="utf-8"))
+    del schema["properties"]["rules"], schema["properties"]["designEdgeStates"]
+    path.write_text(json.dumps(schema), encoding="utf-8")
+
+    with pytest.raises(case.AffirmationStoreError, match="affirmatrix case refresh"):
+        _package.persist(package, store)
+    assert store.snapshot_ids() == ()
+
+    store.refresh_schemas()
+    assert len(_package.persist(package, store)) == 6
+
+
+def test_other_rules_and_other_borders_between_the_files_give_another_identifier() -> None:
+    nodes, edges = ready_fixture()
+    built = graph.build(Source(nodes, edges))
+
+    def minted(**rules: bytes) -> str:
+        given = {"snapshot_timestamp": TIMESTAMP, "rules": rules}
+        return proof.collect_scope(built, {"SREQ-1"}, **given).snapshot_id
+
+    variants = [{}, {"a": b"xy"}, {"a": b"x"}, {"a": b"x", "b": b"y"}, {"a": b"xb 1\ny"}]
+    assert len({minted(**one) for one in variants}) == len(variants)
+    assert minted(a=b"x", b=b"y") == minted(b=b"y", a=b"x")
 
 
 def test_write_then_read_back_is_equal_for_every_document(tmp_path) -> None:

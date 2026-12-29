@@ -11,6 +11,11 @@ returns what the rules derive. No Python code here decides a verdict.
 (:mod:`affirmatrix.gates`) reads what blocks a proof. The developer tests hold the
 same rules in Python and compare the answers.
 
+**A project can bring its own rules** (SEG-SYS-016). :func:`rules_for` finds the rules
+that judge a case: those of affirmatrix, or the file that the configuration names. All
+rules pass the same check before they are evaluated (:mod:`._language`), also the rules of
+affirmatrix.
+
 Coverage is evaluated over the whole graph, never a partial scope
 (SEG-SREQ-008): a parent cannot be declared satisfied while a child sits
 outside the window being examined. The answer is a :class:`Verdict` — a value,
@@ -44,19 +49,72 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
+from functools import cached_property
 from importlib import resources
+from pathlib import Path
 from types import MappingProxyType
 
 from affirmatrix import _rules
 from affirmatrix._rules import RulesError, Term, Value, written
 from affirmatrix.graph import Graph
+from affirmatrix.satisfaction import _language
 from affirmatrix.satisfaction._facts import facts_of
 
 _REQUIREMENT = "Requirement"
 
-_RULES_FILE = "verdict.lp"
+#: The name of the file of rules in the installed package and in an evidence package.
+RULES_FILE = "verdict.lp"
 _SATISFIED = "satisfied"
 _DISCARDED = "discarded"
+
+
+class RulesSource(StrEnum):
+    """Whose rules a file holds."""
+
+    AFFIRMATRIX = "affirmatrix"
+    CASE = "case"
+
+
+@dataclass(frozen=True)
+class Rules:
+    """A file of rules: its bytes, its name for a message, and whose rules it holds."""
+
+    content: bytes
+    name: str
+    source: RulesSource
+
+    @cached_property
+    def text(self) -> str:
+        """The text of the file, if it is in the language of the rules.
+
+        Raises :class:`RulesError` if it is not. The answer is kept, so a file is checked
+        one time.
+        """
+        try:
+            text = self.content.decode("utf-8")
+        except UnicodeDecodeError as error:
+            line = self.content.count(b"\n", 0, error.start) + 1
+            raise RulesError(f"{self.name}, line {line}: the file is not valid UTF-8") from error
+        _language.check(text, self.name)
+        return text
+
+
+def rules_for(file: Path | None) -> Rules:
+    """The rules that judge a case. This is the only function that finds them.
+
+    :implements: SEG-SYS-016
+
+    ``file`` is the file that the configuration of the case names, or ``None`` if it names
+    none. Then the rules of affirmatrix judge the case. Raises :class:`RulesError` if the
+    file cannot be read. The rules are checked when they are used.
+    """
+    if file is None:
+        return _package_rules()
+    try:
+        return Rules(file.read_bytes(), str(file), RulesSource.CASE)
+    except OSError as error:
+        raise RulesError(f"the rules of the case cannot be read: {error}") from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +148,7 @@ class Verdict:
         return self.satisfaction[local_id]
 
 
-def evaluate(graph: Graph, rules: str | None = None) -> Verdict:
+def evaluate(graph: Graph, rules: Rules | str | None = None) -> Verdict:
     """Every requirement's satisfaction, decided over the whole graph.
 
     :implements: SEG-SREQ-008
@@ -99,15 +157,15 @@ def evaluate(graph: Graph, rules: str | None = None) -> Verdict:
     :implements: SEG-SREQ-499
     :implements: SEG-SREQ-500
 
-    ``rules`` is the text of a program in the language of ``verdict.lp``.
-    Without it, the rules of affirmatrix apply. A requirement is satisfied if
+    ``rules`` is a file of rules, or the text of one, in the language of
+    ``verdict.lp``. Without it, the rules of affirmatrix apply. A requirement is satisfied if
     the rules derive ``satisfied`` for it, and all others are not satisfied.
     ``satisfied`` for anything that is not a requirement of the graph is
     ignored. The discarded outcomes are the items for which the rules derive
     ``discarded``. Rules that do not define this name discard nothing.
 
-    The function raises :class:`RulesError` if the rules cannot be evaluated,
-    or if they do not give exactly one answer.
+    The function raises :class:`RulesError` if the rules are not in the language, if they
+    cannot be evaluated, or if they do not give exactly one answer.
 
     The verdict lists the requirements in the order of their identifiers, so
     nothing depends on the order in which the engine finds them. A graph with
@@ -136,22 +194,28 @@ def derive(
     graph: Graph,
     names: Collection[str],
     *,
-    rules: str | None = None,
+    rules: Rules | str | None = None,
     current_revision: str | None = None,
     evaluation_date: date | None = None,
 ) -> Mapping[str, frozenset[tuple[Value, ...]]]:
     """For each of ``names``, the arguments with which the rules derive it for this graph.
 
-    ``rules`` is the text of a program. Without it, the rules of affirmatrix apply. All
+    :implements: SEG-SREQ-515
+
+    ``rules`` is as for :func:`evaluate`. All
     names come from one run of the rules. The two last arguments are inputs that only
     the package gate gives. Raises :class:`RulesError` as :func:`evaluate` does.
     """
     facts = facts_of(graph, current_revision=current_revision, evaluation_date=evaluation_date)
-    return _rules.derive(_package_rules() if rules is None else rules, facts, names)
+    if rules is None:
+        rules = _package_rules()
+    elif isinstance(rules, str):
+        rules = Rules(rules.encode("utf-8", "surrogatepass"), "the rules", RulesSource.CASE)
+    return _rules.derive(rules.text, facts, names)
 
 
-def _package_rules() -> str:
-    """The rules of affirmatrix: the text of ``verdict.lp`` in the installed package.
+def _package_rules() -> Rules:
+    """The rules of affirmatrix: the file ``verdict.lp`` in the installed package.
 
     :implements: SEG-SREQ-006
     :implements: SEG-SREQ-007
@@ -172,7 +236,20 @@ def _package_rules() -> str:
     gate. A marker can only stand in a docstring, so the markers stand here, at the one
     place where the file enters the program.
     """
-    return resources.files(__name__).joinpath(_RULES_FILE).read_text(encoding="utf-8")
+    content = resources.files(__name__).joinpath(RULES_FILE).read_bytes()
+    return Rules(content, RULES_FILE, RulesSource.AFFIRMATRIX)
 
 
-__all__ = ["RulesError", "Term", "Value", "Verdict", "derive", "evaluate", "written"]
+__all__ = [
+    "RULES_FILE",
+    "Rules",
+    "RulesError",
+    "RulesSource",
+    "Term",
+    "Value",
+    "Verdict",
+    "derive",
+    "evaluate",
+    "rules_for",
+    "written",
+]

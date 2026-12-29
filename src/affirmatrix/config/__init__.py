@@ -254,6 +254,8 @@ class Config:
     documentation build; every other repository is read from its working tree.
     ``roles`` is the closed vocabulary an affirmation's role is checked against,
     ``None`` when none is configured, and then every role is accepted.
+    ``verdict_rules`` is the file with the rules of the project, or ``None`` when the
+    rules of affirmatrix judge the case.
     """
 
     namespace: str
@@ -264,6 +266,7 @@ class Config:
     locations: Mapping[str, Path] = field(default_factory=dict)
     given: frozenset[str] = frozenset()
     commits: Mapping[str, str] = field(default_factory=dict)
+    verdict_rules: Path | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "commits", MappingProxyType(dict(self.commits)))
@@ -308,7 +311,8 @@ REQUIREMENT, IMPLEMENTATION, TEST_SPECIFICATION = (
 _NEED_KINDS = (REQUIREMENT, IMPLEMENTATION, TEST_SPECIFICATION)
 _CODE_KINDS = (IMPLEMENTATION, TEST_SPECIFICATION)
 
-_TOP_KEYS = ("schema-version", "namespace", "roles", "inputs", "records")
+_RULES_KEY = "verdict-rules"
+_TOP_KEYS = ("schema-version", "namespace", "roles", "inputs", "records", _RULES_KEY)
 
 #: The built-in readers: the kind of input each one reads, and the keys of its entry.
 _SPHINX_NEEDS, _TWISTER = "sphinx-needs", "twister"
@@ -371,6 +375,7 @@ def load(case: Path = DEFAULT_CASE, *, given: Mapping[str, Path] | None = None) 
         locators=_locators(values, inputs),
         locations={**located, **given},
         given=frozenset(given),
+        verdict_rules=_verdict_rules(values, case),
     )
 
 
@@ -441,6 +446,44 @@ def _roles(values: Mapping[str, object]) -> frozenset[str] | None:
     if not isinstance(roles, list) or not all(isinstance(role, str) for role in roles):
         raise ConfigError("'roles' must be a list of strings")
     return frozenset(roles)
+
+
+def _verdict_rules(values: Mapping[str, object], case: Path) -> Path | None:
+    """The file with the rules of the project, or ``None`` when the file names none.
+
+    :implements: SEG-SREQ-508
+    :implements: SEG-SREQ-509
+
+    The file lies inside the case, also after every symbolic link is resolved. So everybody
+    who has the case has the rules that judge it.
+    """
+    if _RULES_KEY not in values:
+        return None
+    name = values[_RULES_KEY]
+    if not isinstance(name, str) or not name:
+        raise ConfigError(f"'{_RULES_KEY}' must be the path of a file in the case, not {name!r}")
+    try:
+        file = (case / name).resolve(strict=True)
+        inside = file.is_file() and file.is_relative_to(case.resolve())
+    except (OSError, RuntimeError, ValueError):
+        inside = False
+    if not inside:
+        raise ConfigError(f"'{_RULES_KEY}' names {name!r}, which is not a file in the case {case}")
+    return case / name
+
+
+def named_rules(case: Path, content: bytes) -> Path | None:
+    """The file of rules that the text of a project layer names, or ``None``.
+
+    For the project layer of an earlier commit. The function reads only this one key and
+    does not check the file. A text that is no project layer names no file.
+    """
+    try:
+        values = yaml.safe_load(content.decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError):
+        return None
+    name = values.get(_RULES_KEY) if isinstance(values, Mapping) else None
+    return case / name if isinstance(name, str) and name else None
 
 
 def _inputs(values: Mapping[str, object]) -> dict[str, Input]:

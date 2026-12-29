@@ -83,6 +83,75 @@
       },
       "uniqueItems": true,
       "description": "The digest of every documentation build that the package's records were read from, sorted. Optional, so that a package written before documentation builds were recorded still reads."
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the file in the directory of this manifest."
+          },
+          "source": {
+            "enum": [
+              "affirmatrix",
+              "case"
+            ],
+            "description": "Whether these are the rules of affirmatrix or the rules of the case."
+          }
+        }
+      },
+      "uniqueItems": true,
+      "description": "The files of rules that judged the scope (SEG-SREQ-521). Optional, so that a package written before packages held rules still reads."
+    },
+    "designEdgeStates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "Refines",
+              "Verifies",
+              "Implements"
+            ]
+          },
+          "state": {
+            "enum": [
+              "active",
+              "pending",
+              "directlyOutdated",
+              "transitivelySuspect",
+              "doublyOutdated",
+              "broken"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true,
+      "description": "The state of every design edge when the scope was judged (SEG-SREQ-523). The design root does not cover it. Optional, so that a package written before the states were recorded still reads. Its edges were all active."
     }
   }
 }

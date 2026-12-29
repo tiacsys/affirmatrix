@@ -3,7 +3,7 @@
 ADR-0010 narrows "the tool never runs git" to the library and the affirmation
 store: the command-line adapter may read repository state, and this is the
 one module where that happens. ADR-0015 adds a fourth read and ADR-0017 a
-fifth. Five kinds of read by git, and one read of a file:
+fifth. Six kinds of read by git, and one read of a file:
 
 * **Revision discovery** — the working tree's current revision
   (:func:`discover_revision`, ``git rev-parse HEAD``).
@@ -19,12 +19,16 @@ fifth. Five kinds of read by git, and one read of a file:
 * **The present content** — the bytes of a file in the working tree of a
   content repository, for display only (:func:`read_working_file`). It reads
   the file and runs no git. It never reads outside the repository.
+* **A committed file of the case** — the bytes that a revision holds at one path
+  (:func:`read_committed_file`, ``git cat-file``). The proof verbs compare them with the
+  rules that judge the case.
 * **The history of the case** — the commits that added the acts
   (:func:`find_recording_commits`), and the facts of those commits
   (:func:`read_commits`). To chain acts again, the adapter also asks which acts the last
   commit added (:func:`files_added_by_last_commit`), and whether that commit is
-  published (:func:`published_as`). The other four reads are in content repositories.
-  This one is in the repository of the case. It needs three helpers:
+  published (:func:`published_as`). The other
+  four reads are in content repositories. This one and the one above are in the
+  repository of the case. It needs three helpers:
   :func:`check_own_repository` (the case is the top level of a repository),
   :func:`has_commits` (the history is not empty) and :func:`is_shallow`.
 * **Look-up of an abbreviated hash** — the commits whose hashes start with
@@ -403,6 +407,24 @@ def read_before_content(repo_path: Path, revision: str, path: Path) -> bytes:
     or writes it anywhere; it is fetched once, rendered, and discarded.
     """
     return _run(repo_path, "show", f"{revision}:{path.as_posix()}")
+
+
+def read_committed_file(repo_path: Path, revision: str, path: PurePosixPath) -> bytes | None:
+    """The bytes that ``revision`` holds at ``path``, or ``None`` if it holds no file there.
+
+    ``git cat-file --batch --follow-symlinks``. A symbolic link is followed as the revision
+    holds it, and not as the working tree has it now. So the answer is the file that a
+    reader of the commit gets. A link that leaves the repository gives no file.
+    """
+    name = f"{revision}:{path.as_posix()}"
+    if "\n" in name:
+        return None
+    output = _run(repo_path, "cat-file", "--batch", "--follow-symlinks", stdin=f"{name}\n".encode())
+    header, _, content = output.partition(b"\n")
+    match header.split(b" "):
+        case [_, b"blob", size] if len(content) == int(size) + 1:
+            return content[:-1]
+    return None
 
 
 def read_working_file(repo_path: Path, path: Path) -> bytes:

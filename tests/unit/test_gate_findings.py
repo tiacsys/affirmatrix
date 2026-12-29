@@ -277,8 +277,15 @@ SOME_GRAPH = build(
 )
 
 
+#: The entry points that rules must have. They find nothing in ``SOME_GRAPH``.
+NOTHING = """
+    satisfied(Item) :- node(Item, "Requirement").
+    blocks(Item, "never") :- result(Item, "error").
+"""
+
+
 def _with_rules(rules: str) -> gates.CoverageReport:
-    return gates.package_gate(SOME_GRAPH, **INPUTS, rules=rules)
+    return gates.package_gate(SOME_GRAPH, **INPUTS, rules=NOTHING + rules)
 
 
 GAP = '"the requirement\'s own coverage is incomplete"'
@@ -291,9 +298,11 @@ SKIPPED = '"outcome was skipped"'
 @pytest.mark.parametrize(
     "arguments",
     [
-        '"R", "a reason that nobody knows"',
-        '"R", 7',
-        '"R", scope',
+        '"GONE", "a reason of the project"',
+        '7, "a reason of the project"',
+        'link("R", "Refines", "S"), "a reason of the project"',
+        'link(1, 2, 3), "a reason of the project"',
+        '"R", ""',
         f"7, {GAP}",
         f"scope, {GAP}",
         f'"GONE", {GAP}',
@@ -303,26 +312,15 @@ SKIPPED = '"outcome was skipped"'
         f'"R", {UNREADY}',
         f'link("R", "Refines", "S"), {UNREADY}',
         f'link("S", "Verifies", "R"), {UNREADY}',
-        f'link("S", "Refines"), {UNREADY}',
         f"link(1, 2, 3), {UNREADY}",
-        f'edge("S", "Refines", "R"), {UNREADY}',
         f'"scope", {EMPTY}',
         f'"R", {EMPTY}',
-        f'("R", "S"), {GAP}',
-        f"#sup, {GAP}",
-        '"R"',
-        f'"R", {GAP}, "more"',
     ],
 )
 def test_a_finding_that_the_report_cannot_show_is_an_error(entry: str, arguments: str) -> None:
     """A correct finding beside it does not hide the one that has no place."""
     with pytest.raises(satisfaction.RulesError, match=rf"cannot show the finding {entry}\("):
         _with_rules(f'{entry}({arguments}). blocks("R", {GAP}).')
-
-
-def test_a_finding_without_arguments_is_an_error() -> None:
-    with pytest.raises(satisfaction.RulesError, match="cannot show the finding blocks"):
-        _with_rules("blocks.")
 
 
 def test_the_rules_decide_whether_a_condition_blocks() -> None:
@@ -348,3 +346,29 @@ def test_an_unready_link_with_two_records_lists_each_record_that_is_not_active()
     records = [edge("Refines", link.from_id, link.to_id, state) for state in states]
     report = gates.package_gate(build([requirement("R"), requirement("S")], records), **INPUTS)
     assert [record.state for record in report.unready_edges] == [states[0], states[2]]
+
+
+def test_a_reason_of_a_project_is_shown_for_each_record_of_a_link() -> None:
+    states = [LinkState.PENDING, LinkState.ACTIVE, LinkState.BROKEN]
+    link = refines("S", "R")
+    records = [edge("Refines", link.from_id, link.to_id, state) for state in states]
+    built = build([requirement("R"), requirement("S")], records)
+    rules = NOTHING + 'note(link(F, T, X), "seen") :- link(F, T, X, _).'
+    report = gates.package_gate(built, **INPUTS, rules=rules)
+    assert [d.detail for d in report.diagnostics] == ["active", "broken", "pending"]
+    assert report.unready_edges == ()
+    assert not report.blocked
+
+
+def test_the_reasons_of_a_project_come_after_those_of_affirmatrix() -> None:
+    report = _with_rules(
+        f'note(scope, "b"). note("S", "a"). blocks("R", "a"). note(scope, "a"). note("R", {GAP}).'
+    )
+    assert [(d.condition, d.subject, d.severity.value) for d in report.diagnostics] == [
+        ("the requirement's own coverage is incomplete", "R", "info"),
+        ("a", "the scope", "info"),
+        ("a", "R", "warning"),
+        ("a", "S", "info"),
+        ("b", "the scope", "info"),
+    ]
+    assert report.coverage_gaps == {"R"}

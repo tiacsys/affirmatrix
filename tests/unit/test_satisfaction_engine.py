@@ -20,9 +20,10 @@ from pathlib import Path
 
 import pytest
 
-from affirmatrix import config, graph, records, satisfaction
+from affirmatrix import _rules, config, graph, records, satisfaction
 from affirmatrix.case import AffirmationStore
 from affirmatrix.records import LinkState, TestResult
+from affirmatrix.satisfaction._facts import facts_of
 from affirmatrix.sources.composed import from_config
 from affirmatrix.sources.store import StoreLoader
 
@@ -249,13 +250,16 @@ def test_the_verdict_lists_the_requirements_in_the_order_of_their_identifiers() 
 
 
 def test_satisfied_for_something_that_is_no_requirement_is_ignored() -> None:
-    rules = 'satisfied("R"). satisfied("NOT-THERE"). satisfied(7). satisfied("R", "why").'
+    rules = 'satisfied("R"). satisfied("NOT-THERE"). satisfied(7). blocks("R", "why").'
     verdict = satisfaction.evaluate(build([requirement("R"), requirement("S")]), rules=rules)
     assert verdict.satisfaction == {"R": True, "S": False}
     assert verdict.discarded_outcomes == frozenset()
 
 
 # ── Rules that the engine cannot use ────────────────────────────────────────
+
+# The check of the language refuses most of these rules before the engine gets them. The
+# engine must refuse them too, so these tests go around the check.
 
 
 @pytest.mark.parametrize(
@@ -295,13 +299,13 @@ def test_rules_that_cannot_be_used_raise_an_error_and_print_nothing(
     rules: str, message: str, capfd: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(satisfaction.RulesError, match=message):
-        satisfaction.evaluate(build([requirement("R")]), rules=rules)
+        _rules.derive(rules, facts_of(build([requirement("R")])), ("satisfied",))
     assert capfd.readouterr() == ("", "")
 
 
 def test_a_name_that_no_rule_derives_prints_nothing(capfd: pytest.CaptureFixture[str]) -> None:
     built = build([requirement("R"), requirement("S")], [refines("S", "R")])
-    satisfaction.evaluate(built, rules="satisfied(Item) :- unknown(Item).")
+    _rules.derive("satisfied(Item) :- unknown(Item).", facts_of(built), ("satisfied",))
     satisfaction.evaluate(built)
     assert capfd.readouterr() == ("", "")
 

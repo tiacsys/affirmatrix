@@ -24,13 +24,6 @@ from .heater_support import git
 from .project_rules_support import CORE, LENIENT, RULES_FILE, STRICT, VERDICT
 from .proof_verify_support import DOCUMENTS, golden_copy, independent_root, read
 
-no_rules_yet = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a case cannot name rules of its own"
-)
-not_in_the_package = pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="a package does not hold the rules"
-)
-
 ACCEPTED = [
     pytest.param({"failing": True}, support.ACCEPTED_FAILURE, id="failing-outcome"),
     pytest.param({"unaffirmed": "Implements"}, support.ACCEPTED_LINK, id="link-not-active"),
@@ -40,7 +33,6 @@ ACCEPTED = [
 # ── The rules of the case judge ──────────────────────────────────────────────
 
 
-@no_rules_yet
 @pytest.mark.parametrize(("world", "reason"), ACCEPTED)
 def test_all_proof_commands_agree_on_what_the_rules_of_the_project_accept(
     tmp_path: Path, capsys, world: dict, reason: str
@@ -81,7 +73,6 @@ def test_all_proof_commands_agree_on_what_the_rules_of_the_project_accept(
     assert support.findings(shown.document) == found
 
 
-@no_rules_yet
 def test_the_rules_of_affirmatrix_do_not_judge_a_case_with_rules_of_its_own(
     tmp_path: Path, capsys
 ) -> None:
@@ -125,11 +116,6 @@ REASONS = {
 }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=satisfaction.RulesError,
-    reason="the report shows only the conditions of affirmatrix",
-)
 @pytest.mark.parametrize("entry", ["blocks", "note"])
 def test_the_reason_of_a_project_is_reported_unchanged(entry: str) -> None:
     """The report gives the reason of each finding exactly as the rules of the project say it.
@@ -176,7 +162,6 @@ def test_the_reason_of_a_project_is_reported_unchanged(entry: str) -> None:
 # ── Refused rules, and rules that are not committed ──────────────────────────
 
 
-@no_rules_yet
 @pytest.mark.parametrize("verb", ["check", "generate"])
 @pytest.mark.parametrize(
     ("rules", "reason"),
@@ -278,7 +263,6 @@ NOT_COMMITTED = [
 ]
 
 
-@no_rules_yet
 @pytest.mark.parametrize("prepare", NOT_COMMITTED)
 def test_proof_generate_needs_committed_rules(tmp_path: Path, capsys, prepare) -> None:
     """Proof generate refuses rules that the last commit does not name or does not hold.
@@ -308,7 +292,6 @@ def test_proof_generate_needs_committed_rules(tmp_path: Path, capsys, prepare) -
     assert support.generate(capsys, opened).is_dir()
 
 
-@no_rules_yet
 @pytest.mark.parametrize("prepare", NOT_COMMITTED)
 def test_proof_check_says_that_the_rules_are_not_committed(tmp_path: Path, capsys, prepare) -> None:
     """Proof check names rules that are not committed, and still gives the verdict.
@@ -345,7 +328,6 @@ def test_proof_check_says_that_the_rules_are_not_committed(tmp_path: Path, capsy
 UNUSUAL = LENIENT.replace("\n", "\r\n", 2).encode("utf-8") + "% für später".encode()
 
 
-@not_in_the_package
 def test_a_package_holds_every_file_of_rules_byte_for_byte(tmp_path: Path, capsys) -> None:
     """A package holds the two files of rules that judged it, byte for byte.
 
@@ -373,7 +355,6 @@ def test_a_package_holds_every_file_of_rules_byte_for_byte(tmp_path: Path, capsy
     assert (package / CORE).read_bytes() == support.rules_of_affirmatrix(CORE)
 
 
-@not_in_the_package
 def test_a_package_says_whose_rules_judged_it(tmp_path: Path, capsys) -> None:
     """The manifest of a package says for each file of rules whose rules they are.
 
@@ -393,7 +374,6 @@ def test_a_package_says_whose_rules_judged_it(tmp_path: Path, capsys) -> None:
     assert support.sources(package) == {CORE: "affirmatrix", VERDICT: "case"}
 
 
-@no_rules_yet
 def test_packages_that_other_rules_judged_have_other_identifiers(tmp_path: Path, capsys) -> None:
     """Two packages with different rules have different snapshot identifiers.
 
@@ -421,7 +401,6 @@ def test_packages_that_other_rules_judged_have_other_identifiers(tmp_path: Path,
     assert support.generate(capsys, opened).name == first.name
 
 
-@no_rules_yet
 def test_a_package_records_the_state_of_each_design_edge(tmp_path: Path, capsys) -> None:
     """A package records the state of each of its design edges, and the design root does not.
 
@@ -468,7 +447,6 @@ def _edge_states(package: Path) -> dict[tuple[str, str, str], str]:
     return states
 
 
-@not_in_the_package
 def test_proof_show_reports_whose_rules_judged_a_package(tmp_path: Path, capsys) -> None:
     """Proof show names each file of rules and whose rules they are, or says that there is none.
 
@@ -508,9 +486,6 @@ def test_proof_show_reports_whose_rules_judged_a_package(tmp_path: Path, capsys)
 # ── A finding that names a waiver ────────────────────────────────────────────
 
 
-@pytest.mark.xfail(
-    strict=True, raises=pytest.fail.Exception, reason="the gate does not look for the waiver"
-)
 @pytest.mark.parametrize("entry", ["blocks", "note"])
 @pytest.mark.parametrize("waiver", ["absent", "expired"])
 def test_a_finding_that_names_a_valid_waiver_needs_one(entry: str, waiver: str) -> None:

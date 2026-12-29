@@ -10,7 +10,7 @@ import pytest
 
 import affirmed_edges
 import case_configuration
-from affirmatrix import case, commitment, drift, graph, proof, satisfaction, taxonomy
+from affirmatrix import case, commitment, drift, graph, proof, taxonomy
 from affirmatrix.cli import main
 from affirmatrix.records import EdgeRecord, LinkState
 from affirmatrix.sources.store import StoreLoader
@@ -272,11 +272,11 @@ def test_an_identifier_that_the_rules_engine_cannot_read_is_a_refusal(
 
 
 def test_proof_verify_does_not_judge_the_evidence_if_the_rules_cannot_be_evaluated(
-    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, capsys
 ) -> None:
     """The checks that need no rules still give their answer."""
     sealed = proof_verify_support.seal(tmp_path, capsys)
-    monkeypatch.setattr(satisfaction, "_package_rules", lambda: "satisfied(")
+    (sealed.package / "verdict.lp").write_text("satisfied(", encoding="utf-8")
 
     status, document = proof_verify_support.verify_cli(
         capsys,
@@ -289,7 +289,7 @@ def test_proof_verify_does_not_judge_the_evidence_if_the_rules_cannot_be_evaluat
     assert status == 2
     for name in ("rebuilt-evidence", "snapshot-id"):
         assert found[name]["status"] == "not judged"
-        assert "the rules cannot be evaluated" in found[name]["detail"]
+        assert "verdict.lp in the package, line" in found[name]["detail"]
     assert {found[name]["status"] for name in ("root", "bundle-digests")} == {"passed"}
 
 
