@@ -49,7 +49,9 @@ Noun          Verb                Library call
                                    (``cli/_provenance.py``), and with ``-v``
                                    the changes of each end (``cli/_changes.py``)
                                    or, for an edge that is not affirmed, their
-                                   current content (``cli/_content.py``)
+                                   current content (``cli/_content.py``). With
+                                   ``--tree`` the edges as a tree
+                                   (``cli/_tree.py``)
 ``edge``      ``affirm``          :func:`affirmatrix.affirmation.affirmable` /
                                    :func:`~affirmatrix.affirmation.compose`
 ``edge``      ``withdraw``        :meth:`~affirmatrix.case.AffirmationStore.withdraw`, over
@@ -423,6 +425,37 @@ with ``<source>: <n> links need an affirmation (<selection>)``. The selection is
 the given selector narrowed by ``--from <source>``, with the fields in the order
 ``--kind``, ``--below``, ``--from``, ``--to``, and each value quoted for a shell.
 An empty line separates two groups. The JSON report has no groups.
+
+With ``--tree``, :cmd:`edge show` prints the selection as a tree, one line for each edge
+(:need:`SEG-SREQ-570`). ``cli/_tree.py`` calculates the lines apart from their text. It has
+these properties:
+
+* A graph can have a very large number of ways from an item to the top. So the branch of an
+  item is written out once, and its other lines say "(see above)" (:need:`SEG-SREQ-574`).
+  The tree has as many lines as edges and root lines, and one line that counts.
+* No function calls itself, so the depth of a graph has no limit from Python
+  (:need:`SEG-SREQ-582`). The lines go out one by one, because the space before the lines of
+  a deep tree can be many megabytes.
+* With ``--needs-affirmation``, the edges on the way to an affirmable edge stay
+  (:need:`SEG-SREQ-576`). A walk from the affirmable edges towards the top finds them, in
+  the selection only.
+* Edges of a cycle can have no root line above them. The first item that no root line leads
+  to then gets one, until each edge has a line (:need:`SEG-SREQ-583`).
+* The history of the case and the content are not in the tree, so they are not read. The
+  review events are read only if an edge is ``directlyOutdated`` or ``doublyOutdated``.
+
+The titles come from the protocol :class:`~affirmatrix.records.TitleSource`, which the
+requirements reader and the content extractor meet. They hold the documentation build
+already, so a title needs no further read. A source without titles, such as the one of
+``--current``, gives a tree with identifiers only, without a message
+(:need:`SEG-SREQ-577`). A title or an identifier can hold any sign. Control signs, and signs
+that the encoding of the output cannot show, are escaped (:need:`SEG-SREQ-578`). If this
+encoding does not have the signs of the tree, the tree uses ASCII characters
+(:need:`SEG-SREQ-581`).
+
+The tree has no place for more than one line for each edge, and the JSON report already has
+every edge. So ``--tree`` with ``--verbose`` or ``--json`` is refused
+(:need:`SEG-SREQ-580`).
 
 The selection ``--below <requirement>`` takes the edges inside the subtree of
 that requirement (:need:`SEG-SREQ-345`). The subtree holds the requirement and
@@ -934,6 +967,8 @@ for :cmd:`graph status`. One rule applies to the end and to the line: each statu
 other than ``matching`` is a change. The short form of :cmd:`graph status` needs only the
 changed ends. So it compares only the edges that are ``directlyOutdated`` or
 ``doublyOutdated``, and only while colour is on. With ``-v`` it compares each affirmed edge.
+The tree of :cmd:`edge show` compares the same edges as the short form, with and without
+colour, because it names the changed ends in words.
 
 The personal settings file gives the colours. ``cli/_settings.py`` reads it, and only
 while colour is on. The configuration loader does not know this file, and no component
