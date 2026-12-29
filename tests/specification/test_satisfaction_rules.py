@@ -35,10 +35,12 @@ from affirmatrix.records import LinkState, TestResult
 AFFIRMED = hashlib.sha256(b"an edge hash, not recomputed here").digest()
 LEVELS = 5_000
 
-#: Rules in two steps, so that ``satisfied`` is a result and not only a given fact.
+#: Rules in two steps, so that ``satisfied`` is a result and not only a given fact. Rules need
+#: a rule for ``blocks`` too. This one never gives a finding.
 ONLY_THE_UNCOVERED_LEAF = """
 chosen("SREQ-UNCOVERED").
 satisfied(Item) :- chosen(Item).
+blocks(Item, "nobody chose this requirement") :- satisfied(Item), not chosen(Item).
 """
 
 #: Says which package it imported, and the verdict of this package on the mixed graph.

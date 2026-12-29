@@ -44,16 +44,15 @@ SCOPE_SUBJECT = "the scope"
 def _model(*findings: tuple[str, str, str]) -> str:
     """Rules that give exactly these findings: the entry point, the item and the reason.
 
-    Each entry point has a rule, also if it gives no finding.
+    The entry points ``satisfied`` and ``blocks`` always have a rule, also if no finding
+    blocks.
     """
     rules = [
+        'chosen("nothing").',
         "satisfied(Item) :- chosen(Item).",
-        "blocks(Item, Reason) :- finding(blocks, Item, Reason).",
-        "note(Item, Reason) :- finding(note, Item, Reason).",
+        'blocks(Item, "never") :- satisfied(Item), not chosen(Item).',
     ]
-    return "\n".join(
-        rules + [f'finding({entry}, {item}, "{reason}").' for entry, item, reason in findings]
-    )
+    return "\n".join(rules + [f'{entry}({item}, "{reason}").' for entry, item, reason in findings])
 
 
 def _mixed_graph() -> graph.Graph:
@@ -223,8 +222,13 @@ def test_the_same_reason_blocks_with_one_model_and_informs_with_another() -> Non
 @pytest.mark.parametrize("entry", ["blocks", "note"])
 @pytest.mark.parametrize(
     ("item", "reason"),
-    [(REQUIREMENT_ITEM, "a reason that affirmatrix does not know"), ("7", GAP)],
-    ids=["unknown-reason", "number-as-item"],
+    [
+        ('"SREQ-ABSENT"', GAP),
+        ('"SREQ-ABSENT"', "a reason of a project"),
+        ('link("SYS-1", "Refines", "SREQ-COVERED")', "a reason of a project"),
+        ("7", GAP),
+    ],
+    ids=["absent-item", "absent-item-with-own-reason", "absent-link", "number-as-item"],
 )
 def test_a_finding_that_the_report_cannot_show_stops_the_gate(
     entry: str, item: str, reason: str
@@ -232,11 +236,11 @@ def test_a_finding_that_the_report_cannot_show_stops_the_gate(
     """The gate gives no report if the rules derive a finding that the report cannot show.
 
     The test gives the gate rules of its own, with one finding that the report
-    can show. The gate gives a report. Then the test adds a second finding. In
-    one case, its reason is not one of the conditions of the gate. In the other
-    case, its item is a number, and not an identifier, a link or the scope. In
-    each case, the gate refuses the rules with an error and gives no report. This
-    holds for a finding with ``blocks`` and for a finding with ``note``.
+    can show. The gate gives a report. Then the test adds a second finding. Its
+    item is an identifier or a link that the graph does not hold, or it is a
+    number, and not an identifier, a link or the scope. In each case, the gate
+    refuses the rules with an error and gives no report. This holds for a finding
+    with ``blocks`` and for a finding with ``note``.
 
     :verifies: SEG-SREQ-504
     :test-id: SEG-TS-658
