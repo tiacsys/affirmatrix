@@ -7,12 +7,16 @@ the YAML library or Python fail, and the words of the problems.
 from __future__ import annotations
 
 import os
+import re
 import signal
+import textwrap
 from pathlib import Path
 
 import pytest
 
 from affirmatrix.cli import _settings
+
+PAGE = Path(__file__).parents[2] / "doc" / "manual" / "reference" / "colours.rst"
 
 
 def _read(tmp_path: Path, text: str) -> _settings.Settings:
@@ -170,3 +174,13 @@ def test_a_home_directory_without_an_absolute_path_does_not_count(
     monkeypatch.setattr(Path, "home", lambda: Path("relative"))
 
     assert _settings.path() is None
+
+
+def test_the_example_of_the_manual_has_no_wrong_entry(tmp_path: Path) -> None:
+    block = r"   :caption: \S+/settings\.yaml\n\n((?:   .*\n)+)"
+    (example,) = re.findall(block, PAGE.read_text(encoding="utf-8"))
+
+    settings = _read(tmp_path, textwrap.dedent(example))
+
+    assert settings.problems == ()
+    assert settings.colours != _settings.DEFAULTS

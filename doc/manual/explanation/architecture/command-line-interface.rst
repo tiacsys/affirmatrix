@@ -392,10 +392,20 @@ Showing an edge
 hashes that the last affirmation recorded with the current ones. With ``-v`` it
 also shows what changed in each end of an affirmed edge, and the current content
 of both ends of an edge that is not affirmed. For every edge that has a
-last affirmation, the row also says who recorded that affirmation and when
+last affirmation, the row also has the role and the reason of that affirmation
+(:need:`SEG-SREQ-560`), and says who recorded it and when
 (:need:`SEG-SREQ-293`). The state of the edge does not matter: an outdated edge
-and a broken edge have the block too. An edge that was never affirmed has none.
+and a broken edge have them too. An edge that was never affirmed has none.
 There is no option for it.
+
+The text report prints ``affirmed, as <role>: <reason>`` directly under the edge line, or
+``affirmed, as <role>, without a reason`` (:need:`SEG-SREQ-561`). A person wrote both
+texts, so a line end in them must not start a line that looks like one of affirmatrix. Each
+further line of a reason has a deeper indentation (:need:`SEG-SREQ-562`), and a control sign
+is shown in escaped form (:need:`SEG-SREQ-563`). This does not cover the width of a terminal:
+a terminal wraps a long line, and a person can choose the spaces in a reason so that the
+wrapped part looks like a line of its own. The exact form is the JSON report. It holds both
+texts as the act does, in the keys ``role`` and ``reason``.
 
 With ``--needs-affirmation``, :cmd:`edge show` narrows the selection to the
 edges that :cmd:`edge affirm` can affirm (:need:`SEG-SREQ-388`):
@@ -576,10 +586,10 @@ describes the commit that added the act of the withdrawal. One search of the his
 serves both. The text report prints ``withdrawn, as <role>: <reason>`` and the lines of
 that commit below the block of the affirmation.
 
-In the text report the block follows the edge line and comes before the
-comparison lines. A broken edge has no comparison, because an endpoint is
-missing from the current records. For that edge the block is the only detail
-under the edge line. The adapter finds the block from the event and not from
+In the text report the block follows the line with the role and the reason, and comes
+before the comparison lines. A broken edge has no comparison, because an endpoint is
+missing from the current records. For that edge, that line and the block are the only
+details under the edge line. The adapter finds the block from the event and not from
 the stored hash, so the comparison does not decide whether the block exists.
 For a ``found`` block the lines are:
 
@@ -908,6 +918,35 @@ file whose top level is not a mapping, a key with the wrong shape, or a key that
 the loader does not know (:need:`SEG-SREQ-376`) is a refusal that the loader
 raises and the command line renders as exit 2, a request it could not judge,
 never a guess at what was meant.
+
+Colours
+-------
+
+One function decides whether the output has colours, ``of_output`` in ``cli/_colour.py``.
+A handler calls it once and gives the answer to the functions that make the text. They
+name a meaning, such as ``changed``, and never a colour. While colour is off, the text
+stays as it is. So there is one form of each report, and the colours only add codes to it
+(:need:`SEG-SREQ-566`). No other module knows a code. The page
+:doc:`../../reference/colours` has the meanings and their places.
+
+The lines of the comparison come from ``cli/_comparison.py``, for :cmd:`edge show` and
+for :cmd:`graph status`. One rule applies to the end and to the line: each status of a hash
+other than ``matching`` is a change. The short form of :cmd:`graph status` needs only the
+changed ends. So it compares only the edges that are ``directlyOutdated`` or
+``doublyOutdated``, and only while colour is on. With ``-v`` it compares each affirmed edge.
+
+The personal settings file gives the colours. ``cli/_settings.py`` reads it, and only
+while colour is on. The configuration loader does not know this file, and no component
+below the command line does. So it cannot change a result or a record
+(:need:`SEG-SREQ-569`). Nothing in the place of the file can stop or slow a command. Only a
+regular file is read, so a named pipe cannot block. A file larger than 64 KiB and a file with
+a YAML alias are refused, because an alias lets a small file describe a very large table.
+What is wrong in the file gives one warning on the error output (:need:`SEG-SREQ-568`). The
+warning does not go through the buffer of Python, because a buffer that cannot be written at
+the end changes the exit status.
+
+From version 3.14, Python colours help texts and usage messages by itself. The parser of
+the command line switches that off, so these texts are the same with every version.
 
 See also
 -----------
