@@ -26,3 +26,4 @@ doc/**/_build/
 doc/*/_generated/
 doc/test-specification/journeys/
 doc/test-specification/specification-tests/
+doc/test-specification/unit-tests/

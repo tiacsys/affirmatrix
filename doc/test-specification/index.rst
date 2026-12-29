@@ -11,6 +11,9 @@ results of a test run are in the test report.
 docstring of a test in ``tests/specification/``. Its first line is the title, and the
 text below says what is given and what must come out.
 
+**Unit tests** verify no requirement. They show developers how the parts of
+affirmatrix behave.
+
 The build of this documentation reads the tests themselves, so the pages always show
 them as they are.
 
@@ -19,3 +22,4 @@ them as they are.
 
    journeys/index
    specification-tests/index
+   unit-tests/index
