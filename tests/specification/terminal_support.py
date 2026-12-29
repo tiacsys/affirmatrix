@@ -98,13 +98,15 @@ def command(
     terminal: bool = True,
     errors: bool = False,
     shell: str = "",
+    encoding: str = "utf-8",
     **variables: str,
 ) -> Answer:
     """Run affirmatrix for a person with this home directory, and with these variables.
 
     ``terminal`` says whether the output is a terminal, and ``errors`` whether the error
     output is one. ``shell`` holds redirections of a shell, such as ``>&-`` for a closed
-    output. The working directory is the home directory.
+    output. ``encoding`` is the encoding of both. The working directory is the home
+    directory.
     """
     home.mkdir(exist_ok=True)
     environment = {k: v for k, v in os.environ.items() if k not in _COLOUR_VARIABLES}
@@ -112,6 +114,7 @@ def command(
         "HOME": str(home),
         "TERM": "xterm-256color",
         "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": encoding,
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1",
         **variables,
@@ -141,7 +144,7 @@ def command(
         process.wait()
         for thread in threads:
             thread.join(timeout=LIMIT)
-    out, err = (b"".join(parts).decode("utf-8") for parts in texts)
+    out, err = (b"".join(parts).decode(encoding) for parts in texts)
     return Answer(status, out, err)
 
 
