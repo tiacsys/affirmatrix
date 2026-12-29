@@ -632,9 +632,10 @@ status 2, also for a path.
 :cmd:`proof show` reports what the package records and judges nothing. It reads
 no run bundle and no current stream, and it exits with status 0 whatever the
 package records (:need:`SEG-SREQ-252`, :need:`SEG-SREQ-253`). For a package
-that records no run bundle digest it says "not recorded". Its JSON report has
-the keys ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
-``total``, ``designRoot``, ``runBundles``, ``rules``, ``inactiveDesignEdges``, ``lastAct`` and ``documentationBuilds`` (each ``null``
+that records no run bundle digest it says "not recorded". It prints the digest of the package,
+and it says that it did not check the files against it (:need:`SEG-SREQ-546`). Its JSON report has
+the keys ``digest``, ``filesChecked`` (always ``false``), ``snapshotId``, ``requestedScope``, ``memberScope``, ``revision``,
+``total``, ``designRoot``, ``runBundles``, ``rules``, ``inactiveDesignEdges``, ``versions`` (:need:`SEG-SREQ-559`), ``lastAct`` and ``documentationBuilds`` (each ``null``
 when the package has no such field), ``findings`` and ``requirements``. It holds no
 path, so the three ways to name a package give one report.
 
@@ -646,12 +647,20 @@ which evidence counts. A documentation build is given in the same way, and its d
 is compared (:need:`SEG-SREQ-438`) (:need:`SEG-SREQ-257`). ``--affirmations`` gives it the case of the
 invocation (:need:`SEG-SREQ-258`). There is no ``--revision``: the verifier
 judges at the revision the package records, and the command asks for no
-revision (:need:`SEG-SREQ-262`). Its JSON report has ``snapshotId`` and a list
+revision (:need:`SEG-SREQ-262`). ``--expect`` gives it the digest that the package has to have
+(:need:`SEG-SREQ-547`). Any other text than ``sha256:`` and 64 small hexadecimal digits is
+refused with exit status 2 before the command reads the package (:need:`SEG-SREQ-548`).
+So is ``--expect`` given two times. Its JSON report has ``snapshotId`` and a list
 ``checks``, each with ``name``, ``status`` and ``detail``. Its list ``rules`` says for each
 file of rules whose rules it equals (:need:`SEG-SREQ-528`). The text prints one line for each
-after the checks.
+after the checks. Its list ``versions`` holds each program whose version differs, with
+``program``, ``recorded`` and ``running`` (:need:`SEG-SREQ-544`).
 
 Neither verb writes a file (:need:`SEG-SREQ-263`).
+
+:cmd:`proof generate` prints the digest of the new package as its last line, after ``digest:``
+(:need:`SEG-SREQ-545`). With ``--json``, the report has the keys ``snapshotId``, ``digest``,
+``documents`` and ``rules``.
 
 The exit-status vocabulary
 ------------------------------

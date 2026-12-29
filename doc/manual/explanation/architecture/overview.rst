@@ -370,11 +370,11 @@ package and a release to check.
 - **One revision per endpoint per judgement.** A review event records a single
   source revision for each endpoint. An endpoint whose anchors name more than
   one repository has no single revision to discover, and one must be given.
-- **A package binds its siblings by file name.** Only the design consistency
-  proof is covered by the root; the evidence manifest names the other three
-  documents without a digest, so editing one does not disturb the root. The
-  manifest also lists the digests of the run bundles the package used; no seal
-  binds them yet, and the root does not cover them.
+- **The digest of a package needs a way of its own.** The design root covers only the
+  design. The manifest lists the digest of every other file, and the digests of the run
+  bundles. The digest of the package is that of the manifest, so it covers all of them.
+  But anybody can calculate a new one for a changed package. It protects the package only
+  if it reaches the reader on another way. See :doc:`proof-package`.
 - **A package carries no trace of who affirmed.** The root says which edges
   were sealed, not that anyone stood behind them; that record is the case's own
   commit history, which the package does not contain. :cmd:`proof verify` with

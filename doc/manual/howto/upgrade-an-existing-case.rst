@@ -146,10 +146,15 @@ does not know. So a case that an older release wrote needs a schema refresh
 before its first sync with the new release.
 
 The same is true for a proof. The evidence manifest of a package now names the rules that
-decided. :cmd:`proof generate` refuses a case whose copy of
-``evidence_manifest.schema.json`` does not know this field. It writes nothing, and the
+decided, the digest of each file and the versions of the programs. :cmd:`proof generate`
+refuses a case whose copy of ``evidence_manifest.schema.json`` does not know these fields. It writes nothing, and the
 message names :cmd:`case refresh`. Do the steps 1 to 3 below. The packages that the case
 already holds stay valid.
+
+But these packages do not list their files. So :cmd:`proof verify` reports ``sibling-digests``
+as not made for them. With ``--expect``, it reports ``expected-digest`` as not judged and ends
+with status 2, because the digest covers only the manifest. If an assessor needs a digest for
+the whole package, make a new proof.
 
 These steps use one such field as their example: ``seg:extractedFrom``, the
 extraction revision on each node record
