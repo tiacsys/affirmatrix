@@ -83,7 +83,7 @@ Look inside
    last act: fdd1998faa691d616725805be712ba3605dcb67ed7a385ff2d50e6d25b6601e2
    rules:
      core.lp: affirmatrix
-     verdict.lp: affirmatrix
+     verdict.lp: case
    design edges not active: 0
    findings: 0
    requirements:
@@ -112,8 +112,8 @@ The six files behind this summary are:
 - ``evidence_manifest.jsonld``: the scope, the digests of the test run and of the
   documentation build, and the last act of the case.
 - ``core.lp`` and ``verdict.lp``: the rules that decided. ``affirmatrix`` after a name
-  says that the rules came with affirmatrix. A project can also
-  :doc:`bring its own rules <../howto/bring-your-own-rules>`.
+  says that the rules are a part of affirmatrix, and ``case`` that they are the rules of
+  the case. A project can :doc:`change its rules <../howto/bring-your-own-rules>`.
 
 ``total: no`` says that the case has another need, and that this proof does not speak
 about it. A proof always says how much it covers.

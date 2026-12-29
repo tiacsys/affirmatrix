@@ -155,6 +155,7 @@ def assembled(nodes, edges, requested_ids) -> _package.Package:
         snapshot_timestamp=TIMESTAMP,
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
 
@@ -209,6 +210,7 @@ def test_a_blocked_scope_raises_generation_refused() -> None:
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
     refusal = caught.value
     assert refusal.scope.requested_ids == {"ORPHAN-1"}
@@ -218,6 +220,7 @@ def test_a_blocked_scope_raises_generation_refused() -> None:
         snapshot_timestamp=TIMESTAMP,
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert refusal.scope == expected_scope
     assert refusal.coverage_report == expected_report
@@ -238,6 +241,7 @@ def test_a_refused_scope_creates_no_case_directory(tmp_path) -> None:
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
     assert not store.root.exists()
 
@@ -278,6 +282,7 @@ def test_each_blocking_condition_is_refused(nodes_edges, requested_ids, expected
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
     conditions = {d.condition for d in caught.value.coverage_report.diagnostics}
     assert expected_condition in conditions
@@ -297,6 +302,7 @@ def test_an_unwaived_failing_outcome_is_refused() -> None:
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
     conditions = {d.condition for d in caught.value.coverage_report.diagnostics}
     assert gates.Condition.UNWAIVED_FAILING_OUTCOME in conditions
@@ -312,6 +318,7 @@ def test_generation_refused_is_not_a_scope_error_value_error_or_store_error() ->
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
     except proof.GenerationRefused as refusal:
         assert not isinstance(refusal, proof.ScopeError)
@@ -330,6 +337,7 @@ def test_a_scope_error_is_never_a_generation_refused() -> None:
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
     assert not isinstance(caught.value, proof.GenerationRefused)
 
@@ -344,9 +352,10 @@ def test_check_readiness_agrees_with_collect_scope_and_package_gate() -> None:
         snapshot_timestamp=TIMESTAMP,
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
-    rules = {"core.lp": drift.core_rules(), "verdict.lp": satisfaction.rules_for(None).content}
+    rules = {"core.lp": drift.core_rules(), "verdict.lp": satisfaction.starter_rules().content}
     independently_collected = proof.collect_scope(
         built, {"SREQ-1"}, snapshot_timestamp=TIMESTAMP, rules=rules
     )
@@ -354,6 +363,7 @@ def test_check_readiness_agrees_with_collect_scope_and_package_gate() -> None:
         independently_collected.subgraph,
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert scope == independently_collected
     assert report == independently_judged
@@ -572,6 +582,7 @@ def test_an_outcome_confirming_two_in_scope_specifications_is_refused() -> None:
             snapshot_timestamp=TIMESTAMP,
             evaluation_date=EVALUATION_DATE,
             current_revision=CURRENT_REVISION,
+            rules=satisfaction.starter_rules(),
         )
 
 
@@ -763,6 +774,7 @@ def _assembled_at(nodes, edges, timestamp: datetime) -> _package.Package:
         snapshot_timestamp=timestamp,
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
 
@@ -836,6 +848,7 @@ def test_assembling_leaves_the_input_graph_unchanged() -> None:
         snapshot_timestamp=TIMESTAMP,
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
 
     assert built.edges == edges_before
@@ -882,6 +895,7 @@ def _manifest(nodes, edges, bundles) -> dict:
         evaluation_date=EVALUATION_DATE,
         current_revision=CURRENT_REVISION,
         evidence_bundles=bundles,
+        rules=satisfaction.starter_rules(),
     )
     return package.documents[proof.EVIDENCE_MANIFEST]
 

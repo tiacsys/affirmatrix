@@ -13,7 +13,6 @@ import argparse
 from affirmatrix.case import AffirmationStore
 from affirmatrix.cli import _outcome
 from affirmatrix.config import LOCAL_FILE, Config, InputKind
-from affirmatrix.satisfaction import RulesSource
 
 _BEHIND = {InputKind.DOCS_BUILD: "built from", InputKind.VERIFICATION_RUN: "tested"}
 
@@ -37,10 +36,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
             for one in config.inputs.values()
         },
         "records": {kind: list(names) for kind, names in config.locators.by_kind().items()},
-        "rules": {
-            "source": str(RulesSource.CASE if rules else RulesSource.AFFIRMATRIX),
-            "file": rules,
-        },
+        "rules": rules,
     }
     if args.json:
         _outcome.render_json(report)
@@ -57,7 +53,7 @@ def handle_show(args: argparse.Namespace, config: Config, store: AffirmationStor
     print("records:")
     for kind, names in config.locators.by_kind().items():
         print(f"  {kind}: {', '.join(names) or 'none'}")
-    print(f"rules: {rules or 'those of affirmatrix'}")
+    print(f"rules: {rules or 'none, so nothing can judge the case'}")
     return _outcome.exit_for(_outcome.POSITIVE)
 
 

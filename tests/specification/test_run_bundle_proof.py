@@ -243,7 +243,7 @@ def test_leaf_verdicts_over_bundles_equal_the_golden_verdicts(tmp_path: Path, ca
             drift.derive(recorded=AffirmationStore(root=loaded.case), current=current)
         )
 
-        verdict = satisfaction.evaluate(built)
+        verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
 
         document = {
             "satisfaction": dict(sorted(verdict.satisfaction.items())),

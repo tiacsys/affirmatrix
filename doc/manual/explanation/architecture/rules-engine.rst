@@ -55,8 +55,8 @@ The configuration of a case can name a file with other rules (:need:`SEG-SYS-016
 function finds the rules for a case, :func:`~affirmatrix.satisfaction.rules_for`. It gives
 the content, the name for messages and the source: affirmatrix or the case.
 :cmd:`proof check`, :cmd:`proof generate` and :cmd:`proof verify` all use it. If it cannot
-give the rules that the case names, it raises an error. It never gives the rules of
-affirmatrix in their place.
+give the rules that the case names, it raises an error. It never gives the starter
+rules in their place.
 
 The private module ``satisfaction/_language.py`` checks the text before clingo evaluates
 it. A program for clingo can open files, run code, or calculate without an end. So the check
@@ -82,7 +82,7 @@ that stands only one time in its rule. It also refuses a name that no rule for `
 all arguments that can hold the same value, over all rules. If one of them is a type, a state
 or a result, each text at these arguments must be a known one (:need:`SEG-SREQ-553`).
 
-The rules of affirmatrix pass the same check. :doc:`../../reference/project-rules` describes
+The starter rules pass the same check. :doc:`../../reference/project-rules` describes
 the language.
 
 The language has no calculation and no function, so a program knows only the values in the
@@ -94,9 +94,8 @@ A process for the rules of a project
 
 Nothing can stop clingo from outside while it works. So the private module
 ``_rules_process.py`` evaluates the rules of a project in a child process, and stops this
-process after 120 seconds (:need:`SEG-SREQ-551`). Rules with the content of the running
-affirmatrix are evaluated in the process of the command. So a case without rules of its own
-loses no time.
+process after 120 seconds (:need:`SEG-SREQ-551`). Rules with the content of the starter rules
+are evaluated in the process of the command. So a case with an unchanged copy loses no time.
 
 - The child loads the same affirmatrix as its parent, or it refuses to work. The environment
   does not change what it loads. With the installed command, the present directory does not
@@ -140,9 +139,9 @@ What a reader has to trust
 The answers of :func:`~affirmatrix.satisfaction.evaluate` and of the package gate are
 correct if these six parts are correct:
 
-- **The rules** in ``core.lp`` and in ``verdict.lp``. A person can read all of them. If a
-  project brings its own rules, a person must read these. affirmatrix checks their
-  language, and it does not judge whether they are good.
+- **The rules** in ``core.lp`` of affirmatrix and in ``verdict.lp`` of the case. A person can
+  read all of them, and must read those of the case. affirmatrix checks their language,
+  and it does not judge whether they are good.
 - **The facts.** The function that writes them is short and leaves no node and no link
   out. It gives the state ``broken`` to each link with an absent end. The package gate
   removes the evidence links with an absent end before.
@@ -158,8 +157,8 @@ correct if these six parts are correct:
 The developer tests reduce the trust that the rules, the facts, the mapping and clingo
 need. They judge the same graphs a second time with rules in Python, which do not use
 clingo, and the two answers must be equal. For the package gate, they compare the whole
-report. They do this for each graph that a developer test evaluates with the rules of
-affirmatrix, for 1,500 generated graphs for each of the two and for the fixture stores.
+report. They do this for each graph that a developer test evaluates with the starter
+rules, for 1,500 generated graphs for each of the two and for the fixture stores.
 They also do it for the case of this project, but only in a checkout that has the
 directory ``case/``. The checkout of the continuous integration does not have it, so
 this comparison is skipped there. The states of the edges have a comparison of their

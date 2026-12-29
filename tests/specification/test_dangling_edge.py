@@ -34,7 +34,7 @@ from pathlib import Path
 import pytest
 
 import affirmed_edges
-from affirmatrix import drift, gates, graph, proof, records
+from affirmatrix import drift, gates, graph, proof, records, satisfaction
 from affirmatrix.records import LinkState
 
 from . import rules_support as support
@@ -306,7 +306,10 @@ def test_the_gate_names_a_broken_strong_edge_as_broken() -> None:
     )
 
     report = gates.package_gate(
-        built, evaluation_date=date(2026, 6, 1), current_revision="a-revision"
+        built,
+        evaluation_date=date(2026, 6, 1),
+        current_revision="a-revision",
+        rules=satisfaction.starter_rules(),
     )
 
     (edge,) = report.unready_edges
@@ -368,6 +371,7 @@ def _ready(built: graph.Graph, scope: str) -> gates.CoverageReport:
         snapshot_timestamp=datetime(2026, 6, 1, tzinfo=UTC),
         evaluation_date=support.EVALUATION_DATE,
         current_revision=support.CURRENT_REVISION,
+        rules=satisfaction.starter_rules(),
     )
     return report
 
@@ -629,6 +633,7 @@ def test_a_requirement_whose_only_parent_is_absent_counts_as_top_level() -> None
         "snapshot_timestamp": datetime(2026, 6, 1, tzinfo=UTC),
         "evaluation_date": support.EVALUATION_DATE,
         "current_revision": support.CURRENT_REVISION,
+        "rules": satisfaction.starter_rules(),
     }
 
     package = proof.assemble(built, ["SREQ-1"], **inputs)

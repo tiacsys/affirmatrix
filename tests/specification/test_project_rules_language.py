@@ -616,13 +616,13 @@ blocks(Item, "the requirement has fewer than two tests") :-
 def test_a_variable_that_stands_one_time_in_its_rule_is_refused(check) -> None:
     """A variable that stands only one time in its rule is refused, and ``_`` is accepted.
 
-    A project adds a rule to a copy of the rules of affirmatrix: each requirement needs two
+    A project adds a rule to a copy of the starter rules: each requirement needs two
     tests. One ``Item`` in this rule is misspelled as ``Itm``, so tests of other requirements
     would count. :cmd:`proof check` ends with status 2. The message holds the name of the
     file, the line, the variable, and the hint to write ``_``. In other rules, line 41 has a
     variable that stands one time in a condition, in a head, in a comparison or after
     ``not``. Each of them is refused, with its name in the message. With ``_`` in the place
-    of a variable in a condition, the rules are accepted. The rules of affirmatrix and the
+    of a variable in a condition, the rules are accepted. The starter rules and the
     correct rule for two tests are accepted too.
 
     :verifies: SEG-SREQ-511
@@ -736,7 +736,7 @@ MISSPELLED = [
 def test_a_spelling_error_in_a_copy_of_the_rules_of_affirmatrix_is_refused(
     check, old: str, new: str, value: str
 ) -> None:
-    """A copy of the rules of affirmatrix with one misspelled value is refused.
+    """A copy of the starter rules with one misspelled value is refused.
 
     A project copies the file ``verdict.lp`` and misspells one type, state or result. Most
     of these values stand behind helper names, and not in an input. One is the fact
@@ -910,14 +910,14 @@ def test_a_circle_without_a_negation_is_accepted(check, text: str) -> None:
     assert findings_of(answer) == [f"  info: {JUDGED} (the scope)"]
 
 
-# ── The rules of affirmatrix as a start ──────────────────────────────────────
+# ── The starter rules as a start ──────────────────────────────────────
 
 
 def test_a_copy_of_the_rules_of_affirmatrix_is_accepted_and_judges_as_they_do(check) -> None:
-    """A copy of the rules of affirmatrix passes the check and gives the same report.
+    """A copy of the starter rules passes the check and gives the same report.
 
     A project starts with a copy of the file ``verdict.lp``. The report of
-    :cmd:`proof check` with this copy equals the report that the rules of affirmatrix give
+    :cmd:`proof check` with this copy equals the report that the starter rules give
     for the same evidence: three skipped outcomes as information, and nothing that blocks.
     Rules of the project give another report on the same case.
 

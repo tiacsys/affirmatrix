@@ -35,7 +35,7 @@ Check the package alone
      snapshot-id       not made    the check needs run bundles, and none is given
      sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
-     verdict.lp        equals the rules of affirmatrix
+     verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    0
 
@@ -71,7 +71,7 @@ With the case, the documentation build and the test run, almost every check can 
      snapshot-id       passed      the rebuilt scope mints the snapshot <snapshot>
      sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
-     verdict.lp        equals the rules of affirmatrix
+     verdict.lp        equals the starter rules of affirmatrix and the rules of the case
 
 - ``affirmations``: an act in the case binds every link of the proof.
 - ``build-digests`` and ``bundle-digests``: these are the documentation build and the test
@@ -117,7 +117,7 @@ package:
      snapshot-id       not made    the check needs run bundles, and none is given
      sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
-     verdict.lp        equals the rules of affirmatrix
+     verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    1
 
@@ -146,7 +146,7 @@ one that it was made with:
      snapshot-id       not made    the check needs run bundles, and none is given
      sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
-     verdict.lp        equals the rules of affirmatrix
+     verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    0
    $ affirmatrix proof verify ../assessor/<snapshot> --input test-run=runs/3-code-follows
@@ -163,7 +163,7 @@ one that it was made with:
      snapshot-id       not judged  not rebuilt: the run bundles are not the listed ones
      sibling-digests   not made    the package records no digest of a sibling document
      core.lp           equals the rules of affirmatrix
-     verdict.lp        equals the rules of affirmatrix
+     verdict.lp        equals the starter rules of affirmatrix and the rules of the case
    $ echo $?
    1
 

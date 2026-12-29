@@ -89,8 +89,8 @@ there for this reason.
 Whose rules
 -----------
 
-Rules of a project can accept what the rules of affirmatrix block. So some checks are
-stricter for the rules of affirmatrix: each design edge must be active
+Rules of a project can accept what the starter rules block. So some checks are
+stricter for the starter rules: each design edge must be active
 (:need:`SEG-SREQ-556`), and the report must agree with the documents about skipped
 outcomes, revisions and unready edges.
 
@@ -100,9 +100,9 @@ edge that is not active, ``unblocked`` passes and names the edge with its state
 (:need:`SEG-SREQ-530`). It needs only the package.
 
 The manifest claims whose rules it holds, and anyone can change a claim. The verifier does
-not trust it. If the ``verdict.lp`` of the package equals the one of the running
+not trust it. If the ``verdict.lp`` of the package equals the starter rules of the running
 affirmatrix, all checks for these rules run. Beside the checks, the verification says for
-each file whether it equals the rules of affirmatrix, the rules of the given case, or
+each file whether it equals the one that affirmatrix ships, the rules of the given case, or
 neither (:need:`SEG-SREQ-528`). It never runs the ``core.lp`` of a package.
 
 The verifier reads only the two files ``core.lp`` and ``verdict.lp`` in the folder of the
@@ -161,7 +161,8 @@ It mints the snapshot identifier again from the rebuilt scope, with the recorded
 timestamp, and compares that too.
 
 The rebuild judges with the ``verdict.lp`` of the package, and not with the rules of the
-reader. A package without rules is older, and the rules of affirmatrix judge it.
+reader. A package without rules is older. The starter rules were part of affirmatrix then, so they
+judge it. This is the only place where affirmatrix judges with its own copy.
 
 The rebuild gives each design edge the state that the manifest records. An older package
 records no states. Its scope was ready, so each design edge was active. A strong edge that the readers supply and the package does

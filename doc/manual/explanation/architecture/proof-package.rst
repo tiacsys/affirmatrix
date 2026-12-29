@@ -176,11 +176,11 @@ The rules in the package
 
 A package holds the rules that decided, as the files ``core.lp`` and ``verdict.lp`` with
 their exact bytes. The field ``rules`` of the evidence manifest names each file and claims
-its source, ``affirmatrix`` or ``case``. A person can read what was decided, and by which
+its source: ``affirmatrix`` for ``core.lp``, and ``case`` for ``verdict.lp``. A person can read what was decided, and by which
 rules, without the case and without this version of affirmatrix.
 
 The field ``designEdgeStates`` of the manifest records the state of each design edge. The
-rules of affirmatrix block each edge that is not active. The rules of a project can accept
+starter rules block each edge that is not active. The rules of a project can accept
 one, and the verifier needs its state to judge again.
 
 The design root does not cover the rules. It says what the design is, not how it was
@@ -189,7 +189,7 @@ judged. The snapshot identifier covers the rules (:doc:`proof-scope`).
 A link to an absent item
 ------------------------
 
-With the rules of affirmatrix, a strong link with an absent end blocks. The rules of a project
+With the starter rules, a strong link with an absent end blocks. The rules of a project
 can accept it. ``assemble`` still makes no package: after the judgement, it raises
 :class:`~affirmatrix.proof.ScopeError` and names the link (:need:`SEG-SREQ-533`). There is
 no content to record for the absent item, so nobody could check the package.

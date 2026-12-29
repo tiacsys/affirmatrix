@@ -28,13 +28,13 @@ sibling documents, so nothing can be checked against one.
 
 **The rules of the package** judge the rebuilt evidence (SEG-SREQ-524), with the states of
 the design edges that the package records. The rules pass the same check as the rules of a
-case. A package of an earlier version holds no rules and no states. The rules of
-affirmatrix judged it, and all its design edges were active.
+case. A package of an earlier version holds no rules and no states. The starter rules
+judged it, as part of affirmatrix, and all its design edges were active.
 
-Some checks hold only for the rules of affirmatrix, for example that no design edge is
+Some checks hold only for the starter rules, for example that no design edge is
 unready. The verifier leaves them out only if the package says that the rules of a case
-judged it, and if the rules in the package also differ from those of this affirmatrix. So a
-wrong statement in a package with the rules of affirmatrix switches no check off.
+judged it, and if the rules in the package also differ from the starter rules of this
+affirmatrix. So a wrong statement in a package with the starter rules switches no check off.
 ``core.lp`` is compared and never evaluated.
 
 The verifier judges a package at the revision the package records. It reads no
@@ -109,7 +109,7 @@ class Check:
 class RulesStatement:
     """One file of rules of a package, and the known rules that have the same bytes.
 
-    ``equals`` holds the rules of this affirmatrix, those of the given case, both or none.
+    ``equals`` holds the rules that this affirmatrix ships, those of the given case, both or none.
     """
 
     file: str
@@ -213,7 +213,7 @@ def _rules_statements(stored: StoredPackage, config: Config | None) -> tuple[Rul
     """
     known = {
         (drift.RULES_FILE, RulesSource.AFFIRMATRIX): drift.core_rules(),
-        (satisfaction.RULES_FILE, RulesSource.AFFIRMATRIX): satisfaction.rules_for(None).content,
+        (satisfaction.RULES_FILE, RulesSource.AFFIRMATRIX): satisfaction.starter_rules().content,
     }
     if config is not None and config.verdict_rules is not None:
         of_the_case = satisfaction.rules_for(config.verdict_rules)
@@ -227,7 +227,7 @@ def _rules_statements(stored: StoredPackage, config: Config | None) -> tuple[Rul
 
 
 def _judged_by_affirmatrix(stored: StoredPackage) -> bool:
-    """Whether the checks for the rules of affirmatrix hold for this package.
+    """Whether the checks for the starter rules hold for this package.
 
     The package itself says whose rules it holds, and nothing seals this statement. So the
     checks are left out only if the statement can be true: the rules differ from those of
@@ -235,7 +235,7 @@ def _judged_by_affirmatrix(stored: StoredPackage) -> bool:
     """
     if not stored.rules:
         return True
-    if stored.rules[satisfaction.RULES_FILE] == satisfaction.rules_for(None).content:
+    if stored.rules[satisfaction.RULES_FILE] == satisfaction.starter_rules().content:
         return True
     source = {entry["file"]: entry["source"] for entry in stored.manifest["rules"]}
     return source[satisfaction.RULES_FILE] != RulesSource.CASE
@@ -777,7 +777,7 @@ def _rebuild(stored: StoredPackage, config: Config, runs: Sequence[str]) -> tupl
         )
     source = composed.from_config(config, runs=runs)
     rebuilt_graph = graph.build(_RecordedDesign(source, {end: recorded(*end) for end in ends}))
-    rules = satisfaction.rules_for(None)
+    rules = satisfaction.starter_rules()
     if stored.rules:
         content = stored.rules[satisfaction.RULES_FILE]
         name = f"{satisfaction.RULES_FILE} in the package"

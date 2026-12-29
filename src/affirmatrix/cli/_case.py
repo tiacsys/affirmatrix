@@ -12,8 +12,15 @@ from __future__ import annotations
 
 import argparse
 
-from affirmatrix import drift, graph, taxonomy
-from affirmatrix.case import RECHAIN, AffirmationStore, AffirmationStoreError, Rechained
+from affirmatrix import drift, graph, satisfaction, taxonomy
+from affirmatrix.case import (
+    RECHAIN,
+    RULES_ENTRY,
+    RULES_FILE,
+    AffirmationStore,
+    AffirmationStoreError,
+    Rechained,
+)
 from affirmatrix.cli import (
     _builds,
     _extraction,
@@ -23,7 +30,7 @@ from affirmatrix.cli import (
     _selector,
     _sync_summary,
 )
-from affirmatrix.config import Config, ConfigError, checked_namespace
+from affirmatrix.config import PROJECT_FILE, Config, ConfigError, checked_namespace
 from affirmatrix.records import EdgeRecord, NodeRecord
 from affirmatrix.sources import SourceError
 
@@ -57,9 +64,13 @@ def handle_init(args: argparse.Namespace, config: Config | None, store: Affirmat
     :implements: SEG-SREQ-070
     :implements: SEG-SREQ-412
     :implements: SEG-SREQ-414
+    :implements: SEG-SREQ-584
+    :implements: SEG-SREQ-585
 
     A case that has a configuration keeps it. Another namespace than the one it
-    states is refused, because the records of the case carry the old one.
+    states is refused, because the records of the case carry the old one. A case
+    whose configuration names no rules gets the file with the starter rules, and the
+    message says how to name it: only the project changes its configuration.
     """
     if config is None:
         if args.namespace is None:
@@ -76,8 +87,15 @@ def handle_init(args: argparse.Namespace, config: Config | None, store: Affirmat
             f"the case at {store.root} has the namespace {config.namespace}, and its records "
             f"carry it; it cannot become {args.namespace}"
         )
-    store.initialize()
+    rules = satisfaction.starter_rules().content
+    store.initialize(rules)
     print(f"case initialized at {store.root}")
+    if config is not None and config.verdict_rules is None:
+        added = store.add_rules(rules)
+        print(
+            f"{'wrote' if added else 'kept'} {store.root / RULES_FILE}. To judge the case with "
+            f"these rules, add this line to {store.root / PROJECT_FILE}:\n  {RULES_ENTRY}"
+        )
     return _outcome.exit_for(_outcome.POSITIVE)
 
 

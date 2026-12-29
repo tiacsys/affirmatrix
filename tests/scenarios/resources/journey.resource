@@ -61,6 +61,7 @@ Start the case
     Create Directory    ${CASE}
     Git    ${CASE}    safety manager    init    --quiet
     Affirmatrix    case    init
+    Append To File    ${CASE}${/}affirmatrix.yaml    \nverdict-rules: rules/verdict.lp\n
     Exit Status Should Be    0
     Commit All    ${CASE}    safety manager    Start the case
     Read the project into the case    safety manager

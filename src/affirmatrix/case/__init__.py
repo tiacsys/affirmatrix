@@ -95,6 +95,7 @@ from affirmatrix.case import (
 )
 from affirmatrix.case import _upgrade as upgrade
 from affirmatrix.case._acts import Rechained
+from affirmatrix.case._configuration import RULES_ENTRY, RULES_FILE
 from affirmatrix.case._errors import RECHAIN, AffirmationStoreError, ForkedChainError
 from affirmatrix.case._uncommitted import BuildReference
 from affirmatrix.config import LOCAL_FILE, PROJECT_FILE
@@ -142,18 +143,38 @@ class AffirmationStore:
         """The identifiers of this case, minted from its namespace."""
         return Identifiers(self.namespace)
 
-    def initialize(self) -> None:
+    def initialize(self, starter_rules: bytes | None = None) -> None:
         """Bring an empty case into being without writing a record to it.
 
         :implements: SEG-SREQ-412
         :implements: SEG-SREQ-415
 
         The case also gets its project layer with the namespace, unless it holds
-        one, and its ``.gitignore`` gets the name of the local layer.
+        one, and its ``.gitignore`` gets the name of the local layer. A new project
+        layer names the file of rules that the case gets from ``starter_rules``.
         """
         self.refuse_former_format()
+        project = self.root / PROJECT_FILE
+        if starter_rules is not None and not project.exists():
+            self.root.mkdir(parents=True, exist_ok=True)
+            self.add_rules(starter_rules)
+            _atomic.replace_file(project, _configuration.project_layer(self.namespace, rules=True))
         self._ensure_layout()
         self.ignore_local_layer()
+
+    def add_rules(self, starter_rules: bytes) -> bool:
+        """Give the case its own file of rules, and say whether it was missing.
+
+        :implements: SEG-SREQ-584
+
+        A file that is there stays as it is: from now on the rules belong to the project.
+        """
+        path = _layout.resolved_under(self.root, *RULES_FILE.split("/"))
+        if path.exists():
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _atomic.replace_file(path, starter_rules)
+        return True
 
     def ignore_local_layer(self) -> None:
         """Make the case ignore the local layer, whatever else its ``.gitignore`` holds."""
@@ -975,6 +996,8 @@ __all__ = [
     "AffirmationStore",
     "AffirmationStoreError",
     "RECHAIN",
+    "RULES_ENTRY",
+    "RULES_FILE",
     "ForkedChainError",
     "Rechained",
     "read_package_directory",

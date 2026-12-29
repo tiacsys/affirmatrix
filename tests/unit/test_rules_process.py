@@ -131,11 +131,11 @@ def test_the_present_directory_and_the_environment_do_not_change_the_child(
 
 def test_the_rules_of_affirmatrix_start_no_process(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*_: object, **__: object) -> None:
-        raise AssertionError("a process for the rules of affirmatrix")
+        raise AssertionError("a process for the starter rules")
 
     monkeypatch.setattr(_rules_process, "derive", refuse)
-    satisfaction.evaluate(build([]))
-    content = satisfaction.rules_for(None).content
+    satisfaction.evaluate(build([]), rules=satisfaction.starter_rules())
+    content = satisfaction.starter_rules().content
     claimed = satisfaction.Rules(content, "the rules", satisfaction.RulesSource.CASE)
     satisfaction.evaluate(build([]), claimed)
     other = satisfaction.Rules(content + b"%", "x", satisfaction.RulesSource.AFFIRMATRIX)

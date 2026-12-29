@@ -59,8 +59,7 @@ gets, and that can be the scope of one requirement or the whole graph.
 The conditions are rules
 ------------------------
 
-The conditions of the gate are rules in the file
-``src/affirmatrix/satisfaction/verdict.lp``, together with the rules that decide what is
+The conditions of the gate are rules in the file ``verdict.lp`` of the case, together with the rules that decide what is
 satisfied (:need:`SEG-SREQ-501`, :doc:`rules-engine`). A change of a condition is a
 change in this one file. The Python code of the gate decides no condition. It does three
 things:
@@ -84,8 +83,8 @@ So the rules of a project decide what blocks, but they cannot say something fals
 words of affirmatrix. A false note can also not remove an outcome from the package. That the
 coverage is incomplete is a judgement, and the gate does not check it.
 
-The argument ``rules`` of ``package_gate`` replaces the rules of the file. The proof commands
-give it the rules that the case names (:doc:`rules-engine`). The rules of affirmatrix use
+The argument ``rules`` of ``package_gate`` has no default. The proof commands give it the
+rules that the case names (:doc:`rules-engine`). The starter rules use
 only the texts of :class:`~affirmatrix.gates.Condition` as reasons. The rules of a project
 can also use a text of their own. The report shows it unchanged, after the findings
 of affirmatrix (:need:`SEG-SREQ-517`).
@@ -104,7 +103,7 @@ of them has a severity that blocks a package.
 A finding with ``blocks`` is a :attr:`~affirmatrix.diagnostics.Severity.WARNING`: it
 blocks generating a package, never a commit. A finding with ``note`` is an
 :attr:`~affirmatrix.diagnostics.Severity.INFO`. So the rules decide the severity. With
-the rules of affirmatrix, an unready edge, a coverage gap, an empty design set and a
+the starter rules, an unready edge, a coverage gap, an empty design set and a
 failing outcome without a valid waiver block. A discarded outcome, a stale outcome, a
 skipped outcome and a validly excused failing outcome only inform.
 
@@ -112,7 +111,7 @@ Two findings can name the same outcome. An incomplete outcome that is also faili
 unwaived has a discard finding and a blocking one. Each states a different fact. A
 stale outcome is the exception: see "Staleness" below.
 
-With the rules of affirmatrix, every diagnostic's ``condition`` is one member of
+With the starter rules, every diagnostic's ``condition`` is one member of
 :class:`~affirmatrix.gates.Condition`, a closed, eight-member vocabulary
 (:need:`SEG-SREQ-064`) — never a sentence assembled for the occurrence. What varies
 from one occurrence of a condition to the next travels on ``detail`` instead

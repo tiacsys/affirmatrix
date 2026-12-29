@@ -75,7 +75,7 @@ note(scope, "{JUDGED}").
 """
 
 PASSED_BLOCKS = "a passed outcome is not sufficient"
-#: Rules that block what the rules of affirmatrix accept.
+#: Rules that block what the starter rules accept.
 STRICT = f"""\
 satisfied(Item) :- node(Item, "Requirement").
 blocks(Outcome, "{PASSED_BLOCKS}") :- result(Outcome, "passed").
@@ -112,9 +112,9 @@ def judged_case(
 ) -> Session:
     """A committed case with one run and without rules of its own.
 
-    The rules of affirmatrix find nothing that blocks. With ``failing``, one outcome in the
+    The starter rules find nothing that blocks. With ``failing``, one outcome in the
     scope failed. ``unaffirmed`` names a kind of link that nobody has affirmed. Each of
-    these two options makes the rules of affirmatrix block.
+    these two options makes the starter rules block.
     """
     bundle = failing_bundle(tmp_path) if failing else copy_bundle(tmp_path, "first")
     opened = session(tmp_path, [bundle], capsys)

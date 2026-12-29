@@ -6,9 +6,7 @@ do not: which rules the engine gets, wrong manifests, and paths that are hard to
 
 from __future__ import annotations
 
-import dataclasses
 import json
-import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -16,10 +14,8 @@ from pathlib import Path
 
 import pytest
 
-import affirmatrix.config
 import affirmed_edges
 from affirmatrix import _rules, _rules_process, drift, satisfaction
-from affirmatrix.cli import _proof, _repository
 from specification import project_rules_support as support
 from specification.evidence_support import Session
 from specification.heater_support import git
@@ -130,7 +126,7 @@ def test_an_accepted_link_is_named_and_does_not_fail_the_check_of_the_affirmatio
     assert (answer.status, check["status"]) == (0, "passed")
     assert "(Implements): pending" in check["detail"]
 
-    # With the rules of affirmatrix, the same links fail two checks, whatever the claim is.
+    # With the starter rules, the same links fail two checks, whatever the claim is.
     claims = copy_package(package, tmp_path, "claims")
     (claims / VERDICT).write_bytes(support.rules_of_affirmatrix())
     answer = support.verify(capsys, opened, claims, "--affirmations")
@@ -224,50 +220,12 @@ def test_a_design_edge_to_an_item_that_the_package_does_not_hold_is_no_crash(
     assert _statuses(answer)["root"] == _statuses(answer)["rebuilt-evidence"] == "failed"
 
 
-def test_a_history_that_cannot_be_read_is_named_when_the_case_names_no_rules(
-    opened: Session, capsys, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    support.case_configuration.edit(opened.case, lambda project, _: project.pop(support.KEY))
-
-    def broken(*_: object) -> bytes:
-        raise _repository.RepositoryError("a broken object")
-
-    monkeypatch.setattr(_repository, "read_committed_file", broken)
-    answer = support.judge(capsys, opened, "check")
-    assert "nobody can say whether the last commit of the case names other rules" in answer.err
-
-
-def test_a_case_without_a_history_and_without_rules_needs_no_note(opened: Session, capsys) -> None:
-    support.case_configuration.edit(opened.case, lambda project, _: project.pop(support.KEY))
-    shutil.rmtree(opened.case / ".git")
-    assert "names" not in support.judge(capsys, opened, "check").err
-
-
 def test_config_show_gives_an_absolute_path_in_the_case_from_its_folder(
     opened: Session, capsys
 ) -> None:
     support.name_rules(opened.case, str(opened.case / RULES_FILE))
     answer = support.ask(capsys, "config", "show", "--json", "--case", str(opened.case))
-    assert answer.document["rules"] == {"source": "case", "file": RULES_FILE}
-
-
-def test_a_file_that_the_enclosing_repository_replaces_is_not_committed(
-    opened: Session, capsys
-) -> None:
-    """The case is a folder of a repository, whose commit names rules and hides it."""
-    shutil.rmtree(opened.case / ".git")
-    root = opened.case.parent
-    git(root, "init", "--quiet")
-    support.case_configuration.edit(opened.case, lambda project, _: project.pop(support.KEY))
-    git(root, "add", "--all", opened.case.name)
-    git(root, "commit", "--quiet", "--message", "Without a key")
-    plain = git(root, "rev-parse", f"HEAD:{opened.case.name}/affirmatrix.yaml")
-    support.name_rules(opened.case, RULES_FILE)
-    git(root, "commit", "--quiet", "--all", "--message", "With a key")
-    git(root, "replace", f"HEAD:{opened.case.name}/affirmatrix.yaml", plain)
-    config = affirmatrix.config.load(opened.case)
-    none = dataclasses.replace(config, verdict_rules=None)
-    assert RULES_FILE in _proof._not_committed(none, satisfaction.rules_for(None))
+    assert answer.document["rules"] == RULES_FILE
 
 
 # ── Rules that need too much memory ─────────────────────────────────────────

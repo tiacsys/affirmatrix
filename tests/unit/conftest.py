@@ -77,14 +77,12 @@ def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
     """Compare each verdict and each report of the package gate with the rules in Python.
 
     The comparison covers every graph that a test or a command evaluates in this process
-    with the rules of affirmatrix. It compares the whole report, as the JSON document. If
+    with the starter rules. It compares the whole report, as the JSON document. If
     the two answers differ, the evaluation fails.
     """
     evaluate = satisfaction.evaluate
 
-    def compared(
-        graph: Graph, rules: satisfaction.Rules | str | None = None
-    ) -> satisfaction.Verdict:
+    def compared(graph: Graph, rules: satisfaction.Rules | str) -> satisfaction.Verdict:
         verdict = evaluate(graph, rules)
         if _of_affirmatrix(rules):
             assert verdict == python_rules.evaluate(graph), "verdict.lp and Python disagree"
@@ -93,7 +91,11 @@ def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
     package_gate = gates.package_gate
 
     def compared_gate(
-        graph: Graph, *, evaluation_date: date, current_revision: str, rules=None
+        graph: Graph,
+        *,
+        evaluation_date: date,
+        current_revision: str,
+        rules: satisfaction.Rules | str,
     ) -> gates.CoverageReport:
         inputs = {"evaluation_date": evaluation_date, "current_revision": current_revision}
         report = package_gate(graph, **inputs, rules=rules)
@@ -106,11 +108,10 @@ def _every_verdict_is_judged_two_times(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gates, "package_gate", compared_gate)
 
 
-def _of_affirmatrix(rules: satisfaction.Rules | str | None) -> bool:
-    return rules is None or (
-        isinstance(rules, satisfaction.Rules)
-        and rules.source is satisfaction.RulesSource.AFFIRMATRIX
-    )
+def _of_affirmatrix(rules: satisfaction.Rules | str) -> bool:
+    """Whether these are the starter rules. A case holds its own copy, so the content decides."""
+    content = rules.encode("utf-8", "surrogatepass") if isinstance(rules, str) else rules.content
+    return content == satisfaction.starter_rules().content
 
 
 @pytest.fixture

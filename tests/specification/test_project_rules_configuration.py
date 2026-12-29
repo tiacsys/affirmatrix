@@ -38,8 +38,9 @@ def test_the_loader_carries_the_file_of_rules_that_the_project_layer_names(tmp_p
     :test-id: SEG-TS-695
     """
     case = _case(tmp_path)
+    case_configuration.edit(case, lambda project, _: project.pop(KEY))
     path = write_rules(case, LENIENT)
-    assert getattr(config.load(case), "verdict_rules", None) is None
+    assert config.load(case).verdict_rules is None
 
     name_rules(case, RULES_FILE)
     assert config.load(case).verdict_rules.samefile(path)
@@ -121,10 +122,10 @@ def test_the_local_layer_cannot_name_rules(tmp_path: Path) -> None:
 
 
 def test_config_show_names_the_rules_of_the_case(tmp_path: Path, capsys) -> None:
-    """Config show names the file of rules that judges the case, or says that affirmatrix judges.
+    """Config show names the file of rules that judges the case, or says that there is none.
 
-    A case names no rules. :cmd:`config show` says in its text and in its JSON form that the
-    rules of affirmatrix apply. Then the project layer names a file. Both forms name this
+    A case names no rules. :cmd:`config show` says so in its text and in its JSON form. Then
+    the project layer names a file. Both forms name this
     file as the rules of the case. They do it also if the content of the file is no program,
     because the command only reports what the configuration names.
 
@@ -141,14 +142,15 @@ def test_config_show_names_the_rules_of_the_case(tmp_path: Path, capsys) -> None
         assert len(lines) == 1, text.out
         return document.document["rules"], lines[0]
 
+    case_configuration.edit(case, lambda project, _: project.pop(KEY))
     rules, line = shown()
-    assert rules == {"source": "affirmatrix", "file": None}
-    assert "affirmatrix" in line
+    assert rules is None
+    assert "none" in line
 
     for content in (LENIENT, "this text is no rule"):
         write_rules(case, content)
         name_rules(case, RULES_FILE)
         rules, line = shown()
-        assert rules == {"source": "case", "file": RULES_FILE}
+        assert rules == RULES_FILE
         assert RULES_FILE in line
-        assert "affirmatrix" not in line
+        assert "none" not in line

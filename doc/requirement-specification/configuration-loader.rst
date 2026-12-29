@@ -385,9 +385,9 @@ holds the text. The Doxygen path prefix and the path root are text.
 The rules that judge the case
 -----------------------------
 
-Without the key ``verdict-rules``, the rules of affirmatrix judge the case. With
-it, the project brings its own rules as a file in the case. The key belongs to
-the project layer, because all who judge the case need the same rules. The local
+The key ``verdict-rules`` names the rules of the project, a file in the case.
+Without it, the proof commands cannot judge the case (:need:`SEG-SREQ-586`), and
+all other commands work. The key belongs to the project layer, because all who judge the case need the same rules. The local
 layer gives locations of inputs and nothing else, so it cannot name rules
 (:need:`SEG-SREQ-407`).
 

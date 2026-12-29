@@ -183,7 +183,7 @@ def check_readiness(
     snapshot_timestamp: datetime,
     evaluation_date: date,
     current_revision: str,
-    rules: Rules | None = None,
+    rules: Rules,
 ) -> tuple[Scope, gates.CoverageReport]:
     """Collect a scope and judge it — a blocked judgement is returned, never raised.
 
@@ -192,10 +192,9 @@ def check_readiness(
     with the result. Raises whatever :func:`~affirmatrix.proof.collect_scope`
     raises for a requested scope it cannot collect; otherwise always
     returns, blocked or not. ``rules`` are the rules that judge the scope, from
-    :func:`affirmatrix.satisfaction.rules_for`. Without them, the rules of affirmatrix do.
+    :func:`affirmatrix.satisfaction.rules_for`.
     Raises :class:`~affirmatrix.satisfaction.RulesError` for rules that cannot judge it.
     """
-    rules = rules or satisfaction.rules_for(None)
     scope = collect_scope(
         graph, requested_ids, snapshot_timestamp=snapshot_timestamp, rules=_rule_files(rules)
     )
@@ -223,7 +222,7 @@ def assemble(
     evidence_bundles: Mapping[str, str] | None = None,
     documentation_builds: Iterable[str] = (),
     last_act: str | None = None,
-    rules: Rules | None = None,
+    rules: Rules,
 ) -> Package:
     """Collect a scope, judge it, and build its documents — or refuse.
 
@@ -253,7 +252,6 @@ def assemble(
     content to record for this item, so nobody could check the package. Raises
     :class:`~affirmatrix.proof.ScopeError` for such a link, after the judgement.
     """
-    rules = rules or satisfaction.rules_for(None)
     scope, report = check_readiness(
         graph,
         requested_ids,

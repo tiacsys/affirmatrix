@@ -2,8 +2,9 @@ The rules of a project
 ======================
 
 The key ``verdict-rules`` of :doc:`configuration` names one file with rules. These rules
-decide which requirement is satisfied, what blocks a proof and what is only a note. They
-replace all rules of ``verdict.lp``, the file of affirmatrix. For the steps, see
+decide which requirement is satisfied, what blocks a proof and what is only a note. The
+file belongs to the project. A new case begins with a copy of the *starter rules* of
+affirmatrix, and nothing changes this copy but the project. For an example of a change, see
 :doc:`../howto/bring-your-own-rules`.
 
 This page describes what affirmatrix gives to the rules, what it reads from them, and the
@@ -234,7 +235,8 @@ When affirmatrix refuses
 ------------------------
 
 The message names the file, the line if there is one, and the reason. The exit status is 2.
-affirmatrix never uses its own rules in place of a file that it refuses.
+affirmatrix never uses the starter rules in place of a file that it refuses, or for a case
+that names no rules.
 
 :cmd:`proof generate` also refuses rules that the last commit of the case does not hold with
 the same bytes (:need:`SEG-SREQ-518`). :cmd:`proof check` judges with them and prints a note

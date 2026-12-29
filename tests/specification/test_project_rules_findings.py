@@ -26,9 +26,9 @@ from affirmatrix.records import LinkState, TestResult
 
 from . import project_rules_support as support
 from . import rules_support as built
-from .evidence_support import OTHER_REVISION, REVISION, copy_bundle, session
+from .evidence_support import OTHER_REVISION, REVISION
 from .heater_support import git
-from .project_rules_support import LENIENT, RULES_FILE
+from .project_rules_support import LENIENT
 from .proof_verify_support import copy_package, edit, golden_copy, read
 
 MANIFEST, RECORD, REPORT = "evidence_manifest", "execution_coverage_record", "coverage_report"
@@ -184,7 +184,7 @@ def test_a_project_can_judge_the_coverage_in_its_own_way() -> None:
     """The reason for incomplete coverage is a judgement, and the gate accepts it as it is.
 
     The rules of a project say that the coverage of a requirement is incomplete. For the
-    rules of affirmatrix, this requirement is satisfied. The gate reports the finding.
+    starter rules, this requirement is satisfied. The gate reports the finding.
 
     :verifies: SEG-SREQ-554
     :test-id: SEG-TS-766
@@ -315,9 +315,9 @@ def test_a_link_that_a_project_accepted_is_named_without_the_case(tmp_path: Path
 def test_the_rules_of_affirmatrix_accept_no_edge_that_is_not_active(
     tmp_path: Path, capsys, claim: str
 ) -> None:
-    """A package that the rules of affirmatrix judged fails with an edge that is not active.
+    """A package that the starter rules judged fails with an edge that is not active.
 
-    The rules of affirmatrix judged a package, and all its edges are active. In a copy, the
+    The starter rules judged a package, and all its edges are active. In a copy, the
     manifest says that one edge is pending. The manifest names the rules as those of
     affirmatrix, or as rules of the case, which is false. :cmd:`proof verify` gets only the
     package. The check for findings that block fails and names the edge and its state, and the
@@ -377,7 +377,7 @@ def test_a_package_records_one_state_for_each_design_edge(
     manifest lacks one design edge, gives one edge a second state, holds an edge that is not
     in the design set, or has the two ends of an edge exchanged. :cmd:`proof verify` gets only
     this copy. The check of the agreement fails and names the edge, and the command ends with
-    status 1. The rules of affirmatrix or rules of the case judged the package.
+    status 1. The starter rules or rules of the case judged the package.
 
     :verifies: SEG-SREQ-557
     :test-id: SEG-TS-771
@@ -490,42 +490,3 @@ def test_an_act_that_git_shows_in_the_place_of_another_is_not_committed(
     git(opened.case, "replace", "--delete", lacking)
     affirmed_edges.commit_case(opened.case)
     assert support.judge(capsys, opened, "check").status == 0
-
-
-def test_a_removed_key_is_found_in_the_commit_of_an_enclosing_repository(
-    tmp_path: Path, capsys
-) -> None:
-    """Proof check asks the enclosing repository which rules the last commit of a case names.
-
-    A case without affirmations is a folder in the repository of a project. The last commit of
-    this repository names the rules of the case. Somebody takes the key away, and does not
-    commit this. The rules of affirmatrix judge now. :cmd:`proof check` gives their verdict,
-    and names the file of the commit on the error output. After a commit, the verdict is the
-    same, and the error output is empty.
-
-    :verifies: SEG-SREQ-519
-    :test-id: SEG-TS-775
-    """
-    opened = session(tmp_path, [copy_bundle(tmp_path, "first")], capsys)
-    assert support.ask(capsys, "case", "sync", *opened.args()).status == 0
-    support.write_rules(opened.case, LENIENT)
-    support.name_rules(opened.case, RULES_FILE)
-    git(tmp_path, "init", "--quiet")
-
-    def commit() -> None:
-        git(tmp_path, "add", "--all", opened.case.name)
-        git(tmp_path, "commit", "--quiet", "--message", "The case")
-
-    commit()
-    assert not (opened.case / ".git").exists()
-    support.case_configuration.edit(opened.case, lambda project, _: project.pop(support.KEY))
-
-    draft = support.judge(capsys, opened, "check", "--json")
-    assert draft.status == 1, draft.text
-    judged = {condition for _, condition, _ in support.findings(draft.document)}
-    assert Condition.UNREADY_EDGE in judged and support.JUDGED not in judged
-    assert RULES_FILE in draft.err
-
-    commit()
-    committed = support.judge(capsys, opened, "check", "--json")
-    assert (committed.document, committed.err) == (draft.document, "")

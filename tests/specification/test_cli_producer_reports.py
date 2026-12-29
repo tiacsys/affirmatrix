@@ -196,6 +196,6 @@ def test_a_build_with_no_usable_repository_cannot_be_judged(
             status = main([*verb, "--case", str(root)])
             assert status == 2, (name, verb)
             assert "implementations-docs" in capsys.readouterr().out, (name, verb)
-    layers = {Path("affirmatrix.yaml"), Path("affirmatrix.local.yaml")}
+    layers = {Path("affirmatrix.yaml"), Path("affirmatrix.local.yaml"), Path("rules/verdict.lp")}
     after = {path: data for path, data in _tree(root).items() if path not in layers}
     assert after == {path: data for path, data in before.items() if path not in layers}

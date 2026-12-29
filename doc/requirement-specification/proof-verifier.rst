@@ -20,7 +20,7 @@ When it rebuilds the evidence from run bundles, the verifier first checks that
 the readers the configuration names supply the design the package records
 (:need:`SEG-SREQ-244`). It then takes the state of each design edge from the
 package (:need:`SEG-SREQ-526`). A package of an earlier version records no
-states. Its design edges count as active, because the rules of affirmatrix
+states. Its design edges count as active, because the starter rules
 accepted no other state. The check of the affirmations (:need:`SEG-SREQ-241`)
 checks the affirmations separately, against the case.
 
@@ -54,8 +54,8 @@ checks the affirmations separately, against the case.
    The proof verifier shall report whether every outcome and every finding
    that the documents of an evidence package name is a member of the package's
    scope, and whether the execution coverage record and the coverage report
-   agree on which outcomes are set aside and excused and, where the rules of
-   affirmatrix judged the package, on which outcomes are skipped.
+   agree on which outcomes are set aside and excused and, where the starter
+   rules judged the package, on which outcomes are skipped.
 
 .. sreq:: A package records an unblocked scope
    :id: SEG-SREQ-240
@@ -82,11 +82,11 @@ checks the affirmations separately, against the case.
    state, and shall not fail the package because of this state or because a case
    that it is given holds no review event for the edge.
 
-.. sreq:: The rules of affirmatrix accept only active design edges
+.. sreq:: The starter rules accept only active design edges
    :id: SEG-SREQ-556
    :refines: SEG-SREQ-236, SEG-UN-092
 
-   If the rules of affirmatrix judged an evidence package and the package records
+   If the starter rules judged an evidence package and the package records
    a design edge as not active, then the proof verifier shall report the check for
    an unblocked scope as failed, naming the edge and its state.
 
@@ -169,7 +169,7 @@ checks the affirmations separately, against the case.
    :id: SEG-SREQ-265
    :refines: SEG-SREQ-236, SEG-UN-094
 
-   Where the rules of affirmatrix judged an evidence package, the proof
+   Where the starter rules judged an evidence package, the proof
    verifier shall report whether every outcome in the execution coverage
    record of that package carries the revision the package records.
 
@@ -185,7 +185,7 @@ checks the affirmations separately, against the case.
    :id: SEG-SREQ-267
    :refines: SEG-SREQ-236, SEG-UN-092
 
-   Where the rules of affirmatrix judged an evidence package, the proof
+   Where the starter rules judged an evidence package, the proof
    verifier shall report whether the member scope of that package is exactly
    the nodes of its design consistency proof, the outcomes of its execution
    coverage record and its coverage report, and the waivers its execution
@@ -195,7 +195,7 @@ checks the affirmations separately, against the case.
    :id: SEG-SREQ-268
    :refines: SEG-SREQ-236, SEG-UN-092
 
-   Where the rules of affirmatrix judged an evidence package, the proof
+   Where the starter rules judged an evidence package, the proof
    verifier shall report whether the coverage report of that package lists any
    unready edge.
 
@@ -212,11 +212,11 @@ The rules of a package
 The verifier judges the rebuilt evidence with the rules that the package holds,
 and not with the rules of the case or of its own version. It does not trust these
 rules: they pass the same checks as the rules of a case. A package of an earlier
-version holds no rules. The rules of affirmatrix judged it, and the verifier
+version holds no rules. The starter rules judged it, and the verifier
 judges it with them.
 
-Some checks of the documents compare the package with what the rules of
-affirmatrix always give, for example a note for each skipped outcome. The rules
+Some checks of the documents compare the package with what the starter
+rules always give, for example a note for each skipped outcome. The rules
 of a case can leave such a note out, or accept an edge that is not active. So
 the verifier makes these checks only if the package does not say that the rules
 of a case judged it. The check for findings that block
@@ -274,10 +274,10 @@ of a case judged it. The check for findings that block
    :refines: SEG-SREQ-236, SEG-UN-107
 
    The proof verifier shall state, for each file of rules in an evidence
-   package, whether it equals the rules of the running affirmatrix, the rules
-   of the case that the verifier is given, or neither.
+   package, whether it equals the file that the running affirmatrix ships, the
+   rules of the case that the verifier is given, or neither.
 
 .. note::
 
    This statement is information. It fails no check: another version of
-   affirmatrix can have other rules, and an assessor can lack the case.
+   affirmatrix can ship other rules, and an assessor can lack the case.

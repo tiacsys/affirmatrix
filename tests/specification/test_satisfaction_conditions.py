@@ -33,10 +33,14 @@ def test_a_leaf_needs_an_active_link_from_a_test_and_from_an_implementation(
     :test-id: SEG-TS-665
     """
     nodes, links = support.covered("SREQ-1")
-    assert satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+    assert satisfaction.evaluate(
+        support.build(nodes, links), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
     changed = support.build(nodes, support.in_state(links, kind, "SREQ-1", state))
-    assert not satisfaction.evaluate(changed).is_satisfied("SREQ-1")
+    assert not satisfaction.evaluate(changed, rules=satisfaction.starter_rules()).is_satisfied(
+        "SREQ-1"
+    )
 
 
 @pytest.mark.parametrize("state", support.NOT_ACTIVE)
@@ -55,12 +59,16 @@ def test_a_test_with_a_link_that_is_not_active_still_needs_an_outcome(state: Lin
     nodes, links = support.covered("SREQ-1")
     nodes.append(support.specification("TS-2"))
     links.append(support.link("Verifies", "TS-2", "SREQ-1", state))
-    assert not satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+    assert not satisfaction.evaluate(
+        support.build(nodes, links), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
     nodes.append(support.outcome("run-2/TS-2", TestResult.PASSED))
     links.append(support.link("Confirms", "run-2/TS-2", "TS-2"))
     links.append(support.link("Witnesses", "run-2/TS-2", "SREQ-1/code"))
-    assert satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+    assert satisfaction.evaluate(
+        support.build(nodes, links), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
 
 @pytest.mark.parametrize("result", [TestResult.FAILED, TestResult.ERROR])
@@ -78,12 +86,16 @@ def test_a_failing_outcome_without_a_waiver_leaves_the_leaf_unsatisfied(
     :test-id: SEG-TS-667
     """
     nodes, links = support.covered("SREQ-1")
-    assert satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+    assert satisfaction.evaluate(
+        support.build(nodes, links), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
     nodes.append(support.outcome("run-2/TS-1", result))
     links.append(support.link("Confirms", "run-2/TS-1", "SREQ-1/spec"))
     links.append(support.link("Witnesses", "run-2/TS-1", "SREQ-1/code"))
-    assert not satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+    assert not satisfaction.evaluate(
+        support.build(nodes, links), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
 
 def _parent_with_a_test_of_its_own(result: TestResult) -> support.Records:
@@ -111,11 +123,14 @@ def test_a_link_of_a_parent_that_is_not_active_leaves_it_unsatisfied(
     :test-id: SEG-TS-668
     """
     nodes, links = _parent_with_a_test_of_its_own(TestResult.PASSED)
-    verdict = satisfaction.evaluate(support.build(nodes, links))
+    verdict = satisfaction.evaluate(support.build(nodes, links), rules=satisfaction.starter_rules())
     assert verdict.satisfaction == {"SREQ-1": True, "SYS-1": True}
 
     changed = support.build(nodes, support.in_state(links, kind, "SYS-1", state))
-    assert satisfaction.evaluate(changed).satisfaction == {"SREQ-1": True, "SYS-1": False}
+    assert satisfaction.evaluate(changed, rules=satisfaction.starter_rules()).satisfaction == {
+        "SREQ-1": True,
+        "SYS-1": False,
+    }
 
 
 @pytest.mark.parametrize("result", list(TestResult))
@@ -131,7 +146,10 @@ def test_the_outcome_of_the_own_test_of_a_parent_does_not_matter(result: TestRes
     """
     built = support.build(*_parent_with_a_test_of_its_own(result))
 
-    assert satisfaction.evaluate(built).satisfaction == {"SREQ-1": True, "SYS-1": True}
+    assert satisfaction.evaluate(built, rules=satisfaction.starter_rules()).satisfaction == {
+        "SREQ-1": True,
+        "SYS-1": True,
+    }
 
 
 @pytest.mark.parametrize("witnessed", ["absent", "no-implementation"])
@@ -150,12 +168,14 @@ def test_an_outcome_counts_only_if_the_implementation_that_it_witnesses_is_in_th
     :test-id: SEG-TS-678
     """
     nodes, links = support.covered("SREQ-1")
-    assert satisfaction.evaluate(support.build(nodes, links)).is_satisfied("SREQ-1")
+    assert satisfaction.evaluate(
+        support.build(nodes, links), rules=satisfaction.starter_rules()
+    ).is_satisfied("SREQ-1")
 
     target = {"absent": "ABSENT", "no-implementation": "SREQ-1/spec"}[witnessed]
     links = [link for link in links if link.kind != "Witnesses"]
     links.append(support.link("Witnesses", "SREQ-1/outcome", target))
-    verdict = satisfaction.evaluate(support.build(nodes, links))
+    verdict = satisfaction.evaluate(support.build(nodes, links), rules=satisfaction.starter_rules())
 
     assert not verdict.is_satisfied("SREQ-1")
     assert verdict.discarded_outcomes == {"SREQ-1/outcome"}

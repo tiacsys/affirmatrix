@@ -100,7 +100,7 @@ _SCOPE = Term("scope")
 
 
 class Condition(StrEnum):
-    """Every condition that the rules of affirmatrix can report (SEG-SREQ-064).
+    """Every condition that the starter rules can report (SEG-SREQ-064).
 
     One member per gate condition, occurrence-independent by construction —
     the varying part of an occurrence, an edge's own state, lives on
@@ -267,7 +267,7 @@ def package_gate(
     *,
     evaluation_date: date,
     current_revision: str,
-    rules: Rules | str | None = None,
+    rules: Rules | str,
 ) -> CoverageReport:
     """Evaluate the package gate over a scope, judging and reporting only.
 

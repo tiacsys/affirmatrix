@@ -25,7 +25,7 @@ time a verdict needs it.
    :id: SEG-SYS-002
    :refines: SEG-UN-019
 
-   Where the rules of affirmatrix apply, affirmatrix shall determine the
+   Where the starter rules apply, affirmatrix shall determine the
    satisfaction of every requirement in the graph by transitive closure over
    the refines relation.
 
@@ -116,9 +116,9 @@ time a verdict needs it.
    affirmatrix shall report, for a node of the graph, whether its current
    content matches each content hash the case recorded for it.
 
-.. sys:: A case can bring its own rules
+.. sys:: The rules of the case decide
    :id: SEG-SYS-016
    :refines: SEG-UN-105
 
-   Where a case names rules of its own, affirmatrix shall decide with these
-   rules what is satisfied and what blocks a proof.
+   affirmatrix shall decide with the rules that a case names, and with no other
+   rules, what is satisfied and what blocks a proof.

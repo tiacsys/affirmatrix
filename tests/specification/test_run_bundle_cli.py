@@ -30,6 +30,7 @@ from pathlib import Path
 
 import pytest
 
+import affirmed_edges
 import case_configuration
 
 from .evidence_support import (
@@ -117,6 +118,7 @@ def test_a_refused_bundle_gives_exit_status_2_and_no_verdict(tmp_path: Path, cap
     :test-id: SEG-TS-078
     """
     opened = session(tmp_path, [], capsys)
+    affirmed_edges.commit_case(opened.case)
     revision = ["--revision", REVISION]
     verbs = (
         ("status", ["graph", "status", "--json"], []),
@@ -602,11 +604,13 @@ def test_a_named_bundle_needs_a_test_case_export(tmp_path: Path, capsys) -> None
         ["proof", "generate", *scope_args(), "--output-dir", str(tmp_path / "out")],
     )
     sound = session(tmp_path / "sound", [bundle], capsys)
+    affirmed_edges.commit_case(sound.case)
     for command in verbs:
         status, _ = run(capsys, *command, *sound.evidence_args(), *revision)
         assert status != 2, command
 
     bare = session(tmp_path / "bare", [bundle], capsys, specifications=False)
+    affirmed_edges.commit_case(bare.case)
     for command in verbs:
         status, out = run(capsys, *command, *bare.evidence_args(), *revision)
         assert status == 2, command

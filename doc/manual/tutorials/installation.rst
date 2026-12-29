@@ -136,15 +136,26 @@ Start the case
 
    $ affirmatrix case init
    case initialized at case
+   wrote case/rules/verdict.lp. To judge the case with these rules, add this line to case/affirmatrix.yaml:
+     verdict-rules: rules/verdict.lp
    $ git -C case status --short
    ?? .gitignore
    ?? affirmatrix.yaml
    ?? context.jsonld
+   ?? rules/
    ?? schema/
 
 The command added the schemas of the records, and a ``.gitignore`` file for the
-local configuration. In a project of your own there is no configuration yet. Then
-you give the namespace, and the command writes the first one, with only these two keys:
+local configuration. It also wrote ``rules/verdict.lp``. The rules in this file decide
+when a requirement is satisfied, and what blocks a proof. They belong to the project, and
+affirmatrix has no others, so the project says which file it uses:
+
+.. code-block:: console
+
+   $ echo 'verdict-rules: rules/verdict.lp' >> case/affirmatrix.yaml
+
+In a project of your own there is no configuration yet. Then you give the namespace, and
+the command writes the first one. It names the rules already:
 
 .. code-block:: sh
 
@@ -154,6 +165,7 @@ you give the namespace, and the command writes the first one, with only these tw
 
    schema-version: 1
    namespace: https://example.org/my-project/
+   verdict-rules: rules/verdict.lp
 
 You can run :cmd:`case init` again at any time. It changes nothing that is
 there.

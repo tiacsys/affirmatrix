@@ -542,12 +542,6 @@ def check_own_repository(case_root: Path) -> None:
         )
 
 
-def folder_in_repository(path: Path) -> PurePosixPath:
-    """The folder ``path``, seen from the top level of the repository that it lies in."""
-    prefix = _run(path, "rev-parse", "--show-prefix").decode("utf-8", errors="surrogateescape")
-    return PurePosixPath(prefix.removesuffix("\n"))
-
-
 def has_commits(case_root: Path) -> bool:
     """Whether the history of the case holds at least one commit (ADR-0015).
 
@@ -811,7 +805,6 @@ __all__ = [
     "committed_paths",
     "discover_revision",
     "find_recording_commits",
-    "folder_in_repository",
     "has_commits",
     "is_abbreviated_hash",
     "is_full_hash",

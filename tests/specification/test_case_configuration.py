@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -547,8 +548,69 @@ def test_case_init_writes_the_schema_version(
     assert support.run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
 
     layer = yaml.safe_load((tmp_path / "case" / PROJECT).read_text(encoding="utf-8"))
+    assert layer.pop("verdict-rules")
     assert layer == {"schema-version": 1, "namespace": NAMESPACE}
     assert config.load(tmp_path / "case").namespace == NAMESPACE
+
+
+def test_case_init_gives_a_new_case_its_own_rules(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new case holds a copy of the starter rules, and its project layer names the copy.
+
+    :cmd:`case init` creates a case. The file that the project layer names has the content of
+    the starter rules, and the loader carries it. Then the project changes the file.
+    :cmd:`case init` runs again, and the file keeps the change.
+
+    :test-id: SEG-TS-835
+    :verifies: SEG-SREQ-584
+    """
+    monkeypatch.chdir(tmp_path)
+    assert support.run(capsys, "case", "init", "--namespace", NAMESPACE)[0] == 0
+
+    file = config.load(tmp_path / "case").verdict_rules
+    starter = resources.files("affirmatrix.satisfaction").joinpath("verdict.lp").read_bytes()
+    assert file.read_bytes() == starter
+
+    file.write_bytes(starter + b"% a change of the project\n")
+    before = support.files(tmp_path)
+    assert support.run(capsys, "case", "init")[0] == 0
+    assert support.files(tmp_path) == before
+
+
+@pytest.mark.parametrize("held", [False, True], ids=["no-file", "file-of-the-project"])
+def test_case_init_offers_rules_to_a_case_that_names_none(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch, held: bool
+) -> None:
+    """A case that names no rules gets the starter rules as a file, and the operator names it.
+
+    The project layer of a case names no rules, once without a file at the usual place and
+    once with a file of the project there. :cmd:`case init` writes the starter rules only
+    where there is no file, and does not change the project layer. It prints the line that
+    names the file. With this line in the project layer, the loader carries the file.
+
+    :test-id: SEG-TS-836
+    :verifies: SEG-SREQ-585
+    """
+    monkeypatch.chdir(tmp_path)
+    layer = tmp_path / "case" / PROJECT
+    file = tmp_path / "case" / "rules" / "verdict.lp"
+    content = resources.files("affirmatrix.satisfaction").joinpath("verdict.lp").read_bytes()
+    file.parent.mkdir(parents=True)
+    if held:
+        content = b"% rules of the project\n"
+        file.write_bytes(content)
+    stated = f"schema-version: 1\nnamespace: {NAMESPACE}\n"
+    layer.write_text(stated, encoding="utf-8")
+
+    status, text = support.run(capsys, "case", "init")
+    assert status == 0
+    assert file.read_bytes() == content
+    assert layer.read_text(encoding="utf-8") == stated
+    (line,) = [one.strip() for one in text.splitlines() if one.strip().startswith("verdict-rules:")]
+
+    layer.write_text(f"{stated}{line}\n", encoding="utf-8")
+    assert config.load(tmp_path / "case").verdict_rules.samefile(file)
 
 
 @pytest.mark.parametrize("held", [None, "*.swp\n/build/"], ids=["no-file", "other-rules"])

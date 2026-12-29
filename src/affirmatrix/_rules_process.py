@@ -3,7 +3,7 @@
 A project can bring its own rules. Each program of their language ends, but it can take
 longer than anybody can wait, and nothing can stop clingo from outside while it works. So
 the rules of a project run in a child process, and this one can be stopped
-(SEG-SREQ-551). The rules of affirmatrix do not need this, and they run in the process of
+(SEG-SREQ-551). The starter rules do not need this, and they run in the process of
 the command.
 
 * **The same program.** The child gets the module path of its parent, and it refuses to work

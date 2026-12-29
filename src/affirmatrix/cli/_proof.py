@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from affirmatrix import drift, graph, proof, satisfaction
@@ -78,7 +77,7 @@ def handle_check(args: argparse.Namespace, config: Config, store: AffirmationSto
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        rules = satisfaction.rules_for(config.verdict_rules)
+        rules = _rules_of(config)
         if (reason := _not_committed(config, rules)) is not None:
             print(f"note: {reason}; proof generate needs committed rules", file=sys.stderr)
         _, report = proof.check_readiness(
@@ -138,7 +137,7 @@ def handle_generate(args: argparse.Namespace, config: Config, store: Affirmation
         _outcome.render_refusal(str(error), as_json=args.json)
         return _outcome.exit_for(_outcome.INDETERMINATE)
     try:
-        rules = satisfaction.rules_for(config.verdict_rules)
+        rules = _rules_of(config)
         if (reason := _not_committed(config, rules)) is not None:
             raise _judgement.JudgementError(f"{reason}; commit the case before you make a proof")
         package = proof.assemble(
@@ -242,7 +241,7 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
         for check in report.checks:
             print(f"  {check.name:<17} {check.status:<11} {check.detail}".rstrip())
         for one in report.rules:
-            print(f"  {one.file:<17} {_equal_rules(one.equals)}")
+            print(f"  {one.file:<17} {_equal_rules(one)}")
     if report.failed:
         return _outcome.exit_for(_outcome.NEGATIVE)
     if report.unjudged:
@@ -250,12 +249,16 @@ def handle_verify(args: argparse.Namespace, config: Config | None, store: Affirm
     return _outcome.exit_for(_outcome.POSITIVE)
 
 
-def _equal_rules(sources: Sequence[RulesSource]) -> str:
+def _equal_rules(statement: proof.RulesStatement) -> str:
     """What the text report of ``proof verify`` says about one file of rules."""
-    if not sources:
-        return "equals neither the rules of affirmatrix nor the rules of a given case"
-    names = {RulesSource.AFFIRMATRIX: "affirmatrix", RulesSource.CASE: "the case"}
-    return f"equals the rules of {' and the rules of '.join(names[one] for one in sources)}"
+    shipped = "the rules" if statement.file == drift.RULES_FILE else "the starter rules"
+    names = {
+        RulesSource.AFFIRMATRIX: f"{shipped} of affirmatrix",
+        RulesSource.CASE: "the rules of the case",
+    }
+    if not statement.equals:
+        return f"equals neither {shipped} of affirmatrix nor the rules of a given case"
+    return f"equals {' and '.join(names[one] for one in statement.equals)}"
 
 
 def resolve_package(name: str, store: AffirmationStore) -> Path:
@@ -363,6 +366,23 @@ def _refuse_uncommitted_acts(store: AffirmationStore) -> None:
         )
 
 
+def _rules_of(config: Config) -> Rules:
+    """The rules that the case names. Raises :class:`RulesError` if it names none.
+
+    :implements: SEG-SREQ-586
+
+    affirmatrix has no rules of its own to use instead: another version of affirmatrix
+    could then give the same case another answer.
+    """
+    if config.verdict_rules is None:
+        raise RulesError(
+            f"{config.case / PROJECT_FILE} names no rules, so nothing says what is satisfied and "
+            "what blocks a proof. 'affirmatrix case init' writes a file with starter rules, and "
+            "says how to name it"
+        )
+    return satisfaction.rules_for(config.verdict_rules)
+
+
 def _not_committed(config: Config, rules: Rules) -> str | None:
     """Why the last commit of the case does not hold the rules that judge it, or ``None``.
 
@@ -372,11 +392,8 @@ def _not_committed(config: Config, rules: Rules) -> str | None:
     The commit has to name the file in its own ``affirmatrix.yaml``, and to hold it with the
     bytes that judge the scope. The question is asked of the commit alone, so a staged
     change, a change that git hides and a changed symbolic link all count as not committed.
-    The rules of affirmatrix need no commit, but the commit must not name other rules.
     """
     file = config.verdict_rules
-    if file is None:
-        return _named_only_by_the_commit(config)
     try:
         _repository.check_own_repository(config.case)
         if not _repository.has_commits(config.case):
@@ -391,35 +408,6 @@ def _not_committed(config: Config, rules: Rules) -> str | None:
     if held != rules.content:
         return f"the last commit of the case does not hold {file} with its present content"
     return None
-
-
-def _named_only_by_the_commit(config: Config) -> str | None:
-    """Why the rules of affirmatrix are not those of the last commit, or ``None``.
-
-    The case can be a folder of a larger repository, and then the commit is one of this
-    repository. A case outside every repository names nothing in a commit.
-    """
-    if not any((folder / ".git").exists() for folder in _with_parents(config.case)):
-        return None
-    try:
-        if not _repository.has_commits(config.case):
-            return None
-        folder = _repository.folder_in_repository(config.case)
-        project = _repository.read_committed_file(config.case, "HEAD", folder / PROJECT_FILE)
-    except _repository.RepositoryError as error:
-        return f"nobody can say whether the last commit of the case names other rules: {error}"
-    named = None if project is None else named_rules(config.case, project)
-    if named is None:
-        return None
-    return (
-        f"the last commit of the case names {named} as the file of its rules, and "
-        f"{config.case / PROJECT_FILE} does not name it now"
-    )
-
-
-def _with_parents(folder: Path) -> tuple[Path, ...]:
-    whole = folder.resolve()
-    return whole, *whole.parents
 
 
 def _inside(case: Path, file: Path) -> PurePosixPath:

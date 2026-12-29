@@ -255,7 +255,7 @@ class Config:
     ``roles`` is the closed vocabulary an affirmation's role is checked against,
     ``None`` when none is configured, and then every role is accepted.
     ``verdict_rules`` is the file with the rules of the project, or ``None`` when the
-    rules of affirmatrix judge the case.
+    case names none. Then nothing can judge the case.
     """
 
     namespace: str

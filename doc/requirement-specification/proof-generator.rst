@@ -191,6 +191,6 @@ rules (:need:`SEG-SREQ-133`), and the snapshot identifier does.
 
 .. note::
 
-   The rules of affirmatrix let only active design edges into a package. The
+   The starter rules let only active design edges into a package. The
    rules of a case can accept other states. Without the recorded states, nobody
    can judge such a package again.

@@ -4,17 +4,18 @@ A pure, deterministic, side-effect-free predicate over the typed graph, behind
 one interface: evaluation repeats (SEG-SREQ-009) and leaves the graph unchanged
 (SEG-SREQ-010).
 
-**The rules are in the file** ``verdict.lp`` **beside this module** (ADR-0021).
+**The rules are in the file** ``verdict.lp`` **of the case** (ADR-0021).
 :func:`derive` gives a graph and the text of this file to the rules engine and
 returns what the rules derive. No Python code here decides a verdict.
 :func:`evaluate` reads from the answer what is satisfied, and the package gate
 (:mod:`affirmatrix.gates`) reads what blocks a proof. The developer tests hold the
 same rules in Python and compare the answers.
 
-**A project can bring its own rules** (SEG-SYS-016). :func:`rules_for` finds the rules
-that judge a case: those of affirmatrix, or the file that the configuration names. All
-rules pass the same check before they are evaluated (:mod:`._language`), also the rules of
-affirmatrix.
+**The rules belong to the project** (SEG-SYS-016). :func:`rules_for` reads the file that
+the configuration of the case names, and there is no other source: every function here
+needs its rules from the caller. The ``verdict.lp`` beside this module holds the starter
+rules. A new case gets a copy of them (:func:`starter_rules`). All rules pass the same
+check before they are evaluated (:mod:`._language`), also the starter rules.
 
 Coverage is evaluated over the whole graph, never a partial scope
 (SEG-SREQ-008): a parent cannot be declared satisfied while a child sits
@@ -103,17 +104,14 @@ class Rules:
         return text
 
 
-def rules_for(file: Path | None) -> Rules:
+def rules_for(file: Path) -> Rules:
     """The rules that judge a case. This is the only function that finds them.
 
     :implements: SEG-SYS-016
 
-    ``file`` is the file that the configuration of the case names, or ``None`` if it names
-    none. Then the rules of affirmatrix judge the case. Raises :class:`RulesError` if the
-    file cannot be read. The rules are checked when they are used.
+    ``file`` is the file that the configuration of the case names. Raises
+    :class:`RulesError` if the file cannot be read. The rules are checked when they are used.
     """
-    if file is None:
-        return _package_rules()
     try:
         return Rules(file.read_bytes(), str(file), RulesSource.CASE)
     except OSError as error:
@@ -151,7 +149,7 @@ class Verdict:
         return self.satisfaction[local_id]
 
 
-def evaluate(graph: Graph, rules: Rules | str | None = None) -> Verdict:
+def evaluate(graph: Graph, rules: Rules | str) -> Verdict:
     """Every requirement's satisfaction, decided over the whole graph.
 
     :implements: SEG-SREQ-008
@@ -161,8 +159,8 @@ def evaluate(graph: Graph, rules: Rules | str | None = None) -> Verdict:
     :implements: SEG-SREQ-500
 
     ``rules`` is a file of rules, or the text of one, in the language of
-    ``verdict.lp``. Without it, the rules of affirmatrix apply. A requirement is satisfied if
-    the rules derive ``satisfied`` for it, and all others are not satisfied.
+    ``verdict.lp``. A requirement is satisfied if the rules derive ``satisfied`` for
+    it, and all others are not satisfied.
     ``satisfied`` for anything that is not a requirement of the graph is
     ignored. The discarded outcomes are the items for which the rules derive
     ``discarded``. The rules of a project need no such name, and then nothing is discarded.
@@ -197,7 +195,7 @@ def derive(
     graph: Graph,
     names: Collection[str],
     *,
-    rules: Rules | str | None = None,
+    rules: Rules | str,
     current_revision: str | None = None,
     evaluation_date: date | None = None,
 ) -> Mapping[str, frozenset[tuple[Value, ...]]]:
@@ -209,23 +207,20 @@ def derive(
     names come from one run of the rules. The two last arguments are inputs that only
     the package gate gives. Raises :class:`RulesError` as :func:`evaluate` does.
 
-    The rules of the running affirmatrix are evaluated in this process. All others are
+    The starter rules of the running affirmatrix are evaluated in this process. All others are
     evaluated in a process of their own, which is stopped after :data:`TIME_LIMIT` seconds.
     The content decides, and not the claim about its source.
     """
     facts = facts_of(graph, current_revision=current_revision, evaluation_date=evaluation_date)
-    own = _package_rules()
-    if rules is None:
-        rules = own
-    elif isinstance(rules, str):
+    if isinstance(rules, str):
         rules = Rules(rules.encode("utf-8", "surrogatepass"), "the rules", RulesSource.CASE)
-    if rules.content == own.content:
+    if rules.content == starter_rules().content:
         return _rules.derive(rules.text, facts, names)
     return _rules_process.derive(rules.text, facts, names, seconds=TIME_LIMIT)
 
 
-def _package_rules() -> Rules:
-    """The rules of affirmatrix: the file ``verdict.lp`` in the installed package.
+def starter_rules() -> Rules:
+    """The rules that a new case gets a copy of: ``verdict.lp`` in the installed package.
 
     :implements: SEG-SREQ-006
     :implements: SEG-SREQ-007
@@ -241,6 +236,9 @@ def _package_rules() -> Rules:
     :implements: SEG-SREQ-356
     :implements: SEG-SREQ-498
     :implements: SEG-SREQ-501
+
+    They judge no case from here. Only a package of an earlier version, which holds no
+    rules, is judged with them again.
 
     The file implements the rules of satisfaction and the conditions of the package
     gate. A marker can only stand in a docstring, so the markers stand here, at the one
@@ -262,5 +260,6 @@ __all__ = [
     "derive",
     "evaluate",
     "rules_for",
+    "starter_rules",
     "written",
 ]

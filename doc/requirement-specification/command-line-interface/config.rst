@@ -17,7 +17,7 @@ The verbs that act on the configuration of a case. Neither reads an input.
    :refines: SEG-SREQ-423, SEG-SYS-016, SEG-UN-107
 
    The command-line interface shall have :cmd:`config show` report the file of
-   rules that the case names, or that the rules of affirmatrix apply.
+   rules that the case names, or that the case names none.
 
 .. sreq:: config locate opens the local layer
    :id: SEG-SREQ-416

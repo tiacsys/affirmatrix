@@ -232,6 +232,7 @@ the safety manager upgrades the case
     Git    ${CASE}    safety manager    switch    --quiet    case-upgraded
     Copy Files    ${WORKSPACE}${/}configuration${/}*.yaml    ${CASE}
     Affirmatrix    case    init
+    Append To File    ${CASE}${/}affirmatrix.yaml    \nverdict-rules: rules/verdict.lp\n
     Exit Status Should Be    0
     Commit All    ${CASE}    safety manager    Add the configuration
     Read the project into the case    safety manager
@@ -270,7 +271,7 @@ affirmatrix asks for no new review
 
 # ---- the rules of the project ------------------------------------------------------
 
-a case with an open test failure, which the rules of affirmatrix block
+a case with an open test failure, which the starter rules block
     [Documentation]    Every link is affirmed. In the run, the test of the limit failed.
     The case of the first state, with every link affirmed
     ${run}=    Set Variable    ${WORKSPACE}${/}runs${/}1-start${/}twister.json
@@ -288,8 +289,7 @@ a case with an open test failure, which the rules of affirmatrix block
     Set Test Variable    ${FAILURE}    ${report}[unwaivedOutcomes][0]
 
 the safety manager gives the project its own rules, in which this failure is only a note
-    Copy File    ${PROJECT RULES}    ${CASE}${/}verdict.lp
-    Append To File    ${CASE}${/}affirmatrix.yaml    \nverdict-rules: verdict.lp\n
+    Copy File    ${PROJECT RULES}    ${CASE}${/}rules${/}verdict.lp
     Commit All    ${CASE}    safety manager    Use the rules of the project
 
 affirmatrix does not block the proof, and shows the failure as a note
@@ -315,10 +315,10 @@ the proof names the rules that were used
     Should Be Equal    ${kept}    ${used}
 
 the safety manager removes the rule that says what blocks
-    ${rules}=    Get File    ${CASE}${/}verdict.lp
+    ${rules}=    Get File    ${CASE}${/}rules${/}verdict.lp
     ${shorter}=    Evaluate    re.sub(r'(?m)^blocks\\(.*\\n', '', $rules)    modules=re
     Should Not Be Equal    ${shorter}    ${rules}
-    Create File    ${CASE}${/}verdict.lp    ${shorter}
+    Create File    ${CASE}${/}rules${/}verdict.lp    ${shorter}
     Commit All    ${CASE}    safety manager    Remove a rule
 
 affirmatrix refuses the rules and names what is missing

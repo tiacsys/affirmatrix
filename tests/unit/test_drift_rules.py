@@ -182,11 +182,13 @@ def test_an_identifier_that_the_engine_cannot_read_has_a_state_too(name: str) ->
 # ── One list of strong kinds ────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("rules_of", [drift, satisfaction], ids=["core.lp", "verdict.lp"])
-def test_the_rules_name_the_strong_kinds_of_the_taxonomy(rules_of) -> None:
+@pytest.mark.parametrize(
+    "text",
+    [drift.core_rules().decode("utf-8"), satisfaction.starter_rules().text],
+    ids=["core.lp", "verdict.lp"],
+)
+def test_the_rules_name_the_strong_kinds_of_the_taxonomy(text: str) -> None:
     """A reader sees the list in each file, so this test keeps the lists equal."""
-    rules = rules_of._package_rules()
-    text = rules if isinstance(rules, str) else rules.text
     strong = _rules.derive(text, [], ("strong",))["strong"]
     assert strong == {(kind,) for kind in taxonomy.propagating_edge_kinds()}
 

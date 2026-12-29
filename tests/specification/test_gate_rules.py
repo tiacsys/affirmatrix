@@ -8,7 +8,7 @@ The first six tests give the gate rules of their own, or change the file of the
 rules in a copy of the package. These rules use no name of the inputs, because
 these names can still change. They use only the entry points, and names of their
 own. One of them also uses ``state``, which is no input of these rules. The other
-tests ask what the rules of affirmatrix report.
+tests ask what the starter rules report.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ def _model(*findings: tuple[str, str, str]) -> str:
 def _mixed_graph() -> graph.Graph:
     """A parent with a pending link from a covered child, and two leaves with a finding.
 
-    The rules of affirmatrix report the pending link, the leaf without evidence
+    The starter rules report the pending link, the leaf without evidence
     and the skipped outcome with its leaf.
     """
     covered_nodes, covered_links = support.covered("SREQ-COVERED")
@@ -133,7 +133,7 @@ def test_the_file_of_the_rules_of_satisfaction_decides_the_findings_of_the_gate(
 def test_exactly_the_findings_that_the_rules_derive_with_blocks_are_blocking() -> None:
     """The blocking findings are exactly the ones that the rules derive with blocks.
 
-    The rules of affirmatrix block a graph because of a pending link and two
+    The starter rules block a graph because of a pending link and two
     leaves. The test gives the gate rules of its own. They derive ``blocks`` for
     a covered requirement, for the pending link and for the whole scope, and
     they derive no ``note``. The report lists these three findings as blocking,
@@ -167,7 +167,7 @@ def test_exactly_the_findings_that_the_rules_derive_with_blocks_are_blocking() -
 def test_exactly_the_findings_that_the_rules_derive_with_note_are_informational() -> None:
     """The informational findings are exactly the ones that the rules derive with note.
 
-    A graph has a skipped outcome, which the rules of affirmatrix report as
+    A graph has a skipped outcome, which the starter rules report as
     information. The test gives the gate rules of its own. They derive ``note``
     for the passed outcome of another leaf, for a pending link and for the whole
     scope, and they derive no ``blocks``. The report lists these three findings
@@ -262,7 +262,7 @@ def test_the_state_of_a_link_is_the_same_whatever_rules_the_gate_evaluates() -> 
     for each of them. It also derives ``state``, the entry point of the rules for the
     states of edges, and says there that each link is active. Both reports list the six
     links, and the detail of each finding is the state of the link in the graph. The
-    report with the rules of affirmatrix gives the same states for the five links that
+    report with the starter rules gives the same states for the five links that
     are not active.
 
     :verifies: SEG-SREQ-506
@@ -374,7 +374,9 @@ def test_a_failure_whose_waiver_is_absent_from_the_graph_blocks() -> None:
     built = support.build(nodes, links)
 
     assert (UNWAIVED, "SREQ-1/outcome") in support.blocking(support.gate(built))
-    assert not satisfaction.evaluate(built).is_satisfied("SREQ-1")
+    assert not satisfaction.evaluate(built, rules=satisfaction.starter_rules()).is_satisfied(
+        "SREQ-1"
+    )
 
 
 # ── The other conditions ────────────────────────────────────────────────────
@@ -437,7 +439,7 @@ def test_a_coverage_gap_is_reported_only_at_the_requirement_without_coverage() -
     assert support.blocking(report) == [(GAP, "SREQ-UNCOVERED")]
     assert support.informing(report) == []
 
-    verdict = satisfaction.evaluate(built)
+    verdict = satisfaction.evaluate(built, rules=satisfaction.starter_rules())
     assert not verdict.is_satisfied("US-1")
     assert not verdict.is_satisfied("SYS-1")
 
@@ -536,5 +538,5 @@ def test_one_active_implements_link_covers_a_leaf_beside_one_that_is_not_active(
     links.append(support.link("Implements", "pkg.second", "SREQ-1", state))
     built = support.build(nodes, links)
 
-    assert satisfaction.evaluate(built).is_satisfied("SREQ-1")
+    assert satisfaction.evaluate(built, rules=satisfaction.starter_rules()).is_satisfied("SREQ-1")
     assert support.blocking(support.gate(built)) == [(UNREADY, "pkg.second -> SREQ-1 (Implements)")]

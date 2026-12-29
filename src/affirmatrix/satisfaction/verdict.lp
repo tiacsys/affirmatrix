@@ -1,5 +1,9 @@
 % The rules that decide which requirements are satisfied, and what blocks a proof.
 %
+% The file rules/verdict.lp of a case belongs to its project. affirmatrix writes it one
+% time, as a start, and never changes it. Change it where the project decides
+% something else. The history of the case then shows who changed what.
+%
 % affirmatrix reads this file and evaluates it as it is. No other text decides
 % what is satisfied, what blocks a proof, and what is only a note for the reader.
 % The language is Datalog, and clingo evaluates it.

@@ -1,58 +1,36 @@
 Judge a case with your own rules
 ================================
 
-affirmatrix comes with rules that say which requirement is satisfied, what blocks a proof
-and what is only a note. A project can replace them with rules of its own. This page adds
-one rule to the water-heater example: each requirement needs two tests. For the language
-and the inputs, see :doc:`../reference/project-rules`.
+The file ``rules/verdict.lp`` of a case says which requirement is satisfied, what blocks a
+proof and what is only a note. :cmd:`case init` wrote it, with the starter rules. From then
+on it belongs to the project. This page adds one rule to the water-heater example: each
+requirement needs two tests. For the language and the inputs, see
+:doc:`../reference/project-rules`.
 
 Before you start
 ----------------
 
 - You have a case that you can prove. The commands below continue the last tutorial,
   :doc:`../tutorials/verify-a-proof`.
-- Its schema copies are up to date. If the case comes from an older release, run
-  :cmd:`case refresh` first (:doc:`upgrade-an-existing-case`).
+- Its schema copies are up to date, and it names its rules. If the case comes from an older
+  release, do the steps in :doc:`upgrade-an-existing-case` first.
 
-1. Copy the rules of affirmatrix
---------------------------------
+1. Read the rules of the case
+-----------------------------
 
-Do not start with an empty file. Your rules replace *all* rules of ``verdict.lp``, so a
-rule that you leave out is a check that nobody makes. This command finds the file in the
-installed package and copies it into the case. ``python`` must be the Python of the
-installation, as in an active virtual environment:
+:cmd:`config show` names the file:
 
 .. code-block:: console
 
-   $ mkdir case/rules
-   $ cp "$(python -c 'import importlib.resources as r; print(r.files("affirmatrix.satisfaction") / "verdict.lp")')" case/rules/verdict.lp
+   $ affirmatrix config show
+   …
+   rules: rules/verdict.lp
 
-If you installed affirmatrix with pipx, its Python has another place. Use this one in the
-command instead of ``python``:
+Open ``case/rules/verdict.lp`` and read it before you change something. The comments explain
+each rule. The file holds *all* rules, so a rule that you delete is a check that nobody
+makes.
 
-.. code-block:: sh
-
-   "$(pipx environment --value PIPX_LOCAL_VENVS)/affirmatrix/bin/python"
-
-The comments in the file explain each rule. Read them before you change something.
-
-2. Name the file in the configuration
--------------------------------------
-
-The key ``verdict-rules`` of ``case/affirmatrix.yaml`` names the file. The path starts at
-the folder of the case:
-
-.. code-block:: console
-
-   $ echo 'verdict-rules: rules/verdict.lp' >> case/affirmatrix.yaml
-   $ affirmatrix proof check --scope WH-NEED-1 --input test-run=runs/3-code-follows
-   note: the last commit of the case does not name case/rules/verdict.lp as the file of its rules; proof generate needs committed rules
-   blocked: False
-
-The copy still has the content of the original, so the answer is the same as before. The
-note reminds you that the rules are not committed. Step 5 does that.
-
-3. Add your rule
+2. Add your rule
 ----------------
 
 Each requirement of the water heater has one test. The project wants two for each
@@ -71,18 +49,18 @@ limit. Add these lines at the end of the file:
    >     leaf(Item), not two_tests(Item).
    > END
 
-``leaf`` and ``present_link`` are names that the copied rules define. The text after the
+``leaf`` and ``present_link`` are names that the starter rules define. The text after the
 item is the reason. You choose it, and the report shows it as you wrote it:
 
 .. code-block:: console
 
    $ affirmatrix proof check --scope WH-NEED-1 --input test-run=runs/3-code-follows
-   note: the last commit of the case does not name case/rules/verdict.lp as the file of its rules; proof generate needs committed rules
+   note: the last commit of the case does not hold case/rules/verdict.lp with its present content; proof generate needs committed rules
    blocked: True
      warning: the requirement has fewer than two tests (WH-REQ-1)
      warning: the requirement has fewer than two tests (WH-REQ-2)
 
-4. Decide what blocks
+3. Decide what blocks
 ---------------------
 
 The rule works, and the project has no second test yet. It decides to show the finding
@@ -92,7 +70,7 @@ and not to block. ``note`` in place of ``blocks`` does this:
 
    $ sed -i 's/^blocks(Item, "the requirement has fewer/note(Item, "the requirement has fewer/' case/rules/verdict.lp
    $ affirmatrix proof check --scope WH-NEED-1 --input test-run=runs/3-code-follows
-   note: the last commit of the case does not name case/rules/verdict.lp as the file of its rules; proof generate needs committed rules
+   note: the last commit of the case does not hold case/rules/verdict.lp with its present content; proof generate needs committed rules
    blocked: False
      info: the requirement has fewer than two tests (WH-REQ-1)
      info: the requirement has fewer than two tests (WH-REQ-2)
@@ -102,18 +80,10 @@ If you delete a rule, also delete the helper rules that nothing needs any more. 
 name that no rule for ``satisfied``, ``blocks`` or ``note`` needs, because such a name is
 often a spelling error. The message names it.
 
-To see which rules a case uses, run :cmd:`config show`:
-
-.. code-block:: console
-
-   $ affirmatrix config show
-   …
-   rules: rules/verdict.lp
-
 If affirmatrix refuses the file, the message names the file, the line and the reason. A
-refused file never gives an answer, and affirmatrix does not use its own rules instead.
+refused file never gives an answer, and affirmatrix does not use the starter rules instead.
 
-5. Commit the rules
+4. Commit the rules
 -------------------
 
 :cmd:`proof check` also works with rules that you are still writing. A proof does not:
@@ -121,19 +91,19 @@ refused file never gives an answer, and affirmatrix does not use its own rules i
 .. code-block:: console
 
    $ affirmatrix proof generate --scope WH-NEED-1 --input test-run=runs/3-code-follows
-   the last commit of the case does not name case/rules/verdict.lp as the file of its rules; commit the case before you make a proof
+   the last commit of the case does not hold case/rules/verdict.lp with its present content; commit the case before you make a proof
    $ echo $?
    2
 
-Rules decide what a proof says, so let another person review the change. Then commit the
-rules and the configuration together:
+Rules decide what a proof says, so let another person review the change. Then commit
+them:
 
 .. code-block:: console
 
    $ git -C case add -A
    $ git -C case commit -q -m "Show each requirement with fewer than two tests"
 
-6. Make the proof
+5. Make the proof
 -----------------
 
 .. code-block:: console
@@ -190,16 +160,24 @@ legal, and affirmatrix accepts them. So an assessor looks at the rules themselve
 - **Who decided this, and when?** The history of the case shows each change of the rules:
   ``git -C case log -p -- rules/verdict.lp``.
 
-Go back to the rules of affirmatrix
------------------------------------
+Go back to the starter rules
+----------------------------
 
-Remove the key ``verdict-rules`` and commit the case. As long as the last commit still names
-your file, :cmd:`proof generate` refuses and :cmd:`proof check` prints a note.
+1. Take the key ``verdict-rules`` out of ``case/affirmatrix.yaml``, and delete the file.
+2. Run :cmd:`case init`. It writes the starter rules, and prints the line to put back.
+3. Put the line back, and commit the case.
 
 When you upgrade affirmatrix
 ----------------------------
 
-A new release can change its own ``verdict.lp``. Your copy does not change with it.
-Compare the two files after an upgrade, and take over what you want. If the release also
+A new release can change the starter rules. The rules of your case do not change with them,
+so the upgrade changes no verdict. To see what is new, make an empty case and compare:
+
+.. code-block:: sh
+
+   affirmatrix case init --case new-case --namespace https://example.org/new/
+   diff new-case/rules/verdict.lp case/rules/verdict.lp
+
+Take over what you want. If the release also
 changed the schemas, :cmd:`proof generate` refuses until you refresh the copies in the
 case (:doc:`upgrade-an-existing-case`).

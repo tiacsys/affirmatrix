@@ -114,10 +114,11 @@ not there.
    * - ``verdict-rules``
      - No
      - The file with the rules of the project, for example ``rules/verdict.lp``
-       (:need:`SEG-SREQ-508`). They replace the rules of affirmatrix that decide what is
-       satisfied and what blocks. The path starts at the folder of the case, and the file
-       lies in this folder (:need:`SEG-SREQ-509`). Without this key, the rules of
-       affirmatrix decide. See :doc:`project-rules`.
+       (:need:`SEG-SREQ-508`). They decide what is satisfied and what blocks a proof. The
+       path starts at the folder of the case, and the file lies in this folder
+       (:need:`SEG-SREQ-509`). :cmd:`case init` writes the file and the key for a new case.
+       Without this key, :cmd:`proof check` and :cmd:`proof generate` refuse
+       (:need:`SEG-SREQ-586`). See :doc:`project-rules`.
 
 The inputs
 ~~~~~~~~~~
@@ -352,4 +353,4 @@ The commands
 :cmd:`affirmatrix config show`
    Shows the configuration as affirmatrix reads it, with the location of each
    input (:need:`SEG-SREQ-423`). The line ``rules`` names the file of rules of the case,
-   or says that the rules of affirmatrix apply (:need:`SEG-SREQ-532`).
+   or says that the case names none (:need:`SEG-SREQ-532`).

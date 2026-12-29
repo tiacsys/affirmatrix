@@ -12,10 +12,11 @@ The rules are a program that a person can read, not a part of the Python code
 (ADR-0021). The entry point ``satisfied`` is the name under which the program
 gives its answer for a requirement.
 
-*The rules of affirmatrix* are the rules in the file of the installed package
-(:need:`SEG-SREQ-498`). They apply unless a case names rules of its own. A
-requirement that starts with "Where the rules of affirmatrix apply" describes
-them. The rules of a project can give another answer.
+The rules belong to the project, as a file in its case. *The starter rules* are the
+rules in the file of the installed package (:need:`SEG-SREQ-498`). A new case gets
+a copy of them (:need:`SEG-SREQ-584`), and affirmatrix judges no case with its own
+file. A requirement that starts with "Where the starter rules apply" describes a
+case with an unchanged copy. After a change, the rules can give another answer.
 
 A skipped outcome is the runner's statement that the test did not run under
 one configuration. It adds no evidence and takes none away. A specification
@@ -25,7 +26,7 @@ that every run skipped has no evidence, so its leaf is not satisfied.
    :id: SEG-SREQ-006
    :refines: SEG-SYS-002, SEG-UN-084
 
-   Where the rules of affirmatrix apply, the satisfaction evaluator shall
+   Where the starter rules apply, the satisfaction evaluator shall
    report a leaf requirement as satisfied when, and only when, it carries at
    least one active verifies edge, at least one active implements edge, and
    every test specification named by a verifies edge — whatever that edge's
@@ -37,7 +38,7 @@ that every run skipped has no evidence, so its leaf is not satisfied.
    :id: SEG-SREQ-007
    :refines: SEG-SYS-002
 
-   Where the rules of affirmatrix apply, the satisfaction evaluator shall
+   Where the starter rules apply, the satisfaction evaluator shall
    report a non-leaf requirement as satisfied when, and only when, every
    requirement refining it is satisfied and every verifies or implements edge
    it carries is active, regardless of whether the outcomes of the
@@ -68,7 +69,7 @@ that every run skipped has no evidence, so its leaf is not satisfied.
    :id: SEG-SREQ-355
    :refines: SEG-SYS-002, SEG-UN-084
 
-   Where the rules of affirmatrix apply, the satisfaction evaluator shall
+   Where the starter rules apply, the satisfaction evaluator shall
    count a test outcome as a confirming outcome of a test specification only
    when the outcome has a Confirms edge to that specification and a Witnesses
    edge to an implementation.
@@ -98,14 +99,14 @@ that every run skipped has no evidence, so its leaf is not satisfied.
 The rules of a project
 ----------------------
 
-A project can replace the rules of affirmatrix with its own. The satisfaction
-evaluator checks all rules before it evaluates them, and the rules of affirmatrix
+A project can replace the starter rules with its own. The satisfaction
+evaluator checks all rules before it evaluates them, and the starter rules
 obey the same limits. A check reads the program. It does not judge whether the
 rules are good: rules that never block are accepted, and an assessor has to read
 them.
 
-The inputs and the entry points are described in the file of the rules of
-affirmatrix. Their names can still change, until a project can declare its own
+The inputs and the entry points are described in the file of the starter
+rules. Their names can still change, until a project can declare its own
 types.
 
 The file cannot hold a sign that makes its text look different from what it is, also
@@ -208,7 +209,7 @@ a known one. The known ones are the kinds of nodes and edges of
 
 .. note::
 
-   Most rules do not read an input directly. In the rules of affirmatrix, an
+   Most rules do not read an input directly. In the starter rules, an
    example is ``strong("Refines")``: a condition elsewhere compares this value with
    the type of an edge. A spelling error here must be found too.
 
@@ -230,7 +231,7 @@ a known one. The known ones are the kinds of nodes and edges of
    :id: SEG-SREQ-551
    :refines: SEG-SYS-016, SEG-UN-106
 
-   If the evaluation of rules that are not those of the running affirmatrix does
-   not end within 120 seconds or within the available memory, then the
+   If the evaluation of rules that are not the starter rules of the running
+   affirmatrix does not end within 120 seconds or within the available memory, then the
    satisfaction evaluator shall stop it and refuse the rules, naming which of the
    two was not sufficient.

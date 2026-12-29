@@ -333,6 +333,7 @@ def affirm(
     if case is not None and case != fixture.case:
         for layer in (case_configuration.PROJECT, case_configuration.LOCAL):
             shutil.copy(fixture.case / layer, case / layer)
+        shutil.copytree(fixture.case / "rules", case / "rules", dirs_exist_ok=True)
     chosen = selector or ("--kind", KIND, "--from", FROM, "--to", TO)
     status = main(
         [

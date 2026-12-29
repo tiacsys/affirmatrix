@@ -437,11 +437,11 @@ def test_no_accepted_program_holds_a_part_from_outside_the_language() -> None:
     assert judged > 80
 
 
-# ── The rules of affirmatrix ────────────────────────────────────────────────
+# ── The starter rules ────────────────────────────────────────────────
 
 
 def test_the_rules_of_affirmatrix_pass_the_check() -> None:
-    assert satisfaction.rules_for(None).text
+    assert satisfaction.starter_rules().text
 
 
 def test_the_documented_inputs_are_the_inputs_of_the_check() -> None:

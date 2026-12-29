@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from affirmatrix.case import RULES_ENTRY
 from affirmatrix.cli import main
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "water-heater"
@@ -33,6 +34,13 @@ def set_up(root: Path, state: str = FIRST) -> str:
     return _script().set_up(root, state)
 
 
+def name_the_rules(case: Path) -> None:
+    """Bring the starter rules into the case and name them, as the first tutorial does."""
+    assert main(["case", "init", "--case", str(case)]) == 0
+    with (case / "affirmatrix.yaml").open("a", encoding="utf-8") as layer:
+        layer.write(f"\n{RULES_ENTRY}\n")
+
+
 def open_case(root: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> Path:
     """A workspace in its first state, with the case synced, as the working directory."""
     for name in [name for name in os.environ if name.startswith("GIT_")]:
@@ -41,7 +49,7 @@ def open_case(root: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> Path:
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     set_up(root)
     monkeypatch.chdir(root)
-    assert main(["case", "init"]) == 0
+    name_the_rules(root / "case")
     assert main(["case", "sync"]) == 0
     capsys.readouterr()
     return root

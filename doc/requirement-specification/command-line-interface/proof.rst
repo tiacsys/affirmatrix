@@ -46,9 +46,23 @@ The verbs that ask the gate, generate a package, and show or verify one.
    :id: SEG-SREQ-510
    :refines: SEG-SYS-016, SEG-SREQ-089, SEG-UN-105
 
-   Where the case names rules of its own, the command-line interface shall have
-   :cmd:`proof check` and :cmd:`proof generate` judge the scope with these
-   rules, and never with the rules of affirmatrix.
+   The command-line interface shall have :cmd:`proof check` and
+   :cmd:`proof generate` judge the scope with the rules that the case names,
+   and never with other rules.
+
+.. sreq:: A case without rules cannot be judged
+   :id: SEG-SREQ-586
+   :refines: SEG-SREQ-095, SEG-SYS-016, SEG-UN-106
+
+   If the case names no rules, then the command-line interface shall have
+   :cmd:`proof check` and :cmd:`proof generate` name the configuration of the
+   case and exit with status 2, a request it could not judge.
+
+.. note::
+
+   affirmatrix does not use the starter rules in this place. Another version can
+   ship other starter rules, and the same case would then get another answer
+   without a change in the case.
 
 .. sreq:: Refused rules cannot judge
    :id: SEG-SREQ-516
@@ -65,7 +79,7 @@ The verbs that ask the gate, generate a package, and show or verify one.
    If the rules that judge the scope are not the rules that the last commit of
    the case names and holds, then the command-line interface shall refuse
    :cmd:`proof generate` with status 2, naming the file of rules that is not
-   committed or that only the last commit names.
+   committed.
 
 .. note::
 
@@ -79,8 +93,8 @@ The verbs that ask the gate, generate a package, and show or verify one.
 
    If the rules that judge the scope are not the rules that the last commit of
    the case names and holds, then the command-line interface shall have
-   :cmd:`proof check` name the file of rules that is not committed or that only
-   the last commit names, beside the verdict that it reports.
+   :cmd:`proof check` name the file of rules that is not committed, beside the
+   verdict that it reports.
 
 .. sreq:: Generation defaults to the case
    :id: SEG-SREQ-093

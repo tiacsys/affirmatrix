@@ -10,7 +10,7 @@ import pytest
 
 import affirmed_edges
 import case_configuration
-from affirmatrix import case, commitment, drift, graph, proof, taxonomy
+from affirmatrix import case, commitment, drift, graph, proof, satisfaction, taxonomy
 from affirmatrix.cli import main
 from affirmatrix.records import EdgeRecord, LinkState
 from affirmatrix.sources.store import StoreLoader
@@ -70,7 +70,7 @@ def _ready_case(case_root: Path, store_root: Path) -> None:
     The case holds the design nodes only: it stores no test outcome.
     """
     store = case.AffirmationStore(root=case_root)
-    store.initialize()
+    store.initialize(satisfaction.starter_rules().content)
     current = StoreLoader(root=store_root)
     nodes = [n for n in current.nodes() if n.kind not in taxonomy.evidence_node_kinds()]
     hashes = {n.local_id: commitment.node_hash(n.kind, n.content_hashes) for n in nodes}
@@ -151,6 +151,7 @@ def test_proof_check_json_is_exactly_the_coverage_report_document(tmp_path: Path
         snapshot_timestamp=datetime.now(UTC),
         evaluation_date=date.today(),
         current_revision=REVISION,
+        rules=satisfaction.starter_rules(),
     )
     assert printed == proof.coverage_report_document(report)
 
@@ -159,7 +160,8 @@ def test_a_blocked_scope_is_the_negative_verdict(tmp_path: Path) -> None:
     """SEG-SREQ-090: nothing affirmed at all."""
     store_root = _minimal_store(tmp_path / "store")
     case_root = tmp_path / "case"
-    case.AffirmationStore(root=case_root).initialize()
+    case.AffirmationStore(root=case_root).initialize(satisfaction.starter_rules().content)
+    affirmed_edges.commit_case(case_root)
     status = main(
         [
             "proof",
@@ -230,7 +232,8 @@ def test_proof_generate_output_dir_relocates_the_write_root(tmp_path: Path) -> N
 def test_proof_generate_refused_renders_the_gates_diagnostics(tmp_path: Path, capsys) -> None:
     store_root = _minimal_store(tmp_path / "store")
     case_root = tmp_path / "case"
-    case.AffirmationStore(root=case_root).initialize()
+    case.AffirmationStore(root=case_root).initialize(satisfaction.starter_rules().content)
+    affirmed_edges.commit_case(case_root)
     status = main(
         [
             "proof",
@@ -303,6 +306,7 @@ def test_no_configured_value_reaches_the_design_root(tmp_path: Path) -> None:
         case_root = tmp_path / f"case-{tag}"
         _ready_case(case_root, store_root)
         case_configuration.write(case_root, repositories={repository: repo_path}, roles=roles)
+        affirmed_edges.commit_case(case_root)
         status = main(
             [
                 "proof",

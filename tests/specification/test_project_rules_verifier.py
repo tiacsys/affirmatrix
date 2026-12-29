@@ -209,9 +209,9 @@ def test_the_verifier_states_whose_rules_a_package_holds(
 
     :cmd:`proof verify` gives one statement for each file of rules in a package:
 
-    - Both files are the rules of affirmatrix, for a package without rules of a project.
-    - ``verdict.lp`` holds the rules of the case, for a package of a project with rules.
-    - It holds the rules of both, if the project uses a copy of the rules of affirmatrix.
+    - ``core.lp`` holds the rules of affirmatrix.
+    - ``verdict.lp`` holds the rules of both, if the project uses the starter rules unchanged.
+    - It holds the rules of the case, if the project changed them.
     - It holds neither, if the case has other rules now, or if nobody gives the case.
     - ``core.lp`` holds neither, if it was changed by hand.
 
@@ -232,9 +232,6 @@ def test_the_verifier_states_whose_rules_a_package_holds(
         return equal[CORE], equal[VERDICT]
 
     plain = support.generate(capsys, opened)
-    assert stated(plain) == ({"affirmatrix"}, {"affirmatrix"})
-
-    support.bring_rules(opened.case, support.rules_of_affirmatrix())
     assert stated(plain) == ({"affirmatrix"}, {"affirmatrix", "case"})
 
     support.bring_rules(opened.case, LENIENT)
@@ -307,14 +304,13 @@ def _add_an_unready_edge(package: Path) -> None:
 def test_a_false_claim_about_the_rules_switches_off_no_check(
     tmp_path: Path, capsys, change: Callable[[Path], None], check: str
 ) -> None:
-    """A package with the rules of affirmatrix gets all checks, whatever it says about them.
+    """A package with the starter rules gets all checks, whatever it says about them.
 
-    The rules of affirmatrix judged a package. In a copy, the manifest says that these are
-    the rules of the case. This copy passes all checks of the package, because its rules
-    are visibly those of affirmatrix. Then the copy gets one more fault: a skipped outcome is
-    not listed, an outcome has another revision, the scope has one member too much, or the
-    report lists an edge that is not ready. :cmd:`proof verify` fails the check that finds
-    this fault, and ends with status 1.
+    The starter rules judged a package, and the manifest says that they are the rules of the
+    case. The package passes all checks, because its rules are visibly the starter rules.
+    Then a copy gets a fault: a skipped outcome is not listed, an outcome has another
+    revision, the scope has one member too much, or the report lists an edge that is not
+    ready. :cmd:`proof verify` fails the check that finds this fault, and ends with status 1.
 
     :verifies: SEG-SREQ-239
     :verifies: SEG-SREQ-265
@@ -324,13 +320,11 @@ def test_a_false_claim_about_the_rules_switches_off_no_check(
     """
     opened = support.judged_case(tmp_path, capsys)
     package = copy_package(support.generate(capsys, opened), tmp_path, "claims")
-    assert support.sources(package)[VERDICT] == "affirmatrix"
+    assert support.sources(package)[VERDICT] == "case"
 
     def verified() -> support.Answer:
         return support.ask(capsys, "proof", "verify", "--json", *opened.args(), str(package))
 
-    edit(package, MANIFEST, _claim("case"))
-    assert support.sources(package)[VERDICT] == "case"
     claimed = verified()
     assert claimed.status == 0, claimed.text
 
@@ -341,7 +335,7 @@ def test_a_false_claim_about_the_rules_switches_off_no_check(
 
 
 def test_a_package_of_an_earlier_version_is_verified_as_before(tmp_path: Path, capsys) -> None:
-    """A package without rules is judged by the rules of affirmatrix, also in a case with others.
+    """A package without rules is judged by the starter rules, also in a case with others.
 
     An earlier version of affirmatrix made a package. It holds no rules, no states of edges
     and no digest of a run bundle. The test adds the digest of the run bundle to it. With the
@@ -417,9 +411,9 @@ def _label(edge: dict) -> str:
 
 
 def test_the_rules_of_affirmatrix_need_an_affirmation_for_each_edge(tmp_path: Path, capsys) -> None:
-    """A package that the rules of affirmatrix judged needs an affirmation of each edge.
+    """A package that the starter rules judged needs an affirmation of each edge.
 
-    The rules of affirmatrix judged a package. A copy of its case holds no review event for
+    The starter rules judged a package. A copy of its case holds no review event for
     one edge. In a copy of the package, the manifest says that this edge is pending. In a
     second copy, it also says that the rules of the case judged the package. The check of the
     affirmations fails for both copies, because the rules are visibly those of affirmatrix.
