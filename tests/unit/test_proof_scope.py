@@ -147,11 +147,10 @@ def test_scope_includes_refiners_transitively() -> None:
 
 
 def test_scope_excludes_an_ancestor_and_its_other_children() -> None:
-    """Pins the ruling: 'refines upward' means refiners, never an ancestor.
+    """The scope takes in the requirements that refine a member, and never a parent of a member.
 
-    A parent pulled in without ``sibling`` — nobody requested it — would let
-    the gate force ``sibling`` satisfied and report the parent clean on a
-    subtree this scope never checked.
+    A parent pulled in without ``sibling``, which nobody requested, would let the gate report the
+    parent clean on a subtree that this scope never checked.
     """
     source = Source(
         [requirement("parent"), requirement("requested"), requirement("sibling")],

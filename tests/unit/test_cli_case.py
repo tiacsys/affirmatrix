@@ -172,7 +172,7 @@ def test_case_remove_removes_only_the_selectors_names(tmp_path: Path) -> None:
 
 
 def test_case_remove_with_no_match_cannot_be_judged(tmp_path: Path) -> None:
-    """SEG-SREQ-103, applied to remove as SEG-SREQ-099 states."""
+    """SEG-SREQ-099, SEG-SREQ-103."""
     root = _case_root(tmp_path)
     case.AffirmationStore(root=root).initialize()
     status = main(["case", "remove", "--case", str(root), "--kind", "NoSuchKind"])

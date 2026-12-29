@@ -299,7 +299,8 @@ _REQ = "types: {t: Requirement}"
 def test_an_entry_that_is_not_well_formed_is_refused(
     tmp_path: Path, entry: str, named: str
 ) -> None:
-    """SEG-SREQ-341, SEG-SREQ-406, SEG-SREQ-446 and the shape of the entries."""
+    """SEG-SREQ-341, SEG-SREQ-406, SEG-SREQ-446: the error names the place or the value
+    that is wrong."""
     assert named in refusal(tmp_path, f"{INPUTS}records:\n  - {entry}\n")
 
 

@@ -282,9 +282,8 @@ def test_an_orphan_requirement_is_unsatisfied_not_vacuously_satisfied() -> None:
 
 
 def test_one_passing_outcome_beside_an_unwaived_failing_one_no_longer_satisfies() -> None:
-    """The hole SEG-SREQ-006's amendment closes: the old existential wording
-    ("at least one confirming outcome passed") let this pass; the universal
-    does not."""
+    """One passed outcome is not enough: each confirming outcome must have passed or have a
+    waiver (SEG-SREQ-006)."""
     nodes, edges = covered_leaf("R")
     nodes.append(outcome("R/outcome2", result=TestResult.FAILED))
     edges.append(confirms("R/outcome2", "R/spec"))
@@ -323,13 +322,14 @@ def test_an_excusal_edge_whose_waiver_record_is_absent_excuses_nothing() -> None
 
 
 def test_a_direct_edges_outcome_never_governs_the_non_leaf_rule() -> None:
-    """SEG-SREQ-007's amendment states what the code already did: verified
-    here rather than assumed. A parent's own direct verifies edge names a
-    specification whose only outcome failed unwaived — the non-leaf rule
-    still only asks whether the edge is active, never whether that outcome
-    passed. Calling the predicate directly, as
-    ``test_the_non_leaf_rule_judges_against_the_verdicts_it_is_given`` already
-    does, isolates the rule from ``evaluate``'s leaf/non-leaf dispatch."""
+    """For a requirement with children, the rule asks only if its own direct edge is active
+    (SEG-SREQ-007).
+
+    The specification of this edge has one outcome, which failed and has no waiver. The rule does
+    not ask for that outcome. The test calls the predicate directly, as
+    ``test_the_non_leaf_rule_judges_against_the_verdicts_it_is_given`` does, so the choice
+    between leaf and non-leaf in ``evaluate`` has no part in it.
+    """
     sreq = requirement("P")
     spec = specification("P/spec")
     run = outcome("P/outcome", result=TestResult.FAILED)
