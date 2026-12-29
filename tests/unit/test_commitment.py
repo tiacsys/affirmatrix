@@ -62,11 +62,10 @@ def test_node_hash_matches_the_transcribed_formula() -> None:
 
 
 def test_a_single_span_node_hash_is_not_its_content_hash() -> None:
-    """n = 1 folds like any other arity (ADR-0005 iii).
+    """One hash folds like any other number of hashes (ADR-0005 iii).
 
-    The prototype returned the lone content hash unchanged, making a
-    Requirement's content hash and node hash the same 32 bytes — and therefore
-    substitutable wherever a node hash was expected.
+    If the node hash were the content hash itself, a requirement would have the same 32 bytes for
+    both, and one could stand where the other is expected.
     """
     assert commitment.node_hash("Requirement", {"nodeHash": D1}) != D1
 
@@ -142,7 +141,8 @@ def test_the_edge_hash_is_directional() -> None:
 
 
 def test_framing_separates_endpoints_that_concatenation_would_merge() -> None:
-    """The prototype's bug: ``("a", "bc")`` and ``("ab", "c")`` hashed alike."""
+    """The endpoints ``("a", "bc")`` and ``("ab", "c")`` have different hashes, although their
+    joined text is equal."""
     assert commitment.edge_hash("a", "bc", "Refines", D1, D2) != commitment.edge_hash(
         "ab", "c", "Refines", D1, D2
     )

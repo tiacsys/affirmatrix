@@ -54,7 +54,7 @@ def test_edge_show_renders_the_tag_and_per_hash_comparison(
 def test_edge_show_verbose_text_renders_hashes_and_line_differences(
     tmp_path: Path, would_be_store_copy: Path, capsys
 ) -> None:
-    """Text mode must show what ``-v`` computes, not only ``--json`` (finding 2)."""
+    """The text shows what ``-v`` computes, and not only ``--json``."""
     content_dir = would_be_store_copy / "content"
     repo = tmp_path / "repo"
     repo.mkdir()

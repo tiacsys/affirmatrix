@@ -69,11 +69,11 @@ def test_generated_graphs_get_the_same_report_from_both_rules() -> None:
 
 
 def test_the_former_gate_differs_only_for_an_expired_waiver_before_a_valid_one() -> None:
-    """The one difference on purpose, on one graph and on the generated graphs.
+    """The rules accept any valid waiver, and the Python gate before them read only the first
+    one.
 
-    The former gate read only the first waiver that it found. The rules accept any valid
-    waiver. So the former gate blocked for an outcome with an expired waiver before a
-    valid one. For every other outcome, the two reports are equal.
+    So that gate blocked for an outcome with an expired waiver before a valid one. For every
+    other outcome, the two reports are equal, on one graph and on the generated graphs.
     """
     nodes, edges = failing_leaf_fixture()
     expired = waiver("WVR-OLD", expiry=date(2026, 2, 28))
@@ -114,10 +114,10 @@ def test_the_former_gate_differs_only_for_an_expired_waiver_before_a_valid_one()
 
 
 def test_the_absent_ends_and_the_witnesses_only_add_what_blocks() -> None:
-    """The two other corrections let no graph pass that the former gate blocked.
+    """The rules let no graph pass that the Python gate before them blocked.
 
-    A coverage gap can go: a requirement with an absent child is now a parent, and it
-    needs no test of its own. The broken link to this child then blocks in its place.
+    A coverage gap can go: a requirement with an absent child is now a parent, and it needs no
+    test of its own. The broken link to this child then blocks in its place.
     """
     chance = random.Random(11)
     counts: Counter[str] = Counter()

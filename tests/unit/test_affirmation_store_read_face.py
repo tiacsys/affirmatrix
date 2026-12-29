@@ -260,7 +260,7 @@ def test_a_multi_hash_node_reads_back_with_every_named_digest(tmp_path: Path) ->
 
 
 def test_a_node_reads_back_with_the_location_of_every_hash(tmp_path: Path) -> None:
-    """SEG-SREQ-050 composed with SEG-SREQ-020: the location survives the trip."""
+    """SEG-SREQ-020, SEG-SREQ-050: a node reads back with the location of each hash."""
     store = make_case(tmp_path)
     store.write_nodes([requirement()])
     (read,) = store.nodes()
@@ -268,8 +268,8 @@ def test_a_node_reads_back_with_the_location_of_every_hash(tmp_path: Path) -> No
 
 
 def test_an_outcome_reads_back_with_its_result(tmp_path: Path) -> None:
-    """SEG-SREQ-055 composed with SEG-SREQ-020: the recorded stream supplies
-    the result in every test outcome record, exactly as it was written."""
+    """SEG-SREQ-020, SEG-SREQ-055: the recorded stream gives the result of each test outcome
+    exactly as it was written."""
     store = make_case(tmp_path)
     write_legacy_evidence(
         store,
@@ -327,7 +327,7 @@ def test_an_outcome_stripped_of_its_result_is_refused_on_read(tmp_path: Path) ->
 
 
 def test_a_waiver_reads_back_with_its_expiry_and_approver(tmp_path: Path) -> None:
-    """SEG-SREQ-057, SEG-SREQ-058 composed with SEG-SREQ-020."""
+    """SEG-SREQ-020, SEG-SREQ-057, SEG-SREQ-058."""
     store = make_case(tmp_path)
     store.write_nodes(
         [
@@ -364,7 +364,7 @@ def test_a_waiver_missing_its_expiry_is_refused_on_read(tmp_path: Path) -> None:
 
 
 def test_a_review_event_reads_back_with_its_role(tmp_path: Path) -> None:
-    """SEG-SREQ-049's record half: the role is data, reproduced as written."""
+    """SEG-SREQ-049: the role is data, and reads back as it was written."""
     store = make_case(tmp_path)
     store.append_review_events([review_event(role="acting deputy reviewer (annex F)")])
     (read,) = store.review_events()
@@ -381,7 +381,7 @@ def test_a_malformed_edge_hash_in_an_act_is_refused(tmp_path: Path) -> None:
 
 
 def test_a_review_events_content_anchors_read_back_unchanged(tmp_path: Path) -> None:
-    """SEG-SREQ-127's record half: the finer, per-hash record round-trips too."""
+    """SEG-SREQ-127: the record of each single content hash reads back unchanged."""
     store = make_case(tmp_path)
     event = review_event()
     store.append_review_events([event])

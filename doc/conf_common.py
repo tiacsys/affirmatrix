@@ -52,7 +52,9 @@ def configure(namespace: dict, doc_dir: str | Path, project: str | None = None) 
         needs_schema_definitions_from_json=str(DOC_ROOT / "schemas.json"),
         needs_build_json=True,
         needs_reproducible_json=True,
-        needs_layouts={"zdocs_card": need_layout()},
+        # The fields of a card and their labels. The report has a result, and it and the
+        # test specification have the name of the test.
+        needs_layouts={"zdocs_card": need_layout([("nodeid", "test"), ("result", "result")])},
         needs_default_layout="zdocs_card",
         # -- cross-document wiring, derived from the registry ------------------
         intersphinx_mapping=docrefs.intersphinx_for(registry, folder),

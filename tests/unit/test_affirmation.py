@@ -201,8 +201,7 @@ def test_the_affirmed_edge_is_active_and_carries_the_recomputed_hash() -> None:
     ],
 )
 def test_affirmable_names_exactly_the_three_states(state: LinkState, verdict: bool) -> None:
-    """SEG-SREQ-056 added the ``kind`` parameter; a strong kind here isolates
-    the state gate exactly as the un-amended test did."""
+    """For a strong edge, only the state decides if it can be affirmed."""
     assert affirmation.affirmable(state, "Implements") is verdict
 
 
@@ -217,7 +216,8 @@ def test_affirmable_refuses_every_evidence_kind_whatever_its_state(
 
 @pytest.mark.parametrize("kind", ["Refines", "Verifies", "Implements"])
 def test_affirmable_leaves_every_strong_kind_governed_by_state_alone(kind: str) -> None:
-    """SEG-SREQ-056 is a companion to SEG-SREQ-027, not an amendment of it."""
+    """The refusal of evidence edges (SEG-SREQ-056) does not change the rule for strong edges
+    (SEG-SREQ-027)."""
     assert affirmation.affirmable(LinkState.PENDING, kind) is True
     assert affirmation.affirmable(LinkState.ACTIVE, kind) is False
 
@@ -338,11 +338,13 @@ def test_composing_twice_composes_the_same_affirmation() -> None:
 def test_the_operators_path_re_activates_the_change_site_and_clears_above(
     tmp_path: Path,
 ) -> None:
-    """The B13 join, now through the recorder: derive → compose for the
-    directly outdated edge → event and updated record through the store → a
-    second derivation shows the edge active and its ancestor cleared by
-    recomputation (never by a second affirmation). A capability test on a
-    throwaway case root — composing here is not an affirmation act."""
+    """One affirmation at the changed place also clears the edges above it.
+
+    The steps are: derive, compose an affirmation for the directly outdated edge, write the
+    review event and the updated record to the store, and derive again. Then the edge is active,
+    and its ancestor is active too, without an affirmation of its own. The case is a temporary
+    folder, and no real edge is affirmed.
+    """
     sys_v1, sreq_v1, impl_v1 = requirement("SYS-1"), requirement("SREQ-1"), implementation("pkg.fn")
     store = case.AffirmationStore(root=tmp_path / "case")
     store.write_nodes([sys_v1, sreq_v1, impl_v1])

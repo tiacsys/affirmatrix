@@ -14,3 +14,8 @@ table.need.need.need[class*=" needs_layout_zdocs"] tr.meta .needs_data {
     font-size: 1.1rem;
     line-height: 1.4;
 }
+
+/* A journey says "not reached yet", in the words of its page. */
+table.need.need.need.zd-status-not-reached-yet[class*=" needs_layout_zdocs"] tr.head .needs_status {
+    text-transform: none;
+}

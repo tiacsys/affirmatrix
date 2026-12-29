@@ -69,6 +69,10 @@ def test_a_changed_requirement_needs_a_new_affirmation():
     """
 ```
 
+A journey in `tests/scenarios/` is a card too, on the page of its persona. Give it an
+identifier (`:test-id:`) and its user stories (`:verifies:`). Each step is one sentence that
+starts with Given, When, Then, And or But.
+
 ## Checks
 
 ```sh

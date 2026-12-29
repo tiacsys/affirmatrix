@@ -458,11 +458,13 @@ def test_read_package_refuses_if_any_one_document_is_missing(tmp_path) -> None:
 
 
 def test_reading_a_document_kind_absent_from_the_cases_own_schemas_is_refused(tmp_path) -> None:
-    """A case whose own ``schema/`` directory predates this pass's four kinds
-    refuses to read one, rather than pretending it can validate what it does
-    not declare. Only the case's own copy is touched — the module's
-    registration is real throughout, exactly the scenario a case initialized
-    before this pass would actually be in."""
+    """A case whose own ``schema/`` folder does not declare a kind of document refuses to read
+    one.
+
+    It does not pretend to validate what it does not declare. Such a case was set up before
+    affirmatrix had the kinds of the proof package. The test changes only the case's own copy of
+    the schemas, and the module knows all kinds.
+    """
     nodes, edges = ready_fixture()
     package = assembled(nodes, edges, {"SREQ-1"})
     store = case.AffirmationStore(root=tmp_path / "case")
@@ -817,12 +819,13 @@ def test_changing_a_design_node_changes_the_package_root() -> None:
 
 
 def test_the_snapshot_id_fingerprint_and_the_package_root_are_different_hashes() -> None:
-    """Two distinct calls to design_root, over overlapping but different
-    inputs — the fingerprint folds the whole induced subgraph with an empty
-    metadata (B16), the package root folds the design subset alone with real
-    metadata (B17). Recomputing the fingerprint the same way collect_scope
-    does and comparing it to the persisted root pins that they never agree
-    by construction."""
+    """The fingerprint of the snapshot and the root of the package are two hashes over different
+    inputs.
+
+    The fingerprint folds the whole subgraph of the scope with empty metadata. The root of the
+    package folds the design subset alone, with the real metadata. The test computes the
+    fingerprint as ``collect_scope`` does, and compares it with the root in the package.
+    """
     nodes, edges = ready_fixture()
     package = assembled(nodes, edges, {"SREQ-1"})
     subgraph = package.scope.subgraph

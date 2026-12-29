@@ -299,8 +299,7 @@ def test_any_warning_finding_blocks(report: gates.CoverageReport) -> None:
 
 
 def test_any_warning_finding_blocks_the_stale_outcome_included() -> None:
-    """The stale finding is informational on its own (covered above); this
-    pins that its presence never masks an unrelated warning finding."""
+    """A stale outcome blocks nothing itself, and it never hides a warning that does."""
     report = gates.CoverageReport(
         unready_edges=(),
         coverage_gaps=frozenset({"SREQ-1"}),
@@ -1074,11 +1073,12 @@ def test_evaluation_is_pure_and_repeatable() -> None:
 
 
 def test_operators_path_from_bootstrap_blocked_to_ready(tmp_path: Path) -> None:
-    """The B14 join, now visible at the gate: a store bootstrapped with every
-    strong edge pending evaluates blocked with the worklist naming exactly
-    those edges; composing an affirmation per worklist edge (capability, a
-    throwaway root — never an affirmation act) and re-deriving turns the same
-    scope ready."""
+    """A new case is blocked until each edge of the worklist is affirmed.
+
+    All strong edges of the store are pending, and the worklist names exactly these edges. One
+    affirmation is composed for each of them, and the states are derived again. Then the same
+    scope is ready. The case is a temporary folder, and no real edge is affirmed.
+    """
     sys_req, sreq = requirement("SYS-1"), requirement("SREQ-1")
     spec, impl, run = specification("TS-1"), implementation("pkg.fn"), outcome("run-1/TS-1")
     nodes = [sys_req, sreq, spec, impl, run]
@@ -1139,10 +1139,10 @@ def test_operators_path_from_bootstrap_blocked_to_ready(tmp_path: Path) -> None:
 
 
 def test_operators_path_from_unwaived_failure_to_excused_via_waiver(tmp_path: Path) -> None:
-    """The join the waiver seam adds: an unwaived failing outcome blocks the
-    gate; recording a Waiver node and its excusing edge in the same store and
-    re-deriving turns the finding informational, never blocking, without
-    touching anything about the strong edges above it.
+    """A failed outcome blocks the gate until a waiver excuses it.
+
+    With the waiver and its edge in the same store, and the states derived again, the
+    finding is information and blocks nothing. The strong edges above it do not change.
 
     The strong edges are properly affirmed (real commitment hashes, via
     ``_affirmed``) rather than built with ``edge``'s ``STALE`` placeholder,
